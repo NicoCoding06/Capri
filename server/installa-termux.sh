@@ -69,12 +69,21 @@ EOF
   chmod 755 "$PREFIX/bin/tailscaled-capri" "$PREFIX/bin/tailscale"; hash -r
 fi
 command -v tailscale >/dev/null 2>&1 || die "Tailscale non si è installato."
-tailscale status >/dev/null 2>&1 || true
-sleep 2
+# avvio il motore di Tailscale (appena installato, il servizio partirebbe solo riaprendo Termux)
+ts_up() { tailscale status >/dev/null 2>&1 && return 0; out="$(tailscale status 2>&1)"; case "$out" in *"Logged out"*|*"NeedsLogin"*|*"log in"*) return 0 ;; esac; return 1; }
+if ! ts_up; then
+  if command -v tailscaled-start >/dev/null 2>&1; then tailscaled-start >/dev/null 2>&1 || true
+  elif command -v tailscale-cli >/dev/null 2>&1; then tailscale-cli version >/dev/null 2>&1 || true
+  elif command -v tailscaled-capri >/dev/null 2>&1; then nohup tailscaled-capri >> "$HOME/.tailscale/log.txt" 2>&1 &
+  fi
+  for i in $(seq 1 30); do ts_up && break; sleep 1; done
+fi
+ts_up || { tailscaled-log 2>/dev/null | tail -n 15; die "Il motore di Tailscale non parte. Chiudi Termux (anche dalle app recenti), riaprilo e rilancia:  bash ~/capri-installa.sh"; }
 if ! tailscale status >/dev/null 2>&1; then
   echo
-  echo "  Ora accedi a Tailscale (anche con Google o Apple). Apri il link che compare qui sotto,"
-  echo "  entra, e conferma il tablet. Poi torna qui."
+  echo "  Ora accedi a Tailscale con lo STESSO account che usi nell'app Tailscale."
+  echo "  Apri il link che compare qui sotto, entra e conferma. Poi torna qui."
+  echo "  (Nella tua rete comparirà un nuovo dispositivo «capri»: è il server di Capri, è normale.)"
   echo
   tailscale up --hostname=capri || die "Accesso a Tailscale non riuscito: rilancia lo script."
 fi
@@ -101,7 +110,9 @@ mkdir -p "$HOME/.termux/boot"
 cat > "$HOME/.termux/boot/capri.sh" <<EOF
 #!/data/data/com.termux/files/usr/bin/sh
 termux-wake-lock
-tailscale status >/dev/null 2>&1 || true
+if command -v tailscaled-start >/dev/null 2>&1; then tailscale status >/dev/null 2>&1 || tailscaled-start >/dev/null 2>&1
+elif command -v tailscale-cli >/dev/null 2>&1; then tailscale-cli status >/dev/null 2>&1
+else tailscale status >/dev/null 2>&1; fi
 pkill -f 'server/capri-server.mjs' 2>/dev/null
 cd "$DIR" && nohup sh -c 'while true; do
   [ -f "$DATI/server.log" ] && [ \$(wc -c < "$DATI/server.log") -gt 5000000 ] && mv "$DATI/server.log" "$DATI/server.log.1"
