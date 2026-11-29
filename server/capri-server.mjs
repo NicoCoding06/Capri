@@ -418,11 +418,20 @@ async function api(req, res, u, ip) {
 }
 
 // ------------------------------------------------------------------ comandi da terminale
+let RL = null, RLbuf = [], RLwait = null;
 function ask(q, hidden) {
+  // un solo lettore per tutte le domande (così funziona anche con l'input incollato o da script)
+  if (!RL) {
+    RL = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: !!process.stdin.isTTY });
+    RL.on('line', (l) => { if (RLwait) { const w = RLwait; RLwait = null; w(l); } else RLbuf.push(l); });
+    RL.on('close', () => { if (RLwait) { const w = RLwait; RLwait = null; w(''); } });
+  }
+  process.stdout.write(q);
+  RL._hide = !!hidden && !!process.stdin.isTTY;
+  if (!RL._wrapped) { const orig = RL._writeToOutput.bind(RL); RL._writeToOutput = (str) => { if (!RL._hide) orig(str); }; RL._wrapped = true; }
   return new Promise((ok) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    if (hidden) { rl._writeToOutput = (s) => { if (s.includes(q)) rl.output.write(s); else rl.output.write(''); }; }
-    rl.question(q, (a) => { rl.close(); if (hidden) process.stdout.write('\n'); ok(a.trim()); });
+    const done = (a) => { if (RL._hide) process.stdout.write('\n'); RL._hide = false; if (!process.stdin.isTTY && !hidden) process.stdout.write(a + '\n'); else if (!process.stdin.isTTY) process.stdout.write('\n'); ok(String(a).trim()); };
+    if (RLbuf.length) done(RLbuf.shift()); else RLwait = done;
   });
 }
 async function supa(pathq, { token, method = 'GET', body, headers = {} } = {}) {
@@ -432,8 +441,17 @@ async function supa(pathq, { token, method = 'GET', body, headers = {} } = {}) {
 }
 async function importa() {
   console.log('\n  ◉ Copio i tuoi dati da Supabase a questo dispositivo\n  (servono email e password con cui entri in Capri: restano le stesse anche dopo)\n');
-  const { email, password, token, uid } = await supaLogin();
-  return importFrom({ email, password, token, uid });
+  let login;
+  for (let i = 0; i < 3 && !login; i++) {
+    try { login = await supaLogin(); }
+    catch (e) {
+      const m = String(e.message);
+      console.log(/400|invalid/i.test(m) && !/code|codice|factor|challenge/i.test(m) ? '  ✗ Email o password non corrette, riprova.' : /factor|verify|challenge|code/i.test(m) ? '  ✗ Codice di verifica non valido o scaduto, riprova.' : '  ✗ Supabase non risponde: ' + m.slice(0, 120));
+      if (process.env.CAPRI_PASSWORD) throw e;
+    }
+  }
+  if (!login) { console.log('  Troppi tentativi: rilancia quando vuoi.'); process.exit(1); }
+  return importFrom(login);
 }
 async function supaLogin() {
   const email = opt('--email') || await ask('  Email: ');
@@ -444,7 +462,8 @@ async function supaLogin() {
   if (factors.length) {
     const code = await ask('  Codice della verifica in due passaggi: ');
     const ch = await (await supa(`/auth/v1/factors/${factors[0].id}/challenge`, { token, method: 'POST', body: {} })).json();
-    auth = await (await supa(`/auth/v1/factors/${factors[0].id}/verify`, { token, method: 'POST', body: { challenge_id: ch.id, code: code.replace(/\s/g, '') } })).json();
+    try { auth = await (await supa(`/auth/v1/factors/${factors[0].id}/verify`, { token, method: 'POST', body: { challenge_id: ch.id, code: code.replace(/\s/g, '') } })).json(); }
+    catch (e) { throw new Error('codice di verifica rifiutato'); }
     token = auth.access_token;
   }
   return { email, password, token, uid };
@@ -559,6 +578,7 @@ async function setPassword() {
 
 if (opt('--indirizzo')) { DB.meta.url = opt('--indirizzo').replace(/\/+$/, '') + '/'; save(0); }
 if (opt('--musica')) { DB.meta.musicDir = opt('--musica'); save(0); }
+if (has('--ha-dati')) process.exit(DB.user && DB.user.hash && Object.keys(DB.docs).length ? 0 : 1);
 if (has('--imposta')) { await writeDb(); console.log('  ✓ Impostazioni salvate.'); process.exit(0); }
 if (has('--pulisci')) { await pulisci(); process.exit(0); }
 if (has('--importa')) { await importa(); if (!has('--avvia')) process.exit(0); }
@@ -574,5 +594,5 @@ startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
 setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
-const bye = async () => { MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
+const bye = async () => { try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);

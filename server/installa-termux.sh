@@ -96,13 +96,14 @@ echo "  Attivo l'indirizzo con lucchetto (HTTPS). Se compare un link, aprilo e t
 tailscale serve --bg "$PORTA" </dev/tty || tailscale serve --bg --https=443 "http://127.0.0.1:$PORTA" </dev/tty || warn "HTTPS non attivato: in Tailscale → DNS attiva «HTTPS Certificates», poi rilancia lo script."
 
 say "6/7 I tuoi dati"
-if [ -f "$DATI/capri.json" ]; then
+if node "$DIR/server/capri-server.mjs" --dati "$DATI" --ha-dati; then
   echo "  Dati già presenti in $DATI: li lascio così."
   node "$DIR/server/capri-server.mjs" --dati "$DATI" --indirizzo "$URL" --imposta || true
 else
   echo "  Copio tutto da Supabase: ticket, spese, note, diario, fogli, wishlist, musica, allegati."
   echo "  Usa la stessa email e password con cui entri in Capri (resteranno le stesse)."
-  node "$DIR/server/capri-server.mjs" --dati "$DATI" --indirizzo "$URL" --importa <"$TTY" || die "Copia dei dati non riuscita: rilancia lo script (i dati su Supabase non sono stati toccati)."
+  pkill -f 'server/capri-server.mjs' 2>/dev/null; sleep 1
+  node "$DIR/server/capri-server.mjs" --dati "$DATI" --indirizzo "$URL" --importa --sovrascrivi <"$TTY" || die "Copia dei dati non riuscita: rilancia lo script (i dati su Supabase non sono stati toccati)."
 fi
 
 say "7/7 Avvio automatico (anche dopo un riavvio del tablet)"
@@ -127,6 +128,7 @@ case "\${1:-}" in
   aggiorna) curl -fsSL https://nicocoding06.github.io/Capri/server/installa-termux.sh -o "$HOME/capri-installa.sh" && bash "$HOME/capri-installa.sh" ;;
   riavvia) sh "$HOME/.termux/boot/capri.sh"; echo "Capri riavviato." ;;
   log) tail -n 60 "$DATI/server.log" ;;
+  importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   pulisci) node "$DIR/server/capri-server.mjs" --dati "$DATI" --pulisci </dev/tty ;;
   password) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --password; sh "$HOME/.termux/boot/capri.sh" ;;
   *) echo "Capri: $URL"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)" ;;
