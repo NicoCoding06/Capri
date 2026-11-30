@@ -26,6 +26,7 @@ class Imap {
       const line = this.buf.subarray(0, i).toString('latin1'); this.buf = this.buf.subarray(i + 2);
       const m = line.match(/\{(\d+)\}$/);
       if (m) { w.lines.push(line); w.lit = +m[1]; continue; }
+      if (line.startsWith('+') && w.onCont) { w.onCont(); continue; }
       if (line.startsWith(w.tag + ' ')) { this.wait = null; /^\S+ OK/i.test(line) ? w.ok({ lines: w.lines, parts: w.parts, status: line }) : w.ko(new Error(line.replace(/^\S+ (NO|BAD) ?/i, '').replace(/^\[[^\]]*\] ?/, '') || 'comando rifiutato')); continue; }
       w.lines.push(line);
     }
@@ -34,7 +35,17 @@ class Imap {
     return new Promise((ok, ko) => { const tag = 'C' + (++this.n); this.wait = { tag, ok, ko, lines: [], parts: [], lit: null }; this.s.write(tag + ' ' + c + '\r\n'); this.pump(); });
   }
   q(s) { return '"' + String(s).replace(/["\\]/g, (c) => '\\' + c) + '"'; }
-  async login(user, pass) { await this.cmd('LOGIN ' + this.q(user) + ' ' + this.q(pass)); }
+  // password con lettere accentate o simboli: le mando come «letterale» UTF-8, il modo più sicuro
+  loginLit(user, pass) {
+    const u = Buffer.from(String(user)), p = Buffer.from(String(pass)), tag = 'C' + (++this.n);
+    return new Promise((ok, ko) => {
+      let step = 0;
+      const send = () => { if (step === 0) this.s.write(`${tag} LOGIN {${u.length}}\r\n`); else if (step === 1) { this.s.write(u); this.s.write(` {${p.length}}\r\n`); } else if (step === 2) { this.s.write(p); this.s.write('\r\n'); } step++; };
+      this.wait = { tag, ok, ko, lines: [], parts: [], lit: null, onCont: send };
+      send();
+    });
+  }
+  async login(user, pass) { if (/[^\x20-\x7e]/.test(user + pass)) return this.loginLit(user, pass); await this.cmd('LOGIN ' + this.q(user) + ' ' + this.q(pass)); }
   async close() { try { await this.cmd('LOGOUT'); } catch (e) {} try { this.s.end(); } catch (e) {} }
 }
 

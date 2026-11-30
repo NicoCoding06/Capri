@@ -578,6 +578,18 @@ async function festa(req, res, u) {
 
 // ------------------------------------------------------------------ email → ticket
 // Il tablet legge una casella dedicata; le email arrivate dai tuoi indirizzi diventano ticket (con gli allegati).
+// Le «password per le app» di Google si copiano spesso con gli spazi (abcd efgh ijkl mnop): li tolgo.
+const cleanPass = (p) => { p = String(p || ''); return /^\s*[a-z]{4}(\s+[a-z]{4}){3}\s*$/i.test(p) ? p.replace(/\s+/g, '') : p.trim(); };
+function mailErr(e, host) {
+  const m = String(e && e.message || e), gm = /gmail|google/i.test(host || '');
+  if (/application-specific|app password|password per le app/i.test(m)) return 'Google chiede una «password per le app», non la password normale dell\'account.';
+  if (/web login required|webloginrequired/i.test(m)) return 'Google ha bloccato l\'accesso: apri Gmail da un browser con quell\'account, conferma che sei tu e riprova.';
+  if (/AUTHENTICATIONFAILED|invalid credentials|authenticat|LOGIN failed|credenziali/i.test(m)) return gm ? 'Google rifiuta l\'accesso. Serve una «password per le app» (16 lettere), non la password dell\'account: Account Google → Sicurezza → Verifica in due passaggi attiva → Password per le app.' : 'Indirizzo o password non accettati dal server email.';
+  if (/outlook|hotmail|office365/i.test(host || '')) return 'Outlook/Hotmail non permette più l\'accesso con password da programmi come questo: usa una casella Gmail.';
+  if (/ENOTFOUND|EAI_AGAIN/i.test(m)) return 'Server email non trovato: controlla il nome (per Gmail: imap.gmail.com).';
+  if (/ECONNREFUSED|ETIMEDOUT|non risponde|timeout/i.test(m)) return 'Il server email non risponde: controlla server e porta (Gmail: imap.gmail.com, 993).';
+  return m;
+}
 const MAIL = { busy: false, last: 0, err: '', made: 0 };
 const mailCfg = () => DB.meta.mail || {};
 function mailTicket(m) {
@@ -597,7 +609,7 @@ async function mailCheck(force) {
   MAIL.busy = true; MAIL.last = now();
   const allow = (c.allow || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
   try {
-    const r = await fetchUnread({ host: c.host, port: c.port, user: c.user, pass: c.pass, plain: !!process.env.CAPRI_IMAP_PROVA }, async (m) => {
+    const r = await fetchUnread({ host: c.host, port: c.port, user: c.user, pass: cleanPass(c.pass), plain: !!process.env.CAPRI_IMAP_PROVA }, async (m) => {
       if (allow.length && !allow.includes(m.addr)) { log('✉ Ignoro un\'email da un indirizzo non autorizzato:', m.addr); return; }
       const info = mailTicket(m), id = 'em' + randomBytes(7).toString('hex'), ms = now();
       const att = [];
@@ -616,7 +628,7 @@ async function mailCheck(force) {
     });
     MAIL.err = ''; DB.meta.mailLast = now(); save();
     return r;
-  } catch (e) { MAIL.err = e.message; log('⚠ Email:', e.message); throw e; }
+  } catch (e) { MAIL.err = mailErr(e, c.host); log('⚠ Email:', e.message); throw new Error(MAIL.err); }
   finally { MAIL.busy = false; }
 }
 
@@ -865,12 +877,12 @@ async function api(req, res, u, ip) {
   if (p === '/api/mail' && m === 'POST') {
     const b = await readJson(req), c = { ...mailCfg() };
     if (b.prova || b.ora) {
-      if (b.prova) { try { const r = await testLogin({ host: b.host || c.host, port: b.port || c.port, user: b.user || c.user, pass: b.pass || c.pass, plain: !!process.env.CAPRI_IMAP_PROVA }); return send(res, 200, r); } catch (e) { return fail(res, 400, 'Accesso alla casella non riuscito: ' + e.message); } }
+      if (b.prova) { try { const h = (b.host || c.host || '').trim(); log('✉ Provo l\'accesso a', h, 'come', (b.user || c.user || '').trim()); const r = await testLogin({ host: h, port: b.port || c.port, user: (b.user || c.user || '').trim(), pass: cleanPass(b.pass || c.pass), plain: !!process.env.CAPRI_IMAP_PROVA }); return send(res, 200, r); } catch (e) { log('⚠ Accesso email:', e.message); return fail(res, 400, 'Accesso alla casella non riuscito: ' + mailErr(e, b.host || c.host)); } }
       try { const r = await mailCheck(true); return send(res, 200, { ok: true, ...(r || {}), made: MAIL.made }); } catch (e) { return fail(res, 400, e.message); }
     }
     for (const k of ['host', 'user']) if (typeof b[k] === 'string') c[k] = b[k].trim().slice(0, 200);
     if (b.port) c.port = Math.max(1, Math.min(65535, +b.port || 993));
-    if (typeof b.pass === 'string' && b.pass) c.pass = b.pass.slice(0, 200);
+    if (typeof b.pass === 'string' && b.pass.trim()) c.pass = cleanPass(b.pass).slice(0, 200);
     if (Array.isArray(b.allow)) c.allow = b.allow.map((x) => String(x).trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+$/.test(x)).slice(0, 10);
     if (b.every) c.every = Math.max(2, Math.min(60, +b.every || 3));
     if (typeof b.on === 'boolean') c.on = b.on;
