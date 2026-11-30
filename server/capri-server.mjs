@@ -635,6 +635,29 @@ async function reminderTick() {
   if (changed) { const cut = now() - 3 * 864e5; for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k]; save(); }
 }
 
+// ------------------------------------------------------------------ testi delle canzoni (LRCLIB: archivio aperto, testi sincronizzati)
+const LRC_URL = process.env.CAPRI_LRC_URL || 'https://lrclib.net';
+const LRC_DIR = path.join(DATA, 'testi');
+async function lyrics(id, q) {
+  const f = path.join(LRC_DIR, id.replace(/[^\w-]/g, '') + '.json');
+  try { const c = JSON.parse(await fsp.readFile(f, 'utf8')); if (c.found || now() - c.at < 7 * 864e5) return c; } catch (e) {}
+  const H = { 'User-Agent': 'Capri/1.0 (sito personale)' }, clean = (x) => String(x || '').replace(/\s*[\(\[](?:feat|ft)\.?[^\)\]]*[\)\]]/gi, '').trim();
+  let j = null;
+  try {
+    const qs = new URLSearchParams({ track_name: clean(q.t), artist_name: clean(String(q.a || '').split(/,|;| feat\.? | x /i)[0]) });
+    if (q.al) qs.set('album_name', q.al); if (+q.d) qs.set('duration', String(Math.round(+q.d)));
+    let r = await fetch(`${LRC_URL}/api/get?${qs}`, { headers: H, signal: AbortSignal.timeout(15000) });
+    if (r.ok) j = await r.json();
+    if (!j || (!j.syncedLyrics && !j.plainLyrics)) {
+      r = await fetch(`${LRC_URL}/api/search?${new URLSearchParams({ track_name: clean(q.t), artist_name: qs.get('artist_name') })}`, { headers: H, signal: AbortSignal.timeout(15000) });
+      const L = r.ok ? await r.json() : [];
+      j = (Array.isArray(L) ? L : []).filter((x) => x.syncedLyrics || x.plainLyrics).sort((a, b) => (b.syncedLyrics ? 1 : 0) - (a.syncedLyrics ? 1 : 0) || Math.abs((a.duration || 0) - (+q.d || 0)) - Math.abs((b.duration || 0) - (+q.d || 0)))[0] || null;
+    }
+  } catch (e) { throw new Error('LRCLIB non raggiungibile: ' + e.message); }
+  const out = j ? { found: true, synced: j.syncedLyrics || '', plain: j.plainLyrics || '', inst: !!j.instrumental, at: now() } : { found: false, at: now() };
+  await fsp.mkdir(LRC_DIR, { recursive: true }); await fsp.writeFile(f, JSON.stringify(out)); return out;
+}
+
 // ------------------------------------------------------------------ meteo (Open-Meteo: gratuito, senza chiave; il sito non contatta siti esterni, passa dal tablet)
 const METEO_URL = process.env.CAPRI_METEO_URL || 'https://api.open-meteo.com';
 const GEO_URL = process.env.CAPRI_GEO_URL || 'https://geocoding-api.open-meteo.com';
@@ -1047,6 +1070,23 @@ async function api(req, res, u, ip) {
     if (b.id) {
       if (!/^[\w-]{11}$/.test(b.id)) return fail(res, 400, 'video non valido');
       if (!YT.jobs.some((j) => j.id === b.id && !['errore'].includes(j.st))) ytAdd({ id: b.id, title: String(b.title || '').slice(0, 200), ch: String(b.ch || '').slice(0, 120) });
+    } else if (/https?:\/\/|youtu\.?be/i.test(String(b.testo || ''))) {
+      // link: video singoli (youtube.com/watch, youtu.be, shorts, music.youtube.com) o playlist intere (list=…)
+      const urls = String(b.testo || '').split(/\s+/).filter((x) => /youtu/i.test(x)).slice(0, 30); let n = 0;
+      const have = new Set(YT.jobs.filter((j) => j.st !== 'errore' && j.id).map((j) => j.id));
+      const addId = (id, title, ch) => { if (!/^[\w-]{11}$/.test(id) || have.has(id)) return; have.add(id); ytAdd({ id, title: String(title || '').slice(0, 200), ch: String(ch || '').slice(0, 120) }); n++; };
+      for (const raw of urls) {
+        let url; try { url = new URL(raw.replace(/[),.;]+$/, '')); } catch (e) { continue; }
+        if (!/(^|\.)(youtube\.com|youtu\.be)$/i.test(url.hostname)) continue;
+        const list = url.searchParams.get('list'), vid = url.hostname.includes('youtu.be') ? url.pathname.slice(1, 12) : url.searchParams.get('v') || (url.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/) || [])[1];
+        if (list && /^[\w-]{10,64}$/.test(list) && !/^RD/.test(list)) {
+          try { const out = await run(ytBin(), ['--flat-playlist', '--print', '%(id)s\t%(title)s\t%(channel)s', '--no-warnings', '--ignore-config', '--playlist-end', '300', 'https://www.youtube.com/playlist?list=' + list], { timeout: 120000 });
+            for (const line of out.split('\n')) { const [id, title, ch] = line.split('\t'); if (id) addId(id.trim(), title, ch); } }
+          catch (e) { return fail(res, 400, 'Playlist non letta: ' + e.message); }
+        } else if (vid) addId(vid, '', '');
+      }
+      if (!n) return fail(res, 400, 'Nessun video nuovo trovato nei link');
+      ytNotify(); ytPump(); return send(res, 200, { ok: true, n });
     } else {
       // elenco incollato: una canzone per riga (toglie numeri, trattini e spazi iniziali)
       const lines = String(b.testo || '').split(/\r?\n/).map((l) => l.replace(/^\s*(\d+[.)]\s*|[-*•·]\s*)/, '').trim()).filter((l) => l.length > 1).slice(0, 100);
@@ -1076,6 +1116,12 @@ async function api(req, res, u, ip) {
   const lr = p.match(/^\/api\/letture\/raw\/(lt[0-9a-f]{12})$/);
   if (lr && m === 'GET') { try { return send(res, 200, await fsp.readFile(path.join(LT_DIR, lr[1] + '.html'), 'utf8'), 'text/plain; charset=utf-8'); } catch (e) { return fail(res, 404, 'non trovato'); } }
   if (lr && m === 'DELETE') { await fsp.unlink(path.join(LT_DIR, lr[1] + '.html')).catch(() => {}); return send(res, 200, { ok: true }); }
+  if (p.startsWith('/api/testi/') && m === 'GET') {
+    const id = decodeURIComponent(p.slice(11)); if (!/^[\w-]{4,64}$/.test(id)) return fail(res, 400, 'brano non valido');
+    if (u.searchParams.get('rifai') === '1') await fsp.rm(path.join(LRC_DIR, id + '.json'), { force: true });
+    try { return send(res, 200, await lyrics(id, { t: u.searchParams.get('t'), a: u.searchParams.get('a'), al: u.searchParams.get('al'), d: u.searchParams.get('d') })); }
+    catch (e) { return fail(res, 502, e.message); }
+  }
   if (p === '/api/meteo' && m === 'GET') { try { return send(res, 200, { data: await meteo(u.searchParams.get('forza') === '1') }); } catch (e) { return fail(res, 502, 'Meteo non raggiungibile: ' + e.message); } }
   if (p === '/api/meteo/cerca' && m === 'GET') {
     const q = String(u.searchParams.get('q') || '').trim().slice(0, 80); if (q.length < 2) return send(res, 200, { results: [] });

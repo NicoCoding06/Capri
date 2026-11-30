@@ -975,6 +975,21 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 .st-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:80px;align-items:end}.st-dow>div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 .st-dow i{width:100%;border-radius:6px;background:linear-gradient(#3dff9a,#1a8a55);min-height:3px;animation:grow .6s both}.st-dow small{color:var(--mut);font-size:11px}
 .mh h2 svg{width:22px;height:22px;vertical-align:-3px;margin-right:4px;flex:0 0 auto}
+
+/* testi sincronizzati */
+.mpf-ly{width:100%;height:100%;align-self:stretch;flex:1;min-height:0;overflow-y:auto;padding:30vh 6px 40vh;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 75%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 75%,transparent);scrollbar-width:none}
+.mpf-ly::-webkit-scrollbar{display:none}
+.ly-l{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 4px;font:inherit;font-size:clamp(20px,5.4vw,30px);font-weight:800;line-height:1.25;letter-spacing:-.02em;color:rgba(255,255,255,.28);cursor:pointer;transition:color .35s,transform .35s,filter .35s;transform-origin:left center;filter:blur(.4px)}
+.ly-l.on{color:#fff;transform:scale(1.03);filter:none;text-shadow:0 0 24px rgba(255,255,255,.25)}.ly-l.past{color:rgba(255,255,255,.45);filter:none}
+.ly-plain{white-space:pre-wrap;font-size:18px;line-height:1.6;color:rgba(255,255,255,.85);padding:0 6px}
+.ly-msg{color:var(--mut);text-align:center;padding:20px}
+#mpf-lyr.on,#mpf-qbtn.on{color:#3dff9a;background:rgba(61,255,154,.12)}
+/* riordino trascinando */
+.ds-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:12px;background:var(--p1);border:1px solid var(--line);margin-bottom:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.ds-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.ds-row small{color:var(--mut)}
+.ds-grip{cursor:grab;color:var(--mut);font-size:20px;padding:4px 8px}.ds-row.drag{position:relative;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.5);border-color:#3dff9a;transition:none}
+#mp-open{touch-action:pan-y}
+#mpf .mpf-in{touch-action:none}#mpf .mpf-q,#mpf .mpf-ly{touch-action:pan-y}#mpf input[type=range]{touch-action:none}
 </style>
 </head>
 <body data-v="oggi">
@@ -1206,10 +1221,11 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 <div id="mpf" hidden>
   <div class="mpf-bg" id="mpf-bg"></div>
   <div class="mpf-in">
-    <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-sleep" type="button" aria-label="Spegnimento programmato"><svg><use href="#i-moon"/></svg><em id="mpf-sl"></em></button><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
+    <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-sleep" type="button" aria-label="Spegnimento programmato"><svg><use href="#i-moon"/></svg><em id="mpf-sl"></em></button><button class="mp-b" id="mpf-lyr" type="button" aria-label="Testo"><svg><use href="#i-note"/></svg></button><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
     <div class="mpf-main">
       <div class="mpf-cv" id="mpf-cv"></div>
       <div class="mpf-q" id="mpf-q" hidden></div>
+      <div class="mpf-ly" id="mpf-ly" hidden></div>
     </div>
     <div class="mpf-info"><div><b id="mpf-t"></b><span id="mpf-a"></span></div><button class="mp-b mp-trash" id="mpf-del" type="button" aria-label="Elimina questa canzone"><svg><use href="#i-trash"/></svg></button><button class="mp-b" id="mpf-like" type="button" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button></div>
     <div class="mpf-seek"><input type="range" id="mpf-range" min="0" max="1000" value="0" aria-label="Posizione"><div><span id="mpf-cur">0:00</span><span id="mpf-dur">0:00</span></div></div>
