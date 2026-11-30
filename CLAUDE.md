@@ -124,6 +124,11 @@ Ticket: `rep` (g1, s1, s2, m1, m3, m6, a1) = si ripete; completandolo nasce il s
 Diary: `rev {n,next,last}` per il ripasso dilazionato (logica in digest.js, condivisa).
 Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudini, ripasso, custom.
 
+## Telefono
+- Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,
+  schede e filtri che scorrono senza andare a capo, campi a 16 px (niente zoom su iPhone), finestre con intestazione e pulsanti fissi, `overflow-x:clip`.
+- Lettore: niente gestori `seekbackward/seekforward` nella Media Session, così la schermata di blocco mostra brano precedente/successivo.
+
 ## Sicurezza
 - `build.py` inserisce una Content-Security-Policy con l'impronta sha256 degli script interni: niente gestori inline
   (`onclick="…"`), niente `eval`. Un nuovo sito esterno da contattare va aggiunto a `connect-src` in `build.py`.

@@ -2240,7 +2240,8 @@ function mSession(t){if(!('mediaSession' in navigator))return;try{const cu=t.cv?
   navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
 if('mediaSession' in navigator){const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   set('play',()=>mToggle());set('pause',()=>AU.pause());set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
-  set('seekto',d=>{if(d.seekTime!=null)AU.currentTime=d.seekTime;});set('seekbackward',d=>{AU.currentTime=Math.max(0,AU.currentTime-(d.seekOffset||10));});set('seekforward',d=>{AU.currentTime=Math.min(AU.duration||0,AU.currentTime+(d.seekOffset||10));});}
+  set('seekto',d=>{if(d.seekTime!=null)AU.currentTime=d.seekTime;});/* niente ±10 s: con questi gestori iPhone e Android mostrano i salti di 10 secondi al posto di «brano precedente/successivo» */
+  set('seekbackward',null);set('seekforward',null);}
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
 window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL}); /* per le prove automatiche */
@@ -2696,7 +2697,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('grid')}Modalità bacheca (schermo fisso)</button>
-    ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID, Podcast Index)</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
