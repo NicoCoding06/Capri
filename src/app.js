@@ -1299,6 +1299,52 @@ function habitHeat(){const hs=hList().filter(h=>!h.archived);if(!hs.length)retur
     const on=hs.filter(h=>CapriDigest.habitOn(h,k)&&(!h.created||k>=isoDay(new Date(+h.created)))),dn=on.filter(h=>(h.done||{})[k]).length;const r=on.length?dn/on.length:0;
     cells.push(`<i class="${r>=1?'l3':r>=.5?'l2':r>0?'l1':''}" title="${k.split('-').reverse().join('/')}: ${dn}/${on.length}"></i>`);}
   return `<div class="hm" aria-label="Abitudini nelle ultime 17 settimane">${cells.join('')}</div>`;}
+/* ---------- modalità bacheca: il tablet in carica diventa uno schermo fisso ---------- */
+const BC={el:null,iv:0,wl:null,auto:()=>{try{return localStorage.getItem('capri-bc-auto')==='1';}catch(e){return false;}}};
+async function bachecaOpen(){
+  if(BC.el){bachecaDraw();return;}
+  const el=document.createElement('div');el.className='bc';el.id='bacheca';BC.el=el;document.body.appendChild(el);document.body.classList.add('lock');
+  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}
+  try{if('wakeLock' in navigator)BC.wl=await navigator.wakeLock.request('screen');}catch(e){}
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-bc]');if(!b)return;const a=b.dataset.bc;
+    if(a==='x')bachecaClose();
+    else if(a==='h'){const h=S.habits.find(x=>x.id===b.dataset.id);if(h)habitToggle(h);}
+    else if(a==='play')mToggle();else if(a==='next')mNext();
+    else if(a==='shuf'){const ids=MU.lib.map(t=>t.i);if(ids.length){MU.shuffle=true;mPlayList(ids,Math.floor(Math.random()*ids.length),'Bacheca');}}
+    else if(a==='auto'){try{localStorage.setItem('capri-bc-auto',BC.auto()?'0':'1');}catch(x){}bachecaDraw();toast(BC.auto()?'La bacheca si aprirà da sola quando questo dispositivo è in carica':'Apertura automatica spenta','ok');}
+    else if(a==='bit'){const bot=b;bot.classList.add('zap');setTimeout(()=>bot.classList.remove('zap'),700);}});
+  BC.iv=setInterval(bachecaDraw,15000);bachecaDraw();
+  try{history.replaceState(null,'',location.pathname+location.search+'#bacheca');}catch(e){}
+}
+function bachecaClose(){if(!BC.el)return;clearInterval(BC.iv);BC.el.remove();BC.el=null;document.body.classList.remove('lock');
+  try{BC.wl&&BC.wl.release();}catch(e){}BC.wl=null;try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
+  if(location.hash==='#bacheca')location.hash='#'+(S.view||'oggi');}
+document.addEventListener('visibilitychange',async()=>{if(BC.el&&document.visibilityState==='visible'&&'wakeLock' in navigator){try{BC.wl=await navigator.wakeLock.request('screen');}catch(e){}}});
+function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
+  const now=new Date(),t=isoDay(now),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+  el.classList.toggle('night',now.getHours()>=23||now.getHours()<7);
+  const act=S.tickets.filter(x=>x.status!=='fatto'),dd=x=>x.due?daysTo(x.due):null;
+  const tk=act.filter(x=>(x.due&&dd(x)<=2)||(x.urg||2)===4).sort((a,b)=>(dd(a)??99)-(dd(b)??99)||(b.urg||2)-(a.urg||2)).slice(0,7);
+  const hs=hList().filter(h=>CapriDigest.habitOn(h,t));
+  const cur=MU.by[MU.queue[MU.qi]],playing=cur&&!AU.paused;
+  const up=act.filter(x=>x.due&&dd(x)>2&&dd(x)<=10).sort((a,b)=>dd(a)-dd(b)).slice(0,4);
+  const ya=yearAgo()[0];
+  el.innerHTML=`<button class="btn ghost sm bc-x" data-bc="x" type="button">Esci</button>
+  <div class="bc-top"><div><div class="bc-clock">${hh}<span>:</span>${mm}</div><div class="bc-date">${esc(DAYF.format(now))}<small class="cp-line">${esc((CPL.oggi||[''])[(now.getDate()+now.getHours())%CPL.oggi.length])}</small></div></div>
+    <div class="bc-r"><button class="cp-bot" data-bc="bit" type="button" aria-label="Bit"><svg class="b"><use href="#cp-bot-art"/></svg><svg class="r" aria-hidden="true"><use href="#cp-bot-art"/></svg><svg class="g" aria-hidden="true"><use href="#cp-bot-art"/></svg></button></div></div>
+  <div class="bc-col"><div class="bc-p"><h3><span>Da fare adesso</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
+    ${tk.length?tk.map(x=>{const n=dd(x);return `<div class="bc-tk${n!==null&&n<0?' late':''}" style="--u:${URG[x.urg||2].c}"><i></i><b>${esc(x.title||'Ticket')}</b><em>${n===null?'critico':relDays(n)}</em></div>`;}).join(''):`<p class="bc-empty">Niente di urgente. ✨</p>`}</div>
+    ${up.length?`<div class="bc-p"><h3><span>Prossimi giorni</span></h3>${up.map(x=>`<div class="bc-tk" style="--u:${URG[x.urg||2].c}"><i></i><b>${esc(x.title||'Ticket')}</b><em>${relDays(dd(x))}</em></div>`).join('')}</div>`:''}</div>
+  <div class="bc-col">
+    ${hs.length?`<div class="bc-p"><h3><span>Abitudini di oggi</span><span>${hs.filter(h=>(h.done||{})[t]).length}/${hs.length}</span></h3><div class="bc-h">${hs.map(h=>`<button class="${(h.done||{})[t]?'y':''}" data-bc="h" data-id="${esc(h.id)}" type="button">${esc(h.emoji||'•')} ${esc(h.name)}</button>`).join('')}</div></div>`:''}
+    <div class="bc-p"><h3><span>Musica</span><span>${muOnline()?'tablet acceso':''}</span></h3>${cur?`<div class="bc-mu">${mcv(cur.pic?cur.i:'')}<div><b>${esc(cur.t)}</b><span>${esc(cur.a)}</span></div><div class="bc-ctl"><button class="btn" data-bc="play" type="button" aria-label="${playing?'Pausa':'Riproduci'}">${ico(playing?'mpause':'mplay')}</button><button class="btn" data-bc="next" type="button" aria-label="Successivo">${ico('mnext')}</button></div></div>`:muOnline()&&MU.lib.length?`<button class="btn pri" data-bc="shuf" type="button">${ico('shuffle')}Musica casuale</button>`:'<p class="bc-empty">Nessuna musica in riproduzione.</p>'}</div>
+    ${ya?`<div class="bc-p"><h3><span>Un anno fa oggi</span></h3><div class="yago"><b>${esc(ya.title||'Appunto')}</b><small>${esc(CapriDigest.plain(ya.body).slice(0,120))}</small></div></div>`:''}
+    <button class="btn ghost sm" data-bc="auto" type="button" style="justify-self:start">${BC.auto()?'✓ Si apre da sola quando questo dispositivo è in carica':'Aprila da sola quando questo dispositivo è in carica'}</button>
+  </div>`;
+}
+/* apertura automatica quando il dispositivo è in carica (Chrome su Android) */
+if(navigator.getBattery){navigator.getBattery().then(b=>{const chk=()=>{if(!BC.auto()||!S.ready)return;if(b.charging&&!BC.el&&!document.querySelector('dialog[open],.focus'))bachecaOpen();};
+  b.addEventListener('chargingchange',chk);setInterval(chk,60000);setTimeout(chk,4000);}).catch(()=>{});}
 /* ================= OGGI ================= */
 let OACT=[];
 function renderOggi(){
@@ -2450,6 +2496,7 @@ $('#menu-btn').onclick=()=>{
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn" id="m-name-ok" type="button">Salva nome</button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
+    <button class="btn" id="m-bc" type="button">${ico('grid')}Modalità bacheca (schermo fisso)</button>
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -2471,6 +2518,7 @@ $('#menu-btn').onclick=()=>{
     $('#m-bkdl').onclick=()=>bkDownloadModal();
     $('#m-bk').onclick=async()=>{const b=$('#m-bk');b.disabled=true;try{const r=await fetch('api/backup',{method:'POST',headers:{'X-Capri':'1'}});if(!r.ok)throw new Error('errore '+r.status);toast('Copia di sicurezza fatta','ok');}catch(e){toast('Non riuscita: '+errMsg(e),'err');}b.disabled=false;};}
   else $('#m-beat').onclick=async()=>{const b=$('#m-beat');b.disabled=true;try{await beat();$('#m-beat-t').textContent=beatText();toast('Segnale inviato: Supabase resta attivo','ok');}catch(e){toast('Non riuscito: '+errMsg(e),'err');}b.disabled=false;};
+  $('#m-bc').onclick=()=>{closeModal();bachecaOpen();};
   $('#m-wake').onclick=async()=>{if(!('wakeLock' in navigator)){toast('Questo browser non lo supporta: usa Chrome, Edge o Safari aggiornati','err');return;}
     const on=!wakeWanted();try{localStorage.setItem('capri-wake',on?'1':'0');}catch(e){}if(on)await wakeOn();else await wakeOff();
     $('#m-wake span').textContent=on?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)';toast(on?(wakeActive()?'Il computer resterà sveglio finché Capri è aperto':'Attivo: parte appena Capri è in primo piano'):'Il computer può tornare in standby','ok');};
@@ -2495,6 +2543,7 @@ function route(){
   if(hh==='casuale'||hh==='musica-casuale'||qs){hh='musica';try{history.replaceState(null,'',location.pathname+'#musica');}catch(e){}muAutoShuffle();}
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
+  if(hh==='bacheca'){v=S.view&&VIEWS.includes(S.view)?S.view:'oggi';setTimeout(bachecaOpen,0);}
   if(!VIEWS.includes(v))v='oggi';
   if(S.ed&&!(v==='finanze'&&S.fsub==='fogli'))commitEdit(0,0,true);
   S.view=v;document.body.dataset.v=v;

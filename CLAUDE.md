@@ -60,6 +60,19 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   Il programma musica (avviato con `--copertine <cartella>`) la serve da `c/<id>` con `pic:3`; i file musicali non vengono toccati.
   All'avvio il programma musica risponde subito con la libreria salvata (`load_cache`) e rilegge le cartelle in sottofondo.
   yt-dlp e ffmpeg li installa `installa-termux.sh` (si aggiorna con `capri aggiorna`).
+- Affidabilità: `~/.termux/capri-guardia.sh` (avviato da Termux:Boot) ogni 2 minuti riavvia Tailscale e il server se fermi (registro `guardia.log`).
+  `/api/stato/tablet` (batteria via `termux-battery-status`, spazio, dati, copia, versione da `server/versione.txt`); `/api/backup/scarica` = copia
+  cifrata AES-256-GCM con chiave scrypt (`CAPRIBK1`+salt+iv+tag), ripristino con `capri ripristina [file]` (anche le copie notturne .json).
+  Il widget Scriptable notifica se Capri non risponde da più di 20 minuti (stato in `capri-stato.json` di Scriptable).
+- Musica in più: ascolti in `music/plays` {ids:{id:[n,ultimo]}, days, art} (contato dopo 30 s), playlist automatiche `MUAUTO`
+  (aggiunte di recente, più ascoltate, mai ascoltate, sul telefono, doppioni `muDups`), statistiche, radio (`muRadio`), spegnimento programmato,
+  ascolto senza tablet (Cache Storage `capri-offline`, elenco in localStorage `capri-offline`, solo HTTPS), sveglia `music/alarm`
+  {on, ora, days 0=lun, src, min, vol}: il server la fa suonare sul tablet con `play/<id>`, `playing/x`, `stopplay/x` del programma musica
+  (termux-media-player) e volume crescente (`termux-volume`); `/api/sveglia` POST {prova|stop}, evento SSE `ALARM`.
+- Ticket: sotto-attività `sub [{x,ok}]`, vista a colonne per stato (trascina o pulsanti ‹ ›), «Da foto», Focus (25+5 minuti).
+  Ricerca unica (lente in alto, Ctrl/⌘+K), riepilogo a voce (Oggi → Ascolta), «Un anno fa oggi», note vocali (`note.att`, MediaRecorder),
+  mappa delle abitudini (17 settimane), promemoria ticket 3 giorni prima nel riepilogo. Modalità bacheca `#bacheca` (menu ⋯), che si può aprire da sola in carica.
+- Sezioni tolte su richiesta: Finanze e Wishlist (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
   La grafica è la stessa: ogni differenza passa da `LOCAL`. La versione su GitHub Pages continua a funzionare con Supabase.
