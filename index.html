@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-OLJZFkW0nStGrMUeA1H4JY5wpf7qbnc4LTri/4hbaVI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-ZllL6EJkpNLUT1SVv0FXsoNYj04Dmu+w4iJNYZHNtHc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -2639,6 +2639,27 @@ function habitHeat(){const hs=hList().filter(h=>!h.archived);if(!hs.length)retur
     const on=hs.filter(h=>CapriDigest.habitOn(h,k)&&(!h.created||k>=isoDay(new Date(+h.created)))),dn=on.filter(h=>(h.done||{})[k]).length;const r=on.length?dn/on.length:0;
     cells.push(`<i class="${r>=1?'l3':r>=.5?'l2':r>0?'l1':''}" title="${k.split('-').reverse().join('/')}: ${dn}/${on.length}"></i>`);}
   return `<div class="hm" aria-label="Abitudini nelle ultime 17 settimane">${cells.join('')}</div>`;}
+/* ---------- email → ticket (il tablet legge una casella dedicata) ---------- */
+async function mailModal(){let c={};try{c=await dlApi('GET','api/mail');}catch(e){toast(errMsg(e),'err');return;}
+  openModal(`<div class="mh"><h2>Email → ticket</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="mini" style="margin:-6px 0 12px">Crea una <b>casella email nuova solo per Capri</b> (per esempio un Gmail gratuito). Quando inoltri un'email a quell'indirizzo, il tablet la trasforma in un ticket con gli allegati. Valgono solo le email che arrivano dai tuoi indirizzi qui sotto: le altre vengono ignorate.</p>
+  <form class="form" id="mf" autocomplete="off">
+    <label class="f row"><input type="checkbox" name="on" ${c.on?'checked':''}><span>Attivo: controlla la casella ogni ${c.every||3} minuti</span></label>
+    <label class="f"><span>Server IMAP</span><input name="host" value="${esc(c.host||'imap.gmail.com')}" placeholder="imap.gmail.com"></label>
+    <label class="f"><span>Porta</span><input name="port" type="number" value="${+c.port||993}"></label>
+    <label class="f full"><span>Indirizzo della casella di Capri</span><input name="user" type="email" value="${esc(c.user||'')}" placeholder="capri.nico.ticket@gmail.com"></label>
+    <label class="f full"><span>Password per le app ${c.hasPass?'(già salvata: lascia vuoto per non cambiarla)':''}</span><input name="pass" type="password" autocomplete="new-password" placeholder="${c.hasPass?'••••••••':'16 lettere, da Google → Sicurezza → Password per le app'}"></label>
+    <label class="f full"><span>I tuoi indirizzi autorizzati (uno per riga)</span><textarea name="allow" rows="3">${esc((c.allow||[]).join('\n'))}</textarea></label>
+  </form>
+  <div class="note-box" style="margin-top:12px"><b>Come scrivere l'oggetto</b><br><span class="mini">Diventa il titolo del ticket. Aggiungi <code>urgente</code> o <code>!!</code> per «critica», <code>!</code> per «alta», <code>oggi</code>, <code>domani</code> o <code>entro 15/12</code> per la scadenza, <code>#Lavoro</code> per la categoria. Il testo diventa la descrizione.</span></div>
+  <p class="mini" id="mm-st" style="margin:12px 0 0">${c.last?`Ultimo controllo: ${esc(fmtTime(c.last))}.`:''}${c.err?` <span style="color:#ff2e93">Errore: ${esc(c.err)}</span>`:''}</p>
+  <div class="mf"><button class="btn ghost" id="mm-test" type="button">Prova l'accesso</button><button class="btn ghost" id="mm-now" type="button">Controlla ora</button><span class="sp"></span><button class="btn pri" id="mm-ok" type="button">Salva</button></div>`,{wide:true});
+  const read=()=>{const f=$('#mf');return{on:f.on.checked,host:f.host.value.trim(),port:+f.port.value||993,user:f.user.value.trim(),pass:f.pass.value,allow:f.allow.value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean)};};
+  const st=t=>{const e=$('#mm-st');if(e)e.innerHTML=t;};
+  $('#mm-test').onclick=async()=>{st('Provo ad accedere…');try{const r=await dlApi('POST','api/mail',{prova:true,...read()});st(`✓ Accesso riuscito: nella casella ci sono ${r.total} email.`);}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
+  $('#mm-ok').onclick=async()=>{try{await dlApi('POST','api/mail',read());closeModal();toast('Impostazioni salvate','ok');}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
+  $('#mm-now').onclick=async()=>{st('Controllo la casella…');try{await dlApi('POST','api/mail',read());const r=await dlApi('POST','api/mail',{ora:true});st(`✓ Controllate ${r.unread||0} email nuove. Ticket creati finora: ${r.made||0}.`);}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
+}
 /* ---------- modalità bacheca: il tablet in carica diventa uno schermo fisso ---------- */
 const BC={el:null,iv:0,wl:null,auto:()=>{try{return localStorage.getItem('capri-bc-auto')==='1';}catch(e){return false;}}};
 async function bachecaOpen(){
@@ -3884,6 +3905,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('grid')}Modalità bacheca (schermo fisso)</button>
+    ${LOCAL?`<button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -3906,6 +3928,7 @@ $('#menu-btn').onclick=()=>{
     $('#m-bk').onclick=async()=>{const b=$('#m-bk');b.disabled=true;try{const r=await fetch('api/backup',{method:'POST',headers:{'X-Capri':'1'}});if(!r.ok)throw new Error('errore '+r.status);toast('Copia di sicurezza fatta','ok');}catch(e){toast('Non riuscita: '+errMsg(e),'err');}b.disabled=false;};}
   else $('#m-beat').onclick=async()=>{const b=$('#m-beat');b.disabled=true;try{await beat();$('#m-beat-t').textContent=beatText();toast('Segnale inviato: Supabase resta attivo','ok');}catch(e){toast('Non riuscito: '+errMsg(e),'err');}b.disabled=false;};
   $('#m-bc').onclick=()=>{closeModal();bachecaOpen();};
+  if($('#m-mail'))$('#m-mail').onclick=()=>{closeModal();mailModal();};
   $('#m-wake').onclick=async()=>{if(!('wakeLock' in navigator)){toast('Questo browser non lo supporta: usa Chrome, Edge o Safari aggiornati','err');return;}
     const on=!wakeWanted();try{localStorage.setItem('capri-wake',on?'1':'0');}catch(e){}if(on)await wakeOn();else await wakeOff();
     $('#m-wake span').textContent=on?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)';toast(on?(wakeActive()?'Il computer resterà sveglio finché Capri è aperto':'Attivo: parte appena Capri è in primo piano'):'Il computer può tornare in standby','ok');};

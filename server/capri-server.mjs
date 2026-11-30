@@ -20,6 +20,7 @@ import dgram from 'node:dgram';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
+import { fetchUnread, testLogin } from './mail.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -466,7 +467,9 @@ async function backup(force) {
   try {
     await fsp.mkdir(path.join(dir, 'allegati'), { recursive: true });
     await saving; await writeDb();
-    await fsp.copyFile(DB_FILE, path.join(dir, `capri-${day}.json`));
+    // copia senza segreti: niente sessioni né password della casella email (la cartella è leggibile da altre app)
+    const safe = { ...DB, sessions: {}, meta: { ...DB.meta, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
+    await fsp.writeFile(path.join(dir, `capri-${day}.json`), JSON.stringify(safe));
     const files = (await fsp.readdir(dir)).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
     for (const f of files.slice(0, -14)) await fsp.unlink(path.join(dir, f)).catch(() => {});
     for (const u of await fsp.readdir(path.join(DATA, 'allegati')).catch(() => [])) {
@@ -571,6 +574,50 @@ async function festa(req, res, u) {
   const cm = p.match(/^\/festa\/cover\/([0-9a-f]{16})$/);
   if (cm) return proxyMusic(req, res, `/c/${cm[1]}?${msig('c.' + cm[1], musicKey())}`);
   fail(res, 404, 'non trovato');
+}
+
+// ------------------------------------------------------------------ email → ticket
+// Il tablet legge una casella dedicata; le email arrivate dai tuoi indirizzi diventano ticket (con gli allegati).
+const MAIL = { busy: false, last: 0, err: '', made: 0 };
+const mailCfg = () => DB.meta.mail || {};
+function mailTicket(m) {
+  const tcats = ((getDoc('config', 'main') || {}).tcats || []).map((c) => c.n);
+  let title = m.subject.replace(/^\s*((fwd?|i|inoltr\w*|r|re|rif)\s*:\s*)+/i, '').trim() || 'Email senza oggetto';
+  let urg = 2, cat = '', due = '';
+  if (/\b(urgente|critico)\b|!!/i.test(title)) urg = 4; else if (/\b(importante|alta)\b|!(?!!)/i.test(title)) urg = 3;
+  const tag = title.match(/#([\p{L}\p{N}_-]+)/u); if (tag) { const c = tcats.find((x) => x.toLowerCase() === tag[1].toLowerCase()); if (c) { cat = c; title = title.replace(tag[0], '').trim(); } }
+  const t = romeToday(), add = (n) => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  if (/\boggi\b/i.test(title)) due = t; else if (/\bdomani\b/i.test(title)) due = add(1); else { const dm = title.match(/\bentro (?:il )?(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/i); if (dm) { const y = dm[3] ? (dm[3].length === 2 ? '20' + dm[3] : dm[3]) : t.slice(0, 4); due = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`; if (!dm[3] && due < t) due = (+y + 1) + due.slice(4); } }
+  title = title.replace(/!+/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 200);
+  return { title, urg, cat, due };
+}
+async function mailCheck(force) {
+  const c = mailCfg(); if (MAIL.busy || !c.on || !c.host || !c.user || !c.pass) return;
+  if (!force && now() - MAIL.last < Math.max(2, +c.every || 3) * 60000) return;
+  MAIL.busy = true; MAIL.last = now();
+  const allow = (c.allow || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  try {
+    const r = await fetchUnread({ host: c.host, port: c.port, user: c.user, pass: c.pass, plain: !!process.env.CAPRI_IMAP_PROVA }, async (m) => {
+      if (allow.length && !allow.includes(m.addr)) { log('✉ Ignoro un\'email da un indirizzo non autorizzato:', m.addr); return; }
+      const info = mailTicket(m), id = 'em' + randomBytes(7).toString('hex'), ms = now();
+      const att = [];
+      for (const f of m.files.slice(0, 15)) {
+        if (f.data.length > 50 * 1048576) continue;
+        const safe = (f.name || 'file').normalize('NFKD').replace(/[^\w.\-]+/g, '_').replace(/_+/g, '_').slice(-80) || 'file';
+        const fp = `${DB.user.id}/${randomBytes(6).toString('hex')}-${safe}`; if (!okPath(fp)) continue;
+        await fsp.mkdir(path.dirname(fileOf(fp)), { recursive: true }); await fsp.writeFile(fileOf(fp), f.data, { mode: 0o600 });
+        att.push({ p: fp, name: f.name, size: f.data.length, type: f.type || '', at: ms });
+      }
+      const num = Math.max(0, ...Object.values(DB.docs.tickets || {}).map((t) => +t.num || 0)) + 1;
+      const desc = m.text.replace(/\n{3,}/g, '\n\n').slice(0, 8000);
+      setDoc('tickets', id, { title: info.title, cat: info.cat || null, urg: info.urg, status: 'aperto', due: info.due, desc, att, created: ms, upd: ms, num,
+        notes: [{ t: ms, x: `Creato da un'email di ${m.from || m.addr}${m.date ? ' (' + m.date + ')' : ''}` }], from: 'email' });
+      MAIL.made++; log('✉ Nuovo ticket dall\'email:', info.title);
+    });
+    MAIL.err = ''; DB.meta.mailLast = now(); save();
+    return r;
+  } catch (e) { MAIL.err = e.message; log('⚠ Email:', e.message); throw e; }
+  finally { MAIL.busy = false; }
 }
 
 // ------------------------------------------------------------------ stato del tablet
@@ -814,6 +861,22 @@ async function api(req, res, u, ip) {
     } else partyStop();
     return send(res, 200, { on: PARTY.on, code: PARTY.code, url: DB.meta.lan ? DB.meta.lan + 'festa' : '' });
   }
+  if (p === '/api/mail' && m === 'GET') { const c = mailCfg(); return send(res, 200, { on: !!c.on, host: c.host || '', port: c.port || 993, user: c.user || '', hasPass: !!c.pass, allow: c.allow || [DB.user && DB.user.email].filter(Boolean), every: c.every || 3, last: DB.meta.mailLast || 0, err: MAIL.err, made: MAIL.made }); }
+  if (p === '/api/mail' && m === 'POST') {
+    const b = await readJson(req), c = { ...mailCfg() };
+    if (b.prova || b.ora) {
+      if (b.prova) { try { const r = await testLogin({ host: b.host || c.host, port: b.port || c.port, user: b.user || c.user, pass: b.pass || c.pass, plain: !!process.env.CAPRI_IMAP_PROVA }); return send(res, 200, r); } catch (e) { return fail(res, 400, 'Accesso alla casella non riuscito: ' + e.message); } }
+      try { const r = await mailCheck(true); return send(res, 200, { ok: true, ...(r || {}), made: MAIL.made }); } catch (e) { return fail(res, 400, e.message); }
+    }
+    for (const k of ['host', 'user']) if (typeof b[k] === 'string') c[k] = b[k].trim().slice(0, 200);
+    if (b.port) c.port = Math.max(1, Math.min(65535, +b.port || 993));
+    if (typeof b.pass === 'string' && b.pass) c.pass = b.pass.slice(0, 200);
+    if (Array.isArray(b.allow)) c.allow = b.allow.map((x) => String(x).trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+$/.test(x)).slice(0, 10);
+    if (b.every) c.every = Math.max(2, Math.min(60, +b.every || 3));
+    if (typeof b.on === 'boolean') c.on = b.on;
+    if (c.on && !(c.allow || []).length) return fail(res, 400, 'Scrivi almeno un tuo indirizzo autorizzato');
+    DB.meta.mail = c; save(); return send(res, 200, { ok: true });
+  }
   if (p === '/api/sveglia' && m === 'POST') {
     const b = await readJson(req);
     if (b.stop) { ALARM.stop = true; await agent('stopplay', 'x'); return send(res, 200, { ok: true }); }
@@ -1010,7 +1073,7 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);

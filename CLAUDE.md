@@ -72,6 +72,15 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
 - Ticket: sotto-attività `sub [{x,ok}]`, vista a colonne per stato (trascina o pulsanti ‹ ›), «Da foto», Focus (25+5 minuti).
   Ricerca unica (lente in alto, Ctrl/⌘+K), riepilogo a voce (Oggi → Ascolta), «Un anno fa oggi», note vocali (`note.att`, MediaRecorder),
   mappa delle abitudini (17 settimane), promemoria ticket 3 giorni prima nel riepilogo. Modalità bacheca `#bacheca` (menu ⋯), che si può aprire da sola in carica.
+- Coda: riordino trascinando la maniglia ≡ (pointer events) e «Svuota».
+- Modalità festa: `/festa` (pagina `server/festa.html`, CSP con impronta) solo sulla porta di casa (`req.lan`); codice di 4 cifre, cookie `capri_g`
+  (Path=/festa), `festa/api/entra|lib|stato|chiedi`, `festa/cover/<id>`; una richiesta ogni 15 s per IP, 25 per ospite, niente doppioni in 30 min.
+  Chi organizza: `/api/festa` GET/POST {on, host} e {ora} (canzone in corso). Le richieste arrivano come SSE `PARTY` e le mette in coda solo il
+  dispositivo che ha acceso la festa (`capri-host-id`). Dura al massimo 8 ore.
+- Email → ticket: `server/mail.mjs` (IMAP con TLS e MIME senza librerie). Impostazioni in `DB.meta.mail` {on, host, port, user, pass, allow, every}
+  (la password non torna mai al sito e non entra nelle copie notturne). `/api/mail` GET/POST, {prova} per l'accesso, {ora} per controllare subito.
+  Solo mittenti in `allow`; oggetto → titolo («urgente»/«!!» critica, «!» alta, «oggi»/«domani»/«entro gg/mm», «#Categoria»), testo → descrizione,
+  allegati salvati come quelli del sito. Le email lette vengono segnate come lette. Prova: `CAPRI_IMAP_PROVA=1` usa IMAP senza TLS.
 - Sezioni tolte su richiesta: Finanze e Wishlist (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
