@@ -327,7 +327,7 @@ async function ytPump() {
       '--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg',
       '--parse-metadata', '%(track,title)s:%(meta_title)s', '--parse-metadata', '%(artist,creator,uploader)s:%(meta_artist)s',
       '--parse-metadata', '%(album|YouTube)s:%(meta_album)s', '--replace-in-metadata', 'meta_artist', ' - Topic$', '',
-      '--restrict-filenames', '--trim-filenames', '120', '--no-overwrites', '--print', 'after_move:filepath',
+      '--no-mtime', '--restrict-filenames', '--trim-filenames', '120', '--no-overwrites', '--print', 'after_move:filepath',
       '-o', path.join(dir, '%(artist,creator,uploader)s - %(track,title)s [%(id)s].%(ext)s'),
       'https://www.youtube.com/watch?v=' + job.id];
     let file = '';
