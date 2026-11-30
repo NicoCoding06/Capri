@@ -992,6 +992,66 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 #mpf .mpf-in{touch-action:none}#mpf .mpf-q,#mpf .mpf-ly{touch-action:pan-y}#mpf input[type=range]{touch-action:none}
 .nm-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .nt-prog{display:block;height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin:2px 0 8px;overflow:hidden}.nt-prog b{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+
+/* ===== fluidità e animazioni ===== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.25,1.25,.4,1)}
+/* risposta al tocco */
+.btn,.ibtn,.rowi,.alert,.nav a,.mp-b,.dc,.chips label,.pick label,.seg button,.quick button,.cday{transition:transform .14s var(--ease),background-color .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s}
+.btn:active,.ibtn:active,.mp-b:active,.seg button:active,.quick button:active,.chips label:active,.pick label:active{transform:scale(.95)}
+.rowi:active,.alert:active,.dc:active,.cday:active{transform:scale(.98)}
+.nav a:active{transform:scale(.9)}
+.tk,.nt,.card,.dy,.mr{transition:transform .18s var(--ease),box-shadow .25s,border-color .25s,background-color .2s}
+.tk:active,.nt:active,.dy:active{transform:scale(.985)}
+/* entrata delle sezioni: gli elementi arrivano in cascata (solo all'apertura, non a ogni aggiornamento) */
+@keyframes rise2{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.view.enter .hero{animation:rise2 .45s var(--ease) both}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*){animation:rise2 .42s var(--ease) both}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
+.view:not([hidden]){animation:vin .32s var(--ease)}
+/* finestre: entrata morbida; sul telefono diventano pannelli dal basso */
+@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+.ov:not([hidden]){animation:ovIn .2s ease}
+.ov:not([hidden]) .dlg{animation:dlgIn .3s var(--spring)}
+.ov-ghost{pointer-events:none;animation:ovOut .26s ease forwards!important}.ov-ghost .dlg{animation:dlgOut .26s var(--ease) forwards!important}
+@keyframes ovOut{to{opacity:0}}@keyframes dlgOut{to{opacity:0;transform:translateY(14px) scale(.98)}}
+@media(max-width:700px){
+  .ov{align-items:flex-end;padding:calc(var(--sat) + 24px) 0 0;overflow:hidden}
+  .dlg,.dlg.wide{width:100%;min-height:0;max-height:calc(100dvh - var(--sat) - 24px);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;border:1px solid var(--line2);border-bottom:0;padding:0 16px calc(20px + var(--sab));-webkit-overflow-scrolling:touch}
+  .dlg>.mh{padding:22px 16px 12px;border-radius:22px 22px 0 0;touch-action:none;cursor:grab}
+  .dlg>.mh::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:99px;background:rgba(255,255,255,.22)}
+  .ov:not([hidden]) .dlg{animation:sheetUp .38s var(--spring)}
+  .ov-ghost .dlg{animation:sheetDown .26s var(--ease) forwards!important}
+  .dlg{transition:transform .28s var(--ease)}
+  .dlg>.mf{margin:16px -16px calc(-20px - var(--sab));padding:12px 16px calc(12px + var(--sab))}
+}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+/* barra «senza collegamento» */
+#netbar{position:fixed;left:50%;top:calc(var(--sat) + 62px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:rgba(30,10,20,.92);border:1px solid rgba(255,46,147,.45);color:#ffd0e6;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:nbIn .35s var(--spring);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#netbar.out{animation:nbOut .3s ease forwards}#netbar .mut{font-weight:400}
+.nb-dot{width:8px;height:8px;border-radius:50%;background:#ff2e93;box-shadow:0 0 10px #ff2e93;animation:pulse 1.2s infinite}
+@keyframes nbIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translateX(-50%)}}@keyframes nbOut{to{opacity:0;transform:translate(-50%,-14px)}}
+/* trascina per aggiornare */
+#ptr{position:fixed;top:calc(var(--sat) + 8px);left:50%;z-index:70;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--p1);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.5);color:var(--mut);transform:translate(-50%,-60px);opacity:0;pointer-events:none}
+#ptr svg{width:20px;height:20px}#ptr.ok{color:#3dff9a;border-color:#3dff9a}#ptr.spin svg{animation:spinlogo .7s linear infinite}#ptr.spin{transition:transform .25s var(--spring);color:#3dff9a}
+/* scorciatoie */
+.kb{display:grid;gap:8px}.kb>div{display:flex;align-items:center;gap:12px}.kb kbd{min-width:110px;font:600 13px ui-monospace,Menlo,monospace;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line2);text-align:center}.kb span{color:var(--mut)}
+/* elenchi lunghi: il browser non disegna le righe fuori schermo */
+.mu-list>.mr{content-visibility:auto;contain-intrinsic-size:auto 64px}
+#t-grid>.tk{content-visibility:auto;contain-intrinsic-size:auto 230px}
+/* barra di navigazione: indicatore della sezione attiva */
+.nav a{position:relative}
+.nav a.on svg{animation:navPop .35s var(--spring)}
+@keyframes navPop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:none}}
+/* scorrimento morbido e niente «rimbalzo» che trascina la pagina sotto le finestre */
+html{scroll-behavior:smooth}body.lock{overscroll-behavior:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body data-v="oggi">
