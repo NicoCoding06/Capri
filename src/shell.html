@@ -612,6 +612,20 @@ a.rowi{text-decoration:none}
 .mu-back{margin-bottom:12px}
 @media(max-width:560px){.mu-head .mcv{width:130px;height:130px}}
 .mu-empty{padding:28px;text-align:center;border:1px dashed var(--line2);border-radius:18px;color:var(--mut)}
+.dl{display:grid;gap:16px}
+.dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
+.dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
+.dl-box textarea{min-height:150px;font-size:15px;background:var(--p2,rgba(255,255,255,.03))}
+.dl-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.dl-jobs,.dl-res{display:grid;gap:6px}
+.dlj{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:12px;background:var(--p1);border:1px solid var(--line)}
+.dlj img,.dlj .ph{width:52px;height:39px;border-radius:7px;object-fit:cover;background:rgba(255,255,255,.06)}
+.dlj b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dlj small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlj .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+.dlj .bar i{display:block;height:100%;background:#3dff9a;box-shadow:0 0 8px #3dff9a;transition:width .3s}
+.dlj .st{font-size:13px;color:var(--mut);white-space:nowrap}.dlj .st.ok{color:#3dff9a}.dlj .st.ko{color:#ff2e93}
+.dl-h{display:flex;justify-content:space-between;align-items:center;margin:4px 2px}
 .mu-empty b{display:block;color:#fff;font-size:18px;margin-bottom:6px}
 .mu-art{display:grid;gap:4px}.mu-art button{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.mu-art button:hover{background:rgba(255,255,255,.05)}
 .mu-art .mcv{border-radius:50%}.mu-art span{color:var(--mut);font-size:13px;margin-left:auto}
@@ -849,7 +863,7 @@ body.has-mp main{padding-bottom:110px}
         <div class="right" id="mu-acts"></div></div>
     </div>
     <div class="mu-bar"><label class="srch"><svg><use href="#i-search"/></svg><input id="mu-q" type="search" placeholder="Cerca brani, artisti, album" autocomplete="off" aria-label="Cerca nella musica"></label>
-      <div class="seg" id="mu-tabs"><button data-mt="brani" class="on">Brani</button><button data-mt="album">Album</button><button data-mt="artisti">Artisti</button><button data-mt="playlist">Playlist</button></div></div>
+      <div class="seg" id="mu-tabs"><button data-mt="brani" class="on">Brani</button><button data-mt="album">Album</button><button data-mt="artisti">Artisti</button><button data-mt="playlist">Playlist</button><button data-mt="scarica" id="mu-tab-dl" hidden>Scarica</button></div></div>
     <div id="mu-body"></div>
   </section>
   <section class="view" id="v-calendario" hidden>

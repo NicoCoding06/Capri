@@ -86,6 +86,7 @@ async function loadAll(){
   for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];dlJobs();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -1531,10 +1532,50 @@ function muStatus(){
   acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
 }
+/* ---------- Scarica musica (solo Capri sul tablet): il tablet cerca su YouTube e scarica con yt-dlp ---------- */
+const DL={jobs:[],ok:true,dir:'',res:[],draft:'',busy:false};
+const dlApi=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'X-Capri':'1',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined,cache:'no-store'});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('errore '+r.status));return j;};
+const dlDur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
+function dlRender(body){
+  body.innerHTML=`<div class="dl">
+    <div class="dl-box"><h3>Scarica musica</h3>
+      <p class="mini">Scrivi o incolla le canzoni, <b>una per riga</b> (meglio «Artista - Titolo»). Il tablet le cerca su YouTube, sceglie la versione audio ufficiale e le aggiunge alla tua musica. Puoi chiudere la pagina: continua da solo.</p>
+      <textarea id="dl-in" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare">${esc(DL.draft)}</textarea>
+      <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}Scarica tutte</button><button class="btn" id="dl-find" type="button">${ico('search')}Cerca e scegli</button><span class="mini" id="dl-msg"></span></div></div>
+    <div id="dl-res" class="dl-res"></div>
+    <div id="dl-jobs"></div>
+  </div>`;
+  const inp=$('#dl-in');inp.oninput=()=>{DL.draft=inp.value;};
+  const msg=t=>{const m=$('#dl-msg');if(m)m.textContent=t||'';};
+  $('#dl-go').onclick=async()=>{const t=inp.value.trim();if(!t){inp.focus();return;}const b=$('#dl-go');b.disabled=true;
+    try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
+  $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
+    try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'Tocca quella giusta per scaricarla':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
+  dlResults();dlJobs();dlLoad();
+}
+function dlResults(){const el=$('#dl-res');if(!el)return;
+  el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div>`+DL.res.map((r,i)=>`<div class="dlj"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy"><div><b>${esc(r.title)}</b><small>${esc(r.ch)}${r.dur?' · '+dlDur(r.dur):''}</small></div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join(''):'';
+  const x=$('#dl-rx');if(x)x.onclick=()=>{DL.res=[];dlResults();};
+  el.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=async()=>{const r=DL.res[+b.dataset.dlr];b.disabled=true;try{await dlApi('POST','api/yt/download',{id:r.id,title:r.title,ch:r.ch});b.innerHTML='In coda';}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
+}
+const DLST={coda:'In coda',cerco:'Cerco…',scarico:'Scarico',converto:'Preparo…',fatto:'✓ Scaricata',errore:'Non riuscita'};
+function dlJobs(){const el=$('#dl-jobs');if(!el)return;
+  if(!DL.ok){el.innerHTML=`<div class="mu-empty"><b>Manca yt-dlp sul tablet</b>In Termux scrivi <code>capri aggiorna</code>: lo installa insieme a tutto il resto.</div>`;return;}
+  const J=[...DL.jobs].reverse();
+  if(!J.length){el.innerHTML=`<p class="mini" style="margin:0 2px">Le canzoni scaricate finiscono in <code>${esc(DL.dir||'Music/Capri')}</code> e compaiono in Brani entro pochi secondi.</p>`;return;}
+  const fin=J.filter(j=>j.st==='fatto'||j.st==='errore').length;
+  el.innerHTML=`<div class="dl-h"><b>Download</b>${fin?`<button class="btn ghost sm" id="dl-clr" type="button">Togli i finiti</button>`:''}</div><div class="dl-jobs">${J.map(j=>{const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco';
+    return `<div class="dlj">${j.id?`<img src="api/yt/thumb/${esc(j.id)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<div><b>${esc(j.title||j.q)}</b><small>${j.st==='errore'?esc(j.err||'errore'):j.note?esc(j.note):esc(j.ch||(j.q&&j.title!==j.q?j.q:''))}</small>${act?`<div class="bar"><i style="width:${j.st==='scarico'?Math.max(3,j.pct||0):j.st==='converto'?100:8}%"></i></div>`:''}</div>
+      <div>${j.st==='errore'?`<button class="btn sm" data-dlx="${esc(j.jid)}" type="button">${ico('refresh')}Riprova</button>`:`<span class="st${j.st==='fatto'?' ok':''}">${DLST[j.st]||j.st}${j.st==='scarico'?' '+(j.pct||0)+'%':''}</span>`}</div></div>`;}).join('')}</div>`;
+  const c=$('#dl-clr');if(c)c.onclick=async()=>{try{await dlApi('POST','api/yt/clear',{});}catch(e){toast(errMsg(e),'err');}};
+  el.querySelectorAll('[data-dlx]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST','api/yt/retry',{jid:b.dataset.dlx,nuova:true});}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
+}
+async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();}catch(e){}}
 function renderMusic(){
   if(!S.ready)return;MACT=[];MU.lists={};muStatus();
   $$('#mu-tabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===MU.tab));
   const body=$('#mu-body'),L=muLikes(),on=muOnline(),A=fn=>MACT.push(fn)-1;
+  if(MU.tab==='scarica'){if(LOCAL)return dlRender(body);MU.tab='brani';}
   if(!MU.lib.length&&MU.tab!=='playlist'){
     body.innerHTML=!muKey()||!muHost()?`<div class="mu-empty"><b>Collega il tuo PC</b>Un piccolo programma sul PC legge la cartella Musica e la fa ascoltare qui, anche fuori casa. Funziona quando il PC è acceso.<br><br><button class="btn pri" data-ma="${A(muSetupModal)}">Collega un dispositivo</button></div>`
       :on?`<div class="mu-empty"><b>${MU.loading?'Carico la libreria…':'Nessun brano trovato'}</b>${MU.loading?'':'Controlla la cartella scelta sul PC (mp3, m4a, flac, ogg, wav).'}</div>`
@@ -1701,6 +1742,7 @@ $('#v-musica').addEventListener('click',e=>{
     const from=MU.sel?($('#mu-body h2')||{}).textContent:({brani:'Tutti i brani'})[MU.tab]||'';mPlayList(ids,i,from);}
 });
 $('#v-musica').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.mu-card[role=button]')){e.preventDefault();e.target.click();}});
+if(LOCAL){const t=$('#mu-tab-dl');if(t)t.hidden=false;}
 $('#mu-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(!b)return;MU.tab=b.dataset.mt;MU.sel=null;MU.limit=200;renderMusic();});
 let muQT;$('#mu-q').addEventListener('input',e=>{clearTimeout(muQT);muQT=setTimeout(()=>{MU.q=e.target.value;MU.sel=null;MU.limit=200;if(MU.tab==='playlist')MU.tab='brani';renderMusic();},140);});
 $('#mp-play').onclick=$('#mpf-play').onclick=()=>mToggle();

@@ -18,6 +18,10 @@ say "1/7 Installo i programmi che servono (qualche minuto la prima volta)"
 yes | pkg update >/dev/null 2>&1 || true
 pkg install -y nodejs-lts python curl tar proot >/dev/null 2>&1 || pkg install -y nodejs python curl tar proot || die "Installazione dei programmi non riuscita: controlla la connessione e riprova."
 node -e 'process.exit(+process.versions.node.split(".")[0] >= 18 ? 0 : 1)' || die "Serve Node 18 o più recente."
+echo "  Strumenti per «Scarica musica» (yt-dlp e ffmpeg)…"
+pkg install -y ffmpeg >/dev/null 2>&1 || warn "ffmpeg non installato: «Scarica musica» non potrà convertire le canzoni"
+# yt-dlp va tenuto aggiornato (YouTube cambia spesso): ad ogni «capri aggiorna» prende l'ultima versione
+pip install -U --quiet yt-dlp >/dev/null 2>&1 || pip install -U --quiet --break-system-packages yt-dlp >/dev/null 2>&1 || pkg install -y yt-dlp >/dev/null 2>&1 || warn "yt-dlp non installato: «Scarica musica» non funzionerà"
 
 say "2/7 Permesso per leggere la musica"
 if [ ! -d "$HOME/storage/shared" ]; then

@@ -248,6 +248,105 @@ function proxyMusic(req, res, rest) {
   up.end();
 }
 
+// ------------------------------------------------------------------ cerca e scarica canzoni (yt-dlp)
+const YT = { jobs: [], busy: false, bin: null };
+function ytBin() {
+  if (YT.bin && fs.existsSync(YT.bin)) return YT.bin;
+  for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['yt-dlp', 'yt-dlp.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return (YT.bin = f); }
+  return null;
+}
+function ytFolder() {
+  const base = musicFolder(), shared = path.join(HOME, 'storage', 'shared');
+  return path.resolve(base) === path.resolve(shared) ? path.join(shared, 'Music', 'Capri') : path.join(base, 'Capri');
+}
+function run(bin, args, { timeout = 60000, onLine } = {}) {
+  return new Promise((ok, ko) => {
+    const pr = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', err = '', buf = '';
+    const t = setTimeout(() => { pr.kill('SIGKILL'); ko(new Error('troppo tempo')); }, timeout);
+    pr.stdout.on('data', (d) => { out += d; if (onLine) { buf += d; const l = buf.split(/[\r\n]/); buf = l.pop(); l.forEach((x) => x && onLine(x)); } });
+    pr.stderr.on('data', (d) => { err += d; });
+    pr.on('error', (e) => { clearTimeout(t); ko(e); });
+    pr.on('close', (code) => { clearTimeout(t); code === 0 ? ok(out) : ko(new Error((err.trim().split('\n').filter((x) => /ERROR/.test(x)).pop() || err.trim().split('\n').pop() || 'errore ' + code).replace(/^ERROR:\s*/, '').slice(0, 240))); });
+  });
+}
+async function ytSearch(q) {
+  const bin = ytBin(); if (!bin) throw Object.assign(new Error('yt-dlp non è installato: in Termux scrivi  capri aggiorna'), { code: 503 });
+  q = String(q || '').trim().slice(0, 200); if (!q) return [];
+  const out = await run(bin, ['--flat-playlist', '--dump-json', '--no-warnings', '--ignore-config', 'ytsearch12:' + q], { timeout: 45000 });
+  const list = [];
+  for (const line of out.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const j = JSON.parse(line);
+      if (!/^[\w-]{11}$/.test(j.id || '') || j.live_status === 'is_live') continue;
+      list.push({ id: j.id, title: j.title || '', ch: j.channel || j.uploader || '', dur: j.duration || 0, views: j.view_count || 0 });
+    } catch (e) {}
+  }
+  return list;
+}
+// sceglie il risultato più probabile: audio ufficiale / canale «- Topic», niente live, cover, karaoke… (se non richiesti)
+const BAD = ['live', 'cover', 'karaoke', 'remix', 'sped up', 'slowed', '8d', 'reaction', 'instrumental', 'strumentale', 'nightcore', '1 hour', '10 hours', 'mashup', 'tutorial', 'lezione'];
+function ytPick(list, q) {
+  q = q.toLowerCase();
+  const sc = (r, i) => {
+    const t = (r.title + ' ' + r.ch).toLowerCase(); let s = -i * 0.6;
+    if (/ - topic$/.test(r.ch.toLowerCase())) s += 5;
+    if (/official audio|audio ufficiale|\(audio\)|\[audio\]/.test(t)) s += 3;
+    if (/official (music )?video|videoclip|video ufficiale/.test(t)) s += 1.5;
+    for (const w of BAD) if (t.includes(w) && !q.includes(w)) s -= 6;
+    if (r.dur && (r.dur < 60 || r.dur > 900)) s -= 4;
+    const words = q.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
+    s += words.filter((w) => t.includes(w)).length / Math.max(1, words.length) * 4;
+    return s;
+  };
+  return list.map((r, i) => [sc(r, i), r]).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
+}
+function ytAdd(o) {
+  const job = { jid: randomBytes(5).toString('hex'), id: o.id || null, q: o.q || '', title: o.title || o.q || '', ch: o.ch || '', st: 'coda', pct: 0, at: now() };
+  YT.jobs.push(job); return job;
+}
+async function ytPump() {
+  if (YT.busy) return;
+  const job = YT.jobs.find((j) => j.st === 'coda'); if (!job) return;
+  YT.busy = true;
+  const dir = ytFolder();
+  try {
+    if (!job.id) {
+      job.st = 'cerco'; ytNotify();
+      const best = ytPick((await ytSearch(job.q)).slice(0, 8), job.q);
+      if (!best) throw new Error('nessun risultato su YouTube');
+      Object.assign(job, { id: best.id, title: best.title, ch: best.ch, dur: best.dur });
+      const twin = YT.jobs.find((j) => j !== job && j.id === best.id && j.st === 'fatto');
+      if (twin) { Object.assign(job, { st: 'fatto', pct: 100, file: twin.file, note: 'già scaricata', end: now() }); throw null; }
+    }
+    job.st = 'scarico'; job.pct = 0; ytNotify();
+    await fsp.mkdir(dir, { recursive: true });
+    const args = ['--ignore-config', '--no-playlist', '--no-warnings', '--newline', '--progress-template', 'download:%(progress._percent_str)s',
+      '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '0',
+      '--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg',
+      '--parse-metadata', '%(track,title)s:%(meta_title)s', '--parse-metadata', '%(artist,creator,uploader)s:%(meta_artist)s',
+      '--parse-metadata', '%(album|YouTube)s:%(meta_album)s', '--replace-in-metadata', 'meta_artist', ' - Topic$', '',
+      '--restrict-filenames', '--trim-filenames', '120', '--no-overwrites', '--print', 'after_move:filepath',
+      '-o', path.join(dir, '%(artist,creator,uploader)s - %(track,title)s [%(id)s].%(ext)s'),
+      'https://www.youtube.com/watch?v=' + job.id];
+    let file = '';
+    await run(ytBin(), args, { timeout: 15 * 60000, onLine: (l) => {
+      const m = l.match(/^download:\s*([\d.]+)%/); if (m) { const p = Math.round(+m[1]); if (p !== job.pct) { job.pct = p; ytNotify(); } }
+      else if (l.startsWith(dir)) file = l.trim();
+      else if (/\[ExtractAudio\]|\[Metadata\]|\[EmbedThumbnail\]/.test(l)) { job.st = 'converto'; ytNotify(); }
+    } });
+    job.st = 'fatto'; job.pct = 100; job.file = file ? path.basename(file) : ''; job.end = now();
+    log('🎵 Scaricata:', job.title || job.id);
+    // il programma della musica rilegge subito la cartella
+    fetch(`http://127.0.0.1:${MUSIC_PORT}/scan/x?${msig('scan.x', musicKey())}`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
+  } catch (e) { if (e) { job.st = 'errore'; job.err = e.message; job.end = now(); log('⚠ Download non riuscito:', job.title || job.q, e.message); } }
+  YT.busy = false; ytNotify();
+  YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
+  ytPump();
+}
+function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs }); }
+
 // ------------------------------------------------------------------ notifiche (stessa logica di prima, ora dal tablet)
 async function notifyTick() {
   const subs = Object.entries(DB.docs.push || {}).map(([id, d]) => ({ ...d, _id: id })).filter((p) => p.sub && p.sub.endpoint);
@@ -427,6 +526,41 @@ async function api(req, res, u, ip) {
     res.writeHead(200, h); fs.createReadStream(fileOf(fp)).pipe(res); return;
   }
   if (p === '/api/rpc/capri_music') return fail(res, 400, 'chiave non valida');
+  if (p === '/api/yt/search' && m === 'GET') return send(res, 200, await ytSearch(u.searchParams.get('q')));
+  if (p === '/api/yt/jobs' && m === 'GET') return send(res, 200, { jobs: YT.jobs, ok: !!ytBin(), dir: ytFolder() });
+  if (p === '/api/yt/download' && m === 'POST') {
+    const b = await readJson(req);
+    if (!ytBin()) return fail(res, 503, 'yt-dlp non è installato: in Termux scrivi  capri aggiorna');
+    if (b.id) {
+      if (!/^[\w-]{11}$/.test(b.id)) return fail(res, 400, 'video non valido');
+      if (!YT.jobs.some((j) => j.id === b.id && !['errore'].includes(j.st))) ytAdd({ id: b.id, title: String(b.title || '').slice(0, 200), ch: String(b.ch || '').slice(0, 120) });
+    } else {
+      // elenco incollato: una canzone per riga (toglie numeri, trattini e spazi iniziali)
+      const lines = String(b.testo || '').split(/\r?\n/).map((l) => l.replace(/^\s*(\d+[.)]\s*|[-*•·]\s*)/, '').trim()).filter((l) => l.length > 1).slice(0, 100);
+      if (!lines.length) return fail(res, 400, 'scrivi almeno una canzone');
+      const seen = new Set(YT.jobs.filter((j) => j.st !== 'errore').map((j) => j.q.toLowerCase()));
+      for (const q of lines) if (!seen.has(q.toLowerCase())) { seen.add(q.toLowerCase()); ytAdd({ q: q.slice(0, 200) }); }
+    }
+    ytNotify(); ytPump(); return send(res, 200, { ok: true });
+  }
+  if (p === '/api/yt/retry' && m === 'POST') {
+    const b = await readJson(req), j = YT.jobs.find((x) => x.jid === b.jid);
+    if (j && j.st === 'errore') { Object.assign(j, { st: 'coda', pct: 0, err: '', end: 0 }); if (b.nuova) j.id = null; ytNotify(); ytPump(); }
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/yt/clear' && m === 'POST') {
+    const b = await readJson(req);
+    YT.jobs = YT.jobs.filter((j) => b.jid ? !(j.jid === b.jid && j.st !== 'scarico' && j.st !== 'converto' && j.st !== 'cerco') : !['fatto', 'errore'].includes(j.st));
+    ytNotify(); return send(res, 200, { ok: true });
+  }
+  const tm = p.match(/^\/api\/yt\/thumb\/([\w-]{11})$/);
+  if (tm && m === 'GET') {
+    try {
+      const r = await fetch(`https://i.ytimg.com/vi/${tm[1]}/mqdefault.jpg`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return fail(res, 404, 'nessuna anteprima');
+      return send(res, 200, Buffer.from(await r.arrayBuffer()), 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' });
+    } catch (e) { return fail(res, 404, 'nessuna anteprima'); }
+  }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
   if (p === '/api/stato') return send(res, 200, { casa: DB.meta.lan || '', server: VERSION, musica: MUSIC.ok, cartellaMusica: musicFolder(), backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, url: DB.meta.url || '' });
   fail(res, 404, 'non trovato');

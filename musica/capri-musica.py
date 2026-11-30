@@ -561,6 +561,7 @@ STOP = threading.Event()
 TRASH_FILE = os.path.join(APP, "cestino.json")
 TRASH_DIR = ".capri-cestino"
 TRASH_DAYS = 30
+SCAN_NOW = threading.Event()  # «rileggi la cartella adesso» (dopo un download da Capri)
 _trash_lock = threading.Lock()
 
 
@@ -705,9 +706,12 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         parts = [x for x in u.path.split("/") if x]
         try:
-            if len(parts) == 2 and parts[0] in ("del", "restore", "quit") and re.match(r"^[0-9a-z]{1,16}$", parts[1]):
+            if len(parts) == 2 and parts[0] in ("del", "restore", "quit", "scan") and re.match(r"^[0-9a-z]{1,16}$", parts[1]):
                 if not check(parts[0] + "." + parts[1], q):
                     return self._send(403, b'{"error":"firma non valida"}')
+                if parts[0] == "scan":
+                    SCAN_NOW.set()
+                    return self._send(200, b'{"ok":true}', extra={"Cache-Control": "no-store"})
                 if parts[0] == "quit":
                     self._send(200, b'{"ok":true}')
                     STOP.set()
@@ -1151,7 +1155,8 @@ def main():
         while not STOP.is_set():
             STOP.wait(5)
             now = time.time()
-            if now - last_scan > 600:
+            if now - last_scan > 600 or SCAN_NOW.is_set():
+                SCAN_NOW.clear()
                 last_scan = now
                 LIB.scan()
                 purge_trash()

@@ -51,6 +51,11 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
 - Accesso da casa senza VPN: seconda porta 8081 su 0.0.0.0, solo indirizzi privati (`req.lan`), HTTP senza lucchetto: cookie senza `Secure`,
   niente notifiche push né service worker (il browser li blocca fuori da HTTPS). Indirizzo in `meta.lan`, mostrato nel menu ⋯ e da `capri`.
   `--senza-casa` la spegne; `CAPRI_CASA_PROVA=1` accetta qualsiasi indirizzo (solo per le prove).
+- Scarica musica (scheda «Scarica» in Musica, solo `LOCAL`): `/api/yt/search?q`, `/api/yt/download` ({testo} = elenco, una per riga, oppure {id}),
+  `/api/yt/jobs|retry|clear`, `/api/yt/thumb/<id>` (anteprima via server, il sito non contatta YouTube). Una alla volta con yt-dlp
+  (`-x mp3`, metadati e copertina con ffmpeg) in `Music/Capri`; per ogni riga sceglie l'audio ufficiale/canale «- Topic» (`ytPick`).
+  Avanzamento in tempo reale come evento SSE `{eventType:'YT', jobs}`. Poi chiede al programma musica `scan/x` (firmato) per rileggere subito.
+  yt-dlp e ffmpeg li installa `installa-termux.sh` (si aggiorna con `capri aggiorna`).
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
   La grafica è la stessa: ogni differenza passa da `LOCAL`. La versione su GitHub Pages continua a funzionare con Supabase.
