@@ -21,6 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
+import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -352,14 +353,31 @@ async function ytPump() {
 function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV }); }
 
 // ------------------------------------------------------------------ copertine mancanti: cerca il brano su YouTube e usa l'anteprima del video
-const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null };
+const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null, src: { mb: 0, yt: 0 } };
 async function musicLib() {
   const r = await fetch(`http://127.0.0.1:${MUSIC_PORT}/library?${msig('library', musicKey())}`, { signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('la musica non risponde'); return (await r.json()).tracks || [];
 }
 function ffmpegBin() { for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['ffmpeg', 'ffmpeg.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return f; } return null; }
+async function saveCover(id, img, crop) {
+  const src = path.join(COVER_DIR, id + '.src.jpg'), dst = path.join(COVER_DIR, id + '.jpg');
+  await fsp.writeFile(src, img);
+  const ff = ffmpegBin();
+  try {
+    if (ff) await run(ff, ['-y', '-loglevel', 'error', '-i', src, '-vf', crop ? "crop='if(gte(iw/ih,1.7),ih,iw*9/16)':'if(gte(iw/ih,1.7),ih,iw*9/16)',scale=500:500" : "crop='min(iw,ih)':'min(iw,ih)',scale=500:500", '-q:v', '3', dst], { timeout: 30000 });
+    else await fsp.copyFile(src, dst);
+  } finally { await fsp.unlink(src).catch(() => {}); }
+}
+// 1) copertina ufficiale da MusicBrainz / Cover Art Archive, 2) se non c'è, anteprima del video su YouTube
 async function coverFor(t) {
-  const q = `${t.aa || t.a || ''} ${t.t || ''}`.replace(/artista sconosciuto/i, '').trim();
+  const meta = (getDoc('music', 'meta') || {}).ids || {}, fix = meta[t.i] || {};
+  const tt = fix.t || t.t, aa = fix.a || t.aa || t.a;
+  try {
+    const inf = fix.mbid && (fix.group || fix.release) ? fix : await findRecording({ t: tt, a: aa, d: t.d });
+    if (inf) { const img = await coverArt(inf); if (img) { await saveCover(t.i, img, false); CV.src.mb++; return true; } }
+  } catch (e) { log('MusicBrainz:', e.message); }
+  if (!ytBin()) return false;
+  const q = `${aa || ''} ${tt || ''}`.replace(/artista sconosciuto/i, '').trim();
   if (q.length < 3) return false;
   const best = ytPick((await ytSearch(q)).slice(0, 6), q);
   if (!best) return false;
@@ -368,21 +386,14 @@ async function coverFor(t) {
     try { const r = await fetch(`${process.env.CAPRI_YT_THUMB || 'https://i.ytimg.com/vi'}/${best.id}/${n}.jpg`, { signal: AbortSignal.timeout(10000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); if (img.length > 2000) break; } } catch (e) {}
   }
   if (!img) return false;
-  const src = path.join(COVER_DIR, t.i + '.src.jpg'), dst = path.join(COVER_DIR, t.i + '.jpg');
-  await fsp.writeFile(src, img);
-  const ff = ffmpegBin();
-  try {
-    // quadrata al centro (le anteprime 4:3 hanno bande nere sopra e sotto), 500×500
-    if (ff) await run(ff, ['-y', '-loglevel', 'error', '-i', src, '-vf', "crop='if(gte(iw/ih,1.7),ih,iw*9/16)':'if(gte(iw/ih,1.7),ih,iw*9/16)',scale=500:500", '-q:v', '3', dst], { timeout: 30000 });
-    else await fsp.copyFile(src, dst);
-  } finally { await fsp.unlink(src).catch(() => {}); }
+  await saveCover(t.i, img, true); CV.src.yt++;
   return true;
 }
 async function coversRun(force) {
-  if (CV.run) return; if (!ytBin()) throw Object.assign(new Error('yt-dlp non è installato: in Termux scrivi  capri aggiorna'), { code: 503 });
+  if (CV.run) return;
   const lib = await musicLib();
   const todo = lib.filter((t) => force ? t.pic === 3 || !t.pic : !t.pic);
-  Object.assign(CV, { run: true, tot: todo.length, done: 0, found: 0, cur: '', at: now() }); ytNotify();
+  Object.assign(CV, { run: true, tot: todo.length, done: 0, found: 0, cur: '', at: now(), src: { mb: 0, yt: 0 } }); ytNotify();
   (async () => {
     let last = now();
     for (const t of todo) {
