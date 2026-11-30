@@ -1050,7 +1050,7 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 .nav a.on svg{animation:navPop .35s var(--spring)}
 @keyframes navPop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:none}}
 /* scorrimento morbido e niente «rimbalzo» che trascina la pagina sotto le finestre */
-html{scroll-behavior:smooth}body.lock{overscroll-behavior:none}
+body.lock{overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* IA locale */

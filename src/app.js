@@ -1681,8 +1681,8 @@ $('#add-btn').onclick=()=>{
 /* ================= METEO (Open-Meteo, chiesto dal tablet) ================= */
 const WMO={0:['☀️','Sereno'],1:['🌤️','Quasi sereno'],2:['⛅','Parz. nuvoloso'],3:['☁️','Nuvoloso'],45:['🌫️','Nebbia'],48:['🌫️','Nebbia'],51:['🌦️','Pioviggine'],53:['🌦️','Pioviggine'],55:['🌦️','Pioviggine'],56:['🌧️','Pioggia gelata'],57:['🌧️','Pioggia gelata'],61:['🌧️','Pioggia debole'],63:['🌧️','Pioggia'],65:['🌧️','Pioggia forte'],66:['🌧️','Pioggia gelata'],67:['🌧️','Pioggia gelata'],71:['🌨️','Neve debole'],73:['🌨️','Neve'],75:['❄️','Neve forte'],77:['🌨️','Nevischio'],80:['🌦️','Rovesci'],81:['🌧️','Rovesci'],82:['⛈️','Rovesci forti'],85:['🌨️','Rovesci di neve'],86:['❄️','Neve forte'],95:['⛈️','Temporale'],96:['⛈️','Temporale e grandine'],99:['⛈️','Temporale e grandine']};
 const wmo=(c,night)=>{const w=WMO[c]||['🌡️','—'];return night&&c<=1?['🌙',w[1]]:w;};
-const MT={data:null,at:0,busy:false,err:''};
-async function meteoLoad(force){if(!LOCAL||!cfg().meteo||MT.busy)return;if(!force&&MT.data&&Date.now()-MT.at<15*6e4)return;MT.busy=true;
+const MT={data:null,at:0,busy:false,err:'',tried:0};
+async function meteoLoad(force){if(!LOCAL||!cfg().meteo||MT.busy)return;if(!force&&Date.now()-(MT.tried||0)<15*6e4)return;MT.busy=true;MT.tried=Date.now();
   try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;if(S.view==='oggi')renderOggi();}
 function meteoCard(card,A){if(!LOCAL)return '';const c=cfg();
   if(!c.meteo)return card('#3aa0ff','sun','Meteo',null,`<p class="mini" style="margin-top:0">Vedi il tempo di oggi e domani, con l'avviso di pioggia anche nel riepilogo del mattino.</p><button class="btn sm" data-oa="${A(()=>meteoModal())}" type="button">Imposta la città</button>`);
@@ -1702,7 +1702,7 @@ function meteoModal(){const c=cfg();
     <button class="btn" id="mt-gps" type="button">📍 Usa la mia posizione</button>
     <label class="f" style="margin-top:12px"><span>Oppure cerca la città</span><input id="mt-q" placeholder="Es. Milano" value="${esc(c.meteo&&c.meteo.name||'')}"></label><div id="mt-r" class="rows" style="margin-top:8px"></div>
     ${c.meteo?'<div class="mf"><button class="btn ghost danger" id="mt-off" type="button">Togli il meteo</button><span class="sp"></span><button class="btn" data-close type="button">Chiudi</button></div>':''}`);
-  const save=async(m)=>{await put('config/main',{...(S.cfg||{}),...cfg(),meteo:m});MT.data=null;closeModal();toast('Meteo impostato: '+(m?m.name:'spento'),'ok');if(m)meteoLoad(true);};
+  const save=async(m)=>{await put('config/main',{...(S.cfg||{}),...cfg(),meteo:m});MT.data=null;MT.tried=0;MT.err='';closeModal();toast('Meteo impostato: '+(m?m.name:'spento'),'ok');if(m)meteoLoad(true);};
   let tm;$('#mt-q').oninput=e=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=e.target.value.trim();if(q.length<2)return;try{const j=await dlApi('GET','api/meteo/cerca?q='+encodeURIComponent(q));
     $('#mt-r').innerHTML=j.results.map((x,i)=>`<button class="rowi" data-mi="${i}" style="--c:#3aa0ff" type="button"><span class="dot"></span><span class="t">${esc(x.name)}</span><span class="s">${esc(x.area)}</span></button>`).join('')||'<p class="mini">Nessuna città trovata.</p>';
     $('#mt-r').onclick=ev=>{const b=ev.target.closest('[data-mi]');if(b){const x=j.results[+b.dataset.mi];save({name:x.name,lat:x.lat,lon:x.lon});}};}catch(err){toast(errMsg(err),'err');}},350);};
@@ -1933,7 +1933,7 @@ $('#dy-cats').addEventListener('click',e=>{if(e.target.closest('#dy-cm')){catMan
 $('#dy-q').addEventListener('input',e=>{S.df.q=e.target.value.trim();renderDiary();});
 $('#dy-tagf').addEventListener('click',e=>{if(e.target.closest('[data-untag]')){S.df.tag='';renderDiary();}});
 $('#dy-list').addEventListener('click',e=>{
-  const t=e.target.closest('[data-tag]');if(t){e.stopPropagation();S.df.tag=t.dataset.tag;renderDiary();scrollTo({top:0,behavior:"instant"});return;}
+  const t=e.target.closest('[data-tag]');if(t){e.stopPropagation();S.df.tag=t.dataset.tag;renderDiary();scrollTo(0,0);return;}
   if(e.target.closest('a'))return;
   const c=e.target.closest('[data-did]');if(!c)return;const x=S.diary.find(y=>y.id===c.dataset.did);if(x)diaryModal(x);
 });
@@ -2206,7 +2206,7 @@ function renderMusic(){
   const rows=(list,ctx,numbered)=>{MU.lists[ctx]=list.map(t=>t.i);const cur=MU.queue[MU.qi];const shown=list.slice(0,MU.limit);
     return `<div class="mu-list">${shown.map((t,i)=>`<div class="mr${t.i===cur?' cur':''}${on?'':' off'}${MSEL.on&&MSEL.ids.has(t.i)?' pk':''}" data-mr="${i}" data-ctx="${ctx}"><span class="mn">${t.i===cur&&!AU.paused?'♪':numbered&&t.n?t.n:i+1}</span>${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span><span class="mal">${esc(t.al)}</span><span class="md2">${t.d?fmtDur(t.d):''}</span><button class="mi${L.has(t.i)?' liked':''}" data-like="${t.i}" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mi" data-more="${t.i}" aria-label="Altro">⋯</button></div>`).join('')}</div>
       ${list.length>shown.length?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri ${Math.min(400,list.length-shown.length)} (${list.length-shown.length} in tutto)</button>`:''}`;};
-  const head=(cv,kick,title,sub,ids,from,extra='')=>`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;MU.limit=200;renderMusic();scrollTo({top:0,behavior:"instant"});})}">‹ Indietro</button>
+  const head=(cv,kick,title,sub,ids,from,extra='')=>`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;MU.limit=200;renderMusic();scrollTo(0,0);})}">‹ Indietro</button>
     <div class="mu-head">${mcv(cv)}<div><p class="mini">${esc(kick)}</p><h2>${esc(title)}</h2><p>${sub}</p><div class="mu-acts">${on&&ids.length?`<button class="btn pri" data-ma="${A(()=>{MU.shuffle=false;mPlayList(ids,0,from);})}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${A(()=>{MU.shuffle=true;mPlayList(ids,Math.floor(Math.random()*ids.length),from);})}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:''}${extra}</div></div></div>`;
   const tot=list=>{const s=list.reduce((a,t)=>a+(+t.d||0),0);return `${list.length} ${plural(list.length,'brano','brani')}${s?' · '+(s>=3600?Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min':Math.round(s/60)+' min'):''}`;};
   let html='';const sel=MU.sel;
@@ -2233,18 +2233,18 @@ function renderMusic(){
     const bar=`<div class="mu-filts"><div class="mu-filt"><span class="mini">Ordina</span>${ch('sort','artista','Artista')}${ch('sort','recenti','Aggiunte di recente')}${ch('sort','titolo','Titolo')}</div><div class="mu-filt"><span class="mini">Aggiunte</span>${MUPER.map(([v,l])=>ch('per',v,l)).join('')}</div></div>`;
     html=bar+(list.length?rows(list,'all'):`<div class="mu-empty">${MU.per!=='tutto'?'Nessun brano aggiunto in questo periodo'+(MU.q?` per “${esc(MU.q)}”`:'')+'.':`Nessun brano per “${esc(MU.q)}”.`}</div>`);}
   else if(MU.tab==='album'){const als=muAlbums(muFilter(MU.lib));html=als.length?`<div class="mu-grid">${als.slice(0,MU.limit).map(a=>albumCard(a,A)).join('')}</div>${als.length>MU.limit?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri</button>`:''}`:'<div class="mu-empty">Nessun album.</div>';}
-  else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo({top:0,behavior:"instant"});})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}
+  else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}
   else{const pls=muPls(),rec=mRecent();
     html=`<div class="mu-grid">${[{id:'likes',name:'Mi piace',ids:[...L]},...(rec.length?[{id:'recent',name:'Ascoltati di recente',ids:rec}]:[]),...pls].map(pl=>{const tr=(pl.ids||[]).map(i=>MU.by[i]).filter(Boolean);
-      return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo({top:0,behavior:"instant"});})}">${pl.id==='likes'?`<span class="mcv" style="background:linear-gradient(135deg,var(--cpp),#5b1bff);color:#fff">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
-      ${Object.entries(MUAUTO).map(([k,a])=>{const n=a.ids().length;if(!n&&(k==='dups'||k==='offline'))return'';return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'auto',id:k};MU.limit=200;renderMusic();scrollTo({top:0,behavior:"instant"});})}"><span class="mcv mu-auto mu-auto-${k}">${ico({added:'plus',top:'star',never:'search',offline:'down',dups:'grid'}[k])}</span><b>${a.name}</b><span>${n} ${plural(n,'brano','brani')}</span></button>`;}).join('')}
+      return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo(0,0);})}">${pl.id==='likes'?`<span class="mcv" style="background:linear-gradient(135deg,var(--cpp),#5b1bff);color:#fff">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
+      ${Object.entries(MUAUTO).map(([k,a])=>{const n=a.ids().length;if(!n&&(k==='dups'||k==='offline'))return'';return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'auto',id:k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-${k}">${ico({added:'plus',top:'star',never:'search',offline:'down',dups:'grid'}[k])}</span><b>${a.name}</b><span>${n} ${plural(n,'brano','brani')}</span></button>`;}).join('')}
       ${LOCAL?(()=>{const al=(CACHE.music&&CACHE.music.get('alarm'))||{};return `<button class="mu-card" data-ma="${A(alarmModal)}"><span class="mcv mu-auto mu-auto-alarm">${ico('bell')}</span><b>Sveglia</b><span>${al.on?'Alle '+esc(al.ora||'07:00'):'Spenta'}</span></button>`;})():''}
-      <button class="mu-card" data-ma="${A(()=>{MU.sel={k:'stats'};renderMusic();scrollTo({top:0,behavior:"instant"});})}"><span class="mcv mu-auto mu-auto-stats">${ico('chart')}</span><b>Statistiche</b><span>Cosa ascolti di più</span></button>
+      <button class="mu-card" data-ma="${A(()=>{MU.sel={k:'stats'};renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-stats">${ico('chart')}</span><b>Statistiche</b><span>Cosa ascolti di più</span></button>
       <button class="mu-card" data-ma="${A(()=>plNew())}"><span class="mcv" style="background:var(--p2)">${ico('plus')}</span><b>Nuova playlist</b><span>Crea una raccolta</span></button>
-      ${Object.keys(muDeleted()).length?`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'trash'};renderMusic();scrollTo({top:0,behavior:"instant"});})}"><span class="mcv" style="background:var(--p2)">${ico('trash')}</span><b>Cestino</b><span>${Object.keys(muDeleted()).length} eliminati</span></button>`:''}</div>`;}
+      ${Object.keys(muDeleted()).length?`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'trash'};renderMusic();scrollTo(0,0);})}"><span class="mcv" style="background:var(--p2)">${ico('trash')}</span><b>Cestino</b><span>${Object.keys(muDeleted()).length} eliminati</span></button>`:''}</div>`;}
   body.innerHTML=html;muCovers(body);
 }
-function albumCard(a,A){const ids=a.tr.map(t=>t.i);return `<div class="mu-card" role="button" tabindex="0" data-ma="${A(()=>{MU.sel={k:'album',id:a.k};MU.limit=200;renderMusic();scrollTo({top:0,behavior:"instant"});})}">${mcv(a.cv)}<b>${esc(a.al)}</b><span>${esc(a.a)}${a.y?' · '+esc(a.y):''}</span>${muOnline()?`<button class="mu-fab" type="button" aria-label="Riproduci ${esc(a.al)}" data-ma="${A(()=>{MU.shuffle=false;mPlayList(ids,0,a.al);})}"><svg><use href="#i-mplay"/></svg></button>`:''}</div>`;}
+function albumCard(a,A){const ids=a.tr.map(t=>t.i);return `<div class="mu-card" role="button" tabindex="0" data-ma="${A(()=>{MU.sel={k:'album',id:a.k};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(a.cv)}<b>${esc(a.al)}</b><span>${esc(a.a)}${a.y?' · '+esc(a.y):''}</span>${muOnline()?`<button class="mu-fab" type="button" aria-label="Riproduci ${esc(a.al)}" data-ma="${A(()=>{MU.shuffle=false;mPlayList(ids,0,a.al);})}"><svg><use href="#i-mplay"/></svg></button>`:''}</div>`;}
 
 /* ---------- playlist e mi piace ---------- */
 async function muLike(id){const L=muLikes();if(L.has(id))L.delete(id);else L.add(id);await put('music/likes',{ids:[...L]});mUI();}
@@ -2272,8 +2272,8 @@ function muMore(id){const t=MU.by[id];if(!t)return;const sel=MU.sel,pl=sel&&sel.
     else if(m==='del')muDelete(id);
     else if(m==='radio')muRadio(id);
     else if(m==='newpl')plNew(id);else if(m==='rmpl')plRemove(pl,id);
-    else if(m==='album'){MU.sel={k:'album',id:(t.al||'(senza album)')+'\u0001'+(t.aa||t.a||'').toLowerCase()};MU.limit=200;location.hash='#musica';renderMusic();scrollTo({top:0,behavior:"instant"});mClose();}
-    else if(m==='artist'){MU.sel={k:'artist',id:t.a||'Artista sconosciuto'};MU.limit=200;location.hash='#musica';renderMusic();scrollTo({top:0,behavior:"instant"});mClose();}});
+    else if(m==='album'){MU.sel={k:'album',id:(t.al||'(senza album)')+'\u0001'+(t.aa||t.a||'').toLowerCase()};MU.limit=200;location.hash='#musica';renderMusic();scrollTo(0,0);mClose();}
+    else if(m==='artist'){MU.sel={k:'artist',id:t.a||'Artista sconosciuto'};MU.limit=200;location.hash='#musica';renderMusic();scrollTo(0,0);mClose();}});
 }
 /* ---------- eliminare brani (cestino di 30 giorni su ogni dispositivo) ---------- */
 async function muDelete(id){
@@ -2812,7 +2812,8 @@ function renderCal(){
       ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${x.c}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
       ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i style="--c:${x.c}"></i>`).join('')}</span>`:''}</button>`;}).join('');
   const inMonth=Object.entries(ev).filter(([d])=>d.slice(0,7)===S.calMonth),nT=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='t'&&!x.ghost).length,0),nP=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='p').length,0);
-  $('#c-sum').innerHTML=`In ${esc(MONTHF.format(first).split(' ')[0])}: <b>${nT}</b> ${plural(nT,'ticket in scadenza','ticket in scadenza')} e <b>${nP}</b> ${plural(nP,'pagamento','pagamenti')}.`;
+  const nR=inMonth.reduce((s2,[,e])=>s2+e.filter(x=>x.k==='r').length,0);
+  $('#c-sum').innerHTML=`In ${esc(MONTHF.format(first).split(' ')[0])}: <b>${nT}</b> ${plural(nT,'ticket in scadenza','ticket in scadenza')}${nR?` e <b>${nR}</b> ${plural(nR,'ricorrenza','ricorrenze')}`:''}.`;
   // giorno scelto
   const sd=S.calSel,se=calEvents(sd,sd)[sd]||[],sp=S.spese.filter(x=>x.d===sd),spT=sp.reduce((s,x)=>s+(+x.amt||0),0);
   const hOn=sd<=t?hs.filter(h=>CapriDigest.habitOn(h,sd)):[],hDone=hOn.filter(h=>(h.done||{})[sd]);
@@ -3110,7 +3111,7 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   if(v==='finanze')renderFin();else if(v==='oggi')renderOggi();else if(v==='note')renderNotes();else if(v==='diary')renderDiary();else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
-  scrollTo({top:0,behavior:"instant"});
+  scrollTo(0,0);
 }
 addEventListener('hashchange',route);
 /* le sezioni nascoste non si ridisegnano a ogni modifica: si segnano «da rifare» e si aggiornano quando le apri (meno lavoro = niente scatti) */
@@ -3126,7 +3127,7 @@ document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.a
   else if(k===' '&&MU.qi>=0&&AU.src){e.preventDefault();mToggle();}else if(k==='ArrowRight'&&e.shiftKey&&MU.qi>=0){mNext();}else if(k==='ArrowLeft'&&e.shiftKey&&MU.qi>=0){mPrev();}
   else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kbs">${[['1 … 6','Oggi, Ticket, Diary, Note, Musica, Calendario'],['N','Nuovo ticket'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
 /* trascina in giù per aggiornare (telefono) */
-(function(){let y0=null,dy=0,el=null;const can=()=>OV.hidden&&scrollY<=0&&$('#mpf').hidden&&!document.body.classList.contains('lock');
+(function(){let y0=null,dy=0,el=null;const can=()=>(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)&&OV.hidden&&scrollY<=0&&$('#mpf').hidden&&!document.body.classList.contains('lock');
   addEventListener('touchstart',e=>{if(!can()||e.touches.length>1||e.target.closest('.mpf-in,input,textarea,.mu-list .mr.sw,.swr'))return;y0=e.touches[0].clientY;dy=0;},{passive:true});
   addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||scrollY>0){if(el)el.style.transform='translate(-50%,-60px)';return;}
     if(!el){el=document.createElement('div');el.id='ptr';el.innerHTML='<svg><use href="#i-refresh"/></svg>';document.body.append(el);}

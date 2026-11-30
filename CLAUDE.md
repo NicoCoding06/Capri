@@ -124,6 +124,23 @@ Ticket: `rep` (g1, s1, s2, m1, m3, m6, a1) = si ripete; completandolo nasce il s
 Diary: `rev {n,next,last}` per il ripasso dilazionato (logica in digest.js, condivisa).
 Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudini, ripasso, custom.
 
+## Novità della notte (1 dicembre 2026)
+- Ticket: scrittura veloce `parseQuick` (src/app.js, copia in `server/quick.mjs` usata da Siri: tenerle uguali): giorno, ora, `!`/`!!`/urgente,
+  `#categoria`, «ogni settimana». Campi `time` «HH:MM» e `remBefore` (minuti) → `reminderTick` nel server (push + SSE `REMIND`, `DB.meta.remSent`).
+  Gesti `swipeRows` (destra = fatto, sinistra = `snoozeSheet`). Annulla dopo «completato».
+- Cestino: `drop()` copia in coll `cestino` (`<coll>~<id>` {coll,id,data,at,t}) le collezioni in `TRASH`; `dropUndo` mostra «Annulla»;
+  `trashPurge` dopo 30 giorni (allegati dei ticket cancellati solo allora); menu ⋯ → Cestino.
+- Oggi: meteo (`/api/meteo`, `/api/meteo/cerca`, Open-Meteo, `config.meteo {name,lat,lon}`, riga nel riepilogo del mattino), ricorrenze
+  (coll `ricorrenze` {nome, d 'AAAA-MM-GG' o '0000-MM-GG', tipo, prima}; notifica alle 9), piano del giorno IA (`ia/piano`).
+- Ticket → Statistiche (`ticketStats`). Note → crea ticket, copia, togli spuntate. Diary → Esporta (.md).
+- Musica: testi `/api/testi/<id>` (LRCLIB, cache in `~/capri-dati/testi/`), `mPane` cover/coda/testo, `muEdit` (music/meta src 'manuale'),
+  link e playlist YouTube in `/api/yt/download`, gesti sul lettore, `plReorder`/`dragSort`, `queueToPl`.
+- IA: `/api/ia/fai` {tipo: passi|migliora|riassumi|tag|piano|chiedi}; «Chiedi a Capri» (`askModal`) cerca con un punteggio tipo BM25 in diary,
+  note, ticket, letture e risponde citando [n].
+- Fluidità: le sezioni nascoste non si ridisegnano (`LAZY`, rifatte all'apertura); finestre a pannello dal basso sotto 700 px (trascina giù
+  l'intestazione), chiusura animata con copia «fantasma»; Indietro chiude la finestra (`history.state.cm`); `uiConfirm`/`uiPrompt` al posto di
+  confirm/prompt; trascina giù per aggiornare (solo app installata); barra «senza collegamento» (`netBar`); scorciatoie (tasto ?).
+
 ## Telefono
 - Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,
   schede e filtri che scorrono senza andare a capo, campi a 16 px (niente zoom su iPhone), finestre con intestazione e pulsanti fissi, `overflow-x:clip`.
