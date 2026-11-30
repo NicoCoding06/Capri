@@ -1187,16 +1187,12 @@ function renderOggi(){
   late.sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)).slice(0,3).forEach(t=>al.push({c:'var(--u4)',t:`<b>${esc(t.title)}</b>`,s:relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
   if(late.length>3)al.push({c:'var(--u4)',t:`Altri ${late.length-3} ticket scaduti`,s:'vedi tutti',a:A(()=>{S.tf={...S.tf,status:'attivi',late:true,soon:false,urg:0};location.hash='#ticket';})});
   soonT.forEach(t=>al.push({c:'var(--u3)',t:`<b>${esc(t.title)}</b>`,s:'scade '+relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
-  abs.filter(a=>a.n<=(a.x.remind??7)).slice(0,5).forEach(({x,n})=>al.push({c:n<0?'var(--u4)':n<=2?'var(--u3)':'var(--og)',t:`<b>${esc(x.name)}</b>${x.amt?` · ${eur(+x.amt)}`:''}`,s:n<0?`scaduto da ${-n} ${plural(-n,'giorno','giorni')}`:n===0?'scade oggi':`tra ${n} ${plural(n,'giorno','giorni')}`,a:A(()=>payModal(x))}));
-  if(bud&&mTot>bud)al.push({c:'var(--u4)',t:`Hai superato il budget di ${esc(monthName(thisMonth()))}`,s:`di ${eur(mTot-bud)}`,a:A(()=>{S.month=thisMonth();location.hash='#spese';})});
-  else if(bud&&mTot>.85*bud)al.push({c:'var(--u2)',t:`Hai usato il ${Math.round(mTot/bud*100)}% del budget del mese`,s:`restano ${eur(bud-mTot)}`,a:A(()=>{S.month=thisMonth();location.hash='#spese';})});
   S.wish.filter(w=>(w.status||'voglio')==='voglio'&&w.target&&priceOf(w)!=null&&priceOf(w)<=w.target).slice(0,3).forEach(w=>al.push({c:'var(--u1)',t:`<b>${esc(w.name)}</b> è sotto il tuo prezzo obiettivo`,s:eur(priceOf(w)),a:A(()=>{location.hash='#wishlist';})}));
   if(!(CACHE.push&&CACHE.push.size)&&!(S.cfg&&S.cfg.notifHide))al.push({c:'var(--wt)',t:'Ricevi ogni giorno il riepilogo dei ticket sul telefono',s:'Attiva notifiche',a:A(()=>notifModal())});
   $('#o-alerts').innerHTML=al.map(x=>`<button class="alert" style="--c:${x.c}" data-oa="${x.a}"><span class="dot" style="--c:${x.c}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
   const parts=[];
   parts.push(act.length?`hai <b>${act.length} ${plural(act.length,'ticket aperto','ticket aperti')}</b>${late.length?` (${late.length} ${plural(late.length,'scaduto','scaduti')})`:''}`:'non hai ticket aperti');
   if(due7.length)parts.push(`<b>${due7.length} ${plural(due7.length,'scadenza','scadenze')}</b> nei prossimi 7 giorni`);
-  parts.push(`questo mese hai speso <b>${eur(mTot)}</b>`);
   $('#o-sum').innerHTML=cap(parts.slice(0,-1).join(', ')+(parts.length>1?' e ':'')+parts[parts.length-1])+'.';
   const todo=act.slice().sort((a,b)=>(a.due?Date.parse(a.due):9e15)-(b.due?Date.parse(b.due):9e15)||(b.urg||2)-(a.urg||2)).slice(0,6);
   const card=(cl,icon,title,link,inner)=>`<div class="card" style="--c:${cl}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}</h2>${inner}</div>`;
@@ -1213,7 +1209,7 @@ function renderOggi(){
   const cNotes=card('var(--nt)','note','Note fissate',['#note','Tutte'],pins.length?`<div class="onotes">${pins.map(n=>nCard(n,true)).join('')}</div>`:`<p class="mini">Fissa una nota per vederla qui.</p><button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>noteModal(null))}">${ico('plus')}Nuova nota</button>`);
   const dl=S.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0)).slice(0,3),stk=dStreak();
   const cDiary=card('var(--dy)','book','Diary',['#diary','Apri'],(dl.length?`<div class="rows">${dl.map(x=>`<button class="rowi" data-oa="${A(()=>diaryModal(x))}" style="--c:${esc(dcatCol(x.cat))}"><span class="dot"></span><span class="t">${esc(x.title||'Senza titolo')}</span><span class="s">${esc(relDays(daysTo(x.date)).replace('scaduto da','').replace('scaduto ieri','ieri').replace(/^ /,'')).replace(/^(\d+) giorni$/,'$1 giorni fa')}</span></button>`).join('')}</div>`:`<p class="mini">Cosa hai imparato oggi al lavoro?</p>`)+`${stk>1?`<p class="mini" style="margin-top:10px">🔥 ${stk} giorni di fila</p>`:''}<button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>diaryModal(null))}">${ico('plus')}Nuovo appunto</button>`);
-  $('#o-dash').innerHTML=cTodo+habitsCard(card,A)+reviewCard(card,A)+cMoney+cNext+cDiary+cWish+cNotes;
+  $('#o-dash').innerHTML=cTodo+habitsCard(card,A)+reviewCard(card,A)+cDiary+cWish+cNotes;
 }
 $('#v-oggi').addEventListener('click',e=>{
   if(e.target.closest('.onotes')){onNoteClick(e);return;}
@@ -1224,11 +1220,9 @@ function quickAdd(k){if(k==='spesa')spesaModal();else if(k==='ticket')ticketModa
 $('#add-btn').onclick=()=>{
   openModal(`<div class="mh"><h2>Aggiungi</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="quick">
-    <button style="--c:var(--fn)" data-q="spesa">${ico('wallet')}Spesa<span>Importo e categoria in due tocchi</span></button>
     <button style="--c:var(--tk)" data-q="ticket">${ico('ticket')}Ticket<span>Qualcosa da fare, con scadenza</span></button>
     <button style="--c:var(--nt)" data-q="nota">${ico('note')}Nota<span>Un appunto veloce</span></button>
     <button style="--c:var(--nt)" data-q="lista">${ico('note')}Lista<span>Spesa, cose da comprare…</span></button>
-    <button style="--c:var(--og)" data-q="abb">${ico('repeat')}Abbonamento<span>O una scadenza da ricordare</span></button>
     <button style="--c:var(--wl)" data-q="wish">${ico('star')}Desiderio<span>Da aggiungere alla wishlist</span></button>
     <button style="--c:var(--dy)" data-q="diary">${ico('book')}Diary<span>Una cosa imparata al lavoro</span></button>
     <button style="--c:var(--cpg)" data-q="habit">${ico('check')}Abitudine<span>Una cosa da fare ogni giorno</span></button>
@@ -1533,6 +1527,7 @@ function muStatus(){
   if(on){sum.innerHTML=`<span class="mu-st on"><i></i>${esc((h.info&&h.info.name)||'Dispositivo')} acceso</span> · ${n.toLocaleString('it-IT')} ${plural(n,'brano','brani')}${MU.loading?' · aggiorno…':''}`;}
   else sum.innerHTML=`<span class="mu-st"><i></i>Nessun dispositivo acceso</span>${h.at?` · ultimo segnale da ${esc((h.info&&h.info.name)||'dispositivo')} ${esc(ago(+h.at))}`:''}${MU.err&&h.url?' · '+esc(MU.err):''}${n?` · vedi la libreria, ma per ascoltare serve il tablet (o il PC) acceso con Capri Musica`:''}`;
   acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
+    ${n?`<button class="btn${MSEL.on?' pri':''}" data-ma="${MACT.push(()=>mselToggleMode(!MSEL.on))-1}">${ico('check')}${MSEL.on?'Fine':'Seleziona'}</button>`:''}
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
 }
 /* ---------- Scarica musica (solo Capri sul tablet): il tablet cerca su YouTube e scarica con yt-dlp ---------- */
@@ -1617,7 +1612,7 @@ function renderMusic(){
       :`<div class="mu-empty"><b>Nessun dispositivo acceso</b>Accendi il tablet con Capri Musica aperto in Termux: la libreria comparirà qui entro un minuto.</div>`;
     return;}
   const rows=(list,ctx,numbered)=>{MU.lists[ctx]=list.map(t=>t.i);const cur=MU.queue[MU.qi];const shown=list.slice(0,MU.limit);
-    return `<div class="mu-list">${shown.map((t,i)=>`<div class="mr${t.i===cur?' cur':''}${on?'':' off'}" data-mr="${i}" data-ctx="${ctx}"><span class="mn">${t.i===cur&&!AU.paused?'♪':numbered&&t.n?t.n:i+1}</span>${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span><span class="mal">${esc(t.al)}</span><span class="md2">${t.d?fmtDur(t.d):''}</span><button class="mi${L.has(t.i)?' liked':''}" data-like="${t.i}" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mi" data-more="${t.i}" aria-label="Altro">⋯</button></div>`).join('')}</div>
+    return `<div class="mu-list">${shown.map((t,i)=>`<div class="mr${t.i===cur?' cur':''}${on?'':' off'}${MSEL.on&&MSEL.ids.has(t.i)?' pk':''}" data-mr="${i}" data-ctx="${ctx}"><span class="mn">${t.i===cur&&!AU.paused?'♪':numbered&&t.n?t.n:i+1}</span>${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span><span class="mal">${esc(t.al)}</span><span class="md2">${t.d?fmtDur(t.d):''}</span><button class="mi${L.has(t.i)?' liked':''}" data-like="${t.i}" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mi" data-more="${t.i}" aria-label="Altro">⋯</button></div>`).join('')}</div>
       ${list.length>shown.length?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri ${Math.min(400,list.length-shown.length)} (${list.length-shown.length} in tutto)</button>`:''}`;};
   const head=(cv,kick,title,sub,ids,from,extra='')=>`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;MU.limit=200;renderMusic();scrollTo(0,0);})}">‹ Indietro</button>
     <div class="mu-head">${mcv(cv)}<div><p class="mini">${esc(kick)}</p><h2>${esc(title)}</h2><p>${sub}</p><div class="mu-acts">${on&&ids.length?`<button class="btn pri" data-ma="${A(()=>{MU.shuffle=false;mPlayList(ids,0,from);})}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${A(()=>{MU.shuffle=true;mPlayList(ids,Math.floor(Math.random()*ids.length),from);})}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:''}${extra}</div></div></div>`;
@@ -1689,6 +1684,48 @@ async function muDelete(id){
   muSetLib({tracks:MU.lib,at:MU.libAt});renderMusic();mUI();
   toast(`«${t.t}» eliminato`,'ok');
   if(muOnline())fetch(muUrl('del',id),{cache:'no-store'}).catch(()=>{});
+}
+async function muDeleteMany(ids){
+  ids=ids.filter(id=>MU.by[id]);if(!ids.length)return false;
+  const n=ids.length;
+  if(!confirm(`Eliminare ${n} ${plural(n,'brano','brani')}?\n\n${ids.slice(0,6).map(id=>'• '+MU.by[id].t+' — '+MU.by[id].a).join('\n')}${n>6?`\n…e altri ${n-6}`:''}\n\nVerranno tolti dalla cartella della musica. Per 30 giorni li puoi ripristinare da Musica → Playlist → Cestino.`))return false;
+  const gone=new Set(ids);
+  if(MU.queue.some(x=>gone.has(x))){const cur=MU.queue[MU.qi];MU.queue=MU.queue.filter(x=>!gone.has(x));MU.orig=MU.orig.filter(x=>!gone.has(x));
+    if(gone.has(cur)){AU.pause();AU.removeAttribute('src');try{AU.load();}catch(e){}MU.qi=Math.min(MU.qi,MU.queue.length-1);if(MU.queue.length&&MU.qi>=0)mLoad(true);}else MU.qi=MU.queue.indexOf(cur);mSave();}
+  const del={...muDeleted()},lim=Date.now()-60*864e5;for(const k in del)if((del[k].at||0)<lim)delete del[k];
+  for(const id of ids){const t=MU.by[id];del[id]={at:Date.now(),t:t.t,a:t.a,al:t.al||''};}
+  if(!await put('music/deleted',{ids:del}))return false;
+  muSetLib({tracks:MU.lib,at:MU.libAt});mUI();
+  toast(`${n} ${plural(n,'brano eliminato','brani eliminati')}`,'ok');
+  if(muOnline())for(const id of ids)fetch(muUrl('del',id),{cache:'no-store'}).catch(()=>{});
+  return true;
+}
+/* ---------- selezione multipla ---------- */
+const MSEL={on:false,ids:new Set()};
+function mselToggleMode(on){MSEL.on=on;MSEL.ids.clear();document.body.classList.toggle('msel',on);renderMusic();mselBar();}
+function mselBar(){let b=$('#msel-bar');
+  if(!MSEL.on){if(b)b.remove();return;}
+  if(!b){b=document.createElement('div');b.id='msel-bar';b.className='msel-bar';document.body.appendChild(b);
+    b.addEventListener('click',async e=>{const x=e.target.closest('[data-ms]');if(!x)return;const a=x.dataset.ms,ids=[...MSEL.ids];
+      if(a==='x')return mselToggleMode(false);
+      if(a==='all'){const vis=[...document.querySelectorAll('#mu-body [data-mr]')].map(r=>(MU.lists[r.dataset.ctx]||[])[+r.dataset.mr]).filter(Boolean);const allOn=vis.every(i=>MSEL.ids.has(i));vis.forEach(i=>allOn?MSEL.ids.delete(i):MSEL.ids.add(i));renderMusic();return mselBar();}
+      if(!ids.length){toast('Tocca i brani da selezionare','');return;}
+      if(a==='del'){if(await muDeleteMany(ids))mselToggleMode(false);}
+      else if(a==='queue'){if(MU.qi<0)mPlayList(ids,0,'Selezione');else{MU.queue.push(...ids);MU.orig.push(...ids);mSave();mUI();toast(`${ids.length} in coda`,'ok');}mselToggleMode(false);}
+      else if(a==='pl'){mselPlaylist(ids);}});}
+  const n=MSEL.ids.size;
+  b.innerHTML=`<span class="msel-n"><b>${n}</b><span class="lw"> ${plural(n,'selezionato','selezionati')}</span></span><button class="btn ghost sm" data-ms="all" type="button">Tutti</button>
+    <button class="btn sm" data-ms="queue" type="button" aria-label="Aggiungi in coda" ${n?'':'disabled'}>${ico('queue')}In coda</button><button class="btn sm" data-ms="pl" type="button" aria-label="Aggiungi a una playlist" ${n?'':'disabled'}>${ico('plus')}Playlist</button>
+    <button class="btn sm mu-del" data-ms="del" type="button" ${n?'':'disabled'}>${ico('trash')}Elimina</button><button class="btn ghost sm" data-ms="x" type="button" aria-label="Esci dalla selezione">Annulla</button>`;
+}
+function mselPlaylist(ids){
+  openModal(`<div class="mh"><h2>Aggiungi ${ids.length} ${plural(ids.length,'brano','brani')}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <div class="mu-menu">${muPls().map(p=>`<button data-pl="${esc(p.id)}">${ico('plus')}${esc(p.name)}</button>`).join('')}<button data-pl="">${ico('plus')}Nuova playlist</button></div>`);
+  DLG.querySelector('.mu-menu').addEventListener('click',async e=>{const b=e.target.closest('[data-pl]');if(!b)return;closeModal();
+    let p=b.dataset.pl?muPls().find(x=>x.id===b.dataset.pl):null;
+    if(!p){const name=prompt('Nome della nuova playlist');if(!name||!name.trim())return;const id='pl'+Date.now().toString(36);p={id,name:name.trim(),ids:[],created:Date.now()};}
+    const all=(p.ids||[]).filter(x=>!ids.includes(x)).concat(ids);
+    await put('playlists/'+p.id,{...body(p),ids:all,upd:Date.now()});toast(`${ids.length} aggiunti a “${p.name}”`,'ok');mselToggleMode(false);});
 }
 async function muRestore(id){
   const del={...muDeleted()};const x=del[id];delete del[id];
@@ -1776,6 +1813,7 @@ $('#v-musica').addEventListener('click',e=>{
   const mo=e.target.closest('[data-more]');if(mo){e.stopPropagation();muMore(mo.dataset.more);return;}
   const a=e.target.closest('[data-ma]');if(a){e.stopPropagation();const f=MACT[+a.dataset.ma];if(f)f();return;}
   const r=e.target.closest('[data-mr]');if(r){const ids=MU.lists[r.dataset.ctx]||[],i=+r.dataset.mr;
+    if(MSEL.on){const id=ids[i];if(!id)return;MSEL.ids.has(id)?MSEL.ids.delete(id):MSEL.ids.add(id);r.classList.toggle('pk',MSEL.ids.has(id));mselBar();return;}
     if(MU.queue[MU.qi]===ids[i]&&AU.src){mToggle();return;}
     const from=MU.sel?($('#mu-body h2')||{}).textContent:({brani:'Tutti i brani'})[MU.tab]||'';mPlayList(ids,i,from);}
 });
@@ -2202,13 +2240,14 @@ $('#menu-btn').onclick=()=>{
 };
 
 /* ================= ROUTER + BOOT ================= */
-const VIEWS=['oggi','ticket','wishlist','finanze','diary','note','musica','calendario'];
-const HALIAS={spese:['finanze','spese'],abbonamenti:['finanze','abb'],fogli:['finanze','fogli']};
+const VIEWS=['oggi','ticket','wishlist','diary','note','musica','calendario']; /* Finanze tolta su richiesta: i dati di spese, abbonamenti e fogli restano salvati */
+const HALIAS={};
 function route(){
   let hh=location.hash.slice(1);
   const qs=/(^|[?&])casuale\b/.test(location.search);
   if(hh==='casuale'||hh==='musica-casuale'||qs){hh='musica';try{history.replaceState(null,'',location.pathname+'#musica');}catch(e){}muAutoShuffle();}
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
+  if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
   if(!VIEWS.includes(v))v='oggi';
   if(S.ed&&!(v==='finanze'&&S.fsub==='fogli'))commitEdit(0,0,true);
   S.view=v;document.body.dataset.v=v;

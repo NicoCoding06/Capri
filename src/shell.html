@@ -608,6 +608,24 @@ a.rowi{text-decoration:none}
 .mr:hover{background:rgba(255,255,255,.05)}.mr.cur{background:color-mix(in srgb,var(--mu) 10%,transparent)}.mr.cur .mt b{color:var(--mu)}
 .mr .mn{color:var(--dim);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
 .mr.cur .mn{color:var(--mu)}
+/* selezione multipla */
+body.msel .mr .mn{font-size:0;display:flex;justify-content:flex-end}
+body.msel .mr .mn::before{content:'';width:20px;height:20px;border-radius:6px;border:2px solid var(--line2);display:block}
+body.msel .mr.pk{background:color-mix(in srgb,#3dff9a 12%,transparent)}
+body.msel .mr.pk .mn::before{background:#3dff9a;border-color:#3dff9a;box-shadow:0 0 10px -2px #3dff9a;-webkit-mask:none}
+body.msel .mr.pk .mn::after{content:'✓';position:absolute;color:#0b0710;font:900 14px/20px sans-serif;width:20px;text-align:center}
+body.msel .mr .mn{position:relative}
+@media(max-width:700px){body.msel .mr{grid-template-columns:28px 44px minmax(0,1fr) 34px 34px}body.msel .mr .mn{display:flex}}
+.msel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:80;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;
+  max-width:min(720px,calc(100vw - 20px));padding:10px 12px;border-radius:18px;background:rgba(10,6,14,.94);border:1px solid #3dff9a;box-shadow:0 0 30px -8px #3dff9a;backdrop-filter:blur(12px)}
+.msel-n{font-size:14px;margin-right:4px}.msel-bar .btn[disabled]{opacity:.4}
+body.msel #v-musica{padding-bottom:170px}
+@media(max-width:700px){.msel-bar{flex-wrap:nowrap;gap:6px;padding:8px;bottom:calc(88px + env(safe-area-inset-bottom));width:calc(100vw - 16px)}
+  .msel-bar .btn{padding:0 10px;min-height:38px;font-size:13px}.msel-bar .btn svg{margin:0}
+  .msel-bar [data-ms=queue],.msel-bar [data-ms=pl]{font-size:0;gap:0;padding:0 10px}.msel-bar [data-ms=queue] svg,.msel-bar [data-ms=pl] svg{width:18px;height:18px}
+  .msel-n{font-size:15px;flex:1;white-space:nowrap;padding-left:4px}.msel-n .lw{display:none}}
+.msel-bar .mu-del{color:#ff2e93;border-color:color-mix(in srgb,#ff2e93 50%,transparent)}
+body.msel #mp{display:none!important}
 .mt{min-width:0}.mt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt span,.mal{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .md2{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
 .mcv{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,color-mix(in srgb,var(--mu) 30%,#111),#1a1020);display:grid;place-items:center;overflow:hidden;flex:none;color:rgba(255,255,255,.5)}
@@ -789,7 +807,6 @@ body.has-mp main{padding-bottom:110px}
     <a href="#oggi" data-nav="oggi"><svg><use href="#i-home"/></svg><span>Oggi</span></a>
     <a href="#ticket" data-nav="ticket"><svg><use href="#i-ticket"/></svg><span>Ticket</span></a>
     <a href="#wishlist" data-nav="wishlist"><svg><use href="#i-star"/></svg><span>Wishlist</span></a>
-    <a href="#finanze" data-nav="finanze"><svg><use href="#i-wallet"/></svg><span>Finanze</span></a>
     <a href="#diary" data-nav="diary"><svg><use href="#i-book"/></svg><span>Diary</span></a>
     <a href="#note" data-nav="note"><svg><use href="#i-note"/></svg><span>Note</span></a>
     <a href="#musica" data-nav="musica"><svg><use href="#i-music"/></svg><span>Musica</span></a>
@@ -804,7 +821,7 @@ body.has-mp main{padding-bottom:110px}
       <svg class="hero-art" id="o-art" viewBox="0 0 24 24"><use href="#i-home"/></svg>
       <button class="cp-bot" type="button" aria-label="Bit, la mascotte di Capri"><svg class="b"><use href="#cp-bot-art"/></svg><svg class="r" aria-hidden="true"><use href="#cp-bot-art"/></svg><svg class="g" aria-hidden="true"><use href="#cp-bot-art"/></svg></button><div class="cp-say" id="cp-say" role="status"></div>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1 id="o-hi">Ciao</h1><p class="sum" id="o-sum">&nbsp;</p></div>
-        <div class="right qa"><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a><button class="btn pri" data-quick="spesa"><svg><use href="#i-plus"/></svg>Spesa</button></div></div>
+        <div class="right qa"><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
     </div>
     <div class="alerts" id="o-alerts"></div>
     <div class="dash" id="o-dash"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
