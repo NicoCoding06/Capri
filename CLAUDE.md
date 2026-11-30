@@ -137,6 +137,8 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   link e playlist YouTube in `/api/yt/download`, gesti sul lettore, `plReorder`/`dragSort`, `queueToPl`.
 - IA: `/api/ia/fai` {tipo: passi|migliora|riassumi|tag|piano|chiedi}; «Chiedi a Capri» (`askModal`) cerca con un punteggio tipo BM25 in diary,
   note, ticket, letture e risponde citando [n].
+- Ticket: modelli (coll `modelli` {name,title,desc,cat,urg,rep,sub,used}) e «Duplica» nella finestra del ticket.
+- Server: pagine statiche compresse (brotli/gzip, cache `ZC`) con ETag/304; `/api/docs` compresso (`sendZ`).
 - Fluidità: le sezioni nascoste non si ridisegnano (`LAZY`, rifatte all'apertura); finestre a pannello dal basso sotto 700 px (trascina giù
   l'intestazione), chiusura animata con copia «fantasma»; Indietro chiude la finestra (`history.state.cm`); `uiConfirm`/`uiPrompt` al posto di
   confirm/prompt; trascina giù per aggiornare (solo app installata); barra «senza collegamento» (`netBar`); scorciatoie (tasto ?).
