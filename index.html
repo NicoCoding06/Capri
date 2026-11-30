@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-aamU3fruHhrUduyyyVT2/qMu4aW7dkpgyS7EfqZ0OQI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-OS2g/Ypny8N3m9Ea3sggwXLvi7JfAu5cuxGWdXLBYz8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -755,20 +755,6 @@ body.msel #mp{display:none!important}
 .rd-in table{border-collapse:collapse;font-size:15px}.rd-in td,.rd-in th{border:1px solid var(--line);padding:4px 8px}
 .rd-sum{font:15px/1.5 Helvetica,Arial,sans-serif;background:color-mix(in srgb,#3dff9a 8%,var(--p1));border:1px solid color-mix(in srgb,#3dff9a 35%,transparent);border-radius:14px;padding:12px 14px;margin:0 0 24px}
 .rd-hl{position:fixed;z-index:3;transform:translate(-50%,-110%);display:none}.rd-hl.on{display:block}
-/* podcast */
-.pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.pc-c{background:none;border:0;color:inherit;text-align:left;cursor:pointer;padding:0}.pc-c img,.pc-c i{display:block;width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;background:linear-gradient(135deg,#5b1bff,#ff2e93)}
-.pc-c b{display:block;margin-top:8px;font-size:15px;line-height:1.25}.pc-c span{display:block;color:var(--mut);font-size:13px}.pc-c em{font-style:normal;color:#3dff9a;font-size:12px}
-.pc-ep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
-.pc-ep b{display:block;line-height:1.3}.pc-ep small{display:block;color:var(--mut);margin-top:3px}.pc-ep .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}.pc-ep .bar i{display:block;height:100%;background:#3dff9a}
-.pc-ep.done{opacity:.5}.pc-ep p{margin:8px 0 0;color:var(--mut);font-size:14px;white-space:pre-wrap}
-.pcp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:79;width:min(720px,calc(100vw - 16px));display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:18px;background:rgba(10,6,14,.95);border:1px solid #5b1bff;box-shadow:0 0 30px -8px #5b1bff;backdrop-filter:blur(12px)}
-.pcp img,.pcp i{width:52px;height:52px;border-radius:10px;object-fit:cover;background:linear-gradient(135deg,#5b1bff,#ff2e93)}
-.pcp b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.pcp small{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
-.pcp input[type=range]{width:100%;margin:4px 0 0;min-height:0;padding:0;height:4px;accent-color:#3dff9a}
-.pcp-c{display:flex;gap:4px;align-items:center}.pcp-c button{min-width:38px;height:38px;border-radius:10px;border:0;background:none;color:#fff;cursor:pointer;font-weight:700;font-size:13px}.pcp-c button.pl{background:#fff;color:#0b0710;border-radius:50%;width:42px;height:42px}
-.pcp-c button svg{width:20px;height:20px}
-@media(min-width:900px){.pcp{bottom:20px}}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
@@ -1022,7 +1008,7 @@ body.has-mp main{padding-bottom:110px}
         <div class="right" id="mu-acts"></div></div>
     </div>
     <div class="mu-bar"><label class="srch"><svg><use href="#i-search"/></svg><input id="mu-q" type="search" placeholder="Cerca brani, artisti, album" autocomplete="off" aria-label="Cerca nella musica"></label>
-      <div class="seg" id="mu-tabs"><button data-mt="brani" class="on">Brani</button><button data-mt="album">Album</button><button data-mt="artisti">Artisti</button><button data-mt="playlist">Playlist</button><button data-mt="podcast" id="mu-tab-pc" hidden>Podcast</button><button data-mt="scarica" id="mu-tab-dl" hidden>Scarica</button></div></div>
+      <div class="seg" id="mu-tabs"><button data-mt="brani" class="on">Brani</button><button data-mt="album">Album</button><button data-mt="artisti">Artisti</button><button data-mt="playlist">Playlist</button><button data-mt="scarica" id="mu-tab-dl" hidden>Scarica</button></div></div>
     <div id="mu-body"></div>
   </section>
   <section class="view" id="v-calendario" hidden>
@@ -2754,7 +2740,7 @@ async function iaModal(){let st={};try{st=await dlApi('GET','api/ia');}catch(e){
   const draw=()=>{const el=$('#ia-b');if(!el)return;const gb=(st.peso/1e9).toFixed(1).replace('.',',');
     el.innerHTML=!st.llama?`<p>Sul tablet manca ancora <b>llama.cpp</b>, il programma che fa funzionare l'IA. In Termux scrivi <code>capri aggiorna</code>: si installa da solo, poi torna qui.</p>`
       :st.scarico?`<p>Scarico il modello: <b>${st.scarico.pct}%</b> (${st.scarico.mb} MB di circa ${Math.round(st.peso/1048576)}). Puoi chiudere: continua sul tablet.</p><div class="dlj" style="background:none;border:0;padding:0;grid-template-columns:1fr"><div class="bar"><i style="width:${Math.max(2,st.scarico.pct)}%"></i></div></div>`
-      :!st.modello?`<p>Un piccolo modello di intelligenza artificiale gira <b>sul tablet</b>: niente cloud, i tuoi testi non escono mai di casa. Serve a:</p><ul class="mini" style="margin:0 0 10px;padding-left:18px"><li>riassumere gli articoli di «Leggi dopo» e le puntate dei podcast;</li><li>dare un titolo chiaro e un riassunto ai ticket che arrivano dalle email;</li><li>scriverti ogni lunedì il riepilogo della settimana, nella pagina Oggi.</li></ul><p class="mini">Modello: ${esc(st.nome)}, licenza aperta, circa ${gb} GB da scaricare una volta sola (meglio con il Wi-Fi). Sul tablet è lento: un riassunto richiede da qualche secondo a un minuto.</p>${st.err?`<p style="color:#ff2e93">Ultimo tentativo: ${esc(st.err)}</p>`:''}`
+      :!st.modello?`<p>Un piccolo modello di intelligenza artificiale gira <b>sul tablet</b>: niente cloud, i tuoi testi non escono mai di casa. Serve a:</p><ul class="mini" style="margin:0 0 10px;padding-left:18px"><li>riassumere gli articoli di «Leggi dopo»;</li><li>dare un titolo chiaro e un riassunto ai ticket che arrivano dalle email;</li><li>scriverti ogni lunedì il riepilogo della settimana, nella pagina Oggi.</li></ul><p class="mini">Modello: ${esc(st.nome)}, licenza aperta, circa ${gb} GB da scaricare una volta sola (meglio con il Wi-Fi). Sul tablet è lento: un riassunto richiede da qualche secondo a un minuto.</p>${st.err?`<p style="color:#ff2e93">Ultimo tentativo: ${esc(st.err)}</p>`:''}`
       :`<p>✓ IA locale ${st.on?'<b>attiva</b>':'spenta'}${st.accesa?' · in funzione adesso':''}.</p>
         <label class="f row"><input type="checkbox" id="ia-on" ${st.on?'checked':''}><span>Attiva</span></label>
         <label class="f row"><input type="checkbox" id="ia-em" ${st.email?'checked':''}><span>Titolo e riassunto per i ticket dalle email lunghe</span></label>
@@ -2770,14 +2756,13 @@ async function iaModal(){let st={};try{st=await dlApi('GET','api/ia');}catch(e){
 /* ---------- chiavi dei servizi aperti (restano sul tablet, mai mostrate) ---------- */
 async function keysModal(){let k={};try{k=await dlApi('GET','api/chiavi');}catch(e){}
   openModal(`<div class="mh"><h2>Servizi aperti</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
-  <p class="mini" style="margin:-6px 0 12px">Due servizi gratuiti e aperti chiedono una chiave personale (si crea in un minuto). Le chiavi restano sul tablet e non vengono mai mostrate di nuovo.</p>
+  <p class="mini" style="margin:-6px 0 12px">AcoustID, servizio gratuito e aperto, chiede una chiave personale (si crea in un minuto). Le chiavi restano sul tablet e non vengono mai mostrate di nuovo.</p>
   <form class="form" id="kf" autocomplete="off">
     <div class="f full"><span><b>AcoustID</b> ${k.acoustid?'✓ impostata':''} · riconosce i brani dal suono</span><input name="acoustid" placeholder="${k.acoustid?'•••••• (lascia vuoto per non cambiarla)':'Chiave dell\'applicazione'}"><small class="mini">Su acoustid.org accedi, poi «My applications» → «Register a new application» (nome: Capri) e copia la «API key».</small></div>
-    <div class="f full"><span><b>Podcast Index</b> ${k.podcastindex?'✓ impostata':''} · cerca i podcast per nome</span><input name="piKey" placeholder="API Key"><input name="piSecret" placeholder="API Secret" style="margin-top:8px"><small class="mini">Su api.podcastindex.org registrati gratis: ti arrivano Key e Secret per email. Senza chiave puoi comunque aggiungere un podcast incollando il suo link RSS.</small></div>
   </form>
-  <div class="mf">${k.acoustid||k.podcastindex?'<button class="btn ghost danger" id="kf-del" type="button">Togli le chiavi</button>':''}<span class="sp"></span><button class="btn pri" id="kf-ok" type="button">Salva</button></div>`);
-  $('#kf-ok').onclick=async()=>{const f=$('#kf');try{await dlApi('POST','api/chiavi',{acoustid:f.acoustid.value,piKey:f.piKey.value,piSecret:f.piSecret.value});closeModal();toast('Chiavi salvate sul tablet','ok');}catch(e){toast(errMsg(e),'err');}};
-  const d=$('#kf-del');if(d)d.onclick=async()=>{if(!armed(d,'Conferma'))return;await dlApi('POST','api/chiavi',{acoustid:'-',piKey:'-',piSecret:'-'});closeModal();toast('Chiavi tolte','ok');};
+  <div class="mf">${k.acoustid?'<button class="btn ghost danger" id="kf-del" type="button">Togli le chiavi</button>':''}<span class="sp"></span><button class="btn pri" id="kf-ok" type="button">Salva</button></div>`);
+  $('#kf-ok').onclick=async()=>{const f=$('#kf');try{await dlApi('POST','api/chiavi',{acoustid:f.acoustid.value});closeModal();toast('Chiavi salvate sul tablet','ok');}catch(e){toast(errMsg(e),'err');}};
+  const d=$('#kf-del');if(d)d.onclick=async()=>{if(!armed(d,'Conferma'))return;await dlApi('POST','api/chiavi',{acoustid:'-'});closeModal();toast('Chiavi tolte','ok');};
 }
 /* ---------- modalità bacheca: il tablet in carica diventa uno schermo fisso ---------- */
 const BC={el:null,iv:0,wl:null,auto:()=>{try{return localStorage.getItem('capri-bc-auto')==='1';}catch(e){return false;}}};
@@ -3280,7 +3265,7 @@ function renderMusic(){
   $$('#mu-tabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===MU.tab));
   const body=$('#mu-body'),L=muLikes(),on=muOnline(),A=fn=>MACT.push(fn)-1;
   if(MU.tab==='scarica'){if(LOCAL)return dlRender(body);MU.tab='brani';}
-  if(MU.tab==='podcast'){if(LOCAL)return pcRender(body);MU.tab='brani';}
+  if(MU.tab==='podcast')MU.tab='brani';
   if(!MU.lib.length&&MU.tab!=='playlist'){
     body.innerHTML=!muKey()||!muHost()?`<div class="mu-empty"><b>Collega il tuo PC</b>Un piccolo programma sul PC legge la cartella Musica e la fa ascoltare qui, anche fuori casa. Funziona quando il PC è acceso.<br><br><button class="btn pri" data-ma="${A(muSetupModal)}">Collega un dispositivo</button></div>`
       :on?`<div class="mu-empty"><b>${MU.loading?'Carico la libreria…':'Nessun brano trovato'}</b>${MU.loading?'':'Controlla la cartella scelta sul PC (mp3, m4a, flac, ogg, wav).'}</div>`
@@ -3533,71 +3518,6 @@ async function partyModal(){let st={};try{st=await dlApi('GET','api/festa');}cat
 }
 if(LOCAL)setTimeout(()=>fetch('api/festa',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on)Object.assign(PT,{on:true,code:j.code,host:j.host,url:j.url||''});}).catch(()=>{}),2500);
 AU.addEventListener('play',partyNow);AU.addEventListener('pause',partyNow);
-/* ---------- podcast: il tablet scarica le puntate, il punto di ascolto vale su ogni dispositivo ---------- */
-const PCS=()=>[...(CACHE.podcast||new Map()).entries()].map(([id,d])=>({...d,id})).sort((a,b)=>String(a.title).localeCompare(String(b.title),'it'));
-const PCPOS=()=>((CACHE.podpos&&CACHE.podpos.get('main'))||{}).ids||{};
-const PC={sel:null,res:[],q:'',au:null,cur:null,saveT:0,lastSave:0};
-SUBS.podcast=()=>{if(S.view==='musica'&&MU.tab==='podcast')renderMusic();};SUBS.podpos=SUBS.podcast;
-const fmtHM=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;};
-function pcRender(body){const L=PCS(),pos=PCPOS();
-  if(PC.sel){const d=L.find(x=>x.id===PC.sel);if(!d){PC.sel=null;return pcRender(body);}
-    const eps=d.eps||[];
-    body.innerHTML=`<button class="btn ghost sm mu-back" id="pc-back" type="button">‹ Podcast</button>
-      <div class="mu-head">${d.img?`<img class="mcv" src="api/podcast/cover/${esc(d.id)}" alt="" style="object-fit:cover">`:'<span class="mcv"></span>'}<div><p class="mini">${esc(d.author||'Podcast')}</p><h2>${esc(d.title)}</h2><p>${eps.length} ${plural(eps.length,'puntata','puntate')} · tengo scaricate le ultime <select id="pc-keep" aria-label="Puntate da tenere">${[1,2,3,5,10].map(n=>`<option${(+d.keep||2)===n?' selected':''}>${n}</option>`).join('')}</select>${d.err?` · <span style="color:#ff2e93">${esc(d.err)}</span>`:''}</p>
-        <div class="mu-acts"><button class="btn ghost" id="pc-unsub" type="button">Non seguire più</button></div></div></div>
-      <div>${eps.map(e=>{const p=pos[e.id]||[0,e.dur,0],done=!!p[2],pct=e.dur||p[1]?Math.min(100,p[0]/(e.dur||p[1])*100):0;
-        return `<div class="pc-ep${done?' done':''}"><div><b>${esc(e.title)}</b><small>${e.date?new Date(e.date).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}):''}${e.dur?' · '+fmtHM(e.dur):''}${done?' · ascoltata':p[0]>5?' · a '+fmtHM(p[0]):''}${e.file?' · ✓ sul tablet':''}</small>${p[0]>5&&!done?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}${PC.open===e.id&&e.desc?`<p>${esc(e.desc.slice(0,1500))}</p>${AI.ok?`<button class="btn ghost sm" data-pai="${esc(e.id)}" type="button" style="margin-top:8px">✦ Riassumi la puntata</button><p id="pai-${esc(e.id)}"></p>`:''}`:''}</div>
-          <div class="pcp-c">${e.desc?`<button data-pinfo="${esc(e.id)}" type="button" aria-label="Descrizione">ⓘ</button>`:''}${e.file?`<button class="pl" data-pplay="${esc(e.id)}" type="button" aria-label="Ascolta">${ico('mplay')}</button>`:`<button data-pdl="${esc(e.id)}" type="button" aria-label="Scarica sul tablet">${ico('down')}</button>`}</div></div>`;}).join('')||'<div class="mu-empty">Leggo le puntate…</div>'}</div>`;
-    $('#pc-back').onclick=()=>{PC.sel=null;renderMusic();scrollTo(0,0);};
-    $('#pc-keep').onchange=e=>put('podcast/'+d.id,{...body(d),keep:+e.target.value,upd:Date.now()});
-    $('#pc-unsub').onclick=async e=>{if(!armed(e.target,'Conferma'))return;await dlApi('DELETE','api/podcast/'+d.id);PC.sel=null;toast('Podcast tolto','ok');};
-    body.querySelectorAll('[data-pplay]').forEach(b=>b.onclick=()=>pcPlay(d,eps.find(e=>e.id===b.dataset.pplay)));
-    body.querySelectorAll('[data-pdl]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST',`api/podcast/scarica/${d.id}/${b.dataset.pdl}`);toast('Il tablet la sta scaricando','ok');}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
-    body.querySelectorAll('[data-pinfo]').forEach(b=>b.onclick=()=>{PC.open=PC.open===b.dataset.pinfo?null:b.dataset.pinfo;renderMusic();});
-    body.querySelectorAll('[data-pai]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='✦ Riassumo…';try{const j=await dlApi('POST','api/ia/riassumi',{podcast:d.id,ep:b.dataset.pai});const o=$('#pai-'+b.dataset.pai);if(o)o.textContent=j.sum;b.remove();}catch(e){toast(errMsg(e),'err');b.disabled=false;b.textContent='✦ Riassumi la puntata';}});
-    return;}
-  const fresh=d=>(d.eps||[]).filter(e=>e.file&&!(pos[e.id]&&pos[e.id][2])).length;
-  body.innerHTML=`<div class="dl-box" style="margin-bottom:16px"><h3>Podcast</h3><p class="mini">Cerca per nome o incolla il link RSS. Il tablet controlla le nuove puntate ogni ora e le scarica: così le ascolti da qualsiasi dispositivo e riprendi dal punto in cui eri.</p>
-      <div class="lt-add" style="margin:10px 0 0"><input id="pc-q" type="search" placeholder="Nome del podcast o link RSS" value="${esc(PC.q)}" aria-label="Cerca podcast"><button class="btn pri" id="pc-go" type="button">${ico('search')}Cerca</button></div><div id="pc-res"></div></div>
-    ${L.length?`<div class="pc-grid">${L.map(d=>`<button class="pc-c" data-pc="${esc(d.id)}" type="button">${d.img?`<img src="api/podcast/cover/${esc(d.id)}" alt="" loading="lazy">`:'<i></i>'}<b>${esc(d.title)}</b><span>${esc(d.author||'')}</span>${fresh(d)?`<em>${fresh(d)} da ascoltare</em>`:''}</button>`).join('')}</div>
-      <div style="margin-top:14px"><button class="btn ghost sm" id="pc-ref" type="button">${ico('refresh')}Controlla nuove puntate</button></div>`:'<div class="mu-empty">Non segui ancora nessun podcast.</div>'}`;
-  const res=$('#pc-res');const drawRes=()=>{res.innerHTML=PC.res.map((r,i)=>`<div class="dlj" style="margin-top:8px">${r.img?`<img src="" alt="" data-pimg="${i}">`:'<span class="ph"></span>'}<div><b>${esc(r.title)}</b><small>${esc(r.author)}${r.n?' · '+r.n+' puntate':''}</small></div><button class="btn sm" data-psub="${i}" type="button">Segui</button></div>`).join('');
-    res.querySelectorAll('[data-psub]').forEach(b=>b.onclick=async()=>{const r=PC.res[+b.dataset.psub];b.disabled=true;b.textContent='…';try{const j=await dlApi('POST','api/podcast',{url:r.url,title:r.title});b.textContent=j.dup?'Già seguito':'✓ Seguito';toast(j.dup?'Lo segui già':'Seguito: scarico le ultime puntate','ok');}catch(e){toast(errMsg(e),'err');b.disabled=false;b.textContent='Segui';}});};
-  drawRes();
-  const go=async()=>{const q=$('#pc-q').value.trim();PC.q=q;if(!q)return;
-    if(/^https?:\/\//i.test(q)){try{const j=await dlApi('POST','api/podcast',{url:q});toast(j.dup?'Lo segui già':'Seguito: scarico le ultime puntate','ok');PC.q='';}catch(e){toast(errMsg(e),'err');}return;}
-    res.innerHTML='<p class="mini">Cerco…</p>';try{PC.res=await dlApi('GET','api/podcast/cerca?q='+encodeURIComponent(q));if(!PC.res.length)res.innerHTML='<p class="mini">Nessun podcast trovato.</p>';else drawRes();}catch(e){res.innerHTML=`<p class="mini" style="color:#ff2e93">${esc(errMsg(e))}</p>`;}};
-  $('#pc-go').onclick=go;$('#pc-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
-  body.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{PC.sel=b.dataset.pc;renderMusic();scrollTo(0,0);});
-  const rf=$('#pc-ref');if(rf)rf.onclick=async()=>{await dlApi('POST','api/podcast/aggiorna');toast('Controllo le nuove puntate…','ok');};
-}
-function pcSavePos(force){const c=PC.cur;if(!c||!PC.au)return;const t=PC.au.currentTime||0,dur=PC.au.duration||c.e.dur||0;if(!force&&Date.now()-PC.lastSave<10000)return;PC.lastSave=Date.now();
-  const ids={...PCPOS()};ids[c.e.id]=[Math.round(t),Math.round(dur),dur&&t>dur-30?1:0,Date.now()];
-  const keep=Object.entries(ids).sort((a,b)=>(b[1][3]||0)-(a[1][3]||0)).slice(0,400);put('podpos/main',{ids:Object.fromEntries(keep),upd:Date.now()});}
-function pcPlay(d,e){if(!e)return;if(!AU.paused)AU.pause();
-  if(!PC.au){PC.au=new Audio();PC.au.preload='metadata';
-    PC.au.addEventListener('timeupdate',()=>{pcBar();pcSavePos(false);});PC.au.addEventListener('pause',()=>{pcBar();pcSavePos(true);});PC.au.addEventListener('play',()=>{if(!AU.paused)AU.pause();pcBar();});
-    PC.au.addEventListener('ended',()=>{pcSavePos(true);pcBar();toast('Puntata finita','ok');});
-    AU.addEventListener('play',()=>{if(PC.au&&!PC.au.paused)PC.au.pause();});}
-  PC.cur={d,e};const p=PCPOS()[e.id];PC.au.src=`api/podcast/audio/${d.id}/${e.id}`;PC.au.playbackRate=+(localStorage.getItem('capri-pcrate')||1)||1;
-  PC.au.addEventListener('loadedmetadata',()=>{if(p&&!p[2]&&p[0]>5)PC.au.currentTime=Math.max(0,p[0]-3);},{once:true});
-  PC.au.play().catch(()=>{});
-  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:e.title,artist:d.title,album:'Podcast',artwork:d.img?[{src:new URL(`api/podcast/cover/${d.id}`,location.href).href,sizes:'512x512',type:'image/jpeg'}]:[]});
-    navigator.mediaSession.setActionHandler('seekbackward',()=>{PC.au.currentTime-=15;});navigator.mediaSession.setActionHandler('seekforward',()=>{PC.au.currentTime+=30;});}catch(x){}}
-  pcBar(true);}
-function pcBar(build){let b=$('#pcp');const c=PC.cur;if(!c){if(b)b.remove();return;}
-  if(!b||build){if(b)b.remove();b=document.createElement('div');b.id='pcp';b.className='pcp';document.body.appendChild(b);
-    b.innerHTML=`${c.d.img?`<img src="api/podcast/cover/${esc(c.d.id)}" alt="">`:'<i></i>'}<div style="min-width:0"><b>${esc(c.e.title)}</b><small id="pcp-t"></small><input type="range" id="pcp-r" min="0" max="1000" value="0" aria-label="Posizione"></div>
-      <div class="pcp-c"><button data-pc="-15" type="button" aria-label="Indietro 15 secondi">−15</button><button class="pl" data-pc="pp" type="button" aria-label="Riproduci o pausa"></button><button data-pc="+30" type="button" aria-label="Avanti 30 secondi">+30</button><button data-pc="rate" type="button" aria-label="Velocità" id="pcp-rate"></button><button data-pc="x" type="button" aria-label="Chiudi">×</button></div>`;
-    b.addEventListener('click',e=>{const x=e.target.closest('[data-pc]');if(!x)return;const a=x.dataset.pc,au=PC.au;
-      if(a==='pp'){au.paused?au.play().catch(()=>{}):au.pause();}else if(a==='-15')au.currentTime=Math.max(0,au.currentTime-15);else if(a==='+30')au.currentTime=Math.min(au.duration||1e9,au.currentTime+30);
-      else if(a==='rate'){const R=[1,1.25,1.5,1.75,2,.8],n=R[(R.indexOf(au.playbackRate)+1)%R.length];au.playbackRate=n;try{localStorage.setItem('capri-pcrate',n);}catch(err){}}
-      else if(a==='x'){pcSavePos(true);au.pause();PC.cur=null;b.remove();return;}pcBar();});
-    $('#pcp-r').addEventListener('input',e=>{const au=PC.au;if(au.duration)au.currentTime=au.duration*e.target.value/1000;});}
-  const au=PC.au,t=$('#pcp-t'),r=$('#pcp-r'),pp=b.querySelector('[data-pc=pp]'),rt=$('#pcp-rate');
-  if(t)t.textContent=`${fmtHM(au.currentTime)} / ${fmtHM(au.duration||c.e.dur)}`;if(r&&au.duration&&document.activeElement!==r)r.value=Math.round(au.currentTime/au.duration*1000);
-  if(pp)pp.innerHTML=ico(au.paused?'mplay':'mpause');if(rt)rt.textContent=(au.playbackRate+'×').replace('.',',');}
-window.addEventListener('pagehide',()=>pcSavePos(true));
 /* ---------- statistiche ---------- */
 function muStatsHtml(){const p=mPlays(),ids=p.ids||{},days=p.days||{},art=p.art||{};const tot=Object.values(days).reduce((a,b)=>a+b,0);
   const d0=new Date(),sum=n=>{let x=0;for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d.getDate()-i);x+=days[isoDay(d)]||0;}return x;};
@@ -3703,7 +3623,7 @@ $('#v-musica').addEventListener('click',e=>{
     const from=MU.sel?($('#mu-body h2')||{}).textContent:({brani:'Tutti i brani'})[MU.tab]||'';mPlayList(ids,i,from);}
 });
 $('#v-musica').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.mu-card[role=button]')){e.preventDefault();e.target.click();}});
-if(LOCAL){for(const x of ['#mu-tab-dl','#mu-tab-pc']){const t=$(x);if(t)t.hidden=false;}}
+if(LOCAL){for(const x of ['#mu-tab-dl']){const t=$(x);if(t)t.hidden=false;}}
 $('#mu-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(!b)return;MU.tab=b.dataset.mt;MU.sel=null;MU.limit=200;renderMusic();});
 let muQT;$('#mu-q').addEventListener('input',e=>{clearTimeout(muQT);muQT=setTimeout(()=>{MU.q=e.target.value;MU.sel=null;MU.limit=200;if(MU.tab==='playlist')MU.tab='brani';renderMusic();},140);});
 $('#mp-play').onclick=$('#mpf-play').onclick=()=>mToggle();
