@@ -1187,7 +1187,6 @@ function renderOggi(){
   late.sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)).slice(0,3).forEach(t=>al.push({c:'var(--u4)',t:`<b>${esc(t.title)}</b>`,s:relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
   if(late.length>3)al.push({c:'var(--u4)',t:`Altri ${late.length-3} ticket scaduti`,s:'vedi tutti',a:A(()=>{S.tf={...S.tf,status:'attivi',late:true,soon:false,urg:0};location.hash='#ticket';})});
   soonT.forEach(t=>al.push({c:'var(--u3)',t:`<b>${esc(t.title)}</b>`,s:'scade '+relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
-  S.wish.filter(w=>(w.status||'voglio')==='voglio'&&w.target&&priceOf(w)!=null&&priceOf(w)<=w.target).slice(0,3).forEach(w=>al.push({c:'var(--u1)',t:`<b>${esc(w.name)}</b> è sotto il tuo prezzo obiettivo`,s:eur(priceOf(w)),a:A(()=>{location.hash='#wishlist';})}));
   if(!(CACHE.push&&CACHE.push.size)&&!(S.cfg&&S.cfg.notifHide))al.push({c:'var(--wt)',t:'Ricevi ogni giorno il riepilogo dei ticket sul telefono',s:'Attiva notifiche',a:A(()=>notifModal())});
   $('#o-alerts').innerHTML=al.map(x=>`<button class="alert" style="--c:${x.c}" data-oa="${x.a}"><span class="dot" style="--c:${x.c}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
   const parts=[];
@@ -1209,7 +1208,7 @@ function renderOggi(){
   const cNotes=card('var(--nt)','note','Note fissate',['#note','Tutte'],pins.length?`<div class="onotes">${pins.map(n=>nCard(n,true)).join('')}</div>`:`<p class="mini">Fissa una nota per vederla qui.</p><button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>noteModal(null))}">${ico('plus')}Nuova nota</button>`);
   const dl=S.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0)).slice(0,3),stk=dStreak();
   const cDiary=card('var(--dy)','book','Diary',['#diary','Apri'],(dl.length?`<div class="rows">${dl.map(x=>`<button class="rowi" data-oa="${A(()=>diaryModal(x))}" style="--c:${esc(dcatCol(x.cat))}"><span class="dot"></span><span class="t">${esc(x.title||'Senza titolo')}</span><span class="s">${esc(relDays(daysTo(x.date)).replace('scaduto da','').replace('scaduto ieri','ieri').replace(/^ /,'')).replace(/^(\d+) giorni$/,'$1 giorni fa')}</span></button>`).join('')}</div>`:`<p class="mini">Cosa hai imparato oggi al lavoro?</p>`)+`${stk>1?`<p class="mini" style="margin-top:10px">🔥 ${stk} giorni di fila</p>`:''}<button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>diaryModal(null))}">${ico('plus')}Nuovo appunto</button>`);
-  $('#o-dash').innerHTML=cTodo+habitsCard(card,A)+reviewCard(card,A)+cDiary+cWish+cNotes;
+  $('#o-dash').innerHTML=cTodo+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
 }
 $('#v-oggi').addEventListener('click',e=>{
   if(e.target.closest('.onotes')){onNoteClick(e);return;}
@@ -1223,7 +1222,6 @@ $('#add-btn').onclick=()=>{
     <button style="--c:var(--tk)" data-q="ticket">${ico('ticket')}Ticket<span>Qualcosa da fare, con scadenza</span></button>
     <button style="--c:var(--nt)" data-q="nota">${ico('note')}Nota<span>Un appunto veloce</span></button>
     <button style="--c:var(--nt)" data-q="lista">${ico('note')}Lista<span>Spesa, cose da comprare…</span></button>
-    <button style="--c:var(--wl)" data-q="wish">${ico('star')}Desiderio<span>Da aggiungere alla wishlist</span></button>
     <button style="--c:var(--dy)" data-q="diary">${ico('book')}Diary<span>Una cosa imparata al lavoro</span></button>
     <button style="--c:var(--cpg)" data-q="habit">${ico('check')}Abitudine<span>Una cosa da fare ogni giorno</span></button>
   </div>`);
@@ -2240,7 +2238,7 @@ $('#menu-btn').onclick=()=>{
 };
 
 /* ================= ROUTER + BOOT ================= */
-const VIEWS=['oggi','ticket','wishlist','diary','note','musica','calendario']; /* Finanze tolta su richiesta: i dati di spese, abbonamenti e fogli restano salvati */
+const VIEWS=['oggi','ticket','diary','note','musica','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
 function route(){
   let hh=location.hash.slice(1);
