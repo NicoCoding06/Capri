@@ -1571,6 +1571,26 @@ function dlJobs(){const el=$('#dl-jobs');if(!el)return;
   el.querySelectorAll('[data-dlx]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST','api/yt/retry',{jid:b.dataset.dlx,nuova:true});}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
 }
 async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();}catch(e){}}
+/* ---------- Tocco cyberpunk: frasi originali per sezione e «Bit», la mascotte a pixel ---------- */
+const CPL={
+  oggi:['Sistemi online. Neon accesi.','Il chip è caldo, la giornata pure.','Nessun daemon in vista: si parte.','Connessione stabile. Tu un po\' meno?','La città non dorme. Tu sì, ogni tanto.'],
+  ticket:['Ogni ticket chiuso è un firewall in meno.','Lavori in coda. Il deck è pronto.','Priorità alta, caffeina pure.','Un problema alla volta, a 60 fps.'],
+  wishlist:['Cromature in attesa di crediti.','Desideri salvati in memoria non volatile.','Prima il prezzo, poi l\'upgrade.'],
+  finanze:['Ogni credito lascia una traccia.','Conta i crediti prima che lo faccia qualcun altro.','Il bilancio non mente. Quasi mai.'],
+  diary:['La memoria è il backup migliore.','Scrivi adesso: i ricordi si frammentano.','Log personale, cifratura emotiva.'],
+  musica:['Volume su, città in sottofondo.','Colonna sonora per le corse notturne.','Bassi profondi, pensieri leggeri.'],
+  calendario:['Il tempo è l\'unica risorsa senza mercato nero.','Scadenze sincronizzate con la rete.','Il futuro è già in agenda.'],
+  note:['Frammenti di dati, ordinati a mano.','Appunti volanti nella rete.','Pensieri in RAM: salvali prima del riavvio.'],
+};
+const CPBIT=['Bip. Sono Bit, vivo nel chip.','Tutto sincronizzato, capo.','Ho fatto il backup? Sì. Due volte.','Niente glitch qui. Quasi.','Ricordati di bere acqua, netrunner.','Se mi tocchi ancora vado in overclock.','Ping… pong. Sei ancora connesso.','Neon carichi al 100%.'];
+function cpLines(){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate();
+  Object.entries(CPL).forEach(([v,L],i)=>{const h=document.querySelector(`#v-${v} .hero-top>div:first-child h1`);if(!h)return;let p=h.parentNode.querySelector('.cp-line');
+    if(!p){p=document.createElement('p');p.className='cp-line';h.after(p);}p.textContent=L[(k+i)%L.length];});}
+let cpT=0,cpN=0;
+function cpSay(t){const b=$('#cp-say');if(!b)return;b.textContent=t;b.classList.add('on');clearTimeout(cpT);cpT=setTimeout(()=>b.classList.remove('on'),3800);}
+document.querySelectorAll('.cp-bot').forEach(bot=>bot.addEventListener('click',()=>{bot.classList.add('zap');setTimeout(()=>bot.classList.remove('zap'),700);
+  if(bot.closest('#gate'))return;cpSay(CPBIT[(cpN++ + new Date().getMinutes())%CPBIT.length]);}));
+cpLines();
 function renderMusic(){
   if(!S.ready)return;MACT=[];MU.lists={};muStatus();
   $$('#mu-tabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===MU.tab));
