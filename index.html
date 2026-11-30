@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-FEKPJSJ76WEgsfyLzUc4KCPsOOm9IQ/o1E+G4rvOuco='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-aamU3fruHhrUduyyyVT2/qMu4aW7dkpgyS7EfqZ0OQI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -2535,6 +2535,8 @@ function renderNotes(){
 /* ---------- intelligenza artificiale locale (llama.cpp sul tablet): stato ---------- */
 const AI={ok:false,stato:null};
 if(LOCAL)setTimeout(()=>fetch('api/ia',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){AI.ok=!!j.pronta;AI.stato=j;}}).catch(()=>{}),2000);
+async function iaWeekNow(){toast('Bit sta scrivendo il riepilogo… (sul tablet ci vuole un minuto)','ok');try{await dlApi('POST','api/ia/settimana');}catch(e){toast(errMsg(e),'err');}}
+SUBS.ia=()=>{if(S.view==='oggi')renderOggi();};
 /* ---------- leggi dopo: articoli salvati, testo pulito con Readability, senza pubblicità ---------- */
 const LT=()=>[...(CACHE.letture||new Map()).entries()].map(([id,d])=>({...d,id})).sort((a,b)=>(a.read?1:0)-(b.read?1:0)||(b.created||0)-(a.created||0));
 SUBS.letture=()=>{ltExtract();if(S.view==='note'&&S.nf.f==='leggi')renderNotes();const b=$('#n-leggi');if(b){const n=LT().filter(x=>!x.read&&x.status==='pronto').length;b.textContent='Da leggere'+(n?' · '+n:'');}};
@@ -2747,6 +2749,24 @@ async function mailModal(){let c={};try{c=await dlApi('GET','api/mail');}catch(e
   $('#mm-ok').onclick=async()=>{try{await dlApi('POST','api/mail',read());closeModal();toast('Impostazioni salvate','ok');}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
   $('#mm-now').onclick=async()=>{st('Controllo la casella…');try{await dlApi('POST','api/mail',read());const r=await dlApi('POST','api/mail',{ora:true});st(`✓ Controllate ${r.unread||0} email nuove. Ticket creati finora: ${r.made||0}.`);}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
 }
+/* ---------- IA locale: impostazioni e scaricamento del modello ---------- */
+async function iaModal(){let st={};try{st=await dlApi('GET','api/ia');}catch(e){toast(errMsg(e),'err');return;}
+  const draw=()=>{const el=$('#ia-b');if(!el)return;const gb=(st.peso/1e9).toFixed(1).replace('.',',');
+    el.innerHTML=!st.llama?`<p>Sul tablet manca ancora <b>llama.cpp</b>, il programma che fa funzionare l'IA. In Termux scrivi <code>capri aggiorna</code>: si installa da solo, poi torna qui.</p>`
+      :st.scarico?`<p>Scarico il modello: <b>${st.scarico.pct}%</b> (${st.scarico.mb} MB di circa ${Math.round(st.peso/1048576)}). Puoi chiudere: continua sul tablet.</p><div class="dlj" style="background:none;border:0;padding:0;grid-template-columns:1fr"><div class="bar"><i style="width:${Math.max(2,st.scarico.pct)}%"></i></div></div>`
+      :!st.modello?`<p>Un piccolo modello di intelligenza artificiale gira <b>sul tablet</b>: niente cloud, i tuoi testi non escono mai di casa. Serve a:</p><ul class="mini" style="margin:0 0 10px;padding-left:18px"><li>riassumere gli articoli di «Leggi dopo» e le puntate dei podcast;</li><li>dare un titolo chiaro e un riassunto ai ticket che arrivano dalle email;</li><li>scriverti ogni lunedì il riepilogo della settimana, nella pagina Oggi.</li></ul><p class="mini">Modello: ${esc(st.nome)}, licenza aperta, circa ${gb} GB da scaricare una volta sola (meglio con il Wi-Fi). Sul tablet è lento: un riassunto richiede da qualche secondo a un minuto.</p>${st.err?`<p style="color:#ff2e93">Ultimo tentativo: ${esc(st.err)}</p>`:''}`
+      :`<p>✓ IA locale ${st.on?'<b>attiva</b>':'spenta'}${st.accesa?' · in funzione adesso':''}.</p>
+        <label class="f row"><input type="checkbox" id="ia-on" ${st.on?'checked':''}><span>Attiva</span></label>
+        <label class="f row"><input type="checkbox" id="ia-em" ${st.email?'checked':''}><span>Titolo e riassunto per i ticket dalle email lunghe</span></label>
+        <label class="f row"><input type="checkbox" id="ia-wk" ${st.settimana?'checked':''}><span>Riepilogo della settimana ogni lunedì</span></label>`;
+    const ft=$('#ia-f');if(ft)ft.innerHTML=!st.llama?'':st.scarico?'':!st.modello?`<span class="sp"></span><button class="btn pri" id="ia-dl" type="button">${ico('down')}Scarica e attiva (${gb} GB)</button>`
+      :`<button class="btn ghost danger" id="ia-rm" type="button">Elimina il modello</button><span class="sp"></span><button class="btn pri" id="ia-ok" type="button">Salva</button>`;
+    const dl=$('#ia-dl');if(dl)dl.onclick=async()=>{try{st=await dlApi('POST','api/ia',{scarica:true});st=await dlApi('GET','api/ia');draw();}catch(e){toast(errMsg(e),'err');}};
+    const rm=$('#ia-rm');if(rm)rm.onclick=async()=>{if(!armed(rm,'Conferma'))return;await dlApi('POST','api/ia',{elimina:true});st=await dlApi('GET','api/ia');AI.ok=false;draw();};
+    const ok=$('#ia-ok');if(ok)ok.onclick=async()=>{await dlApi('POST','api/ia',{on:$('#ia-on').checked,email:$('#ia-em').checked,settimana:$('#ia-wk').checked});AI.ok=$('#ia-on').checked;closeModal();toast('Impostazioni salvate','ok');};};
+  openModal(`<div class="mh"><h2>✦ IA locale</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div id="ia-b"></div><div class="mf" id="ia-f"></div>`);
+  draw();const iv=setInterval(async()=>{if(!$('#ia-b')){clearInterval(iv);return;}if(st.scarico){try{st=await dlApi('GET','api/ia');AI.ok=!!st.pronta;draw();}catch(e){}}},2000);
+}
 /* ---------- chiavi dei servizi aperti (restano sul tablet, mai mostrate) ---------- */
 async function keysModal(){let k={};try{k=await dlApi('GET','api/chiavi');}catch(e){}
   openModal(`<div class="mh"><h2>Servizi aperti</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
@@ -2847,7 +2867,9 @@ function renderOggi(){
   const cDiary=card('var(--dy)','book','Diary',['#diary','Apri'],(dl.length?`<div class="rows">${dl.map(x=>`<button class="rowi" data-oa="${A(()=>diaryModal(x))}" style="--c:${esc(dcatCol(x.cat))}"><span class="dot"></span><span class="t">${esc(x.title||'Senza titolo')}</span><span class="s">${esc(relDays(daysTo(x.date)).replace('scaduto da','').replace('scaduto ieri','ieri').replace(/^ /,'')).replace(/^(\d+) giorni$/,'$1 giorni fa')}</span></button>`).join('')}</div>`:`<p class="mini">Cosa hai imparato oggi al lavoro?</p>`)+`${stk>1?`<p class="mini" style="margin-top:10px">🔥 ${stk} giorni di fila</p>`:''}<button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>diaryModal(null))}">${ico('plus')}Nuovo appunto</button>`);
   const ya=yearAgo();
   const cYa=ya.length?card('var(--cpp)','book','Un anno fa oggi',null,ya.slice(0,3).map(x=>`<button class="rowi yago" data-oa="${A(()=>diaryModal(x))}" style="text-align:left;width:100%;background:none;border:0;color:inherit"><b>${esc(x.title||'Appunto')}</b><small>${esc(String(x.date).slice(0,4))} · ${esc(CapriDigest.plain(x.body).slice(0,90))}</small></button>`).join('')):'';
-  $('#o-dash').innerHTML=cTodo+cYa+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
+  const wk=(CACHE.ia&&CACHE.ia.get('settimana'))||null,mon=(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDay(d);})();
+  const cWk=LOCAL&&(wk&&wk.week===mon||AI.ok&&new Date().getDay()===1)?card('#5b1bff','star','La tua settimana',null,wk&&wk.week===mon?`<p style="margin:0;white-space:pre-wrap">${esc(wk.text)}</p><p class="mini" style="margin:10px 0 0">Scritto da Bit con l'IA locale · <button class="btn ghost sm" data-oa="${A(()=>iaWeekNow())}" type="button">Riscrivi</button></p>`:`<p class="mini">Il riepilogo della settimana non è ancora pronto.</p><button class="btn sm" data-oa="${A(()=>iaWeekNow())}" type="button">✦ Scrivilo adesso</button>`):'';
+  $('#o-dash').innerHTML=cTodo+cWk+cYa+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
 }
 $('#v-oggi').addEventListener('click',e=>{
   if(e.target.closest('.onotes')){onNoteClick(e);return;}
@@ -4084,7 +4106,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('grid')}Modalità bacheca (schermo fisso)</button>
-    ${LOCAL?`<button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID, Podcast Index)</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID, Podcast Index)</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -4109,6 +4131,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-bc').onclick=()=>{closeModal();bachecaOpen();};
   if($('#m-mail'))$('#m-mail').onclick=()=>{closeModal();mailModal();};
   if($('#m-keys'))$('#m-keys').onclick=()=>{closeModal();keysModal();};
+  if($('#m-ia'))$('#m-ia').onclick=()=>{closeModal();iaModal();};
   $('#m-wake').onclick=async()=>{if(!('wakeLock' in navigator)){toast('Questo browser non lo supporta: usa Chrome, Edge o Safari aggiornati','err');return;}
     const on=!wakeWanted();try{localStorage.setItem('capri-wake',on?'1':'0');}catch(e){}if(on)await wakeOn();else await wakeOff();
     $('#m-wake span').textContent=on?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)';toast(on?(wakeActive()?'Il computer resterà sveglio finché Capri è aperto':'Attivo: parte appena Capri è in primo piano'):'Il computer può tornare in standby','ok');};

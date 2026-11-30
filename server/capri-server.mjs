@@ -24,6 +24,7 @@ import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 import { searchPodcasts, readFeed } from './podcast.mjs';
+import { createAI, P as PROMPT } from './ai.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -356,6 +357,31 @@ async function ytPump() {
   ytPump();
 }
 function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID }); }
+
+// ------------------------------------------------------------------ IA locale (facoltativa)
+const AI = createAI({ dir: path.join(DATA, 'ia'), log });
+const iaCfg = () => ({ on: false, email: true, settimana: true, ...(DB.meta.ia || {}) });
+const iaOn = () => iaCfg().on && AI.hasModel() && !!AI.bin();
+// riepilogo della settimana: il lunedì mattina (o quando lo chiedi), con i dati veri della settimana appena passata
+async function iaWeek(force) {
+  if (!iaOn() || (!force && !iaCfg().settimana)) return null;
+  const t = romeToday(), d0 = new Date(t + 'T12:00:00'); const monday = new Date(d0); monday.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+  const week = monday.toISOString().slice(0, 10), from = new Date(monday); from.setDate(monday.getDate() - 7); const ms0 = from.getTime(), ms1 = monday.getTime();
+  const cur = getDoc('ia', 'settimana'); if (!force && cur && cur.week === week) return cur;
+  if (!force) { if (now() - (DB.meta.iaWeekTry || 0) < 2 * 3600e3) return null; DB.meta.iaWeekTry = now(); save(); } // se non riesce, riprova tra 2 ore
+  const L = (c) => Object.values(DB.docs[c] || {});
+  const done = L('tickets').filter((x) => x.status === 'fatto' && x.doneAt >= ms0 && x.doneAt < ms1).map((x) => x.title);
+  const open = L('tickets').filter((x) => x.status !== 'fatto'), late = open.filter((x) => x.due && x.due < t).map((x) => x.title);
+  const diary = L('diary').filter((x) => (x.created || 0) >= ms0 && (x.created || 0) < ms1).map((x) => x.title);
+  const days = []; for (let i = 0; i < 7; i++) { const d = new Date(from); d.setDate(from.getDate() + i); days.push(d.toISOString().slice(0, 10)); }
+  const hab = L('habits').filter((h) => !h.archived).map((h) => `${h.name}: ${days.filter((d) => (h.done || {})[d]).length}/7`);
+  const plays = (getDoc('music', 'plays') || {}).days || {}; const ascolti = days.reduce((a, d) => a + (plays[d] || 0), 0);
+  const lette = L('letture').filter((x) => x.read && (x.upd || 0) >= ms0).map((x) => x.title);
+  const dati = [`Ticket completati (${done.length}): ${done.slice(0, 12).join('; ') || 'nessuno'}`, `Ticket ancora aperti: ${open.length}, di cui scaduti: ${late.slice(0, 6).join('; ') || 'nessuno'}`,
+    `Appunti nel diario: ${diary.slice(0, 8).join('; ') || 'nessuno'}`, `Abitudini: ${hab.join('; ') || 'nessuna'}`, `Canzoni ascoltate: ${ascolti}`, `Articoli letti: ${lette.slice(0, 5).join('; ') || 'nessuno'}`].join('\n');
+  const text = await AI.chat(PROMPT.settimana, dati, { max: 260, temp: 0.5 });
+  const doc = { week, text, at: now(), n: { fatti: done.length, aperti: open.length } }; setDoc('ia', 'settimana', doc); return doc;
+}
 
 // ------------------------------------------------------------------ podcast
 // I feed li legge il tablet; scarica le puntate nuove (le ultime 2 di ogni podcast) così si ascoltano senza che il telefono contatti nessuno.
@@ -766,6 +792,12 @@ async function mailCheck(force) {
       setDoc('tickets', id, { title: info.title, cat: info.cat || null, urg: info.urg, status: 'aperto', due: info.due, desc, att, created: ms, upd: ms, num,
         notes: [{ t: ms, x: `Creato da un'email di ${m.from || m.addr}${m.date ? ' (' + m.date + ')' : ''}` }], from: 'email' });
       MAIL.made++; log('✉ Nuovo ticket dall\'email:', info.title);
+      if (iaOn() && iaCfg().email && desc.length > 300) {
+        AI.chat(PROMPT.email, `Oggetto: ${m.subject}\n\n${desc.slice(0, 5000)}`, { max: 120 }).then((r) => {
+          const ti = (r.match(/TITOLO:\s*(.+)/i) || [])[1], ri = (r.match(/RIASSUNTO:\s*(.+)/i) || [])[1]; const cur = getDoc('tickets', id); if (!cur) return;
+          setDoc('tickets', id, { ...cur, title: ti && cur.title === info.title ? ti.trim().slice(0, 200) : cur.title, desc: ri ? `In breve: ${ri.trim()}\n\n${cur.desc}` : cur.desc, notes: [...(cur.notes || []), { t: now(), x: `Titolo e riassunto scritti dall'IA locale. Oggetto originale: ${info.title}` }], upd: now() });
+        }).catch((e) => log('IA email:', e.message));
+      }
     });
     MAIL.err = ''; DB.meta.mailLast = now(); save();
     return r;
@@ -975,6 +1007,24 @@ async function api(req, res, u, ip) {
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }
+  if (p === '/api/ia' && m === 'GET') return send(res, 200, { ...AI.status(), ...iaCfg(), pronta: iaOn() });
+  if (p === '/api/ia' && m === 'POST') {
+    const b = await readJson(req), c = iaCfg();
+    if (b.scarica) { if (!AI.bin()) return fail(res, 400, 'Manca llama.cpp sul tablet: in Termux scrivi  capri aggiorna'); AI.download(); DB.meta.ia = { ...c, on: true }; save(); return send(res, 200, AI.status()); }
+    if (b.elimina) { await AI.remove(); DB.meta.ia = { ...c, on: false }; save(); return send(res, 200, { ok: true }); }
+    for (const k of ['on', 'email', 'settimana']) if (typeof b[k] === 'boolean') c[k] = b[k];
+    DB.meta.ia = c; save(); if (!c.on) AI.stop(); return send(res, 200, { ok: true });
+  }
+  if (p === '/api/ia/riassumi' && m === 'POST') {
+    if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)');
+    const b = await readJson(req);
+    if (b.id) { const d = getDoc('letture', b.id); if (!d || !d.text) return fail(res, 404, 'articolo non trovato');
+      const sum = await AI.chat(PROMPT.riassunto, `${d.title}\n\n${d.text.slice(0, 9000)}`, { max: 300 }); setDoc('letture', b.id, { ...getDoc('letture', b.id), sum, upd: now() }); return send(res, 200, { sum }); }
+    if (b.podcast) { const d = getDoc('podcast', b.podcast), e = d && (d.eps || []).find((x) => x.id === b.ep); if (!e || !e.desc) return fail(res, 404, 'descrizione non trovata');
+      return send(res, 200, { sum: await AI.chat(PROMPT.riassunto, `${e.title}\n\n${e.desc.slice(0, 6000)}`, { max: 250 }) }); }
+    return fail(res, 400, 'cosa devo riassumere?');
+  }
+  if (p === '/api/ia/settimana' && m === 'POST') { if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)'); return send(res, 200, await iaWeek(true)); }
   if (p === '/api/podcast/cerca' && m === 'GET') { const k = keys(); const q = String(u.searchParams.get('q') || '').trim().slice(0, 100); if (!q) return send(res, 200, []);
     if (!(k.piKey && k.piSecret)) return fail(res, 400, 'Per cercare per nome serve la chiave gratuita di Podcast Index (menu ⋯ → Servizi aperti). Intanto puoi incollare il link RSS del podcast.');
     try { return send(res, 200, await searchPodcasts(q, k.piKey, k.piSecret)); } catch (e) { return fail(res, 400, e.message); } }
@@ -1260,9 +1310,9 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); podRefresh(false).catch(() => {}); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); podRefresh(false).catch(() => {}); if (rome(new Date()).hour >= 6) iaWeek(false).catch((e) => log('IA settimana:', e.message)); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
 process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });
-const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
+const bye = async () => { try { lanServer.close(); } catch (e) {} try { AI.stop(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);

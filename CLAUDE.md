@@ -81,6 +81,20 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (la password non torna mai al sito e non entra nelle copie notturne). `/api/mail` GET/POST, {prova} per l'accesso, {ora} per controllare subito.
   Solo mittenti in `allow`; oggetto → titolo («urgente»/«!!» critica, «!» alta, «oggi»/«domani»/«entro gg/mm», «#Categoria»), testo → descrizione,
   allegati salvati come quelli del sito. Le email lette vengono segnate come lette. Prova: `CAPRI_IMAP_PROVA=1` usa IMAP senza TLS.
+- Servizi aperti (`server/musicbrainz.mjs`): copertine prima da MusicBrainz + Cover Art Archive (1 richiesta/s, User-Agent Capri), poi YouTube.
+  «Riconosci i brani»: `fpcalc` (pkg chromaprint) + AcoustID (chiave in `DB.meta.keys.acoustid`), altrimenti ricerca MusicBrainz per titolo;
+  correzioni in `music/meta {ids:{id:{t,a,al,y,mbid,group,release,src}}}`, applicate dal sito in `muSetLib` (file intatti). Endpoint `path/<id>`
+  (firmato) del programma musica per l'impronta. `/api/riconosci`, `/api/chiavi` (le chiavi non tornano al sito né entrano nelle copie notturne).
+- Leggi dopo (Note → Da leggere, coll `letture`): il server scarica la pagina (`/api/letture`, `letture/raw/<id>`), il sito estrae il testo con
+  `vendor/readability.js` (Mozilla, Apache 2.0) e lo ripulisce (`ltClean`: niente script, immagini, stili); lettore con evidenziazioni → Diary (cat «Letture»).
+  Siri/Condividi: tipo `link` in `capri_api`. Prova: `CAPRI_LT_PROVA=1` permette link locali.
+- Podcast (Musica → Podcast, coll `podcast`, posizioni in `podpos/main {ids:{ep:[pos,dur,fatto,at]}}`): `server/podcast.mjs` (RSS + Podcast Index con
+  `piKey/piSecret`), il server controlla i feed ogni ora e scarica le ultime `keep` puntate in `~/capri-dati/podcast/<id>/`, `/api/podcast/audio/...` con Range.
+- IA locale (`server/ai.mjs`, llama.cpp `llama-server` su 127.0.0.1:8091, si spegne dopo 10 min): modello Qwen2.5 1.5B Instruct Q4_K_M scaricato su
+  richiesta in `~/capri-dati/ia/`. `/api/ia` (stato, {scarica|elimina|on|email|settimana}), `/api/ia/riassumi` ({id} articolo o {podcast,ep}),
+  `/api/ia/settimana` (riepilogo in `ia/settimana`, card «La tua settimana» in Oggi il lunedì). Email lunghe → titolo e «In breve» dall'IA.
+  Prove: `CAPRI_IA_MODEL_URL` e un finto `llama-server`.
+- Un errore imprevisto non ferma più il server (`uncaughtException` registrato nel log); i download grandi usano http/https a flusso.
 - Sezioni tolte su richiesta: Finanze e Wishlist (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
