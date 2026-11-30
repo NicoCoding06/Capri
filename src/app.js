@@ -88,7 +88,7 @@ async function loadAll(){
 function onRealtime(pl){
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
   if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
-  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}dlJobs();dlCv();dlId();return;}
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}dlJobs();dlCv();dlId();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -1830,6 +1830,7 @@ function dlRender(body){
       <textarea id="dl-in" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare">${esc(DL.draft)}</textarea>
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}Scarica tutte</button><button class="btn" id="dl-find" type="button">${ico('search')}Cerca e scegli</button><span class="mini" id="dl-msg"></span></div></div>
     <div class="dl-box" id="dl-cv"></div>
+    <div class="dl-box" id="dl-nm"></div>
     <div class="dl-box" id="dl-id"></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
@@ -1840,7 +1841,7 @@ function dlRender(body){
     try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
   $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
     try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'Tocca quella giusta per scaricarla':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
-  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlId();dlIdLoad();
+  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlNm();dlNmLoad();dlId();dlIdLoad();
 }
 function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
   if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;el.innerHTML=`<h3>Riconosci i brani</h3><p class="mini">Ascolto e riconosco: ${c.done} di ${c.tot} · ${c.found} riconosciuti</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div><small>${esc(c.cur||'')}</small><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div></div><button class="btn sm" id="dl-id-stop" type="button">Ferma</button></div>`;}
@@ -1852,6 +1853,23 @@ function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
   const go=$('#dl-id-go');if(go)go.onclick=async()=>{go.disabled=true;try{await dlApi('POST','api/riconosci',{});}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
   const al=$('#dl-id-all');if(al)al.onclick=async()=>{if(!confirm('Controllo tutta la libreria con MusicBrainz? Con molti brani ci vuole tempo (circa un secondo a brano).'))return;try{await dlApi('POST','api/riconosci',{tutti:true});}catch(e){toast(errMsg(e),'err');}};
 }
+/* pulizia dei nomi: propone, tu controlli e applichi (i file restano com'erano) */
+function dlNm(){const el=$('#dl-nm');if(!el)return;const c=DL.nm||{},L=c.list||[];DL.nmOff=DL.nmOff||{};
+  if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;el.innerHTML=`<h3>Pulisci i nomi</h3><p class="mini">Controllo ${c.done} di ${c.tot}${c.ia?` · ${c.ia} sistemati dall'IA`:''}${c.cur?` · Bit pensa a «${esc(c.cur)}»`:''}</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div><button class="btn sm" id="dl-nm-stop" type="button">Ferma</button></div>`;}
+  else if(L.length){const sel=L.filter(x=>!DL.nmOff[x.i]).length;
+    el.innerHTML=`<h3>Pulisci i nomi</h3><p class="mini"><b>${L.length} ${plural(L.length,'proposta','proposte')}</b>. Correggi se serve, togli la spunta a quelle che non ti convincono, poi applica.</p>
+    <div class="nm-l">${L.map(x=>`<div class="nm-r${DL.nmOff[x.i]?' off':''}"><input type="checkbox" data-nmk="${esc(x.i)}" ${DL.nmOff[x.i]?'':'checked'} aria-label="Applica"><div><s>${esc(x.da.a)} · ${esc(x.da.t)}</s>
+      <div class="nm-in"><input data-nmt="${esc(x.i)}" value="${esc(x.a.t)}" aria-label="Titolo"><input data-nma="${esc(x.i)}" value="${esc(x.a.a)}" aria-label="Artista"></div>
+      ${x.src==='ia'?'<small class="nm-b">✦ IA</small>':x.dubbio?'<small class="nm-b warn">da controllare</small>':''}</div></div>`).join('')}</div>
+    <div class="dl-row"><button class="btn pri" id="dl-nm-ok" type="button">Applica ${sel}</button><button class="btn ghost sm" id="dl-nm-re" type="button">${ico('refresh')}Ricontrolla</button></div>`;}
+  else el.innerHTML=`<h3>Pulisci i nomi</h3><p class="mini">Sistema i nomi disordinati dei brani, tipo «Artista - Titolo (Official Video) [HD]» o «01 - track_name»: tiene solo titolo e artista. ${c.iaOk?'Per i casi dubbi chiede all\'IA locale, che può solo riordinare le parole, non inventarne.':'Con l\'IA locale attiva (menu ⋯) risolve anche i casi dubbi.'} I file non vengono toccati.${c.at&&!c.run?' Ultimo controllo: nessun nome da sistemare.':''}</p><div class="dl-row" style="margin-top:0"><button class="btn pri" id="dl-nm-go" type="button">${ico('search')}Cerca i nomi da sistemare</button></div>`;
+  const go=$('#dl-nm-go')||$('#dl-nm-re');if(go)go.onclick=async()=>{go.disabled=true;try{DL.nm=await dlApi('POST','api/nomi',{});DL.nmOff={};dlNm();}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
+  const st=$('#dl-nm-stop');if(st)st.onclick=()=>dlApi('POST','api/nomi',{stop:true}).catch(()=>{});
+  el.querySelectorAll('[data-nmk]').forEach(b=>b.onchange=()=>{DL.nmOff[b.dataset.nmk]=!b.checked;b.closest('.nm-r').classList.toggle('off',!b.checked);const n=L.filter(x=>!DL.nmOff[x.i]).length,k=$('#dl-nm-ok');if(k)k.textContent='Applica '+n;});
+  const ok=$('#dl-nm-ok');if(ok)ok.onclick=async()=>{const ap=L.filter(x=>!DL.nmOff[x.i]).map(x=>({i:x.i,t:el.querySelector(`[data-nmt="${CSS.escape(x.i)}"]`).value,a:el.querySelector(`[data-nma="${CSS.escape(x.i)}"]`).value}));
+    if(!ap.length)return;ok.disabled=true;try{const j=await dlApi('POST','api/nomi',{applica:ap});toast(`${j.n} ${plural(j.n,'nome sistemato','nomi sistemati')}`,'ok');await dlNmLoad();}catch(e){toast(errMsg(e),'err');ok.disabled=false;}};
+}
+async function dlNmLoad(){try{DL.nm=await dlApi('GET','api/nomi');dlNm();}catch(e){}}
 async function dlIdLoad(){try{DL.id=await dlApi('GET','api/riconosci');dlId();}catch(e){}}
 function dlCv(){const el=$('#dl-cv');if(!el)return;const c=DL.cv||{};
   if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;

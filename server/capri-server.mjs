@@ -24,6 +24,7 @@ import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 import { createAI, P as PROMPT } from './ai.mjs';
+import { ruleClean, parseIA, IA_PROMPT } from './nomi.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -337,6 +338,7 @@ async function ytPump() {
       '--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg',
       '--parse-metadata', '%(track,title)s:%(meta_title)s', '--parse-metadata', '%(artist,creator,uploader)s:%(meta_artist)s',
       '--parse-metadata', '%(album|YouTube)s:%(meta_album)s', '--replace-in-metadata', 'meta_artist', ' - Topic$', '',
+      '--replace-in-metadata', 'meta_title', '(?i)\\s*[\\(\\[](official|lyrics?|testo|video ufficiale|audio ufficiale|videoclip|visuali[sz]er|hd|hq|4k)[^\\)\\]]*[\\)\\]]', '',
       '--no-mtime', '--restrict-filenames', '--trim-filenames', '120', '--no-overwrites', '--print', 'after_move:filepath',
       '-o', path.join(dir, '%(artist,creator,uploader)s - %(track,title)s [%(id)s].%(ext)s'),
       'https://www.youtube.com/watch?v=' + job.id];
@@ -355,7 +357,7 @@ async function ytPump() {
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
   ytPump();
 }
-function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID }); }
+function ytNotify() { let nomi = null; try { nomi = nomiState(); } catch (e) {} broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID, nomi }); }
 
 // ------------------------------------------------------------------ IA locale (facoltativa)
 fsp.rm(path.join(DATA, 'podcast'), { recursive: true, force: true }).catch(() => {}); // podcast tolti: libera lo spazio
@@ -420,12 +422,12 @@ function fpcalcBin() { for (const d of String(process.env.PATH || '').split(path
 async function identifyRun(all) {
   if (ID.run) return;
   const lib = await musicLib(), meta = { ...((getDoc('music', 'meta') || {}).ids || {}) };
-  const todo = lib.filter((t) => !meta[t.i] && (all || !t.tg || /artista sconosciuto/i.test(t.a || '')));
+  const todo = lib.filter((t) => (!meta[t.i] || meta[t.i].src === 'pulizia') && (all || !t.tg || /artista sconosciuto/i.test(t.a || '')));
   Object.assign(ID, { run: true, tot: todo.length, done: 0, found: 0, cur: '', at: now(), stop: false }); ytNotify();
   (async () => {
     const fp = fpcalcBin(), key = keys().acoustid;
     let saveT = now();
-    for (const t of todo) {
+    for (let t of todo) {
       if (ID.stop) break;
       ID.cur = `${t.a} - ${t.t}`; ytNotify();
       try {
@@ -434,6 +436,7 @@ async function identifyRun(all) {
           const pr = await fetch(`http://127.0.0.1:${MUSIC_PORT}/path/${t.i}?${msig('path.' + t.i, musicKey())}`).then((r) => r.json()).catch(() => ({}));
           if (pr.path) { const f = await fpcalc(fp, pr.path); inf = await acoustid(key, f); if (inf) inf.src = 'acoustid'; }
         }
+        const cl = meta[t.i] && meta[t.i].src === 'pulizia' ? meta[t.i] : null; if (cl) t = { ...t, t: cl.t, a: cl.a };
         if (!inf && t.t) { inf = await findRecording({ t: t.t, a: /artista sconosciuto/i.test(t.a || '') ? '' : t.a, d: t.d }); if (inf) inf.src = 'musicbrainz'; }
         if (inf && inf.t) { meta[t.i] = { t: inf.t, a: inf.a, al: inf.al || t.al || '', y: inf.y || '', mbid: inf.mbid, group: inf.group || '', release: inf.release || '', src: inf.src, at: now() }; ID.found++; }
       } catch (e) { log('Riconoscimento:', ID.cur, e.message); }
@@ -445,6 +448,37 @@ async function identifyRun(all) {
     Object.assign(ID, { run: false, cur: '' }); log(`🎼 Riconosciuti ${ID.found} brani su ${ID.done}`); ytNotify();
   })();
 }
+
+// ------------------------------------------------------------------ pulizia dei nomi («Artista - Titolo (Official Video) [HD]» → titolo e artista)
+// Regole per i casi chiari; l'IA locale (se attiva) per quelli dubbi, con il vincolo di usare solo parole già presenti nel nome.
+const NM = { run: false, tot: 0, done: 0, ia: 0, cur: '', list: [], at: 0, stop: false };
+async function nomiRun() {
+  if (NM.run) return;
+  const lib = await musicLib(), meta = (getDoc('music', 'meta') || {}).ids || {};
+  const todo = [];
+  for (const t of lib) {
+    if (meta[t.i]) continue; // già corretto (riconosciuto o pulito)
+    const r = ruleClean(t);
+    if (r.t !== t.t || r.a !== t.a || r.dubbio) todo.push({ tr: t, r });
+  }
+  const useIA = iaOn() && iaCfg().on;
+  Object.assign(NM, { run: true, tot: todo.length, done: 0, ia: 0, cur: '', list: [], at: now(), stop: false }); ytNotify();
+  (async () => {
+    for (const { tr, r } of todo) {
+      if (NM.stop) break;
+      let to = { t: r.t, a: r.a }, src = 'regole';
+      if (r.dubbio && useIA) {
+        NM.cur = tr.t; ytNotify();
+        try { const x = parseIA(await AI.chat(IA_PROMPT, `Nome: ${tr.t}\nCanale o artista indicato: ${tr.a}`, { max: 60, temp: 0 }), tr); if (x) { to = { t: x.t, a: x.a || r.a }; src = 'ia'; NM.ia++; } }
+        catch (e) { log('Pulizia nomi IA:', e.message); }
+      }
+      if (to.t !== tr.t || to.a !== tr.a) NM.list.push({ i: tr.i, da: { t: tr.t, a: tr.a }, a: to, src, dubbio: r.dubbio && src !== 'ia' });
+      NM.done++; if (NM.done % 10 === 0) ytNotify();
+    }
+    Object.assign(NM, { run: false, cur: '' }); log(`🧹 Pulizia nomi: ${NM.list.length} proposte su ${NM.done} brani`); ytNotify();
+  })();
+}
+const nomiState = () => ({ run: NM.run, tot: NM.tot, done: NM.done, ia: NM.ia, cur: NM.cur, list: NM.list, at: NM.at, iaOk: iaOn() && iaCfg().on });
 
 // ------------------------------------------------------------------ copertine mancanti: cerca il brano su YouTube e usa l'anteprima del video
 const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null, src: { mb: 0, yt: 0 } };
@@ -965,6 +999,22 @@ async function api(req, res, u, ip) {
   const lr = p.match(/^\/api\/letture\/raw\/(lt[0-9a-f]{12})$/);
   if (lr && m === 'GET') { try { return send(res, 200, await fsp.readFile(path.join(LT_DIR, lr[1] + '.html'), 'utf8'), 'text/plain; charset=utf-8'); } catch (e) { return fail(res, 404, 'non trovato'); } }
   if (lr && m === 'DELETE') { await fsp.unlink(path.join(LT_DIR, lr[1] + '.html')).catch(() => {}); return send(res, 200, { ok: true }); }
+  if (p === '/api/nomi' && m === 'GET') return send(res, 200, nomiState());
+  if (p === '/api/nomi' && m === 'POST') {
+    const b = await readJson(req);
+    if (b.stop) { NM.stop = true; return send(res, 200, { ok: true }); }
+    if (Array.isArray(b.applica)) {
+      const meta = { ...((getDoc('music', 'meta') || {}).ids || {}) }, want = new Map(b.applica.map((x) => [String(x.i), x])); let n = 0;
+      for (const x of NM.list) { const w = want.get(x.i); if (!w) continue;
+        const t = String(w.t || x.a.t).trim().slice(0, 200), a = String(w.a || x.a.a).trim().slice(0, 200); if (!t) continue;
+        meta[x.i] = { t, a, al: '', y: '', src: 'pulizia', at: now() }; n++; }
+      setDoc('music', 'meta', { ids: meta }); NM.list = NM.list.filter((x) => !want.has(x.i)); ytNotify();
+      return send(res, 200, { ok: true, n });
+    }
+    if (b.scarta) { NM.list = NM.list.filter((x) => x.i !== b.scarta); return send(res, 200, { ok: true }); }
+    try { await nomiRun(); } catch (e) { return fail(res, 400, e.message); }
+    return send(res, 200, nomiState());
+  }
   if (p === '/api/riconosci' && m === 'GET') { let senza = null; try { senza = (await musicLib()).filter((t) => !t.tg || /artista sconosciuto/i.test(t.a || '')).length; } catch (e) {} return send(res, 200, { ...ID, senza, fpcalc: !!fpcalcBin(), key: !!keys().acoustid }); }
   if (p === '/api/riconosci' && m === 'POST') { const b = await readJson(req); if (b.stop) { ID.stop = true; return send(res, 200, { ok: true }); } await identifyRun(!!b.tutti); return send(res, 200, { ok: true }); }
   if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid, }); }

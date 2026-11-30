@@ -85,6 +85,10 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   «Riconosci i brani»: `fpcalc` (pkg chromaprint) + AcoustID (chiave in `DB.meta.keys.acoustid`), altrimenti ricerca MusicBrainz per titolo;
   correzioni in `music/meta {ids:{id:{t,a,al,y,mbid,group,release,src}}}`, applicate dal sito in `muSetLib` (file intatti). Endpoint `path/<id>`
   (firmato) del programma musica per l'impronta. `/api/riconosci`, `/api/chiavi` (le chiavi non tornano al sito né entrano nelle copie notturne).
+- Pulisci i nomi (box nella scheda Scarica): `server/nomi.mjs` (`ruleClean` toglie Official Video/Lyrics/HD/numeri di traccia/« - Topic»/VEVO e divide
+  «Artista - Titolo»; nei casi dubbi, se attiva, l'IA locale con `parseIA` che accetta solo parole già presenti nel nome). `/api/nomi` GET stato e
+  proposte, POST {} cerca, {applica:[{i,t,a}]} salva in `music/meta` con `src:'pulizia'` (poi «Riconosci» può ancora completarli), {stop}.
+  Anche i nuovi download da YouTube perdono queste scritte (`--replace-in-metadata meta_title`).
 - Leggi dopo (Note → Da leggere, coll `letture`): il server scarica la pagina (`/api/letture`, `letture/raw/<id>`), il sito estrae il testo con
   `vendor/readability.js` (Mozilla, Apache 2.0) e lo ripulisce (`ltClean`: niente script, immagini, stili); lettore con evidenziazioni → Diary (cat «Letture»).
   Siri/Condividi: tipo `link` in `capri_api`. Prova: `CAPRI_LT_PROVA=1` permette link locali.
