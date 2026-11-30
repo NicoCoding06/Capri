@@ -1082,6 +1082,19 @@ body.lock{overscroll-behavior:none}
 .rowi .tm{font-variant-numeric:tabular-nums;color:#3dff9a;font-weight:800;margin-right:2px}
 .tpl-c{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:inherit;border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}.tpl-c.on{border-color:#3dff9a;color:#3dff9a}
 .tpl-c i{font-style:normal;margin-left:8px;opacity:.5;padding:0 2px}.tpl-c i:hover{opacity:1;color:#ff2e93}
+/* ticket più compatti sul telefono: si vede di più senza scorrere */
+@media(max-width:700px){
+  .tk{gap:8px;padding:13px 13px 12px}
+  .tk h3{font-size:18px}
+  .tk .desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;font-size:14px;color:var(--mut)}
+  .tk .meta{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 10px}
+  .tk .meta>div:not(:first-child){display:none}
+  .tk .meta dt{display:none}.tk .meta dd{display:flex;gap:8px;align-items:baseline;margin:0;font-size:14px}.tk .meta dd br{display:none}
+  .tk .lastnote{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;padding:7px 10px;font-size:13px}
+  .tk .lastnote time{display:none}
+  .tk-f{gap:6px}.tk-f .btn{min-height:38px;padding:0 10px;font-size:14px;flex:1}
+  #t-grid>.tk{contain-intrinsic-size:auto 200px}
+}
 </style>
 </head>
 <body data-v="oggi">
