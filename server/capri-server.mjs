@@ -10,6 +10,7 @@
 // Opzioni: --porta N  --dati CARTELLA  --musica CARTELLA  --senza-musica  --indirizzo https://…ts.net
 
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -22,6 +23,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, creat
 import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
+import { searchPodcasts, readFeed } from './podcast.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -115,7 +117,7 @@ function tooMany(ip) {
 // ------------------------------------------------------------------ utilità HTTP
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8',
-  '.py': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8', '.bat': 'text/plain; charset=utf-8', '.ics': 'text/calendar; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.zip': 'application/zip' };
+  '.py': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8', '.bat': 'text/plain; charset=utf-8', '.ics': 'text/calendar; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.zip': 'application/zip' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 function send(res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
   const b = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
@@ -354,6 +356,69 @@ async function ytPump() {
   ytPump();
 }
 function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID }); }
+
+// ------------------------------------------------------------------ podcast
+// I feed li legge il tablet; scarica le puntate nuove (le ultime 2 di ogni podcast) così si ascoltano senza che il telefono contatti nessuno.
+const POD_DIR = path.join(DATA, 'podcast'); fs.mkdirSync(POD_DIR, { recursive: true });
+const POD = { busy: false, last: 0, dl: '' };
+const podExt = (t, u) => /mp4|m4a|aac/i.test(t || '') || /\.m4a(\?|$)/i.test(u) ? 'm4a' : /ogg|opus/i.test(t || '') ? 'ogg' : 'mp3';
+// scarica su file a pezzi (anche centinaia di MB), seguendo i reindirizzamenti
+function podDownload(url, file, hops = 6) {
+  return new Promise((ok, ko) => {
+    const lib = url.startsWith('https:') ? https : http, tmp = file + '.part';
+    const rq = lib.get(url, { headers: { 'User-Agent': 'Capri/1.2 (podcast)', Accept: '*/*' }, timeout: 60000 }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && hops > 0) { r.resume(); return podDownload(new URL(r.headers.location, url).href, file, hops - 1).then(ok, ko); }
+      if (r.statusCode !== 200) { r.resume(); return ko(new Error('download ' + r.statusCode)); }
+      const out = fs.createWriteStream(tmp); r.pipe(out);
+      r.on('error', (e) => { out.destroy(); ko(e); });
+      out.on('error', ko);
+      out.on('finish', () => { fsp.rename(tmp, file).then(ok, ko); });
+    });
+    rq.on('timeout', () => rq.destroy(new Error('il server del podcast non risponde')));
+    rq.on('error', ko);
+  });
+}
+async function podRefresh(force, only) {
+  if (POD.busy) return; if (!force && now() - POD.last < 55 * 60000) return;
+  POD.busy = true; POD.last = now();
+  try {
+    for (const [pid, d] of Object.entries(DB.docs.podcast || {})) {
+      if (only && pid !== only) continue;
+      try {
+        const { show, items } = await readFeed(d.url);
+        const old = Object.fromEntries((d.eps || []).map((e) => [e.id, e]));
+        const eps = items.map((e) => ({ ...e, file: (old[e.id] || {}).file || '', st: (old[e.id] || {}).st || 'nuova' })).sort((a, b) => b.date - a.date).slice(0, 30);
+        const dir = path.join(POD_DIR, pid); await fsp.mkdir(dir, { recursive: true });
+        if (show.img && !fs.existsSync(path.join(dir, 'cover.jpg'))) { try { const r = await fetch(show.img, { signal: AbortSignal.timeout(20000) }); if (r.ok) await fsp.writeFile(path.join(dir, 'cover.jpg'), Buffer.from(await r.arrayBuffer())); } catch (e) {} }
+        setDoc('podcast', pid, { ...d, title: show.title || d.title, author: show.author || d.author, desc: show.desc || d.desc, img: !!fs.existsSync(path.join(dir, 'cover.jpg')), eps, upd: now(), err: '' });
+        // scarica le ultime puntate (quante ne vuoi tenere: d.keep, di solito 2)
+        const pos = (getDoc('podpos', 'main') || {}).ids || {};
+        for (const e of eps.slice(0, Math.max(1, +d.keep || 2))) {
+          if (e.file && fs.existsSync(path.join(dir, e.file))) continue;
+          if (pos[e.id] && pos[e.id][2]) continue; // già ascoltata
+          const f = e.id + '.' + podExt(e.type, e.audio); POD.dl = `${show.title || d.title}: ${e.title}`;
+          try { await podDownload(e.audio, path.join(dir, f)); const cur = getDoc('podcast', pid); setDoc('podcast', pid, { ...cur, eps: cur.eps.map((x) => x.id === e.id ? { ...x, file: f, st: 'pronta' } : x) }); log('🎙 Scaricata:', e.title); }
+          catch (err) { log('⚠ Podcast:', e.title, err.message); }
+        }
+        // spazio: tiene i file delle ultime puntate e di quelle a metà; toglie quelle finite da più di 7 giorni
+        const keepIds = new Set(eps.slice(0, Math.max(1, +d.keep || 2)).map((e) => e.id).concat(Object.entries(pos).filter(([, v]) => !v[2]).map(([k]) => k)));
+        for (const f of await fsp.readdir(dir)) { const id = f.split('.')[0]; if (f === 'cover.jpg' || keepIds.has(id)) continue; const v = pos[id]; if (v && v[2] && now() - (v[3] || 0) < 7 * 864e5) continue; if (!eps.some((e) => e.id === id) || (v && v[2])) await fsp.unlink(path.join(dir, f)).catch(() => {}); }
+      } catch (e) { const cur = getDoc('podcast', pid); if (cur) setDoc('podcast', pid, { ...cur, err: e.message, upd: now() }); log('⚠ Feed:', d.url, e.message); }
+    }
+  } finally { POD.busy = false; POD.dl = ''; }
+}
+async function sendRange(req, res, file, type) {
+  let st; try { st = await fsp.stat(file); } catch (e) { return fail(res, 404, 'non trovato'); }
+  const size = st.size, m = String(req.headers.range || '').match(/bytes=(\d*)-(\d*)/);
+  if (m) {
+    let a = m[1] === '' ? size - +m[2] : +m[1], b = m[1] !== '' && m[2] !== '' ? +m[2] : size - 1; if (a < 0) a = 0; b = Math.min(b, size - 1);
+    if (a > b) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    res.writeHead(206, { 'Content-Type': type, 'Content-Length': b - a + 1, 'Content-Range': `bytes ${a}-${b}/${size}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', ...SEC });
+    return fs.createReadStream(file, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', ...SEC });
+  fs.createReadStream(file).pipe(res);
+}
 
 // ------------------------------------------------------------------ leggi dopo
 // Il tablet scarica la pagina; il testo pulito lo estrae il sito con Readability (serve un browser) e lo salva nel documento.
@@ -910,6 +975,30 @@ async function api(req, res, u, ip) {
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }
+  if (p === '/api/podcast/cerca' && m === 'GET') { const k = keys(); const q = String(u.searchParams.get('q') || '').trim().slice(0, 100); if (!q) return send(res, 200, []);
+    if (!(k.piKey && k.piSecret)) return fail(res, 400, 'Per cercare per nome serve la chiave gratuita di Podcast Index (menu ⋯ → Servizi aperti). Intanto puoi incollare il link RSS del podcast.');
+    try { return send(res, 200, await searchPodcasts(q, k.piKey, k.piSecret)); } catch (e) { return fail(res, 400, e.message); } }
+  if (p === '/api/podcast' && m === 'POST') {
+    const b = await readJson(req); let url; try { url = new URL(String(b.url || '').trim()).href; } catch (e) { return fail(res, 400, 'Link del feed non valido'); }
+    if (!/^https?:/i.test(url)) return fail(res, 400, 'Link del feed non valido');
+    const dup = Object.entries(DB.docs.podcast || {}).find(([, d]) => d.url === url); if (dup) return send(res, 200, { id: dup[0], dup: true });
+    let feed; try { feed = await readFeed(url); } catch (e) { return fail(res, 400, 'Non riesco a leggere il podcast: ' + e.message); }
+    const id = 'pc' + createHash('sha1').update(url).digest('hex').slice(0, 12);
+    setDoc('podcast', id, { url, title: feed.show.title || b.title || url, author: feed.show.author || '', desc: feed.show.desc || '', keep: 2, eps: [], added: now(), upd: now() });
+    podRefresh(true, id).catch(() => {}); return send(res, 200, { id });
+  }
+  if (p === '/api/podcast/aggiorna' && m === 'POST') { podRefresh(true).catch(() => {}); return send(res, 200, { ok: true }); }
+  const pa = p.match(/^\/api\/podcast\/(audio|scarica)\/(pc[0-9a-f]{12})\/([0-9a-f]{16})$/);
+  if (pa) {
+    const d = getDoc('podcast', pa[2]); const e = d && (d.eps || []).find((x) => x.id === pa[3]); if (!e) return fail(res, 404, 'puntata non trovata');
+    if (pa[1] === 'scarica' && m === 'POST') { const f = e.id + '.' + podExt(e.type, e.audio); (async () => { try { await podDownload(e.audio, path.join(POD_DIR, pa[2], f)); const cur = getDoc('podcast', pa[2]); setDoc('podcast', pa[2], { ...cur, eps: cur.eps.map((x) => x.id === e.id ? { ...x, file: f, st: 'pronta' } : x) }); } catch (err) { log('⚠ Podcast:', err.message); } })(); return send(res, 200, { ok: true }); }
+    if (pa[1] === 'audio' && e.file) return sendRange(req, res, path.join(POD_DIR, pa[2], e.file), MIME['.' + e.file.split('.').pop()] || 'audio/mpeg');
+    return fail(res, 404, 'puntata non ancora scaricata');
+  }
+  const pcv = p.match(/^\/api\/podcast\/cover\/(pc[0-9a-f]{12})$/);
+  if (pcv) { try { return send(res, 200, await fsp.readFile(path.join(POD_DIR, pcv[1], 'cover.jpg')), 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' }); } catch (e) { return fail(res, 404, 'nessuna copertina'); } }
+  const pdl = p.match(/^\/api\/podcast\/(pc[0-9a-f]{12})$/);
+  if (pdl && m === 'DELETE') { delDoc('podcast', pdl[1]); await fsp.rm(path.join(POD_DIR, pdl[1]), { recursive: true, force: true }); return send(res, 200, { ok: true }); }
   if (p === '/api/letture' && m === 'POST') { const b = await readJson(req); return send(res, 200, await letturaAdd(b.url)); }
   const lr = p.match(/^\/api\/letture\/raw\/(lt[0-9a-f]{12})$/);
   if (lr && m === 'GET') { try { return send(res, 200, await fsp.readFile(path.join(LT_DIR, lr[1] + '.html'), 'utf8'), 'text/plain; charset=utf-8'); } catch (e) { return fail(res, 404, 'non trovato'); } }
@@ -1171,7 +1260,9 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); podRefresh(false).catch(() => {}); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
+process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
+process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });
 const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);
