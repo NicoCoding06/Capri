@@ -601,6 +601,39 @@ async function notifyTick() {
   if (ok) log(`Notifiche inviate: ${ok}`);
 }
 
+// promemoria all'ora esatta: ticket con scadenza oggi e orario (campo time «HH:MM»), più le ricorrenze del giorno alle 9
+async function pushAll(payload) {
+  const subs = Object.entries(DB.docs.push || {}).map(([id, d]) => ({ ...d, _id: id })).filter((p) => p.sub && p.sub.endpoint);
+  const keys = getDoc('pushkeys', 'vapid'); if (!subs.length || !keys || !keys.privateKey) return 0; let ok = 0;
+  for (const p of subs) {
+    try { await sendNotification(p.sub, payload, { publicKey: keys.publicKey, privateKey: keys.privateKey, subject: keys.subject }); ok++; }
+    catch (e) { log('Notifica non consegnata:', e.message); if (e.statusCode === 404 || e.statusCode === 410) delDoc('push', p._id); }
+  }
+  return ok;
+}
+const hhmm = () => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+async function reminderTick() {
+  const today = romeToday(), hm = hhmm(), sent = DB.meta.remSent || (DB.meta.remSent = {}); let changed = false;
+  for (const [id, t] of Object.entries(DB.docs.tickets || {})) {
+    if (!t || t.status === 'fatto' || !t.due || !/^\d{2}:\d{2}$/.test(t.time || '')) continue;
+    const before = Math.max(0, +t.remBefore || 0), target = new Date(`${t.due}T${t.time}:00`).getTime() - before * 60000; // il tablet è sull'ora italiana
+    const key = `${id}|${t.due}|${t.time}|${before}`; if (sent[key] || !isFinite(target) || now() < target || now() - target > 3 * 3600e3) continue;
+    sent[key] = now(); changed = true;
+    const n = await pushAll({ title: `⏰ ${t.title || 'Promemoria'}`, body: before ? (before >= 1440 ? `Domani alle ${t.time}` : `Tra ${before >= 60 ? before / 60 + ' ' + (before === 60 ? 'ora' : 'ore') : before + ' minuti'} (alle ${t.time})`) : `Adesso, alle ${t.time}${t.desc ? ' · ' + String(t.desc).slice(0, 80) : ''}`, tag: 'capri-rem-' + id, url: './#ticket' });
+    broadcast({ eventType: 'REMIND', id, title: t.title, time: t.time }); log(`⏰ Promemoria «${t.title}» (${n} dispositivi)`);
+  }
+  if (hm >= '09:00') for (const [id, r] of Object.entries(DB.docs.ricorrenze || {})) {
+    if (!r || !r.d) continue; const md = String(r.d).slice(5), ahead = Math.max(0, +r.prima || 0);
+    for (const k of [...new Set([0, ahead])]) {
+      const day = new Date(today + 'T12:00'); day.setDate(day.getDate() + k); if (day.toISOString().slice(5, 10) !== md) continue;
+      const key = `ric|${id}|${today}|${k}`; if (sent[key]) continue; sent[key] = now(); changed = true;
+      const y = /^\d{4}/.test(r.d) && +r.d.slice(0, 4) > 1900 ? day.getFullYear() - +r.d.slice(0, 4) : 0;
+      await pushAll({ title: `${r.tipo === 'anniversario' ? '💍' : r.tipo === 'altro' ? '📌' : '🎂'} ${r.nome}`, body: (k ? `Tra ${k} ${k === 1 ? 'giorno' : 'giorni'}` : 'Oggi') + (y ? ` · ${r.tipo === 'compleanno' || !r.tipo ? 'compie' : 'sono'} ${y} anni` : ''), tag: 'capri-ric-' + id, url: './#oggi' });
+    }
+  }
+  if (changed) { const cut = now() - 3 * 864e5; for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k]; save(); }
+}
+
 // ------------------------------------------------------------------ calendario privato (.ics)
 function calendar() {
   const L = (c) => Object.entries(DB.docs[c] || {}).map(([id, d]) => ({ ...d, _id: id }));
@@ -1291,7 +1324,7 @@ setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
 setTimeout(async function nomiAuto(tries = 0) { if ((DB.meta.nomiAuto || 0) >= 2) return;
   try { await musicLib(); } catch (e) { if (tries < 20) setTimeout(() => nomiAuto(tries + 1), 60000); return; }
   DB.meta.nomiAuto = 2; save(); nomiRun(true).catch((e) => log('Pulizia automatica:', e.message)); }, 45000);
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); if (rome(new Date()).hour >= 6) iaWeek(false).catch((e) => log('IA settimana:', e.message)); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); if (rome(new Date()).hour >= 6) iaWeek(false).catch((e) => log('IA settimana:', e.message)); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
 process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });

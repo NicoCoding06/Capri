@@ -40,7 +40,9 @@ const cfg=()=>({tcats:(S.cfg&&S.cfg.tcats)||DEF.tcats,wcats:(S.cfg&&S.cfg.wcats)
 const catOf=(list,n)=>cfg()[list].find(c=>c.n===n);
 
 /* ---------- ui helpers ---------- */
-function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),4800);}
+function toast(msg,kind='',act=null){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;
+  if(act){const b=document.createElement('button');b.type='button';b.className='toast-act';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn();};t.append(b);}
+  $('#toasts').append(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),260);},act?7000:4800);}
 function setSync(txt,kind){const s=$('#sync');s.textContent=txt;s.className='sync '+(kind||'');s.title=txt;}
 const OV=$('#ov'),DLG=$('#dlg');let onClose=null;
 function openModal(html,{wide=false,close=null}={}){DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'');OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
@@ -69,12 +71,32 @@ function put(path,data){
   (CACHE[coll]=CACHE[coll]||new Map()).set(id,clone(data));emit(coll);
   return queue(path,async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;});
 }
-function drop(path){
+const TRASH={tickets:'Ticket',note:'Nota',diary:'Diary',playlists:'Playlist',habits:'Abitudine',letture:'Da leggere',ricorrenze:'Ricorrenza'};
+function trashTitle(c,d){d=d||{};return d.title||d.name||d.nome||d.t||(d.text||d.body||'').slice(0,60)||'Senza titolo';}
+function drop(path,opt={}){
   const[coll,id]=path.split('/');
   if(!SB||!UID)return Promise.resolve(false);
+  if(TRASH[coll]&&!opt.hard&&CACHE[coll]&&CACHE[coll].get(id)){const data=CACHE[coll].get(id);put('cestino/'+coll+'~'+id,{coll,id,data,at:Date.now(),t:trashTitle(coll,data)});}
   if(CACHE[coll])CACHE[coll].delete(id);emit(coll);
   return queue(path,async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;});
 }
+/* elimina con «Annulla» per qualche secondo; resta comunque nel cestino per 30 giorni */
+async function dropUndo(path,msg){const[coll,id]=path.split('/');const ok=await drop(path);if(ok!==false)toast(msg,'ok',{label:'Annulla',fn:()=>trashRestore(coll+'~'+id)});return ok;}
+async function trashRestore(key){const x=CACHE.cestino&&CACHE.cestino.get(key);if(!x){toast('Non è più nel cestino','err');return;}
+  await put(x.coll+'/'+x.id,x.data);await drop('cestino/'+key);toast(`${TRASH[x.coll]||'Elemento'} ripristinato`,'ok');}
+function trashPurge(){const m=CACHE.cestino;if(!m)return;const cut=Date.now()-30*864e5;
+  for(const [k,x] of [...m]){if((x.at||0)<cut){if(x.coll==='tickets'&&x.data&&x.data.att)removeStored(x.data.att.map(a=>a.p));drop('cestino/'+k);}}}
+function trashModal(){const L=[...(CACHE.cestino||new Map()).entries()].map(([k,x])=>({k,...x})).sort((a,b)=>b.at-a.at);
+  openModal(`<div class="mh"><h2>${ico('trash')} Cestino</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <p class="mini" style="margin-top:0">Ticket, note, appunti, playlist e abitudini eliminati restano qui 30 giorni, poi spariscono da soli.</p>
+    <div id="tr-l">${L.length?L.map(x=>{const left=Math.max(0,30-Math.floor((Date.now()-x.at)/864e5));return `<div class="tr-r"><div><small>${esc(TRASH[x.coll]||x.coll)} · ${relTime(x.at)} · ancora ${left} ${plural(left,'giorno','giorni')}</small><b>${esc(x.t||'Senza titolo')}</b></div><button class="btn sm" data-trr="${esc(x.k)}" type="button">Ripristina</button><button class="btn sm ghost danger" data-trd="${esc(x.k)}" type="button" aria-label="Elimina per sempre">${ico('trash')}</button></div>`;}).join(''):'<p class="empty-s">Il cestino è vuoto.</p>'}</div>
+    ${L.length?`<div class="mf"><button class="btn ghost danger" id="tr-all" type="button">Svuota il cestino</button><span class="sp"></span><button class="btn" data-close type="button">Chiudi</button></div>`:''}`);
+  $('#tr-l').addEventListener('click',async e=>{const r=e.target.closest('[data-trr]'),d=e.target.closest('[data-trd]');
+    if(r){await trashRestore(r.dataset.trr);trashModal();}
+    if(d){if(!armed(d,'Sicuro?'))return;const x=CACHE.cestino.get(d.dataset.trd);if(x&&x.coll==='tickets'&&x.data&&x.data.att)removeStored(x.data.att.map(a=>a.p));await drop('cestino/'+d.dataset.trd);trashModal();}});
+  const all=$('#tr-all');if(all)all.onclick=async()=>{if(!armed(all,'Conferma: elimina tutto per sempre'))return;for(const x of L){if(x.coll==='tickets'&&x.data&&x.data.att)removeStored(x.data.att.map(a=>a.p));await drop('cestino/'+x.k);}closeModal();toast('Cestino svuotato','ok');};
+}
+function relTime(ms){const m=Math.round((Date.now()-ms)/6e4);if(m<1)return 'adesso';if(m<60)return `${m} min fa`;const h=Math.round(m/60);if(h<24)return `${h} ${plural(h,'ora','ore')} fa`;const d=Math.round(h/24);return d===1?'ieri':`${d} giorni fa`;}
 async function loadAll(){
   const rows=[];
   for(let from=0;;from+=1000){
@@ -87,6 +109,7 @@ async function loadAll(){
 }
 function onRealtime(pl){
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
+  if(pl&&pl.eventType==='REMIND'){toast(`⏰ ${pl.title} · alle ${pl.time}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===pl.id);if(t)ticketModal(t);}});if(navigator.vibrate)navigator.vibrate([80,60,80]);return;}
   if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
   if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}dlJobs();dlCv();dlId();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
@@ -204,13 +227,13 @@ function tCard(t){
     ${t.sub&&t.sub.length?(()=>{const k=t.sub.filter(x=>x.ok).length;return `<span class="subp"><i><b style="width:${k/t.sub.length*100}%"></b></i>${k}/${t.sub.length} passi</span>`;})():''}
     ${t.desc?`<p class="desc">${esc(t.desc)}</p>`:''}
     <dl class="meta">
-      <div><dt>Scadenza</dt><dd class="${!done&&n!==null?(n<0?'late':n<=3?'soon':''):''}">${t.due?fmtDate(t.due):'Nessuna'}${!done&&n!==null?`<br><span style="font-weight:400">${relDays(n)}</span>`:''}</dd></div>
+      <div><dt>Scadenza</dt><dd class="${!done&&n!==null?(n<0?'late':n<=3?'soon':''):''}">${t.due?fmtDate(t.due)+(t.time?` · ${esc(t.time)}`:''):'Nessuna'}${!done&&n!==null?`<br><span style="font-weight:400">${relDays(n)}</span>`:''}</dd></div>
       <div><dt>Aperto il</dt><dd>${fmtDate(t.created)}<br><span class="mut" style="font-weight:400">#${esc(t.num||'')}</span></dd></div>
       ${done?`<div><dt>Completato</dt><dd>${fmtDate(t.doneAt)}</dd></div>`:`<div><dt>Allegati</dt><dd>${(t.att||[]).length||'Nessuno'}</dd></div>`}
     </dl>
     ${attChips(t.att)}
     ${last?`<div class="lastnote"><time>${fmtTime(last.t)}${notes.length>1?` · ${notes.length} aggiornamenti`:''}</time>${esc(last.x)}</div>`:''}
-    <div class="tk-f"><button class="btn sm ghost" data-act="open">Apri</button>${!done&&n!==null&&n<=0?'<button class="btn sm ghost" data-act="snooze" title="Sposta la scadenza a domani">→ Domani</button>':''}${done?'':'<button class="btn sm ghost" data-act="focus" title="Lavoraci adesso, senza distrazioni">Focus</button>'}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?'Riapri':'✓ Completa'}</button></div>
+    <div class="tk-f"><button class="btn sm ghost" data-act="open">Apri</button>${!done&&n!==null&&n<=0?'<button class="btn sm ghost" data-act="snooze" title="Sposta la scadenza">Rimanda</button>':''}${done?'':'<button class="btn sm ghost" data-act="focus" title="Lavoraci adesso, senza distrazioni">Focus</button>'}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?'Riapri':'✓ Completa'}</button></div>
   </article>`;
 }
 function renderTickets(){
@@ -273,12 +296,41 @@ try{const v=localStorage.getItem('capri-tsort');if(v){S.tf.sort=v;$('#t-sort').v
 $('#t-new').onclick=()=>ticketModal(null);
 $('#t-photo input').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)ticketModal(null,{photo:f});};
 $('#t-cats').onclick=()=>catManager('tcats');
+/* gesti generici per gli elenchi (telefono): trascina a destra o a sinistra una riga per un'azione veloce */
+let SWIPED=0;
+function swipeRows(root,sel,acts){let S2=null;
+  root.addEventListener('pointerdown',e=>{if(e.button>0||e.pointerType==='mouse'&&!acts.mouse)return;const r=e.target.closest(sel);if(!r||e.target.closest('button,a,input,select,textarea,label'))return;S2={r,x:e.clientX,y:e.clientY,id:e.pointerId,dx:0,on:false};},{passive:true});
+  root.addEventListener('pointermove',e=>{if(!S2||e.pointerId!==S2.id)return;const dx=e.clientX-S2.x,dy=e.clientY-S2.y;
+    if(!S2.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){S2=null;return;}
+      if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.6&&(dx>0?acts.right:acts.left)){S2.on=true;S2.r.classList.add('swr');try{S2.r.setPointerCapture(e.pointerId);}catch(_){}}else return;}
+    const a=S2.dx>0?acts.right:acts.left;S2.dx=Math.max(acts.left?-170:0,Math.min(acts.right?170:0,dx));
+    S2.r.style.transform=`translateX(${S2.dx}px)`;const side=S2.dx>0?'r':'l',ac=S2.dx>0?acts.right:acts.left;
+    S2.r.dataset.sw=side;S2.r.style.setProperty('--swc',ac?ac.c:'transparent');S2.r.dataset.swl=ac?ac.label:'';
+    const ok=Math.abs(S2.dx)>90;if(ok!==S2.ok){S2.ok=ok;S2.r.classList.toggle('swr-ok',ok);if(ok&&navigator.vibrate)navigator.vibrate(10);}});
+  const end=e=>{if(!S2||e.pointerId!==S2.id)return;const s=S2;S2=null;if(!s.on)return;SWIPED=Date.now();
+    s.r.classList.add('swr-back');s.r.style.transform='';setTimeout(()=>{s.r.classList.remove('swr','swr-ok','swr-back');delete s.r.dataset.sw;},280);
+    if(Math.abs(s.dx)>90){const a=s.dx>0?acts.right:acts.left;if(a)a.fn(s.r);}};
+  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
+  root.addEventListener('click',e=>{if(Date.now()-SWIPED<450){e.stopPropagation();e.preventDefault();}},true);
+}
+/* rimanda un ticket: scelte rapide */
+function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat=((6-wd+7)%7)||7;
+  const opts=[[1,'Domani'],[2,'Dopodomani'],[sat,'Sabato'],[mon,'Lunedì prossimo'],[7,'Tra una settimana'],[30,'Tra un mese']];
+  openModal(`<div class="mh"><h2>Rimanda #${esc(t.num)}</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin-top:0">${esc(t.title)}</p>
+    <div class="sz-grid">${opts.map(([n,l])=>{const d=new Date();d.setDate(d.getDate()+n);return `<button class="btn" data-zz="${n}" type="button"><b>${l}</b><small>${esc(DAYF.format(d))}</small></button>`;}).join('')}</div>
+    <label class="f" style="margin-top:12px"><span>Oppure scegli il giorno</span><input type="date" id="zz-d" min="${isoDay()}"></label>`);
+  DLG.querySelectorAll('[data-zz]').forEach(b=>b.onclick=()=>{closeModal();snooze(t,+b.dataset.zz);});
+  $('#zz-d').onchange=e=>{const v=e.target.value;if(!v)return;closeModal();snooze(t,daysTo(v));};
+}
+swipeRows($('#t-grid'),'.tk',{
+  right:{label:'✓ Fatto',c:'#3dff9a',fn:r=>{const t=S.tickets.find(x=>x.id===r.dataset.id);if(t)toggleDone(t);}},
+  left:{label:'Rimanda ›',c:'#ff2e93',fn:r=>{const t=S.tickets.find(x=>x.id===r.dataset.id);if(t)snoozeSheet(t);}}});
 $('#t-grid').addEventListener('click',e=>{
   if(e.target.closest('[data-stop]'))return;
   const card=e.target.closest('.tk');if(!card)return;const t=S.tickets.find(x=>x.id===card.dataset.id);if(!t)return;
   const act=e.target.closest('[data-act]');
   if(act&&act.dataset.act==='toggle'){toggleDone(t);return;}
-  if(act&&act.dataset.act==='snooze'){snooze(t,1);return;}
+  if(act&&act.dataset.act==='snooze'){snoozeSheet(t);return;}
   if(act&&act.dataset.act==='focus'){focusMode(t);return;}
   ticketModal(t);
 });
@@ -309,6 +361,43 @@ function persistTicketPart(id,part){
   const base=S.tickets.find(t=>t.id===id);if(!base)return Promise.resolve(false);
   return put('tickets/'+id,{...body(base),...clone(part),upd:Date.now()});
 }
+/* scrittura veloce: «pagare bollo venerdì alle 15 !! #Auto» → scadenza, ora, urgenza, categoria e titolo pulito */
+const QD_WD=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const QD_MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function parseQuick(text,cats,base){
+  const now=base?new Date(base):new Date();now.setHours(12,0,0,0);
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const add=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d;};
+  let t=' '+String(text||'')+' ',due='',time='',urg=0,cat='',rep='';const hit=[];
+  const cut=(re,fn)=>{const m=t.match(re);if(!m)return false;if(fn(m)===false)return false;t=t.replace(m[0],' ');return true;};
+  const W='(?=[\\s.,;!?]|$)';
+  // urgenza
+  cut(/\s(?:urgente|urgentissimo|critic[oa])(?=\s)/i,()=>{urg=4;});
+  cut(/\s!{2,}(?=\s)/,()=>{urg=4;})||cut(/\s!(?=\s)/,()=>{urg=urg||3;});
+  cut(/\s(?:importante)(?=\s)/i,()=>{urg=urg||3;});
+  // categoria
+  cut(/\s#([\p{L}\p{N}_-]+)/u,m=>{const c=(cats||[]).find(c=>c.n.toLowerCase()===m[1].toLowerCase());if(!c)return false;cat=c.n;});
+  // ripetizione
+  cut(/\s(?:ogni|tutti i|tutte le)\s+(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)/i,m=>{rep={giorno:'g1',giorni:'g1',settimana:'s1',settimane:'s1',mese:'m1',mesi:'m1',anno:'a1',anni:'a1'}[m[1].toLowerCase()];});
+  // ora
+  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.](\d{2}))?(?=\s)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
+    ||cut(/\s(\d{1,2})[:.](\d{2})(?=\s)/,m=>{const h=+m[1],mi=+m[2];if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;});
+  cut(/\s(?:a |di )?(mattina|stamattina|pomeriggio|stasera|sera)(?=\s)/i,m=>{if(time)return false;time={mattina:'09:00',stamattina:'09:00',pomeriggio:'15:00',stasera:'20:00',sera:'20:00'}[m[1].toLowerCase()];if(/sta/.test(m[1]))due=due||iso(now);});
+  // giorno
+  const pre='\\s(?:entro\\s+|per\\s+|il\\s+|la\\s+|lo\\s+|giorno\\s+)?';
+  cut(new RegExp(pre+'(oggi|stasera|stanotte)'+W,'i'),()=>{due=iso(now);})
+  ||cut(new RegExp(pre+'(dopodomani)'+W,'i'),()=>{due=iso(add(2));})
+  ||cut(new RegExp(pre+'(domani)'+W,'i'),()=>{due=iso(add(1));})
+  ||cut(/\s(?:tra|fra)\s+(\d+|un|una|due|tre)\s+(giorn[oi]|settiman[ae]|mes[ei])(?=\s)/i,m=>{const n={un:1,una:1,due:2,tre:3}[m[1].toLowerCase()]||+m[1];const u=m[2][0].toLowerCase();if(u==='m'){const d=new Date(now);d.setMonth(d.getMonth()+n);due=iso(d);}else due=iso(add(u==='s'?7*n:n));})
+  ||cut(/\s(?:la\s+)?settimana\s+prossima(?=\s)|\s(?:la\s+)?prossima\s+settimana(?=\s)/i,()=>{due=iso(add(((8-now.getDay())%7)||7));})
+  ||cut(new RegExp(pre+'(lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica|lun|mar|mer|gio|ven|sab|dom)(?:\\s+prossim[oa])?'+W,'i'),m=>{const w=m[1].toLowerCase().replace('i','ì').slice(0,3);const k=QD_WD.findIndex(x=>x.slice(0,3)===w.replace('ì','i')||x.startsWith(m[1].toLowerCase().replace(/i$/,'ì')));const idx=k>=0?k:QD_WD.findIndex(x=>x.slice(0,3)===m[1].toLowerCase().slice(0,3));if(idx<0)return false;let n=(idx-now.getDay()+7)%7;if(n===0)n=7;due=iso(add(n));})
+  ||cut(new RegExp(pre+'(\\d{1,2})\\s+('+QD_MO.join('|')+'|gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)(?:\\s+(\\d{4}))?'+W,'i'),m=>{const mo=QD_MO.findIndex(x=>x.startsWith(m[2].toLowerCase().slice(0,3)));const d=new Date(m[3]?+m[3]:now.getFullYear(),mo,+m[1],12);if(d.getDate()!==+m[1])return false;if(!m[3]&&d<now)d.setFullYear(d.getFullYear()+1);due=iso(d);})
+  ||cut(new RegExp(pre+'(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{2,4}))?'+W),m=>{let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;const d=new Date(y,+m[2]-1,+m[1],12);if(d.getMonth()!==+m[2]-1)return false;if(!m[3]&&d<add(-1))d.setFullYear(d.getFullYear()+1);due=iso(d);})
+  ||cut(/\s(?:entro\s+il|il)\s+(\d{1,2})(?=\s)/i,m=>{const n=+m[1];if(n<1||n>31)return false;const d=new Date(now);d.setDate(n);if(d.getDate()!==n)return false;if(d<now)d.setMonth(d.getMonth()+1);due=iso(d);});
+  if(time&&!due)due=iso(now);
+  const title=t.replace(/\s+/g,' ').replace(/\s([,.;])/g,'$1').trim().replace(/[,;:\-–]+$/,'').trim();
+  return{title:title?title[0].toUpperCase()+title.slice(1):'',due,time,urg,cat,rep,any:!!(due||time||urg||cat||rep)};
+}
 function ticketModal(t,opt={}){
   const isNew=!t;
   const d=t?clone(t):{id:uid(),title:'',cat:null,urg:2,status:'aperto',due:'',desc:'',att:[],notes:[],created:Date.now()};
@@ -317,11 +406,14 @@ function ticketModal(t,opt={}){
   const cats=cfg().tcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
   openModal(`<div class="mh">${isNew?'':`<span class="mut">#${esc(d.num)}</span>`}<h2>${isNew?'Nuovo ticket':'Ticket'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <form class="form" id="tf" autocomplete="off">
-    <label class="f full"><span>Titolo</span><input name="title" maxlength="200" value="${esc(d.title)}" autofocus required></label>
+    <label class="f full"><span>Titolo</span><input name="title" maxlength="200" value="${esc(d.title)}" autofocus required ${isNew?'placeholder="Es. pagare bollo venerdì alle 15 !! #Auto"':''}></label>
+    ${isNew?'<div class="qp full" id="t-qp" aria-live="polite"><span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span></div>':''}
     <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${URG[u].c}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
     <div class="f full"><span>Macrocategoria${isNew?' <em class="req">scegline una</em>':''}</span><div class="chips" id="t-cat-pick">${cats.map(c=>`<label style="--c:${esc(c.c)}"><input type="radio" name="cat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}<label style="--c:#6f6f7a"><input type="radio" name="cat" value="" ${!isNew&&!d.cat?'checked':''}><b>Nessuna</b></label></div></div>
     <label class="f"><span>Stato</span><select name="status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="f"><span>Scadenza</span><input type="date" name="due" value="${esc(d.due||'')}"></label>
+    <label class="f"><span>Ora <em class="mut" style="font-style:normal;font-weight:400">(promemoria)</em></span><input type="time" name="time" value="${esc(d.time||'')}"></label>
+    <label class="f"><span>Avvisami</span><select name="remBefore">${[[0,"All'ora esatta"],[10,'10 minuti prima'],[30,'30 minuti prima'],[60,"Un'ora prima"],[1440,'Il giorno prima']].map(([v,l])=>`<option value="${v}" ${(+d.remBefore||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="f"><span>Si ripete</span><select name="rep"><option value="">Mai</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${d.rep===k?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label>
     <div class="f full"><span>Scadenza rapida</span><div class="snz" id="t-snz"><button type="button" data-sz="0">Oggi</button><button type="button" data-sz="1">Domani</button><button type="button" data-sz="3">+3 giorni</button><button type="button" data-sz="7">+1 settimana</button><button type="button" data-sz="30">+1 mese</button><button type="button" data-sz="x">Nessuna</button></div></div>
     <label class="f full"><span>Descrizione</span><textarea name="desc" rows="7" placeholder="Tutti i dettagli: contesto, cosa serve, contatti, riferimenti…">${esc(d.desc)}</textarea></label>
@@ -343,8 +435,18 @@ function ticketModal(t,opt={}){
   const addSub=()=>{const i=$('#t-subin'),x=i.value.trim();if(!x)return;d.sub.push({x,ok:false});i.value='';saveSub();i.focus();};
   $('#t-subadd').onclick=addSub;$('#t-subin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub();}});
   drawAtt();drawNotes();drawSub();S.redraw=drawAtt;
+  /* scrittura veloce: riempie i campi mentre scrivi, solo quelli che non hai toccato a mano */
+  const QP={p:null,touched:new Set()};
+  if(isNew){const f=$('#tf');['due','time','urg','cat','rep'].forEach(n=>f.querySelectorAll(`[name=${n}]`).forEach(el=>el.addEventListener('change',e=>{if(e.isTrusted)QP.touched.add(n);})));
+    const ti=f.querySelector('[name=title]'),qp=$('#t-qp');
+    ti.addEventListener('input',()=>{const p=parseQuick(ti.value,cfg().tcats);QP.p=p;
+      if(!p.any){qp.innerHTML='<span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span>';return;}
+      const set=(n,v)=>{if(QP.touched.has(n))return;const el=f.querySelector(`[name=${n}]`);if(!el)return;if(el.type==='radio'){const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r)r.checked=true;}else el.value=v;};
+      if(p.due)set('due',p.due);if(p.time)set('time',p.time);if(p.urg)set('urg',p.urg);if(p.cat)set('cat',p.cat);if(p.rep)set('rep',p.rep);
+      const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${URG[p.urg].c}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
+      qp.innerHTML=`<span class="qp-t">«${esc(p.title||'…')}»</span>${ch.map(x=>`<span class="qp-c">${x}</span>`).join('')}`;});}
   $('#t-snz').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;const inp=$('#tf [name=due]');if(b.dataset.sz==='x'){inp.value='';return;}const base=new Date();base.setDate(base.getDate()+(+b.dataset.sz));inp.value=isoDay(base);});
-  const read=()=>{const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;};
+  const read=()=>{const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;d.time=String(fd.get('time')||'');if(!d.time)delete d.time;d.remBefore=+fd.get('remBefore')||0;if(!d.remBefore)delete d.remBefore;if(isNew&&QP.p&&QP.p.any&&QP.p.title)d.title=QP.p.title;};
   async function addFiles(files){
     files=[...files];if(!files.length)return;
     ed.busy+=files.length;drawAtt();
@@ -384,7 +486,7 @@ function ticketModal(t,opt={}){
     if(await put('tickets/'+d.id,b))toast(isNew?`Ticket #${b.num} creato`:'Ticket salvato','ok');
   };
   const del=$('#t-del');
-  if(del)del.onclick=async()=>{if(!armed(del,'Conferma eliminazione'))return;const att=d.att.map(a=>a.p);closeModal();if(await drop('tickets/'+d.id)){toast('Ticket eliminato','ok');removeStored(att);}};
+  if(del)del.onclick=async()=>{if(!armed(del,'Conferma eliminazione'))return;const att=d.att.map(a=>a.p);closeModal();await dropUndo('tickets/'+d.id,'Ticket eliminato');};
 }
 
 /* ================= WISHLIST ================= */
@@ -1211,7 +1313,7 @@ function readerOpen(x){
   el.querySelector('.rd-bar').addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r,cur=LT().find(y=>y.id===x.id)||x;
     if(a==='x')close();
     else if(a==='read'){await put('letture/'+x.id,{...body(cur),read:!cur.read,upd:Date.now()});close();}
-    else if(a==='del'){if(!armed(b,'Elimina'))return;close();await drop('letture/'+x.id);toast('Eliminato','ok');}
+    else if(a==='del'){if(!armed(b,'Elimina'))return;close();await dropUndo('letture/'+x.id,'Eliminato');}
     else if(a==='ai'){b.disabled=true;b.textContent='✦ Riassumo…';try{const j=await dlApi('POST','api/ia/riassumi',{id:x.id});const box=el.querySelector('.rd-sum');box.hidden=false;box.innerHTML='<b>In breve</b><br>'+esc(j.sum).replace(/\n/g,'<br>');b.textContent='✦ Fatto';}catch(err){toast(errMsg(err),'err');b.disabled=false;b.textContent='✦ Riassumi';}}});
   document.addEventListener('keydown',function k(e){if(e.key==='Escape'&&document.getElementById('reader')===el){close();document.removeEventListener('keydown',k);}});
 }
@@ -1281,7 +1383,7 @@ function noteModal(n,kind){
     if(JSON.stringify(b)===orig)return;
     b.upd=Date.now();put('note/'+d.id,b);
   }
-  const del=$('#nm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();if(await drop('note/'+d.id))toast('Nota eliminata','ok');};
+  const del=$('#nm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('note/'+d.id,'Nota eliminata');};
 }
 /* ---------- modalità Focus: un ticket, un timer da 25 minuti, niente distrazioni ---------- */
 function focusMode(t){
@@ -1715,7 +1817,7 @@ function diaryModal(x){
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
     if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
-  const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();if(await drop('diary/'+d.id))toast('Appunto eliminato','ok');};
+  const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,'Appunto eliminato');};
 }
 
 /* ================= PC SVEGLIO (Screen Wake Lock) ================= */
@@ -1999,7 +2101,7 @@ function plNew(addId){
   $('#pl-ok').onclick=go;$('#plf').onsubmit=e=>{e.preventDefault();go();};
 }
 function plRename(pl){const n=prompt('Nuovo nome',pl.name);if(n&&n.trim())put('playlists/'+pl.id,{...body(pl),name:n.trim(),upd:Date.now()});}
-async function plDelete(pl){if(!confirm(`Eliminare la playlist “${pl.name}”? I brani restano sul PC.`))return;MU.sel=null;await drop('playlists/'+pl.id);toast('Playlist eliminata','ok');}
+async function plDelete(pl){MU.sel=null;await dropUndo('playlists/'+pl.id,'Playlist eliminata');}
 async function plAdd(pl,id){const ids=(pl.ids||[]).filter(x=>x!==id).concat(id);await put('playlists/'+pl.id,{...body(pl),ids,upd:Date.now()});toast(`Aggiunto a “${pl.name}”`,'ok');}
 async function plRemove(pl,id){await put('playlists/'+pl.id,{...body(pl),ids:(pl.ids||[]).filter(x=>x!==id),upd:Date.now()});}
 function muMore(id){const t=MU.by[id];if(!t)return;const sel=MU.sel,pl=sel&&sel.k==='pl'&&sel.id!=='likes'&&sel.id!=='recent'?muPls().find(x=>x.id===sel.id):null;
@@ -2565,7 +2667,7 @@ function habitModal(h){
   $('#h-emo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;d.emoji=b.dataset.e;$('#h-emo-x').value='';$$('#h-emo [data-e]').forEach(x=>x.classList.toggle('on',x===b));});
   $('#h-days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const j=+b.dataset.d;d.days=d.days.includes(j)?d.days.filter(x=>x!==j):d.days.concat(j).sort();b.classList.toggle('on');b.setAttribute('aria-pressed',d.days.includes(j));});
   const yb=$('#h-yday');if(yb)yb.onclick=async()=>{await habitToggle(d,CapriDigest.addDays(isoDay(),-1));closeModal();};
-  const del=$('#h-del');if(del)del.onclick=async()=>{if(!armed(del,'Conferma'))return;closeModal();await drop('habits/'+d.id);toast('Abitudine eliminata','ok');};
+  const del=$('#h-del');if(del)del.onclick=async()=>{if(!armed(del,'Conferma'))return;closeModal();await dropUndo('habits/'+d.id,'Abitudine eliminata');};
   $('#h-save').onclick=async()=>{
     const fd=new FormData($('#hf'));d.name=String(fd.get('name')||'').trim();if(!d.name){toast('Dai un nome all\'abitudine','err');return;}
     const ex=$('#h-emo-x').value.trim();if(ex)d.emoji=ex;d.color=String(fd.get('hc')||d.color);if(!d.days.length){toast('Scegli almeno un giorno','err');return;}
@@ -2722,6 +2824,7 @@ $('#menu-btn').onclick=()=>{
   <div class="menu">
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn" id="m-name-ok" type="button">Salva nome</button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
+    <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('grid')}Modalità bacheca (schermo fisso)</button>
     ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
@@ -2738,6 +2841,7 @@ $('#menu-btn').onclick=()=>{
   </div>`);
   $('#m-name-ok').onclick=async()=>{const n=$('#m-name').value.trim();await put('config/main',{...(S.cfg||{}),...cfg(),name:n});toast('Nome salvato','ok');renderOggi();};
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
+  $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
@@ -2850,7 +2954,7 @@ async function start(session){
   try{await loadAll();syncState();}
   catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderWish();renderOggi();renderNotes();renderDiary();if(S.view==='finanze')renderFin();return;}
   $('#errbar').hidden=true;
-  S.loaded={t:1,w:1,s:1};S.ready=true;renderOggi();renderNotes();renderDiary();if(S.view==='finanze')renderFin();
+  S.loaded={t:1,w:1,s:1};S.ready=true;renderOggi();renderNotes();renderDiary();if(S.view==='finanze')renderFin();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
