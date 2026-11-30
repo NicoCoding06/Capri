@@ -24,6 +24,7 @@ import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 import { createAI, P as PROMPT } from './ai.mjs';
+import { parseQuick } from './quick.mjs';
 import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -180,8 +181,11 @@ async function capriApi(b) {
   } else if (b.p_tipo === 'ticket') {
     if (!testo) throw Object.assign(new Error('testo mancante'), { code: 400 });
     num = Math.max(0, ...Object.values(DB.docs.tickets || {}).map((t) => +t.num || 0)) + 1;
-    c = 'tickets'; data = { title: testo, cat: String(b.p_categoria || '').trim(), urg: Math.min(4, Math.max(1, Math.round(+b.p_importo || 2))), status: 'aperto',
-      due: /^\d{4}-\d{2}-\d{2}$/.test(b.p_extra || '') ? b.p_extra : '', desc: '', att: [], notes: [{ t: ms, x: "Creato dall'iPhone" }], created: ms, upd: ms, num };
+    // anche da Siri si può dire «pagare il bollo venerdì alle 15, urgente»: giorno, ora, urgenza e #categoria vengono capiti
+    const qp = parseQuick(testo, ((getDoc('config', 'main') || {}).tcats) || []);
+    c = 'tickets'; data = { title: qp.title || testo, cat: String(b.p_categoria || '').trim() || qp.cat || '', urg: Math.min(4, Math.max(1, Math.round(+b.p_importo || qp.urg || 2))), status: 'aperto',
+      due: /^\d{4}-\d{2}-\d{2}$/.test(b.p_extra || '') ? b.p_extra : qp.due || '', desc: '', att: [], notes: [{ t: ms, x: "Creato dall'iPhone" }], created: ms, upd: ms, num };
+    if (qp.time) data.time = qp.time; if (qp.rep) data.rep = qp.rep;
   } else if (b.p_tipo === 'nota') {
     if (!testo) throw Object.assign(new Error('testo mancante'), { code: 400 });
     c = 'note'; data = { title: '', body: testo, kind: 'testo', items: [], color: '#22d3ee', pin: false, created: ms, upd: ms };

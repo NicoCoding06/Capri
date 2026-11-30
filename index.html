@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-WLjzV95QccurH4sD3L5qo83wWLhk3Q0UTbxj/2BiNmI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-lE36cYA1Iv5NuqFOc4uy4ySXV+nhfghHHfUTQT4gN/M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1041,7 +1041,7 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 #ptr{position:fixed;top:calc(var(--sat) + 8px);left:50%;z-index:70;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--p1);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.5);color:var(--mut);transform:translate(-50%,-60px);opacity:0;pointer-events:none}
 #ptr svg{width:20px;height:20px}#ptr.ok{color:#3dff9a;border-color:#3dff9a}#ptr.spin svg{animation:spinlogo .7s linear infinite}#ptr.spin{transition:transform .25s var(--spring);color:#3dff9a}
 /* scorciatoie */
-.kb{display:grid;gap:8px}.kb>div{display:flex;align-items:center;gap:12px}.kb kbd{min-width:110px;font:600 13px ui-monospace,Menlo,monospace;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line2);text-align:center}.kb span{color:var(--mut)}
+.kbs{display:grid;gap:8px}.kbs>div{display:flex;align-items:center;gap:12px}.kbs kbd{min-width:110px;font:600 13px ui-monospace,Menlo,monospace;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line2);text-align:center}.kbs span{color:var(--mut)}
 /* elenchi lunghi: il browser non disegna le righe fuori schermo */
 .mu-list>.mr{content-visibility:auto;contain-intrinsic-size:auto 64px}
 #t-grid>.tk{content-visibility:auto;contain-intrinsic-size:auto 230px}
@@ -1668,7 +1668,7 @@ function uiAsk(msg,{input=null,ok='OK',cancel='Annulla',danger=false}={}){return
 const uiConfirm=(msg,o={})=>uiAsk(msg,{ok:/elimin|togli|esci|disattiv/i.test(msg)?'Conferma':'OK',danger:/elimin|togli|esci|disattiv/i.test(msg),...o});
 const uiPrompt=(msg,val='',o={})=>uiAsk(msg,{input:val||'',ok:'Salva',...o});
 function closeModal(){if(OV.hidden)return;const c=onClose;onClose=null;try{if(c)c();}catch(e){console.error(e);}
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){try{const g=OV.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));g.classList.add('ov-ghost');g.setAttribute('aria-hidden','true');document.body.append(g);setTimeout(()=>g.remove(),300);}catch(e){}}
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){try{const g=OV.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id],[autofocus],[name]').forEach(x=>{x.removeAttribute('id');x.removeAttribute('autofocus');x.removeAttribute('name');});g.querySelectorAll('audio,video').forEach(x=>x.remove());g.classList.add('ov-ghost');g.setAttribute('aria-hidden','true');document.body.append(g);setTimeout(()=>g.remove(),300);}catch(e){}}
   OV.hidden=true;DLG.innerHTML='';document.body.classList.remove('lock');S.redraw=null;
   setTimeout(()=>{if(OV.hidden&&history.state&&history.state.cm){CMBACK=true;history.back();}},0);}
 let CMBACK=false;addEventListener('popstate',()=>{if(CMBACK){CMBACK=false;return;}if(!OV.hidden)closeModal();});
@@ -2040,8 +2040,8 @@ function ticketModal(t,opt={}){
     <div class="f full"><span>Macrocategoria${isNew?' <em class="req">scegline una</em>':''}</span><div class="chips" id="t-cat-pick">${cats.map(c=>`<label style="--c:${esc(c.c)}"><input type="radio" name="cat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}<label style="--c:#6f6f7a"><input type="radio" name="cat" value="" ${!isNew&&!d.cat?'checked':''}><b>Nessuna</b></label></div></div>
     <label class="f"><span>Stato</span><select name="status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="f"><span>Scadenza</span><input type="date" name="due" value="${esc(d.due||'')}"></label>
-    <label class="f"><span>Ora <em class="mut" style="font-style:normal;font-weight:400">(promemoria)</em></span><input type="time" name="time" value="${esc(d.time||'')}"></label>
-    <label class="f"><span>Avvisami</span><select name="remBefore">${[[0,"All'ora esatta"],[10,'10 minuti prima'],[30,'30 minuti prima'],[60,"Un'ora prima"],[1440,'Il giorno prima']].map(([v,l])=>`<option value="${v}" ${(+d.remBefore||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="f"><span>Ora${LOCAL?' <em class="mut" style="font-style:normal;font-weight:400">(promemoria)</em>':''}</span><input type="time" name="time" value="${esc(d.time||'')}"></label>
+    <label class="f"${LOCAL?'':' hidden'}><span>Avvisami</span><select name="remBefore">${[[0,"All'ora esatta"],[10,'10 minuti prima'],[30,'30 minuti prima'],[60,"Un'ora prima"],[1440,'Il giorno prima']].map(([v,l])=>`<option value="${v}" ${(+d.remBefore||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="f"><span>Si ripete</span><select name="rep"><option value="">Mai</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${d.rep===k?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label>
     <div class="f full"><span>Scadenza rapida</span><div class="snz" id="t-snz"><button type="button" data-sz="0">Oggi</button><button type="button" data-sz="1">Domani</button><button type="button" data-sz="3">+3 giorni</button><button type="button" data-sz="7">+1 settimana</button><button type="button" data-sz="30">+1 mese</button><button type="button" data-sz="x">Nessuna</button></div></div>
     <label class="f full"><span>Descrizione</span><textarea name="desc" rows="7" placeholder="Tutti i dettagli: contesto, cosa serve, contatti, riferimenti…">${esc(d.desc)}</textarea></label>
@@ -4732,7 +4732,7 @@ document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.a
   else if(k==='n'||k==='N'){e.preventDefault();ticketModal(null);}else if(k==='/'){e.preventDefault();findModal();}
   else if(k==='a'||k==='A'){e.preventDefault();$('#add-btn').click();}
   else if(k===' '&&MU.qi>=0&&AU.src){e.preventDefault();mToggle();}else if(k==='ArrowRight'&&e.shiftKey&&MU.qi>=0){mNext();}else if(k==='ArrowLeft'&&e.shiftKey&&MU.qi>=0){mPrev();}
-  else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kb">${[['1 … 6','Oggi, Ticket, Diary, Note, Musica, Calendario'],['N','Nuovo ticket'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
+  else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kbs">${[['1 … 6','Oggi, Ticket, Diary, Note, Musica, Calendario'],['N','Nuovo ticket'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
 /* trascina in giù per aggiornare (telefono) */
 (function(){let y0=null,dy=0,el=null;const can=()=>OV.hidden&&scrollY<=0&&$('#mpf').hidden&&!document.body.classList.contains('lock');
   addEventListener('touchstart',e=>{if(!can()||e.touches.length>1||e.target.closest('.mpf-in,input,textarea,.mu-list .mr.sw,.swr'))return;y0=e.touches[0].clientY;dy=0;},{passive:true});
