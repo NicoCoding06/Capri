@@ -88,7 +88,7 @@ async function loadAll(){
 function onRealtime(pl){
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
   if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
-  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}dlJobs();dlCv();return;}
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}dlJobs();dlCv();dlId();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -1321,6 +1321,18 @@ async function mailModal(){let c={};try{c=await dlApi('GET','api/mail');}catch(e
   $('#mm-ok').onclick=async()=>{try{await dlApi('POST','api/mail',read());closeModal();toast('Impostazioni salvate','ok');}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
   $('#mm-now').onclick=async()=>{st('Controllo la casella…');try{await dlApi('POST','api/mail',read());const r=await dlApi('POST','api/mail',{ora:true});st(`✓ Controllate ${r.unread||0} email nuove. Ticket creati finora: ${r.made||0}.`);}catch(e){st(`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`);}};
 }
+/* ---------- chiavi dei servizi aperti (restano sul tablet, mai mostrate) ---------- */
+async function keysModal(){let k={};try{k=await dlApi('GET','api/chiavi');}catch(e){}
+  openModal(`<div class="mh"><h2>Servizi aperti</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="mini" style="margin:-6px 0 12px">Due servizi gratuiti e aperti chiedono una chiave personale (si crea in un minuto). Le chiavi restano sul tablet e non vengono mai mostrate di nuovo.</p>
+  <form class="form" id="kf" autocomplete="off">
+    <div class="f full"><span><b>AcoustID</b> ${k.acoustid?'✓ impostata':''} · riconosce i brani dal suono</span><input name="acoustid" placeholder="${k.acoustid?'•••••• (lascia vuoto per non cambiarla)':'Chiave dell\'applicazione'}"><small class="mini">Su acoustid.org accedi, poi «My applications» → «Register a new application» (nome: Capri) e copia la «API key».</small></div>
+    <div class="f full"><span><b>Podcast Index</b> ${k.podcastindex?'✓ impostata':''} · cerca i podcast per nome</span><input name="piKey" placeholder="API Key"><input name="piSecret" placeholder="API Secret" style="margin-top:8px"><small class="mini">Su api.podcastindex.org registrati gratis: ti arrivano Key e Secret per email. Senza chiave puoi comunque aggiungere un podcast incollando il suo link RSS.</small></div>
+  </form>
+  <div class="mf">${k.acoustid||k.podcastindex?'<button class="btn ghost danger" id="kf-del" type="button">Togli le chiavi</button>':''}<span class="sp"></span><button class="btn pri" id="kf-ok" type="button">Salva</button></div>`);
+  $('#kf-ok').onclick=async()=>{const f=$('#kf');try{await dlApi('POST','api/chiavi',{acoustid:f.acoustid.value,piKey:f.piKey.value,piSecret:f.piSecret.value});closeModal();toast('Chiavi salvate sul tablet','ok');}catch(e){toast(errMsg(e),'err');}};
+  const d=$('#kf-del');if(d)d.onclick=async()=>{if(!armed(d,'Conferma'))return;await dlApi('POST','api/chiavi',{acoustid:'-',piKey:'-',piSecret:'-'});closeModal();toast('Chiavi tolte','ok');};
+}
 /* ---------- modalità bacheca: il tablet in carica diventa uno schermo fisso ---------- */
 const BC={el:null,iv:0,wl:null,auto:()=>{try{return localStorage.getItem('capri-bc-auto')==='1';}catch(e){return false;}}};
 async function bachecaOpen(){
@@ -1679,7 +1691,8 @@ function muSig(what){const k=muKey();if(!k)return'';const e=Math.ceil(Date.now()
   let q=MU.sigs.get(ck);if(!q){q=`e=${e}&s=${b64u(hmac256(k,ck).buffer).slice(0,32)}`;if(MU.sigs.size>4000)MU.sigs.clear();MU.sigs.set(ck,q);}return q;}
 function muUrl(kind,id){const h=muHost();if(!h||!h.url)return'';const q=muSig(id?kind+'.'+id:kind);return q?`${h.url}/${id?kind+'/'+id:kind}?${q}`:'';}
 const muDeleted=()=>((muDoc('deleted')||{}).ids)||{};
-function muSetLib(j){const gone=muDeleted();MU.lib=(Array.isArray(j.tracks)?j.tracks:[]).filter(t=>!gone[t.i]);MU.libAt=j.at||0;MU.by={};const ac={};
+function muSetLib(j){const gone=muDeleted();if(j.tracks!==MU.lib)MU.raw=Array.isArray(j.tracks)?j.tracks:[];const fx=((CACHE.music&&CACHE.music.get('meta'))||{}).ids||{};
+  MU.lib=(MU.raw||[]).filter(t=>!gone[t.i]).map(t=>{const f=fx[t.i];return f&&f.t?{...t,t:f.t,a:f.a||t.a,aa:'',al:f.al||t.al,y:f.y||t.y,fixed:f.src}:t;});MU.libAt=j.at||0;MU.by={};const ac={};
   const ak=t=>(t.al||'')+'\u0001'+(t.aa||t.a||'').toLowerCase();
   for(const t of MU.lib){MU.by[t.i]=t;if(t.pic&&t.al&&!ac[ak(t)])ac[ak(t)]=t.i;}
   for(const t of MU.lib)t.cv=t.pic?t.i:(t.al&&ac[ak(t)])||'';}
@@ -1693,7 +1706,8 @@ async function muLoadLib(force){
   catch(e){MU.reach=false;MU.err=/fetch|network|load/i.test(errMsg(e))?'il dispositivo non risponde':errMsg(e);clearTimeout(MU.retryT);MU.retryT=setTimeout(()=>muLoadLib(true),8000);}
   MU.loading=false;if(S.view==='musica')renderMusic();mUI();
 }
-SUBS.music=()=>{const h=muHost(),st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),[...muLikes()].join(),Object.keys(muDeleted()).join()].join('|');
+SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get('meta'))||{}).ids)||{}).length,st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),[...muLikes()].join(),Object.keys(muDeleted()).join(),fxk].join('|');
+  if(MU.stKey&&MU.stKey.split('|')[6]!==String(fxk)&&MU.raw)muSetLib({tracks:MU.raw,at:MU.libAt});
   if(st===MU.stKey){muStatus();return;}const hostChanged=!MU.stKey||MU.stKey.split('|')[1]!==String(h&&h.url);MU.stKey=st;
   if(hostChanged)MU.reach=null;muLoadLib();if(S.view==='musica')renderMusic();mUI();};
 SUBS.playlists=()=>{if(S.view==='musica')renderMusic();};
@@ -1741,6 +1755,7 @@ function dlRender(body){
       <textarea id="dl-in" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare">${esc(DL.draft)}</textarea>
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}Scarica tutte</button><button class="btn" id="dl-find" type="button">${ico('search')}Cerca e scegli</button><span class="mini" id="dl-msg"></span></div></div>
     <div class="dl-box" id="dl-cv"></div>
+    <div class="dl-box" id="dl-id"></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
   </div>`;
@@ -1750,8 +1765,19 @@ function dlRender(body){
     try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
   $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
     try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'Tocca quella giusta per scaricarla':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
-  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();
+  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlId();dlIdLoad();
 }
+function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
+  if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;el.innerHTML=`<h3>Riconosci i brani</h3><p class="mini">Ascolto e riconosco: ${c.done} di ${c.tot} · ${c.found} riconosciuti</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div><small>${esc(c.cur||'')}</small><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div></div><button class="btn sm" id="dl-id-stop" type="button">Ferma</button></div>`;}
+  else{const n=c.senza;el.innerHTML=`<h3>Riconosci i brani</h3><p class="mini">${n==null?'Controllo la libreria…':n?`<b>${n} ${plural(n,'brano','brani')}</b> senza titolo o artista nei dati del file (per esempio «track01»).`:'Tutti i brani hanno titolo e artista.'}
+    ${c.fpcalc&&c.key?' Capri ascolta qualche secondo di ogni brano e lo riconosce con AcoustID, poi prende titolo, artista, album e anno da MusicBrainz.':c.fpcalc?' Per riconoscerli dal suono serve una chiave gratuita di AcoustID (menu ⋯ → Servizi aperti); senza, provo con il nome del file.':' Su questo tablet manca il programma per l\'impronta audio: provo con il nome del file su MusicBrainz.'}
+    I file non vengono modificati: le correzioni si vedono solo in Capri.</p>
+    <div class="dl-row" style="margin-top:0">${n?`<button class="btn pri" id="dl-id-go" type="button">${ico('search')}Riconosci</button>`:''}<button class="btn ghost sm" id="dl-id-all" type="button">Controlla anche quelli con i dati</button></div>`;}
+  const st=$('#dl-id-stop');if(st)st.onclick=()=>dlApi('POST','api/riconosci',{stop:true}).catch(e=>toast(errMsg(e),'err'));
+  const go=$('#dl-id-go');if(go)go.onclick=async()=>{go.disabled=true;try{await dlApi('POST','api/riconosci',{});}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
+  const al=$('#dl-id-all');if(al)al.onclick=async()=>{if(!confirm('Controllo tutta la libreria con MusicBrainz? Con molti brani ci vuole tempo (circa un secondo a brano).'))return;try{await dlApi('POST','api/riconosci',{tutti:true});}catch(e){toast(errMsg(e),'err');}};
+}
+async function dlIdLoad(){try{DL.id=await dlApi('GET','api/riconosci');dlId();}catch(e){}}
 function dlCv(){const el=$('#dl-cv');if(!el)return;const c=DL.cv||{};
   if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;
     el.innerHTML=`<h3>Copertine</h3><p class="mini">Cerco le copertine: ${c.done} di ${c.tot} · ${c.found} trovate</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div><small>${esc(c.cur||'')}</small><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div></div><button class="btn sm" id="dl-cv-stop" type="button">Ferma</button></div>`;}
@@ -2566,7 +2592,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('grid')}Modalità bacheca (schermo fisso)</button>
-    ${LOCAL?`<button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID, Podcast Index)</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -2590,6 +2616,7 @@ $('#menu-btn').onclick=()=>{
   else $('#m-beat').onclick=async()=>{const b=$('#m-beat');b.disabled=true;try{await beat();$('#m-beat-t').textContent=beatText();toast('Segnale inviato: Supabase resta attivo','ok');}catch(e){toast('Non riuscito: '+errMsg(e),'err');}b.disabled=false;};
   $('#m-bc').onclick=()=>{closeModal();bachecaOpen();};
   if($('#m-mail'))$('#m-mail').onclick=()=>{closeModal();mailModal();};
+  if($('#m-keys'))$('#m-keys').onclick=()=>{closeModal();keysModal();};
   $('#m-wake').onclick=async()=>{if(!('wakeLock' in navigator)){toast('Questo browser non lo supporta: usa Chrome, Edge o Safari aggiornati','err');return;}
     const on=!wakeWanted();try{localStorage.setItem('capri-wake',on?'1':'0');}catch(e){}if(on)await wakeOn();else await wakeOff();
     $('#m-wake span').textContent=on?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)';toast(on?(wakeActive()?'Il computer resterà sveglio finché Capri è aperto':'Attivo: parte appena Capri è in primo piano'):'Il computer può tornare in standby','ok');};

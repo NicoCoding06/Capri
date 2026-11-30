@@ -350,7 +350,42 @@ async function ytPump() {
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
   ytPump();
 }
-function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV }); }
+function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID }); }
+
+// ------------------------------------------------------------------ riconoscere i brani (AcoustID + MusicBrainz)
+// Per i brani senza titolo/artista nei tag: impronta audio con fpcalc → AcoustID → MusicBrainz. I file non vengono toccati:
+// le correzioni stanno in music/meta e il sito le mostra al posto dei dati del file.
+const ID = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, stop: false };
+const keys = () => DB.meta.keys || {};
+function fpcalcBin() { for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['fpcalc', 'fpcalc.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return f; } return null; }
+async function identifyRun(all) {
+  if (ID.run) return;
+  const lib = await musicLib(), meta = { ...((getDoc('music', 'meta') || {}).ids || {}) };
+  const todo = lib.filter((t) => !meta[t.i] && (all || !t.tg || /artista sconosciuto/i.test(t.a || '')));
+  Object.assign(ID, { run: true, tot: todo.length, done: 0, found: 0, cur: '', at: now(), stop: false }); ytNotify();
+  (async () => {
+    const fp = fpcalcBin(), key = keys().acoustid;
+    let saveT = now();
+    for (const t of todo) {
+      if (ID.stop) break;
+      ID.cur = `${t.a} - ${t.t}`; ytNotify();
+      try {
+        let inf = null;
+        if (fp && key) {
+          const pr = await fetch(`http://127.0.0.1:${MUSIC_PORT}/path/${t.i}?${msig('path.' + t.i, musicKey())}`).then((r) => r.json()).catch(() => ({}));
+          if (pr.path) { const f = await fpcalc(fp, pr.path); inf = await acoustid(key, f); if (inf) inf.src = 'acoustid'; }
+        }
+        if (!inf && t.t) { inf = await findRecording({ t: t.t, a: /artista sconosciuto/i.test(t.a || '') ? '' : t.a, d: t.d }); if (inf) inf.src = 'musicbrainz'; }
+        if (inf && inf.t) { meta[t.i] = { t: inf.t, a: inf.a, al: inf.al || t.al || '', y: inf.y || '', mbid: inf.mbid, group: inf.group || '', release: inf.release || '', src: inf.src, at: now() }; ID.found++; }
+      } catch (e) { log('Riconoscimento:', ID.cur, e.message); }
+      ID.done++;
+      if (now() - saveT > 15000) { saveT = now(); setDoc('music', 'meta', { ids: meta }); }
+      ytNotify();
+    }
+    setDoc('music', 'meta', { ids: meta });
+    Object.assign(ID, { run: false, cur: '' }); log(`🎼 Riconosciuti ${ID.found} brani su ${ID.done}`); ytNotify();
+  })();
+}
 
 // ------------------------------------------------------------------ copertine mancanti: cerca il brano su YouTube e usa l'anteprima del video
 const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null, src: { mb: 0, yt: 0 } };
@@ -479,7 +514,7 @@ async function backup(force) {
     await fsp.mkdir(path.join(dir, 'allegati'), { recursive: true });
     await saving; await writeDb();
     // copia senza segreti: niente sessioni né password della casella email (la cartella è leggibile da altre app)
-    const safe = { ...DB, sessions: {}, meta: { ...DB.meta, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
+    const safe = { ...DB, sessions: {}, meta: { ...DB.meta, keys: undefined, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
     await fsp.writeFile(path.join(dir, `capri-${day}.json`), JSON.stringify(safe));
     const files = (await fsp.readdir(dir)).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
     for (const f of files.slice(0, -14)) await fsp.unlink(path.join(dir, f)).catch(() => {});
@@ -845,6 +880,12 @@ async function api(req, res, u, ip) {
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }
+  if (p === '/api/riconosci' && m === 'GET') { let senza = null; try { senza = (await musicLib()).filter((t) => !t.tg || /artista sconosciuto/i.test(t.a || '')).length; } catch (e) {} return send(res, 200, { ...ID, senza, fpcalc: !!fpcalcBin(), key: !!keys().acoustid }); }
+  if (p === '/api/riconosci' && m === 'POST') { const b = await readJson(req); if (b.stop) { ID.stop = true; return send(res, 200, { ok: true }); } await identifyRun(!!b.tutti); return send(res, 200, { ok: true }); }
+  if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid, podcastindex: !!(k.piKey && k.piSecret) }); }
+  if (p === '/api/chiavi' && m === 'POST') { const b = await readJson(req), k = { ...keys() };
+    for (const [f, n] of [['acoustid', 'acoustid'], ['piKey', 'piKey'], ['piSecret', 'piSecret']]) if (typeof b[f] === 'string') { const v = b[f].trim(); if (v === '-') delete k[n]; else if (v) k[n] = v.slice(0, 200); }
+    DB.meta.keys = k; save(); return send(res, 200, { ok: true }); }
   if (p === '/api/covers' && m === 'GET') { let missing = null; try { missing = (await musicLib()).filter((t) => !t.pic).length; } catch (e) {} return send(res, 200, { ...CV, missing }); }
   if (p === '/api/covers' && m === 'POST') { const b = await readJson(req); if (b.stop) { CV.run = false; return send(res, 200, { ok: true }); } await coversRun(!!b.rifai); return send(res, 200, { ok: true }); }
   if (p === '/api/yt/retry' && m === 'POST') {

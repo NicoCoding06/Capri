@@ -822,6 +822,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(403, b'{"error":"firma non valida"}')
                 body = json.dumps(LIB.as_json(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 return self._send(200, body, extra={"Cache-Control": "no-store"})
+            if len(parts) == 2 and parts[0] == "path" and re.match(r"^[0-9a-f]{16}$", parts[1]):
+                if not check("path." + parts[1], q):
+                    return self._send(403, b'{"error":"firma non valida"}')
+                pth = LIB.paths.get(parts[1])
+                return self._send(200 if pth else 404, json.dumps({"path": pth or ""}).encode(), extra={"Cache-Control": "no-store"})
             if len(parts) == 2 and parts[0] in ("a", "c") and re.match(r"^[0-9a-f]{16}$", parts[1]):
                 if not check(parts[0] + "." + parts[1], q):
                     return self._send(403, b'{"error":"firma non valida"}')
