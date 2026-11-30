@@ -730,6 +730,10 @@ body.msel #mp{display:none!important}
 .bc-mu .bc-ctl{display:flex;gap:8px}
 .bc-empty{color:#a3a3ae;font-size:16px}
 @media(max-width:820px){.bc{grid-template-columns:1fr}.bc-clock{font-size:clamp(64px,22vw,120px)}}
+.q-h{display:flex;justify-content:space-between;align-items:center}
+.mpf-q .mr{grid-template-columns:40px minmax(0,1fr) 34px 34px}
+.q-grip{display:grid;place-items:center;width:34px;height:40px;cursor:grab;color:var(--mut);font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.mr.q-drag{background:color-mix(in srgb,#3dff9a 14%,transparent);box-shadow:0 0 0 1px #3dff9a inset;opacity:.95}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}

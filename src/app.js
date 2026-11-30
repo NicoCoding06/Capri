@@ -2092,9 +2092,9 @@ AU.addEventListener('error',()=>{if(!AU.src||AU.src===location.href)return;MU.er
   if(!muOnline()||MU.errs>=3){toast('Non riesco a riprodurre: il PC è acceso e collegato?','err');MU.reach=false;muStatus();mUI();return;}
   toast('Brano non riproducibile, passo al successivo','err');setTimeout(()=>mNext(true),900);});
 function mQueue(){const el=$('#mpf-q'),L=muLikes();const up=MU.queue.slice(MU.qi+1,MU.qi+101);
-  el.innerHTML=`<h3>In riproduzione</h3>${qRow(MU.queue[MU.qi],MU.qi,true)}<h3>Prossimi${MU.from?' · '+esc(MU.from):''}</h3>${up.length?up.map((id,j)=>qRow(id,MU.qi+1+j)).join(''):'<p class="mini" style="padding:0 6px">Fine della coda.</p>'}`;
+  el.innerHTML=`<h3>In riproduzione</h3>${qRow(MU.queue[MU.qi],MU.qi,true)}<h3 class="q-h"><span>Prossimi${MU.from?' · '+esc(MU.from):''}</span>${up.length?`<button class="btn ghost sm" id="q-clear" type="button">Svuota</button>`:''}</h3><div id="q-up">${up.length?up.map((id,j)=>qRow(id,MU.qi+1+j)).join(''):'<p class="mini" style="padding:0 6px">Fine della coda.</p>'}</div>`;
   muCovers(el);
-  function qRow(id,i,cur){const t=MU.by[id];if(!t)return'';return `<div class="mr${cur?' cur':''}" data-qi="${i}">${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span>${cur?'':`<button class="mi" data-qrm="${i}" aria-label="Togli dalla coda">×</button>`}</div>`;}}
+  function qRow(id,i,cur){const t=MU.by[id];if(!t)return'';return `<div class="mr${cur?' cur':''}" data-qi="${i}">${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span>${cur?'':`<button class="mi" data-qrm="${i}" aria-label="Togli dalla coda">×</button><span class="q-grip" aria-label="Trascina per spostare" title="Trascina per spostare">≡</span>`}</div>`;}}
 function mOpen(){const f=$('#mpf');f.hidden=false;document.body.style.overflow='hidden';mUI();mTime();}
 function mClose(){$('#mpf').hidden=true;document.body.style.overflow='';}
 
@@ -2122,7 +2122,22 @@ $('#mp-del').onclick=$('#mpf-del').onclick=()=>{const id=MU.queue[MU.qi];if(id)m
 $('#mp-open').onclick=mOpen;$('#mpf-close').onclick=mClose;
 $('#mp-q').onclick=()=>{mOpen();$('#mpf-q').hidden=false;$('#mpf-cv').hidden=true;mQueue();};
 $('#mpf-qbtn').onclick=()=>{const q=$('#mpf-q');q.hidden=!q.hidden;$('#mpf-cv').hidden=!q.hidden;if(!q.hidden)mQueue();};
-$('#mpf-q').addEventListener('click',e=>{const rm=e.target.closest('[data-qrm]');if(rm){MU.queue.splice(+rm.dataset.qrm,1);mSave();mQueue();return;}
+/* riordinare la coda trascinando (dito o mouse) dalla maniglia ≡ */
+{const box=$('#mpf-q');let drag=null;
+  box.addEventListener('pointerdown',e=>{const g=e.target.closest('.q-grip');if(!g)return;const row=g.closest('[data-qi]');if(!row)return;e.preventDefault();
+    drag={row,id:e.pointerId};row.classList.add('q-drag');try{g.setPointerCapture(e.pointerId);}catch(x){}});
+  box.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();const list=$('#q-up');if(!list)return;
+    const rows=[...list.querySelectorAll('[data-qi]')].filter(r=>r!==drag.row);let before=null;
+    for(const r of rows){const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){before=r;break;}}
+    if(before)list.insertBefore(drag.row,before);else list.appendChild(drag.row);
+    const lb=list.getBoundingClientRect();if(e.clientY<lb.top+30)box.scrollTop-=12;else if(e.clientY>box.getBoundingClientRect().bottom-30)box.scrollTop+=12;});
+  const end=e=>{if(!drag||(e&&e.pointerId!==drag.id))return;drag.row.classList.remove('q-drag');drag=null;
+    const order=[...$$('#q-up [data-qi]')].map(r=>MU.queue[+r.dataset.qi]);const rest=MU.queue.slice(MU.qi+1+order.length);
+    MU.queue=MU.queue.slice(0,MU.qi+1).concat(order,rest);mSave();mQueue();};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);}
+$('#mpf-q').addEventListener('click',e=>{if(e.target.closest('#q-clear')){MU.queue=MU.queue.slice(0,MU.qi+1);MU.orig=MU.queue.slice();mSave();mQueue();toast('Coda svuotata','ok');return;}
+  if(e.target.closest('.q-grip'))return;
+  const rm=e.target.closest('[data-qrm]');if(rm){MU.queue.splice(+rm.dataset.qrm,1);mSave();mQueue();return;}
   const r=e.target.closest('[data-qi]');if(r&&+r.dataset.qi!==MU.qi){MU.qi=+r.dataset.qi;mLoad(true);}});
 for(const r of ['#mp-range','#mpf-range']){const el=$(r);
   el.addEventListener('input',()=>{MU.seeking=true;const d=AU.duration||0;el.style.setProperty('--p',el.value/10+'%');$(r==='#mp-range'?'#mp-cur':'#mpf-cur').textContent=fmtDur(d*el.value/1000);});
