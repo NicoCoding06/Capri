@@ -592,6 +592,7 @@ async function notifyTick() {
   for (const sl of toSend) {
     const payload = forSlot(sl, data, t);
     if (!payload) continue;
+    if (payload.tag === 'capri-daily') { try { await meteo(false); const ml = meteoLine(); if (ml) payload.body = (payload.body ? payload.body + '\n' : '') + ml; } catch (e) {} }
     for (const p of subs) {
       try { await sendNotification(p.sub, payload, { publicKey: keys.publicKey, privateKey: keys.privateKey, subject: keys.subject }); ok++; }
       catch (e) { log('Notifica non consegnata:', e.message); if (e.statusCode === 404 || e.statusCode === 410) delDoc('push', p._id); }
@@ -632,6 +633,29 @@ async function reminderTick() {
     }
   }
   if (changed) { const cut = now() - 3 * 864e5; for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k]; save(); }
+}
+
+// ------------------------------------------------------------------ meteo (Open-Meteo: gratuito, senza chiave; il sito non contatta siti esterni, passa dal tablet)
+const METEO_URL = process.env.CAPRI_METEO_URL || 'https://api.open-meteo.com';
+const GEO_URL = process.env.CAPRI_GEO_URL || 'https://geocoding-api.open-meteo.com';
+let METEO = { at: 0, key: '', data: null };
+async function meteo(force) {
+  const loc = (getDoc('config', 'main') || {}).meteo; if (!loc || !isFinite(+loc.lat)) return null;
+  const key = `${(+loc.lat).toFixed(3)},${(+loc.lon).toFixed(3)}`;
+  if (!force && METEO.key === key && now() - METEO.at < 25 * 60e3 && METEO.data) return METEO.data;
+  const q = new URLSearchParams({ latitude: loc.lat, longitude: loc.lon, timezone: 'Europe/Rome', forecast_days: '3',
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day,precipitation',
+    hourly: 'temperature_2m,precipitation_probability,weather_code', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset' });
+  const r = await fetch(`${METEO_URL}/v1/forecast?${q}`, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('meteo ' + r.status);
+  const j = await r.json(); METEO = { at: now(), key, data: { ...j, place: loc.name || '' } }; return METEO.data;
+}
+// riga per il riepilogo del mattino
+function meteoLine() {
+  const d = METEO.data && METEO.data.daily; if (!d || !d.time) return '';
+  const i = d.time.indexOf(romeToday()); if (i < 0) return '';
+  const p = d.precipitation_probability_max[i], max = Math.round(d.temperature_2m_max[i]), min = Math.round(d.temperature_2m_min[i]);
+  return `🌡 ${min}°/${max}°${p >= 50 ? ` · ☔ pioggia ${p}%: prendi l'ombrello` : p >= 25 ? ` · pioggia possibile (${p}%)` : ''}`;
 }
 
 // ------------------------------------------------------------------ calendario privato (.ics)
@@ -1052,6 +1076,13 @@ async function api(req, res, u, ip) {
   const lr = p.match(/^\/api\/letture\/raw\/(lt[0-9a-f]{12})$/);
   if (lr && m === 'GET') { try { return send(res, 200, await fsp.readFile(path.join(LT_DIR, lr[1] + '.html'), 'utf8'), 'text/plain; charset=utf-8'); } catch (e) { return fail(res, 404, 'non trovato'); } }
   if (lr && m === 'DELETE') { await fsp.unlink(path.join(LT_DIR, lr[1] + '.html')).catch(() => {}); return send(res, 200, { ok: true }); }
+  if (p === '/api/meteo' && m === 'GET') { try { return send(res, 200, { data: await meteo(u.searchParams.get('forza') === '1') }); } catch (e) { return fail(res, 502, 'Meteo non raggiungibile: ' + e.message); } }
+  if (p === '/api/meteo/cerca' && m === 'GET') {
+    const q = String(u.searchParams.get('q') || '').trim().slice(0, 80); if (q.length < 2) return send(res, 200, { results: [] });
+    try { const r = await fetch(`${GEO_URL}/v1/search?${new URLSearchParams({ name: q, count: '6', language: 'it', format: 'json' })}`, { signal: AbortSignal.timeout(12000) });
+      const j = await r.json(); return send(res, 200, { results: (j.results || []).map((x) => ({ name: x.name, lat: x.latitude, lon: x.longitude, area: [x.admin1, x.country].filter(Boolean).join(', ') })) }); }
+    catch (e) { return fail(res, 502, 'Ricerca non riuscita: ' + e.message); }
+  }
   if (p === '/api/nomi' && m === 'GET') return send(res, 200, nomiState());
   if (p === '/api/nomi' && m === 'POST') {
     const b = await readJson(req);

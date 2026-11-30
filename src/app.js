@@ -36,7 +36,7 @@ const S={tickets:[],wish:[],sheets:[],cfg:null,loaded:{t:0,w:0,s:0},view:'ticket
   tf:{status:'attivi',cat:'',urg:0,q:'',sort:'due',late:false,soon:false},
   wf:{status:'voglio',cat:'',q:'',sort:'prio'},
   as:null,g:{c:0,r:0,c2:0,r2:0},ed:null,redraw:null};
-const cfg=()=>({tcats:(S.cfg&&S.cfg.tcats)||DEF.tcats,wcats:(S.cfg&&S.cfg.wcats)||DEF.wcats,scats:(S.cfg&&S.cfg.scats)||DEF.scats,dcats:(S.cfg&&S.cfg.dcats)||DEF.dcats,sbudget:(S.cfg&&S.cfg.sbudget)||null,name:(S.cfg&&S.cfg.name)||''});
+const cfg=()=>({tcats:(S.cfg&&S.cfg.tcats)||DEF.tcats,wcats:(S.cfg&&S.cfg.wcats)||DEF.wcats,scats:(S.cfg&&S.cfg.scats)||DEF.scats,dcats:(S.cfg&&S.cfg.dcats)||DEF.dcats,sbudget:(S.cfg&&S.cfg.sbudget)||null,name:(S.cfg&&S.cfg.name)||'',meteo:(S.cfg&&S.cfg.meteo)||null});
 const catOf=(list,n)=>cfg()[list].find(c=>c.n===n);
 
 /* ---------- ui helpers ---------- */
@@ -1598,7 +1598,7 @@ function renderOggi(){
   const cYa=ya.length?card('var(--cpp)','book','Un anno fa oggi',null,ya.slice(0,3).map(x=>`<button class="rowi yago" data-oa="${A(()=>diaryModal(x))}" style="text-align:left;width:100%;background:none;border:0;color:inherit"><b>${esc(x.title||'Appunto')}</b><small>${esc(String(x.date).slice(0,4))} · ${esc(CapriDigest.plain(x.body).slice(0,90))}</small></button>`).join('')):'';
   const wk=(CACHE.ia&&CACHE.ia.get('settimana'))||null,mon=(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDay(d);})();
   const cWk=LOCAL&&(wk&&wk.week===mon||AI.ok&&new Date().getDay()===1)?card('#5b1bff','star','La tua settimana',null,wk&&wk.week===mon?`<p style="margin:0;white-space:pre-wrap">${esc(wk.text)}</p><p class="mini" style="margin:10px 0 0">Scritto da Bit con l'IA locale · <button class="btn ghost sm" data-oa="${A(()=>iaWeekNow())}" type="button">Riscrivi</button></p>`:`<p class="mini">Il riepilogo della settimana non è ancora pronto.</p><button class="btn sm" data-oa="${A(()=>iaWeekNow())}" type="button">✦ Scrivilo adesso</button>`):'';
-  $('#o-dash').innerHTML=cTodo+cWk+cYa+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
+  $('#o-dash').innerHTML=meteoCard(card,A)+cTodo+ricCard(card,A)+cWk+cYa+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
 }
 $('#v-oggi').addEventListener('click',e=>{
   if(e.target.closest('.onotes')){onNoteClick(e);return;}
@@ -1614,9 +1614,96 @@ $('#add-btn').onclick=()=>{
     <button style="--c:var(--nt)" data-q="lista">${ico('note')}Lista<span>Spesa, cose da comprare…</span></button>
     <button style="--c:var(--dy)" data-q="diary">${ico('book')}Diary<span>Una cosa imparata al lavoro</span></button>
     <button style="--c:var(--cpg)" data-q="habit">${ico('check')}Abitudine<span>Una cosa da fare ogni giorno</span></button>
+    <button style="--c:#ffb020" data-q="ric">${ico('star')}Ricorrenza<span>Compleanno, anniversario</span></button>
+    ${LOCAL?`<button style="--c:#3aa0ff" data-q="link">${ico('note')}Da leggere<span>Salva un articolo per dopo</span></button>`:''}
   </div>`);
-  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;closeModal();if(k==='wish')wishModal(null);else if(k==='diary')diaryModal(null);else if(k==='habit')habitModal(null);else quickAdd(k);});
+  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;closeModal();if(k==='ric')ricModal(null);else if(k==='link'){location.hash='#note';setTimeout(()=>{const b=$('#n-leggi')||$('#n-filter [data-v=leggi]');if(b)b.click();setTimeout(()=>{const i=$('#lt-url');if(i)i.focus();},150);},150);}else if(k==='wish')wishModal(null);else if(k==='diary')diaryModal(null);else if(k==='habit')habitModal(null);else quickAdd(k);});
 };
+
+/* ================= METEO (Open-Meteo, chiesto dal tablet) ================= */
+const WMO={0:['☀️','Sereno'],1:['🌤️','Quasi sereno'],2:['⛅','Parz. nuvoloso'],3:['☁️','Nuvoloso'],45:['🌫️','Nebbia'],48:['🌫️','Nebbia'],51:['🌦️','Pioviggine'],53:['🌦️','Pioviggine'],55:['🌦️','Pioviggine'],56:['🌧️','Pioggia gelata'],57:['🌧️','Pioggia gelata'],61:['🌧️','Pioggia debole'],63:['🌧️','Pioggia'],65:['🌧️','Pioggia forte'],66:['🌧️','Pioggia gelata'],67:['🌧️','Pioggia gelata'],71:['🌨️','Neve debole'],73:['🌨️','Neve'],75:['❄️','Neve forte'],77:['🌨️','Nevischio'],80:['🌦️','Rovesci'],81:['🌧️','Rovesci'],82:['⛈️','Rovesci forti'],85:['🌨️','Rovesci di neve'],86:['❄️','Neve forte'],95:['⛈️','Temporale'],96:['⛈️','Temporale e grandine'],99:['⛈️','Temporale e grandine']};
+const wmo=(c,night)=>{const w=WMO[c]||['🌡️','—'];return night&&c<=1?['🌙',w[1]]:w;};
+const MT={data:null,at:0,busy:false,err:''};
+async function meteoLoad(force){if(!LOCAL||!cfg().meteo||MT.busy)return;if(!force&&MT.data&&Date.now()-MT.at<15*6e4)return;MT.busy=true;
+  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;if(S.view==='oggi')renderOggi();}
+function meteoCard(card,A){if(!LOCAL)return '';const c=cfg();
+  if(!c.meteo)return card('#3aa0ff','sun','Meteo',null,`<p class="mini" style="margin-top:0">Vedi il tempo di oggi e domani, con l'avviso di pioggia anche nel riepilogo del mattino.</p><button class="btn sm" data-oa="${A(()=>meteoModal())}" type="button">Imposta la città</button>`);
+  const d=MT.data;if(!d){if(!MT.busy&&!MT.err)setTimeout(()=>meteoLoad(),0);return card('#3aa0ff','sun','Meteo · '+esc(c.meteo.name||''),null,MT.err?`<p class="mini">${esc(MT.err)}</p><button class="btn sm ghost" data-oa="${A(()=>meteoLoad(true))}" type="button">Riprova</button>`:'<div class="skel" style="height:90px"></div>');}
+  if(Date.now()-MT.at>15*6e4)setTimeout(()=>meteoLoad(),0);
+  const cu=d.current||{},dy=d.daily||{},hr=d.hourly||{},w=wmo(cu.weather_code,cu.is_day===0),nowH=new Date().toISOString().slice(0,13);
+  const hi=Math.max(0,(hr.time||[]).findIndex(t=>t.slice(0,13)>=`${isoDay()}T${String(new Date().getHours()).padStart(2,'0')}`));
+  const hrs=(hr.time||[]).slice(hi,hi+12).map((t,i)=>{const k=hi+i,pp=hr.precipitation_probability[k];return `<div class="mh-h"><small>${i?t.slice(11,13):'Ora'}</small><span>${wmo(hr.weather_code[k],+t.slice(11,13)<7||+t.slice(11,13)>19)[0]}</span><b>${Math.round(hr.temperature_2m[k])}°</b>${pp>=20?`<i style="--p:${pp}%">${pp}%</i>`:'<i></i>'}</div>`;}).join('');
+  const days=(dy.time||[]).slice(0,3).map((t,i)=>`<div class="md-d"><b>${i===0?'Oggi':i===1?'Domani':esc(new Intl.DateTimeFormat('it-IT',{weekday:'short'}).format(new Date(t+'T12:00')))}</b><span>${wmo(dy.weather_code[i])[0]}</span><small>${Math.round(dy.temperature_2m_min[i])}° / <b>${Math.round(dy.temperature_2m_max[i])}°</b></small>${dy.precipitation_probability_max[i]>=30?`<small class="rain">☔ ${dy.precipitation_probability_max[i]}%</small>`:'<small>&nbsp;</small>'}</div>`).join('');
+  const rain=dy.precipitation_probability_max&&dy.precipitation_probability_max[0]>=50;
+  return card('#3aa0ff','sun','Meteo · '+esc(c.meteo.name||''),null,`<div class="mt-now"><span class="mt-ic">${w[0]}</span><div><div class="mt-t">${Math.round(cu.temperature_2m)}°</div><small>${esc(w[1])} · percepita ${Math.round(cu.apparent_temperature)}° · vento ${Math.round(cu.wind_speed_10m)} km/h</small></div><button class="btn sm ghost mt-set" data-oa="${A(()=>meteoModal())}" type="button" aria-label="Cambia città">${ico('gear')}</button></div>
+    ${rain?`<p class="mt-rain">☔ Oggi probabile pioggia: prendi l'ombrello.</p>`:''}<div class="mt-hrs">${hrs}</div><div class="mt-days">${days}</div>`);
+}
+function meteoModal(){const c=cfg();
+  openModal(`<div class="mh"><h2>Meteo</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <p class="mini" style="margin-top:0">Le previsioni arrivano da Open-Meteo, un servizio libero: le chiede il tablet, solo con le coordinate della città.</p>
+    <button class="btn" id="mt-gps" type="button">📍 Usa la mia posizione</button>
+    <label class="f" style="margin-top:12px"><span>Oppure cerca la città</span><input id="mt-q" placeholder="Es. Milano" value="${esc(c.meteo&&c.meteo.name||'')}"></label><div id="mt-r" class="rows" style="margin-top:8px"></div>
+    ${c.meteo?'<div class="mf"><button class="btn ghost danger" id="mt-off" type="button">Togli il meteo</button><span class="sp"></span><button class="btn" data-close type="button">Chiudi</button></div>':''}`);
+  const save=async(m)=>{await put('config/main',{...(S.cfg||{}),...cfg(),meteo:m});MT.data=null;closeModal();toast('Meteo impostato: '+(m?m.name:'spento'),'ok');if(m)meteoLoad(true);};
+  let tm;$('#mt-q').oninput=e=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=e.target.value.trim();if(q.length<2)return;try{const j=await dlApi('GET','api/meteo/cerca?q='+encodeURIComponent(q));
+    $('#mt-r').innerHTML=j.results.map((x,i)=>`<button class="rowi" data-mi="${i}" style="--c:#3aa0ff" type="button"><span class="dot"></span><span class="t">${esc(x.name)}</span><span class="s">${esc(x.area)}</span></button>`).join('')||'<p class="mini">Nessuna città trovata.</p>';
+    $('#mt-r').onclick=ev=>{const b=ev.target.closest('[data-mi]');if(b){const x=j.results[+b.dataset.mi];save({name:x.name,lat:x.lat,lon:x.lon});}};}catch(err){toast(errMsg(err),'err');}},350);};
+  $('#mt-gps').onclick=()=>{if(!navigator.geolocation){toast('Posizione non disponibile su questo browser','err');return;}
+    navigator.geolocation.getCurrentPosition(p=>save({name:'La mia posizione',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),()=>toast('Posizione non concessa: cerca la città','err'),{timeout:12000});};
+  const off=$('#mt-off');if(off)off.onclick=()=>save(null);
+}
+
+/* ================= RICORRENZE: compleanni, anniversari, date da ricordare ================= */
+const RIC_ICO={compleanno:'🎂',anniversario:'💍',altro:'📌'};
+const ricList=()=>[...(CACHE.ricorrenze||new Map()).entries()].map(([id,x])=>({id,...x})).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.d||''));
+function ricNext(r){const t=isoDay(),y=+t.slice(0,4);let d=`${y}-${r.d.slice(5)}`;if(r.d.slice(5)==='02-29'&&!(y%4===0&&(y%100||y%400===0)))d=`${y}-02-28`;if(d<t)d=`${y+1}-${r.d.slice(5)}`;return d;}
+function ricAge(r,d){const y0=+r.d.slice(0,4);return y0>1900?+d.slice(0,4)-y0:0;}
+function ricCard(card,A){const L=ricList().map(r=>({r,d:ricNext(r)})).map(x=>({...x,n:daysTo(x.d)})).filter(x=>x.n<=30).sort((a,b)=>a.n-b.n).slice(0,4);
+  if(!L.length)return '';
+  return card('#ffb020','star','Ricorrenze',null,`<div class="rows">${L.map(({r,d,n})=>{const a=ricAge(r,d);return `<button class="rowi" data-oa="${A(()=>ricModal(r))}" style="--c:${n===0?'#ff2e93':'#ffb020'}"><span class="dot"></span><span class="t">${RIC_ICO[r.tipo||'compleanno']} <b>${esc(r.nome)}</b>${a?` · ${a} anni`:''}</span><span class="s">${n===0?'oggi! 🎉':n===1?'domani':'tra '+n+' giorni'}</span></button>`;}).join('')}</div><button class="btn sm ghost" style="margin-top:10px" data-oa="${A(()=>ricAll())}" type="button">Tutte le ricorrenze</button>`);}
+function ricAll(){const L=ricList().map(r=>({r,d:ricNext(r)})).sort((a,b)=>a.d.localeCompare(b.d));
+  openModal(`<div class="mh"><h2>🎂 Ricorrenze</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin-top:0">Ti avviso in Oggi, nel calendario e con una notifica alle 9 (anche qualche giorno prima, se vuoi).</p>
+    <div class="rows" id="ric-l">${L.length?L.map(({r,d},i)=>{const n=daysTo(d),a=ricAge(r,d);return `<button class="rowi" data-ri="${i}" style="--c:#ffb020" type="button"><span class="dot"></span><span class="t">${RIC_ICO[r.tipo||'compleanno']} ${esc(r.nome)}${a?` · ${a} anni`:''}</span><span class="s">${esc(new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long'}).format(new Date(d+'T12:00')))} · ${n===0?'oggi':n===1?'domani':'tra '+n+' gg'}</span></button>`;}).join(''):'<p class="empty-s">Nessuna ricorrenza: aggiungi il primo compleanno.</p>'}</div>
+    <div class="mf"><span class="sp"></span><button class="btn pri" id="ric-new" type="button">${ico('plus')}Aggiungi</button></div>`);
+  $('#ric-l').onclick=e=>{const b=e.target.closest('[data-ri]');if(b)ricModal(L[+b.dataset.ri].r);};$('#ric-new').onclick=()=>ricModal(null);}
+function ricModal(r){const isNew=!r;const d=r?{...r}:{id:uid(),nome:'',d:'',tipo:'compleanno',prima:1};const yy=d.d&&+d.d.slice(0,4)>1900?d.d.slice(0,4):'';
+  openModal(`<div class="mh"><h2>${isNew?'Nuova ricorrenza':'Ricorrenza'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <form class="form" id="rf"><label class="f full"><span>Chi o cosa</span><input name="nome" maxlength="80" value="${esc(d.nome)}" placeholder="Es. Mamma, Anniversario con Giulia" autofocus required></label>
+    <div class="f full"><span>Tipo</span><div class="pick">${Object.entries({compleanno:'🎂 Compleanno',anniversario:'💍 Anniversario',altro:'📌 Altro'}).map(([k,l])=>`<label><input type="radio" name="tipo" value="${k}" ${d.tipo===k?'checked':''}><b>${l}</b></label>`).join('')}</div></div>
+    <label class="f"><span>Giorno e mese</span><input type="date" name="d" value="${esc(d.d?(yy||'2000')+d.d.slice(4):'')}" required></label>
+    <label class="f"><span>Anno <em class="mut" style="font-style:normal;font-weight:400">(se lo sai, per gli anni)</em></span><input name="y" inputmode="numeric" maxlength="4" value="${esc(yy)}" placeholder="Es. 1965"></label>
+    <label class="f full"><span>Avvisami anche</span><select name="prima">${[[0,'Solo il giorno stesso'],[1,'Il giorno prima'],[3,'3 giorni prima'],[7,'Una settimana prima']].map(([v,l])=>`<option value="${v}" ${(+d.prima||0)===v?'selected':''}>${l}</option>`).join('')}</select></label></form>
+    <div class="mf">${isNew?'':'<button class="btn ghost danger" id="rf-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="rf-ok" type="button">Salva</button></div>`);
+  $('#rf-ok').onclick=async()=>{const f=new FormData($('#rf')),nome=String(f.get('nome')||'').trim(),dd=String(f.get('d')||''),y=String(f.get('y')||'').trim();
+    if(!nome||!dd){toast('Scrivi il nome e scegli il giorno','err');return;}
+    const full=(/^\d{4}$/.test(y)&&+y>1900?y:'0000')+dd.slice(4);
+    await put('ricorrenze/'+d.id,{nome,d:full,tipo:String(f.get('tipo')||'compleanno'),prima:+f.get('prima')||0,upd:Date.now()});closeModal();toast('Ricorrenza salvata','ok');};
+  const del=$('#rf-del');if(del)del.onclick=async()=>{if(!armed(del))return;closeModal();await dropUndo('ricorrenze/'+d.id,'Ricorrenza eliminata');};
+}
+SUBS.ricorrenze=()=>{if(S.view==='oggi')renderOggi();if(S.view==='calendario')renderCal();};
+
+/* ================= STATISTICHE DEI TICKET ================= */
+function ticketStats(){const T=S.tickets,now=Date.now(),wk=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime();};
+  const W=[];const w0=wk(now);for(let i=11;i>=0;i--){const st=w0-i*7*864e5;W.push({st,done:T.filter(t=>t.doneAt&&t.doneAt>=st&&t.doneAt<st+7*864e5).length,made:T.filter(t=>t.created>=st&&t.created<st+7*864e5).length});}
+  const mx=Math.max(1,...W.map(w=>Math.max(w.done,w.made)));
+  const open=T.filter(t=>t.status!=='fatto'),done=T.filter(t=>t.status==='fatto'&&t.doneAt&&t.created);
+  const avg=done.length?done.reduce((s,t)=>s+(t.doneAt-t.created),0)/done.length/864e5:0;
+  const m30=T.filter(t=>t.doneAt&&now-t.doneAt<30*864e5).length,late=open.filter(t=>t.due&&daysTo(t.due)<0).length,onTime=done.filter(t=>t.due).length?Math.round(done.filter(t=>t.due&&isoDay(new Date(t.doneAt))<=t.due).length/done.filter(t=>t.due).length*100):null;
+  const cats={};for(const t of open){const k=t.cat||'Senza categoria';cats[k]=(cats[k]||0)+1;}const cmx=Math.max(1,...Object.values(cats));
+  const oldest=open.slice().sort((a,b)=>a.created-b.created).slice(0,3);
+  const day=[0,0,0,0,0,0,0];for(const t of T)if(t.doneAt)day[(new Date(t.doneAt).getDay()+6)%7]++;const dmx=Math.max(1,...day),best=day.indexOf(Math.max(...day));
+  openModal(`<div class="mh"><h2>${ico('chart')} Statistiche</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <div class="st-k"><div><b>${m30}</b><small>completati in 30 giorni</small></div><div><b>${avg?avg<1?'<1':Math.round(avg):'–'}</b><small>giorni in media per chiuderne uno</small></div><div><b>${onTime!=null?onTime+'%':'–'}</b><small>chiusi entro la scadenza</small></div><div><b class="${late?'bad':''}">${late}</b><small>scaduti adesso</small></div></div>
+    <h3 class="st-h">Ultime 12 settimane <span class="st-leg"><i class="a"></i>completati <i class="b"></i>creati</span></h3>
+    <div class="st-bars">${W.map((w,i)=>`<div class="st-c" title="Settimana del ${fmtDate(w.st)}: ${w.done} completati, ${w.made} creati"><div class="st-p"><i class="b" style="height:${w.made/mx*100}%"></i><i class="a" style="height:${w.done/mx*100}%;animation-delay:${i*35}ms"></i></div><small>${i===11?'ora':new Date(w.st).getDate()}</small></div>`).join('')}</div>
+    <h3 class="st-h">Aperti per categoria</h3>
+    <div class="st-cat">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const c=catOf('tcats',k);return `<div><span>${esc(k)}</span><i style="--w:${n/cmx*100}%;--c:${esc(c?c.c:'#9a9aa3')}"></i><b>${n}</b></div>`;}).join('')||'<p class="mini">Nessun ticket aperto 🎉</p>'}</div>
+    <h3 class="st-h">Il giorno in cui chiudi di più: <b style="color:#3dff9a">${['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'][best]}</b></h3>
+    <div class="st-dow">${day.map((n,i)=>`<div><i style="height:${n/dmx*100}%"></i><small>${'LMMGVSD'[i]}</small></div>`).join('')}</div>
+    ${oldest.length?`<h3 class="st-h">Aperti da più tempo</h3><div class="rows">${oldest.map(t=>`<button class="rowi" data-sto="${esc(t.id)}" style="--c:${URG[t.urg||2].c}" type="button"><span class="dot"></span><span class="t">${esc(t.title)}</span><span class="s">da ${Math.round((now-t.created)/864e5)} giorni</span></button>`).join('')}</div>`:''}`);
+  DLG.querySelectorAll('[data-sto]').forEach(b=>b.onclick=()=>{const t=S.tickets.find(x=>x.id===b.dataset.sto);if(t)ticketModal(t);});
+}
+$('#t-statsb').onclick=()=>ticketStats();
 
 /* ================= NOTIFICHE ================= */
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -2567,11 +2654,12 @@ const MONTHF=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'});
 function calEvents(from,to){
   const ev={},add=(d,e)=>{if(d>=from&&d<=to)(ev[d]=ev[d]||[]).push(e);},t=isoDay();
   for(const k of S.tickets){if(k.status==='fatto'||!k.due)continue;const c=URG[k.urg||2].c;
-    add(k.due,{k:'t',o:0,c:k.due<t?'var(--u4)':c,late:k.due<t,l:k.title||'Ticket',s:'#'+(k.num||''),a:()=>ticketModal(k)});
+    add(k.due,{k:'t',o:0,c:k.due<t?'var(--u4)':c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
     if(k.rep&&REP[k.rep]){let d=k.due;for(let i=0;i<60;i++){d=addPeriod(d,+k.rep.slice(1)||1,k.rep[0]);if(d>to)break;add(d,{k:'t',o:0,c,ghost:true,l:'↻ '+(k.title||'Ticket'),s:'si ripete',a:()=>ticketModal(k)});}}}
   for(const x of []){if(x.active===false||!x.next)continue;let d=x.next; /* pagamenti nascosti: Finanze tolta */
     for(let i=0;i<400&&d<=to;i++){add(d,{k:'p',o:1,c:'var(--og)',l:(x.kind==='doc'?'📄 ':'💳 ')+x.name,s:x.amt?eur(+x.amt):'',a:()=>payModal(x)});if(x.kind==='doc')break;d=addPeriod(d,x.n,x.u||'m');}}
   for(const x of S.diary){const d=String(x.date||'').slice(0,10);if(d)add(d,{k:'d',o:2,c:'var(--dy)',l:'📒 '+(x.title||'Appunto'),s:'',a:()=>diaryModal(x)});}
+  for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'#ffb020',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
   for(const d in ev)ev[d].sort((a,b)=>a.o-b.o||(b.late?1:0)-(a.late?1:0));
   return ev;
 }
