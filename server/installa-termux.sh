@@ -126,10 +126,10 @@ cd "$DIR" && nohup sh -c 'while true; do
 done' >/dev/null 2>&1 &
 EOF
 chmod 755 "$HOME/.termux/boot/capri.sh"
-cat > "$PREFIX/bin/capri" <<EOF
+cat > "$PREFIX/bin/capri.nuovo" <<EOF
 #!/data/data/com.termux/files/usr/bin/sh
 case "\${1:-}" in
-  aggiorna) curl -fsSL https://nicocoding06.github.io/Capri/server/installa-termux.sh -o "$HOME/capri-installa.sh" && bash "$HOME/capri-installa.sh" ;;
+  aggiorna) curl -fsSL https://nicocoding06.github.io/Capri/server/installa-termux.sh -o "$HOME/capri-installa.sh" && exec bash "$HOME/capri-installa.sh" ;;
   riavvia) sh "$HOME/.termux/boot/capri.sh"; echo "Capri riavviato." ;;
   log) tail -n 60 "$DATI/server.log" ;;
   importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
@@ -138,7 +138,7 @@ case "\${1:-}" in
   *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)" ;;
 esac
 EOF
-chmod 755 "$PREFIX/bin/capri"
+chmod 755 "$PREFIX/bin/capri.nuovo" && mv -f "$PREFIX/bin/capri.nuovo" "$PREFIX/bin/capri"  # sostituzione in un colpo: non disturba un «capri» già in esecuzione
 sh "$HOME/.termux/boot/capri.sh"
 sleep 5
 if curl -fsS "http://127.0.0.1:$PORTA/config.js" >/dev/null 2>&1; then
