@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-AzNB3q1CQUlUd9prcvdjZXAdL3tKgC8z4fvycDyOtD4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-5Axsg+0D7QKBq/9x01jtY4CjFgqhjuBsIw9/cOsSPEo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1071,6 +1071,14 @@ body.lock{overscroll-behavior:none}
 .uia-b{width:min(380px,100%);background:var(--p1);border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:dlgIn .28s var(--spring)}
 .uia-b p{margin:0 0 14px;line-height:1.45;font-size:16px}.uia-i{width:100%;margin-bottom:14px}
 .uia-f{display:flex;gap:8px;justify-content:flex-end}.uia-f .btn{min-width:96px}
+@media(max-width:700px){
+  #v-ticket .hero .right .btn:not(.pri){flex:1 1 calc(33.3% - 6px);font-size:14px;padding:0 6px;gap:5px}
+  #v-diary .hero .right .btn{flex:1 1 calc(50% - 4px);min-height:46px;font-size:15px}
+  #v-diary .hero .right .btn.pri{flex-basis:calc(50% - 4px)}
+}
+.tk.leave-ok{animation:tkDone .25s ease forwards}.tk.leave{animation:tkOut .25s ease forwards}
+@keyframes tkDone{0%{box-shadow:0 0 0 0 rgba(61,255,154,.7)}40%{box-shadow:0 0 0 6px rgba(61,255,154,.35);transform:scale(1.01)}100%{opacity:0;transform:translateX(40px) scale(.96)}}
+@keyframes tkOut{to{opacity:0;transform:scale(.96)}}
 </style>
 </head>
 <body data-v="oggi">
@@ -1979,6 +1987,7 @@ async function spawnNext(b){
 }
 async function toggleDone(t){
   const b=body(t);const done=t.status!=='fatto';
+  {const el=document.querySelector(`#t-grid .tk[data-id="${CSS.escape(t.id)}"]`);if(el&&S.tf.status!=='tutti'){el.classList.add(done?'leave-ok':'leave');await new Promise(r=>setTimeout(r,230));}}
   b.status=done?'fatto':'aperto';b.upd=Date.now();if(done)b.doneAt=Date.now();else delete b.doneAt;
   b.notes=(b.notes||[]).concat({t:Date.now(),x:done?'Ticket completato.':'Ticket riaperto.'});
   const nx=done?await spawnNext(b):null;
