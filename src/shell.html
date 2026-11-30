@@ -1052,6 +1052,18 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* scorrimento morbido e niente «rimbalzo» che trascina la pagina sotto le finestre */
 html{scroll-behavior:smooth}body.lock{overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* IA locale */
+.ia-b{border-color:rgba(91,27,255,.45)!important;color:#c9b6ff!important;background:rgba(91,27,255,.08)!important}
+.ia-busy{opacity:.85}
+.ia-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid rgba(201,182,255,.35);border-top-color:#c9b6ff;animation:spinlogo .8s linear infinite;margin-right:7px;vertical-align:-1px}
+.ia-think{display:flex;align-items:center;gap:4px;color:#c9b6ff;padding:16px 4px}
+.ia-ans{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(91,27,255,.1);border:1px solid rgba(91,27,255,.3);line-height:1.55;white-space:pre-wrap;animation:rise2 .4s var(--ease)}
+.ia-ans sup,.rowi sup{color:#c9b6ff;font-weight:700}
+.ia-prop{display:grid;gap:6px;margin:8px 0 10px;padding:12px;border-radius:14px;background:rgba(91,27,255,.08);border:1px solid rgba(91,27,255,.3);animation:rise2 .35s var(--ease)}
+.ia-prop label{display:flex;gap:10px;align-items:flex-start}.ia-prop input{margin-top:3px;accent-color:#9b7bff}
+.ia-plan{white-space:pre-wrap;line-height:1.55}.ia-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#5b1bff;color:#fff;font-size:12px;margin-right:4px}
+.ia-foot{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}.ia-foot .sp{flex:1}
 </style>
 </head>
 <body data-v="oggi">

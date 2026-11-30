@@ -1104,6 +1104,44 @@ async function api(req, res, u, ip) {
     for (const k of ['on', 'email', 'settimana']) if (typeof b[k] === 'boolean') c[k] = b[k];
     DB.meta.ia = c; save(); if (!c.on) AI.stop(); return send(res, 200, { ok: true });
   }
+  if (p === '/api/ia/fai' && m === 'POST') {
+    if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)');
+    const b = await readJson(req), txt = String(b.testo || '').slice(0, 8000);
+    try {
+      if (b.tipo === 'passi') { const out = await AI.chat(PROMPT.passi, txt.slice(0, 1500), { max: 220, temp: 0.3 });
+        const passi = out.split('\n').map((l) => l.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter((l) => l.length > 2 && l.length < 140).slice(0, 7); return send(res, 200, { passi }); }
+      if (b.tipo === 'migliora') { if (txt.trim().length < 5) return fail(res, 400, 'Scrivi prima qualcosa'); const out = await AI.chat(PROMPT.migliora, txt, { max: Math.min(900, Math.round(txt.length / 2.5) + 80), temp: 0.2 }); return send(res, 200, { testo: out.trim() }); }
+      if (b.tipo === 'riassumi') { const out = await AI.chat(PROMPT.riassumiTesto, txt, { max: 200, temp: 0.2 }); return send(res, 200, { testo: out.trim() }); }
+      if (b.tipo === 'tag') { const out = await AI.chat(PROMPT.tag, txt.slice(0, 3000), { max: 40, temp: 0.2 });
+        return send(res, 200, { tag: [...new Set(out.toLowerCase().split(/[,\n]/).map((x) => x.replace(/[#*.\s]/g, '').trim()).filter((x) => /^[\p{L}\p{N}-]{2,24}$/u.test(x)))].slice(0, 4) }); }
+      if (b.tipo === 'piano') {
+        const T = Object.values(DB.docs.tickets || {}).filter((t) => t && t.status !== 'fatto').sort((a, c) => String(a.due || '9').localeCompare(String(c.due || '9')) || (c.urg || 2) - (a.urg || 2)).slice(0, 25);
+        if (!T.length) return send(res, 200, { testo: 'Non hai ticket aperti: giornata libera! 🎉', at: now() });
+        const U = ['', 'bassa', 'media', 'alta', 'critica'], today = romeToday();
+        const list = T.map((t) => `- ${t.title} | scadenza: ${t.due ? (t.due < today ? 'SCADUTO ' + t.due : t.due === today ? 'oggi' : t.due) : 'nessuna'}${t.time ? ' alle ' + t.time : ''} | urgenza: ${U[t.urg || 2]}`).join('\n');
+        const out = await AI.chat(PROMPT.piano, `Oggi è ${today}.\n${list}`, { max: 220, temp: 0.4 }); const doc = { day: today, text: out.trim(), at: now() }; setDoc('ia', 'piano', doc); return send(res, 200, doc);
+      }
+      if (b.tipo === 'chiedi') {
+        const q = txt.trim().slice(0, 300); if (q.length < 3) return fail(res, 400, 'Scrivi una domanda');
+        const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const STOP = new Set('il lo la i gli le un una uno di a da in con su per tra fra e o ma che chi cosa come quando dove perche mi ti si ci vi del della dei delle al alla ai nel nella sono ho hai ha era cos quale quali qual non piu'.split(' '));
+        const terms = [...new Set(norm(q).match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((w) => !STOP.has(w));
+        const docs = [];
+        for (const [id, d] of Object.entries(DB.docs.diary || {})) docs.push({ k: 'Diary', t: d.title || 'Appunto', x: `${d.title || ''}\n${d.body || ''}\n${(d.tags || []).join(' ')}`, ref: '#diary', id });
+        for (const [id, d] of Object.entries(DB.docs.note || {})) docs.push({ k: 'Nota', t: d.title || 'Nota', x: `${d.title || ''}\n${d.body || ''}\n${(d.items || []).map((i) => i.t).join('\n')}`, ref: '#note', id });
+        for (const [id, d] of Object.entries(DB.docs.tickets || {})) docs.push({ k: 'Ticket', t: d.title || 'Ticket', x: `${d.title || ''}\n${d.desc || ''}\n${(d.notes || []).map((n) => n.x).join('\n')}`, ref: '#ticket', id });
+        for (const [id, d] of Object.entries(DB.docs.letture || {})) if (d.text) docs.push({ k: 'Articolo', t: d.title || 'Articolo', x: `${d.title || ''}\n${String(d.text).slice(0, 4000)}`, ref: '#note', id });
+        const N = docs.length || 1, df = {}; for (const d of docs) { d.n = norm(d.x); for (const w of terms) if (d.n.includes(w)) df[w] = (df[w] || 0) + 1; }
+        for (const d of docs) { let sc = 0; for (const w of terms) { const c = d.n.split(w).length - 1; if (c) sc += (1 + Math.log(c)) * Math.log(1 + N / (df[w] || 1)) * (norm(d.t).includes(w) ? 2 : 1); } d.sc = sc; }
+        const top = docs.filter((d) => d.sc > 0).sort((a, c) => c.sc - a.sc).slice(0, 5);
+        if (!top.length) return send(res, 200, { testo: 'Non trovo niente su questo nei tuoi appunti, note o ticket.', fonti: [] });
+        const ctx = top.map((d, i) => `[${i + 1}] ${d.k}: ${d.t}\n${d.x.replace(/\s+/g, ' ').slice(0, 900)}`).join('\n\n');
+        const out = await AI.chat(PROMPT.chiedi, `${ctx}\n\nDomanda: ${q}`, { max: 260, temp: 0.2 });
+        return send(res, 200, { testo: out.trim(), fonti: top.map((d, i) => ({ n: i + 1, k: d.k, t: d.t, ref: d.ref, id: d.id })) });
+      }
+    } catch (e) { return fail(res, 500, 'L\'IA non ha risposto: ' + e.message); }
+    return fail(res, 400, 'richiesta non valida');
+  }
   if (p === '/api/ia/riassumi' && m === 'POST') {
     if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)');
     const b = await readJson(req);

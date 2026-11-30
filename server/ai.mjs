@@ -92,4 +92,10 @@ export const P = {
   riassunto: 'Sei un assistente che scrive in italiano semplice. Riassumi il testo in 3-5 punti brevi, uno per riga, che iniziano con «• ». Solo i fatti principali, niente introduzioni né commenti.',
   email: 'Leggi l\'email e rispondi in italiano con DUE righe esatte:\nTITOLO: un titolo di massimo 8 parole che dica cosa bisogna fare\nRIASSUNTO: una frase che riassume la richiesta, con date e cifre importanti.',
   settimana: 'Sei Bit, la piccola mascotte di Capri. Scrivi in italiano, in seconda persona, un riepilogo caldo e concreto della settimana (massimo 120 parole): cosa è stato fatto, cosa resta aperto, un incoraggiamento finale. Niente elenchi puntati, niente invenzioni: usa solo i dati che ricevi.',
+  passi: 'Sei un assistente pratico. Dato un compito, scrivi da 3 a 7 passi concreti per completarlo, in italiano, uno per riga, ognuno che inizia con «- ». Massimo 10 parole per passo. Niente introduzioni.',
+  migliora: 'Correggi errori di ortografia, grammatica e punteggiatura del testo in italiano e rendilo più chiaro, mantenendo lo stesso significato, lo stesso tono e la stessa lunghezza circa. Rispondi solo con il testo corretto, senza commenti.',
+  riassumiTesto: 'Riassumi il testo in italiano in 2-4 frasi brevi. Rispondi solo con il riassunto.',
+  tag: 'Leggi l\'appunto e proponi da 2 a 4 tag brevi in italiano (una parola, minuscolo, senza #), separati da virgola. Rispondi solo con i tag.',
+  piano: 'Sei Bit, l\'assistente di Capri. Ricevi l\'elenco dei compiti aperti con scadenza e urgenza. Scegli i 3 più importanti per oggi e per ognuno scrivi una riga: «1. Titolo esatto — motivo breve». Poi una riga finale di incoraggiamento (massimo 12 parole). Italiano, niente altro.',
+  chiedi: 'Rispondi in italiano alla domanda usando SOLO le informazioni nei documenti numerati qui sotto (appunti, note e ticket della persona). Cita i documenti usati tra parentesi quadre, es. [2]. Se la risposta non c\'è, di\' chiaramente che non la trovi negli appunti. Massimo 120 parole.',
 };

@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-zKCFlEbBilsvgd2CXO58aq8QF4PARSd5AonatP3JLLs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-yXZY+PgAKrO5wstD4dp6oEkN2obSR5d2JiAMAqrHG2Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1052,6 +1052,18 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* scorrimento morbido e niente «rimbalzo» che trascina la pagina sotto le finestre */
 html{scroll-behavior:smooth}body.lock{overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* IA locale */
+.ia-b{border-color:rgba(91,27,255,.45)!important;color:#c9b6ff!important;background:rgba(91,27,255,.08)!important}
+.ia-busy{opacity:.85}
+.ia-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid rgba(201,182,255,.35);border-top-color:#c9b6ff;animation:spinlogo .8s linear infinite;margin-right:7px;vertical-align:-1px}
+.ia-think{display:flex;align-items:center;gap:4px;color:#c9b6ff;padding:16px 4px}
+.ia-ans{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(91,27,255,.1);border:1px solid rgba(91,27,255,.3);line-height:1.55;white-space:pre-wrap;animation:rise2 .4s var(--ease)}
+.ia-ans sup,.rowi sup{color:#c9b6ff;font-weight:700}
+.ia-prop{display:grid;gap:6px;margin:8px 0 10px;padding:12px;border-radius:14px;background:rgba(91,27,255,.08);border:1px solid rgba(91,27,255,.3);animation:rise2 .35s var(--ease)}
+.ia-prop label{display:flex;gap:10px;align-items:flex-start}.ia-prop input{margin-top:3px;accent-color:#9b7bff}
+.ia-plan{white-space:pre-wrap;line-height:1.55}.ia-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#5b1bff;color:#fff;font-size:12px;margin-right:4px}
+.ia-foot{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}.ia-foot .sp{flex:1}
 </style>
 </head>
 <body data-v="oggi">
@@ -2014,7 +2026,7 @@ function ticketModal(t,opt={}){
     <div class="f full"><span>Scadenza rapida</span><div class="snz" id="t-snz"><button type="button" data-sz="0">Oggi</button><button type="button" data-sz="1">Domani</button><button type="button" data-sz="3">+3 giorni</button><button type="button" data-sz="7">+1 settimana</button><button type="button" data-sz="30">+1 mese</button><button type="button" data-sz="x">Nessuna</button></div></div>
     <label class="f full"><span>Descrizione</span><textarea name="desc" rows="7" placeholder="Tutti i dettagli: contesto, cosa serve, contatti, riferimenti…">${esc(d.desc)}</textarea></label>
   </form>
-  <div class="sec"><div class="sh"><h3>Sotto-attività</h3><span class="mini" id="t-subn"></span></div><div class="subl" id="t-sub"></div>
+  <div class="sec"><div class="sh"><h3>Sotto-attività</h3><span class="mini" id="t-subn"></span>${AI.ok?'<button class="btn sm ghost ia-b" id="t-iasub" type="button">✦ Suggerisci i passi</button>':''}</div><div id="t-iaprop"></div><div class="subl" id="t-sub"></div>
     <div class="note-add"><input id="t-subin" placeholder="Aggiungi un passo e premi Invio" maxlength="200" aria-label="Nuova sotto-attività"><button class="btn" id="t-subadd" type="button">Aggiungi</button></div></div>
   <div class="sec"><div class="sh"><h3>Allegati</h3><label class="btn ghost sm">${ico('clip')}<input type="file" multiple hidden id="t-file">Allega file</label></div>
     <div class="drop" id="t-drop">Trascina qui i file: PDF, foto, documenti, fogli di calcolo, archivi (fino a 50 MB l'uno)</div>
@@ -2029,7 +2041,10 @@ function ticketModal(t,opt={}){
   $('#t-sub').addEventListener('change',e=>{const c=e.target.closest('[data-si]');if(!c)return;d.sub[+c.dataset.si].ok=c.checked;saveSub();});
   $('#t-sub').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(!b)return;e.preventDefault();d.sub.splice(+b.dataset.sr,1);saveSub();});
   const addSub=()=>{const i=$('#t-subin'),x=i.value.trim();if(!x)return;d.sub.push({x,ok:false});i.value='';saveSub();i.focus();};
-  $('#t-subadd').onclick=addSub;$('#t-subin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub();}});
+  $('#t-subadd').onclick=addSub;
+  const ias=$('#t-iasub');if(ias)ias.onclick=async()=>{read();if(!d.title){toast('Scrivi prima il titolo','err');return;}const j=await iaDo(ias,'passi',d.title+(d.desc?'\n'+d.desc:''));if(!j||!j.passi||!j.passi.length){if(j)toast('Nessun passo suggerito','err');return;}
+    const pr=$('#t-iaprop');pr.innerHTML=`<div class="ia-prop">${j.passi.map((x,i)=>`<label><input type="checkbox" checked data-pp="${i}"><span>${esc(x)}</span></label>`).join('')}<div><button class="btn sm pri" id="t-ppok" type="button">Aggiungi quelli scelti</button> <button class="btn sm ghost" id="t-ppno" type="button">Lascia stare</button></div></div>`;
+    $('#t-ppok').onclick=()=>{pr.querySelectorAll('[data-pp]').forEach(c=>{if(c.checked)d.sub.push({x:j.passi[+c.dataset.pp],ok:false});});pr.innerHTML='';saveSub();};$('#t-ppno').onclick=()=>{pr.innerHTML='';};};$('#t-subin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub();}});
   drawAtt();drawNotes();drawSub();S.redraw=drawAtt;
   /* scrittura veloce: riempie i campi mentre scrivi, solo quelli che non hai toccato a mano */
   const QP={p:null,touched:new Set()};
@@ -2860,7 +2875,29 @@ function renderNotes(){
 }
 /* ---------- intelligenza artificiale locale (llama.cpp sul tablet): stato ---------- */
 const AI={ok:false,stato:null};
-if(LOCAL)setTimeout(()=>fetch('api/ia',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){AI.ok=!!j.pronta;AI.stato=j;}}).catch(()=>{}),2000);
+/* IA locale: chiamata unica con stato «sto pensando» sul pulsante */
+async function iaDo(btn,tipo,testo,extra={}){if(btn){btn.disabled=true;btn.dataset.lbl=btn.innerHTML;btn.innerHTML='<span class="ia-spin"></span>Bit pensa…';btn.classList.add('ia-busy');}
+  try{return await dlApi('POST','api/ia/fai',{tipo,testo,...extra});}catch(e){toast(errMsg(e),'err');return null;}
+  finally{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.lbl;btn.classList.remove('ia-busy');}}}
+/* migliora / riassumi un testo in un campo, con «Annulla» */
+function iaTextTools(area,box){if(!AI.ok||!area||!box)return;box.innerHTML=`<button class="btn sm ghost ia-b" data-ia="migliora" type="button">✦ Migliora il testo</button><button class="btn sm ghost ia-b" data-ia="riassumi" type="button">✦ Riassumi</button>`;
+  box.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]');if(!b)return;const before=area.value;if(before.trim().length<20){toast('Scrivi almeno qualche riga','err');return;}
+    const j=await iaDo(b,b.dataset.ia,before);if(!j||!j.testo)return;
+    if(b.dataset.ia==='migliora'){area.value=j.testo;area.dispatchEvent(new Event('input'));toast('Testo migliorato','ok',{label:'Annulla',fn:()=>{area.value=before;area.dispatchEvent(new Event('input'));}});}
+    else{area.value=`> In breve: ${j.testo}\n\n${before}`;area.dispatchEvent(new Event('input'));toast('Riassunto aggiunto in cima','ok',{label:'Annulla',fn:()=>{area.value=before;}});}});}
+/* chiedi ai tuoi appunti */
+function askModal(q0=''){openModal(`<div class="mh"><h2>✦ Chiedi a Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="mini" style="margin-top:0">Fai una domanda: Bit cerca nei tuoi appunti del Diary, nelle note, nei ticket e negli articoli salvati, e risponde citando dove l'ha trovato. Tutto resta sul tablet.</p>
+  <div class="note-add"><input id="ask-q" placeholder="Es. come avevo risolto il problema della VPN?" value="${esc(q0)}" autofocus><button class="btn pri" id="ask-go" type="button">Chiedi</button></div><div id="ask-r"></div>`);
+  const go=async()=>{const q=$('#ask-q').value.trim();if(q.length<3)return;const r=$('#ask-r');r.innerHTML='<div class="ia-think"><span class="ia-spin"></span>Bit sta leggendo i tuoi appunti… (sul tablet ci vuole un po\')</div>';
+    const j=await iaDo($('#ask-go'),'chiedi',q);if(!$('#ask-r'))return;if(!j){r.innerHTML='';return;}
+    r.innerHTML=`<div class="ia-ans">${esc(j.testo).replace(/\[(\d)\]/g,'<sup>[$1]</sup>')}</div>${(j.fonti||[]).length?`<h3 class="st-h">Dove l'ho trovato</h3><div class="rows">${j.fonti.map(f=>`<button class="rowi" data-af="${f.n}" style="--c:#5b1bff" type="button"><span class="dot"></span><span class="t"><sup>[${f.n}]</sup> ${esc(f.t)}</span><span class="s">${esc(f.k)}</span></button>`).join('')}</div>`:''}`;
+    r.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{const f=j.fonti.find(x=>x.n===+b.dataset.af);if(!f)return;closeModal();
+      if(f.k==='Ticket'){const t=S.tickets.find(x=>x.id===f.id);if(t)ticketModal(t);}else if(f.k==='Diary'){const x=S.diary.find(y=>y.id===f.id);if(x)diaryModal(x);}else if(f.k==='Nota'){const n=S.notes.find(y=>y.id===f.id);if(n)noteModal(n);}else location.hash=f.ref;});};
+  $('#ask-go').onclick=go;$('#ask-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});if(q0)go();}
+/* piano del giorno */
+async function iaPlan(btn){const j=await iaDo(btn,'piano','');if(j)renderOggi();}
+if(LOCAL)setTimeout(()=>fetch('api/ia',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){AI.ok=!!j.pronta;AI.stato=j;if(AI.ok&&S.view==='oggi')renderOggi();}}).catch(()=>{}),2000);
 async function iaWeekNow(){toast('Bit sta scrivendo il riepilogo… (sul tablet ci vuole un minuto)','ok');try{await dlApi('POST','api/ia/settimana');}catch(e){toast(errMsg(e),'err');}}
 SUBS.ia=()=>{if(S.view==='oggi')renderOggi();};
 /* ---------- leggi dopo: articoli salvati, testo pulito con Readability, senza pubblicità ---------- */
@@ -2939,14 +2976,15 @@ function noteModal(n,kind){
    <div class="nv" id="nm-voice"></div>
    <label class="f row"><input type="checkbox" id="nm-pin" ${d.pin?'checked':''}><span>Fissa in alto e nella pagina Oggi</span></label>
   </div>
-  <div class="nm-tools"><button class="btn sm ghost" id="nm-tk" type="button">${ico('ticket')}Crea un ticket</button><button class="btn sm ghost" id="nm-cp" type="button">Copia testo</button><button class="btn sm ghost" id="nm-clr" type="button">Togli le spuntate</button></div>
+  <div class="nm-tools"><span id="nm-ia" style="display:contents"></span><button class="btn sm ghost" id="nm-tk" type="button">${ico('ticket')}Crea un ticket</button><button class="btn sm ghost" id="nm-cp" type="button">Copia testo</button><button class="btn sm ghost" id="nm-clr" type="button">Togli le spuntate</button></div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)saveN();}});
   const noteText=()=>{read();return (d.title?d.title+'\n\n':'')+(d.kind==='lista'?d.items.map(i=>(i.d?'☑ ':'☐ ')+i.t).join('\n'):d.body);};
   $('#nm-cp').onclick=()=>copyText(noteText());
   $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
   $('#nm-tk').onclick=()=>{read();const p=parseQuick(d.title||'',cfg().tcats);const desc=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>'- '+i.t).join('\n'):d.body;const sub=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>({x:i.t,ok:false})):[];
     closeModal();ticketModal(null);setTimeout(()=>{const f=$('#tf');if(!f)return;const ti=f.querySelector('[name=title]');ti.value=d.title||'Dalla nota';ti.dispatchEvent(new Event('input'));f.querySelector('[name=desc]').value=desc;if(sub.length){const inp=$('#t-subin');sub.forEach(x=>{inp.value=x.x;$('#t-subadd').click();});}},60);};
-  const syncTools=()=>{$('#nm-clr').hidden=d.kind!=='lista';};syncTools();$('#nm-kind').addEventListener('click',()=>setTimeout(syncTools,0));
+  iaTextTools($('#nm-body'),$('#nm-ia'));
+  const syncTools=()=>{$('#nm-clr').hidden=d.kind!=='lista';const ia=$('#nm-ia');if(ia)ia.hidden=d.kind==='lista';};syncTools();$('#nm-kind').addEventListener('click',()=>setTimeout(syncTools,0));
   const read=()=>{d.title=$('#nm-title').value.trim();d.body=$('#nm-body').value;d.color=(DLG.querySelector('[name=nc]:checked')||{}).value||d.color;d.pin=$('#nm-pin').checked;
     d.items=$$('#nm-list .cl-row').map(r=>({t:r.querySelector('[type=text]').value.trim(),d:r.querySelector('[type=checkbox]').checked})).filter(i=>i.t);};
   const drawList=()=>{$('#nm-list').innerHTML=d.items.map((it,i)=>`<div class="cl-row"><input type="checkbox" ${it.d?'checked':''} aria-label="Fatto"><input type="text" value="${esc(it.t)}" placeholder="Elemento"><button class="btn sm ghost" data-rm="${i}" type="button" aria-label="Rimuovi">×</button></div>`).join('')+`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="nm-add" type="button">${ico('plus')}Aggiungi elemento</button>${d.items.some(i=>i.d)?'<button class="btn ghost sm" id="nm-clean" type="button">Togli quelli fatti</button>':''}</div>`;};
@@ -3018,7 +3056,9 @@ function focusMode(t){
 function findModal(){
   openModal(`<div class="mh"><h2>Cerca in Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <input class="fs-in" id="fs-q" type="search" placeholder="Ticket, diary, note, canzoni…" autocomplete="off" autofocus aria-label="Cerca">
+  ${AI.ok?'<button class="btn sm ghost ia-b" id="fs-ask" type="button" style="margin-top:10px">✦ Chiedi a Bit invece di cercare</button>':''}
   <div id="fs-res"><p class="mini" style="margin-top:12px">Scrivi almeno due lettere.</p></div>`,{wide:true});
+  const fa=$('#fs-ask');if(fa)fa.onclick=()=>{const v=$('#fs-q').value.trim();closeModal();askModal(v);};
   const q=$('#fs-q');let T=0,ACT=[];
   const hl=(s,w)=>{s=String(s||'');const i=norm(s).indexOf(w);if(i<0)return esc(s.slice(0,140));const a=Math.max(0,i-40);return (a?'…':'')+esc(s.slice(a,i))+'<mark>'+esc(s.slice(i,i+w.length))+'</mark>'+esc(s.slice(i+w.length,i+w.length+90));};
   const run=()=>{const w=norm(q.value.trim());const el=$('#fs-res');if(!el)return;ACT=[];if(w.length<2){el.innerHTML='<p class="mini" style="margin-top:12px">Scrivi almeno due lettere.</p>';return;}
@@ -3201,7 +3241,9 @@ function renderOggi(){
   const cYa=ya.length?card('var(--cpp)','book','Un anno fa oggi',null,ya.slice(0,3).map(x=>`<button class="rowi yago" data-oa="${A(()=>diaryModal(x))}" style="text-align:left;width:100%;background:none;border:0;color:inherit"><b>${esc(x.title||'Appunto')}</b><small>${esc(String(x.date).slice(0,4))} · ${esc(CapriDigest.plain(x.body).slice(0,90))}</small></button>`).join('')):'';
   const wk=(CACHE.ia&&CACHE.ia.get('settimana'))||null,mon=(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDay(d);})();
   const cWk=LOCAL&&(wk&&wk.week===mon||AI.ok&&new Date().getDay()===1)?card('#5b1bff','star','La tua settimana',null,wk&&wk.week===mon?`<p style="margin:0;white-space:pre-wrap">${esc(wk.text)}</p><p class="mini" style="margin:10px 0 0">Scritto da Bit con l'IA locale · <button class="btn ghost sm" data-oa="${A(()=>iaWeekNow())}" type="button">Riscrivi</button></p>`:`<p class="mini">Il riepilogo della settimana non è ancora pronto.</p><button class="btn sm" data-oa="${A(()=>iaWeekNow())}" type="button">✦ Scrivilo adesso</button>`):'';
-  $('#o-dash').innerHTML=meteoCard(card,A)+cTodo+ricCard(card,A)+cWk+cYa+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
+  const pl=(CACHE.ia&&CACHE.ia.get('piano'))||null,plOk=pl&&pl.day===isoDay();
+  const cPlan=LOCAL&&AI.ok&&act.length?card('#5b1bff','star','Il piano di oggi',null,plOk?`<div class="ia-plan">${esc(pl.text).replace(/^(\d)\./gm,'<b class="ia-n">$1</b>')}</div><div class="ia-foot"><span class="mini">Scelto da Bit con l'IA locale</span><span class="sp"></span><button class="btn ghost sm" data-oa="${A(()=>iaPlan(document.activeElement))}" type="button">Rifallo</button><button class="btn ghost sm ia-b" data-oa="${A(()=>askModal())}" type="button">✦ Chiedi</button></div>`:`<p class="mini" style="margin-top:0">Bit guarda i tuoi ${act.length} ticket aperti e ti dice da quali partire oggi.</p><button class="btn sm" data-oa="${A(()=>iaPlan(document.activeElement))}" type="button">✦ Fammi il piano</button>`):'';
+  $('#o-dash').innerHTML=meteoCard(card,A)+cPlan+cTodo+ricCard(card,A)+cWk+cYa+habitsCard(card,A)+reviewCard(card,A)+cDiary+cNotes;
 }
 $('#v-oggi').addEventListener('click',e=>{
   if(e.target.closest('.onotes')){onNoteClick(e);return;}
@@ -3217,10 +3259,11 @@ $('#add-btn').onclick=()=>{
     <button style="--c:var(--nt)" data-q="lista">${ico('note')}Lista<span>Spesa, cose da comprare…</span></button>
     <button style="--c:var(--dy)" data-q="diary">${ico('book')}Diary<span>Una cosa imparata al lavoro</span></button>
     <button style="--c:var(--cpg)" data-q="habit">${ico('check')}Abitudine<span>Una cosa da fare ogni giorno</span></button>
+    ${AI.ok?`<button style="--c:#5b1bff" data-q="ask">✦ Chiedi a Capri<span>Domande sui tuoi appunti</span></button>`:''}
     <button style="--c:#ffb020" data-q="ric">${ico('star')}Ricorrenza<span>Compleanno, anniversario</span></button>
     ${LOCAL?`<button style="--c:#3aa0ff" data-q="link">${ico('note')}Da leggere<span>Salva un articolo per dopo</span></button>`:''}
   </div>`);
-  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;closeModal();if(k==='ric')ricModal(null);else if(k==='link'){location.hash='#note';setTimeout(()=>{const b=$('#n-leggi')||$('#n-filter [data-v=leggi]');if(b)b.click();setTimeout(()=>{const i=$('#lt-url');if(i)i.focus();},150);},150);}else if(k==='wish')wishModal(null);else if(k==='diary')diaryModal(null);else if(k==='habit')habitModal(null);else quickAdd(k);});
+  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;closeModal();if(k==='ask')askModal();else if(k==='ric')ricModal(null);else if(k==='link'){location.hash='#note';setTimeout(()=>{const b=$('#n-leggi')||$('#n-filter [data-v=leggi]');if(b)b.click();setTimeout(()=>{const i=$('#lt-url');if(i)i.focus();},150);},150);}else if(k==='wish')wishModal(null);else if(k==='diary')diaryModal(null);else if(k==='habit')habitModal(null);else quickAdd(k);});
 };
 
 /* ================= METEO (Open-Meteo, chiesto dal tablet) ================= */
@@ -3504,11 +3547,15 @@ function diaryModal(x){
     <div class="seg" id="dm-mode" style="justify-self:start"><button data-v="w" type="button" class="on">Scrivi</button><button data-v="p" type="button">Anteprima</button></div>
     <textarea id="dm-body" rows="12" placeholder="Scrivi qui i dettagli. Puoi usare **grassetto**, \`codice\`, elenchi con - e blocchi di codice tra \`\`\`">${esc(d.body)}</textarea>
     <div id="dm-prev" class="md dy-prev" hidden></div>
+    ${AI.ok?'<div class="nm-tools" style="margin-top:-4px"><span id="dm-ia" style="display:contents"></span><button class="btn sm ghost ia-b" id="dm-tagia" type="button">✦ Suggerisci tag</button></div>':''}
     <label class="f row"><input type="checkbox" id="dm-pin" ${d.pin?'checked':''}><span>Fissa in alto</span></label>
   </div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();}});
   const read=()=>{d.title=$('#dm-title').value.trim();d.body=$('#dm-body').value;d.cat=(DLG.querySelector('[name=dcat]:checked')||{}).value||'';d.date=$('#dm-date').value||isoDay();
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
+  iaTextTools($('#dm-body'),$('#dm-ia'));
+  const tgb=$('#dm-tagia');if(tgb)tgb.onclick=async()=>{const t=($('#dm-title').value+'\n'+$('#dm-body').value).trim();if(t.length<15){toast('Scrivi prima l\'appunto','err');return;}const j=await iaDo(tgb,'tag',t);if(!j||!j.tag||!j.tag.length)return;
+    const cur=$('#dm-tags').value.split(',').map(x=>x.trim()).filter(Boolean);$('#dm-tags').value=[...new Set(cur.concat(j.tag))].join(', ');toast('Tag suggeriti: '+j.tag.join(', '),'ok');};
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
     if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
