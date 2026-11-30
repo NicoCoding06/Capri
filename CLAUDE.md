@@ -55,6 +55,10 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   `/api/yt/jobs|retry|clear`, `/api/yt/thumb/<id>` (anteprima via server, il sito non contatta YouTube). Una alla volta con yt-dlp
   (`-x mp3`, metadati e copertina con ffmpeg) in `Music/Capri`; per ogni riga sceglie l'audio ufficiale/canale «- Topic» (`ytPick`).
   Avanzamento in tempo reale come evento SSE `{eventType:'YT', jobs}`. Poi chiede al programma musica `scan/x` (firmato) per rileggere subito.
+  Copertine mancanti (box nella stessa scheda): `/api/covers` GET stato, POST {} / {rifai} / {stop}: per ogni brano senza copertina cerca
+  «artista titolo» con yt-dlp, prende l'anteprima del video, la ritaglia quadrata 500×500 con ffmpeg e la salva in `~/capri-dati/copertine/<id>.jpg`.
+  Il programma musica (avviato con `--copertine <cartella>`) la serve da `c/<id>` con `pic:3`; i file musicali non vengono toccati.
+  All'avvio il programma musica risponde subito con la libreria salvata (`load_cache`) e rilegge le cartelle in sottofondo.
   yt-dlp e ffmpeg li installa `installa-termux.sh` (si aggiorna con `capri aggiorna`).
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.

@@ -21,7 +21,7 @@ SUPA_KEY = "__KEY__"
 MUSIC_KEY = "__MUSICKEY__"
 SITE = "__SITE__"
 
-VERSION = "1.1"
+VERSION = "1.2"
 EXTS = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".wav"}
 MIME = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac", ".ogg": "audio/ogg",
         ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav"}
@@ -486,6 +486,8 @@ class Library:
                     tr.update({"i": i, "f": ext[1:], "m": int(st.st_mtime), "s": st.st_size})
                     if not tr["pic"] and folder_cover(d):
                         tr["pic"] = 2
+                    if not tr["pic"] and side_cover(i):
+                        tr["pic"] = 3
                     tracks[i] = tr
                     paths[i] = p
         with self.lock:
@@ -497,10 +499,42 @@ class Library:
             log("Non riesco a salvare la cache:", e)
         log(f"Libreria: {len(tracks)} brani ({parsed} letti ora) in {time.time() - t0:.1f} s")
 
+    def load_cache(self):
+        """Libreria dall'ultima lettura (senza toccare i file): per rispondere subito all'avvio."""
+        tracks, paths = {}, {}
+        for key, info in self.cache.items():
+            try:
+                p, mt, size = key.rsplit("|", 2)
+            except ValueError:
+                continue
+            fn = os.path.basename(p)
+            if info.get("tg"):
+                base = "|".join(str(info.get(k) or "") for k in ("a", "al", "t", "n")).lower()
+            else:
+                base = fn.lower() + "|" + size
+            i = self.tid(base)
+            k = 2
+            while i in tracks:
+                i = self.tid(base + "#" + str(k))
+                k += 1
+            tr = dict(info)
+            tr.update({"i": i, "f": os.path.splitext(fn)[1].lower()[1:], "m": int(mt), "s": int(size)})
+            if not tr.get("pic") and side_cover(i):
+                tr["pic"] = 3
+            tracks[i] = tr
+            paths[i] = p
+        with self.lock:
+            self.tracks, self.paths, self.at = tracks, paths, int(time.time() * 1000)
+
     def as_json(self):
         with self.lock:
             lst = sorted(self.tracks.values(), key=lambda x: ((x["aa"] or x["a"]).lower(), x["al"].lower(), x.get("dn") or 0, x.get("n") or 0, x["t"].lower()))
             return {"v": 1, "name": DEVICE["name"], "at": self.at, "tracks": lst}
+
+
+def side_cover(i):
+    d = COVERS["dir"]
+    return os.path.join(d, i + ".jpg") if d and os.path.isfile(os.path.join(d, i + ".jpg")) else None
 
 
 def _num(v):
@@ -561,6 +595,7 @@ STOP = threading.Event()
 TRASH_FILE = os.path.join(APP, "cestino.json")
 TRASH_DIR = ".capri-cestino"
 TRASH_DAYS = 30
+COVERS = {"dir": ""}  # --copertine <cartella>: immagini <id>.jpg aggiunte da Capri per i brani senza copertina
 SCAN_NOW = threading.Event()  # «rileggi la cartella adesso» (dopo un download da Capri)
 _trash_lock = threading.Lock()
 
@@ -735,7 +770,7 @@ class Handler(BaseHTTPRequestHandler):
                 path = LIB.paths.get(parts[1])
                 if not path or not os.path.isfile(path):
                     return self._send(404, b'{"error":"brano non trovato"}')
-                return self._audio(path) if parts[0] == "a" else self._cover(path)
+                return self._audio(path) if parts[0] == "a" else self._cover(path, parts[1])
             return self._send(404, b'{"error":"non trovato"}')
         except (ConnectionError, BrokenPipeError):
             pass
@@ -746,7 +781,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
-    def _cover(self, path):
+    def _cover(self, path, i=None):
         img = None
         try:
             _, _, pic = probe(path, want_pic=True)
@@ -759,6 +794,9 @@ class Handler(BaseHTTPRequestHandler):
             if fc:
                 with open(fc, "rb") as f:
                     img = (mimetypes.guess_type(fc)[0] or "image/jpeg", f.read())
+        if not img and i and side_cover(i):
+            with open(side_cover(i), "rb") as f:
+                img = ("image/jpeg", f.read())
         if not img:
             return self._send(404, b'{"error":"nessuna copertina"}')
         mime = img[0] if img[0].startswith("image/") else "image/jpeg"
@@ -1084,6 +1122,8 @@ def main():
         print("Avvio automatico tolto.")
         return
     port = int(opt("--porta") or cfg["port"])
+    if opt("--copertine"):
+        COVERS["dir"] = os.path.abspath(opt("--copertine"))
     # già in esecuzione?
     def running():
         try:
@@ -1113,7 +1153,12 @@ def main():
         print("  Cartella:", "; ".join(cfg["folders"]))
         print("  Lascia aperta questa finestra (puoi ridurla a icona). Per chiudere: Ctrl+C.\n")
     LIB = Library(cfg["folders"])
-    LIB.scan()
+    # prima rispondo (con la libreria salvata l'ultima volta), poi rileggo le cartelle in sottofondo:
+    # con tanta musica la lettura dura minuti e nel frattempo Capri riceverebbe errori
+    try:
+        LIB.load_cache()
+    except Exception:
+        pass
 
     httpd = None
     for p in range(port, port + 20):
@@ -1129,6 +1174,7 @@ def main():
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     log(f"Pronto su http://127.0.0.1:{port}")
+    threading.Thread(target=LIB.scan, daemon=True).start()
 
     state = {"url": None, "last": 0}
     lock = threading.Lock()

@@ -187,6 +187,7 @@ function capriApi(b) {
 }
 
 // ------------------------------------------------------------------ musica (programma Python sullo stesso dispositivo)
+const COVER_DIR = path.join(DATA, 'copertine'); fs.mkdirSync(COVER_DIR, { recursive: true });
 const MUSIC = { proc: null, ok: false, info: null, stop: has('--senza-musica') };
 function musicKey() {
   let k = (getDoc('music', 'key') || {}).key;
@@ -198,7 +199,7 @@ function musicFolder() { return opt('--musica', DB.meta.musicDir || (TERMUX ? pa
 function startMusic() {
   if (MUSIC.stop) return;
   const py = ['python3', 'python'].find((x) => { try { return require_which(x); } catch (e) { return false; } }) || 'python3';
-  const args = [path.join(SITE, 'musica', 'capri-musica.py'), '--locale', '--avvio', '--riavvia', '--porta', String(MUSIC_PORT), '--chiave', musicKey(), '--cartella', musicFolder()];
+  const args = [path.join(SITE, 'musica', 'capri-musica.py'), '--locale', '--avvio', '--riavvia', '--porta', String(MUSIC_PORT), '--chiave', musicKey(), '--cartella', musicFolder(), '--copertine', COVER_DIR];
   log('Avvio la musica:', musicFolder());
   try {
     MUSIC.proc = spawn(py, args, { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -243,7 +244,7 @@ function proxyMusic(req, res, rest) {
     for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'cache-control', 'etag', 'last-modified']) if (r.headers[k]) out[k] = r.headers[k];
     res.writeHead(r.statusCode, out); r.pipe(res);
   });
-  up.on('error', () => { if (!res.headersSent) fail(res, 502, 'la musica non risponde'); else res.destroy(); });
+  up.on('error', (e) => { log('⚠ Musica non raggiungibile:', e.code || e.message, rest.split('?')[0]); if (!res.headersSent) fail(res, 502, 'la musica non risponde'); else res.destroy(); });
   req.on('close', () => up.destroy());
   up.end();
 }
@@ -345,7 +346,64 @@ async function ytPump() {
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
   ytPump();
 }
-function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs }); }
+function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV }); }
+
+// ------------------------------------------------------------------ copertine mancanti: cerca il brano su YouTube e usa l'anteprima del video
+const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null };
+async function musicLib() {
+  const r = await fetch(`http://127.0.0.1:${MUSIC_PORT}/library?${msig('library', musicKey())}`, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('la musica non risponde'); return (await r.json()).tracks || [];
+}
+function ffmpegBin() { for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['ffmpeg', 'ffmpeg.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return f; } return null; }
+async function coverFor(t) {
+  const q = `${t.aa || t.a || ''} ${t.t || ''}`.replace(/artista sconosciuto/i, '').trim();
+  if (q.length < 3) return false;
+  const best = ytPick((await ytSearch(q)).slice(0, 6), q);
+  if (!best) return false;
+  let img = null;
+  for (const n of ['maxresdefault', 'hqdefault']) {
+    try { const r = await fetch(`${process.env.CAPRI_YT_THUMB || 'https://i.ytimg.com/vi'}/${best.id}/${n}.jpg`, { signal: AbortSignal.timeout(10000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); if (img.length > 2000) break; } } catch (e) {}
+  }
+  if (!img) return false;
+  const src = path.join(COVER_DIR, t.i + '.src.jpg'), dst = path.join(COVER_DIR, t.i + '.jpg');
+  await fsp.writeFile(src, img);
+  const ff = ffmpegBin();
+  try {
+    // quadrata al centro (le anteprime 4:3 hanno bande nere sopra e sotto), 500×500
+    if (ff) await run(ff, ['-y', '-loglevel', 'error', '-i', src, '-vf', "crop='if(gte(iw/ih,1.7),ih,iw*9/16)':'if(gte(iw/ih,1.7),ih,iw*9/16)',scale=500:500", '-q:v', '3', dst], { timeout: 30000 });
+    else await fsp.copyFile(src, dst);
+  } finally { await fsp.unlink(src).catch(() => {}); }
+  return true;
+}
+async function coversRun(force) {
+  if (CV.run) return; if (!ytBin()) throw Object.assign(new Error('yt-dlp non è installato: in Termux scrivi  capri aggiorna'), { code: 503 });
+  const lib = await musicLib();
+  const todo = lib.filter((t) => force ? t.pic === 3 || !t.pic : !t.pic);
+  Object.assign(CV, { run: true, tot: todo.length, done: 0, found: 0, cur: '', at: now() }); ytNotify();
+  (async () => {
+    let last = now();
+    for (const t of todo) {
+      if (!CV.run) break;
+      CV.cur = `${t.a} - ${t.t}`; ytNotify();
+      try { if (await coverFor(t)) CV.found++; } catch (e) { log('Copertina non trovata:', CV.cur, e.message); }
+      CV.done++;
+      if (now() - last > 20000) { last = now(); fetch(`http://127.0.0.1:${MUSIC_PORT}/scan/x?${msig('scan.x', musicKey())}`).catch(() => {}); }
+      ytNotify();
+    }
+    // aspetto che il programma musica rilegga la cartella, così il sito vede subito le copertine nuove
+    CV.cur = 'Aggiorno la libreria…'; ytNotify();
+    const before = (await fetch(`http://127.0.0.1:${MUSIC_PORT}/ping?${msig('ping', musicKey())}`).then((r) => r.json()).catch(() => ({}))).at;
+    await fetch(`http://127.0.0.1:${MUSIC_PORT}/scan/x?${msig('scan.x', musicKey())}`).catch(() => {});
+    for (let i = 0; i < 60; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const at = (await fetch(`http://127.0.0.1:${MUSIC_PORT}/ping?${msig('ping', musicKey())}`).then((r) => r.json()).catch(() => ({}))).at;
+      if (at && at !== before) break;
+    }
+    await musicPing();
+    Object.assign(CV, { run: false, cur: '', missing: null });
+    log(`🖼 Copertine: ${CV.found} trovate su ${CV.done}`); ytNotify();
+  })();
+}
 
 // ------------------------------------------------------------------ notifiche (stessa logica di prima, ora dal tablet)
 async function notifyTick() {
@@ -543,6 +601,8 @@ async function api(req, res, u, ip) {
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }
+  if (p === '/api/covers' && m === 'GET') { let missing = null; try { missing = (await musicLib()).filter((t) => !t.pic).length; } catch (e) {} return send(res, 200, { ...CV, missing }); }
+  if (p === '/api/covers' && m === 'POST') { const b = await readJson(req); if (b.stop) { CV.run = false; return send(res, 200, { ok: true }); } await coversRun(!!b.rifai); return send(res, 200, { ok: true }); }
   if (p === '/api/yt/retry' && m === 'POST') {
     const b = await readJson(req), j = YT.jobs.find((x) => x.jid === b.jid);
     if (j && j.st === 'errore') { Object.assign(j, { st: 'coda', pct: 0, err: '', end: 0 }); if (b.nuova) j.id = null; ytNotify(); ytPump(); }

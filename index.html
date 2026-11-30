@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-z8qilRmayTXYNl8K9CbGb9/3NNfVn/SKlwuMUSHjR3U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-yZY6wdFjr6y6IgteWM81C/u5YXZUXPxwUOV+jG/1FY4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1327,7 +1327,7 @@ async function loadAll(){
   for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
-  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];dlJobs();return;}
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}dlJobs();dlCv();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -2736,9 +2736,9 @@ async function muLoadLib(force){
   const h=muHost();if(!h||!h.url||Date.now()-(+h.at||0)>150000){if(S.view==='musica')renderMusic();return;}
   if(!force&&MU.libHost===h.url&&MU.libAt&&h.info&&h.info.lib===MU.libAt&&MU.reach)return;
   if(MU.loading)return;MU.loading=true;
-  try{const r=await fetch(muUrl('library'),{cache:'no-store'});if(!r.ok)throw new Error(r.status===403?'la chiave non coincide: riscarica il programma sul PC':'il PC ha risposto '+r.status);
+  try{const r=await fetch(muUrl('library'),{cache:'no-store'});if(!r.ok)throw new Error(r.status===403?'la chiave non coincide: riscarica il programma sul PC':r.status===502?'la musica si sta avviando, riprovo…':'il dispositivo ha risposto '+r.status);
     const j=await r.json();muSetLib(j);MU.libHost=h.url;MU.reach=true;MU.err='';try{localStorage.setItem('capri-mlib',JSON.stringify({...j,host:h.url}));}catch(e){}}
-  catch(e){MU.reach=false;MU.err=/fetch|network|load/i.test(errMsg(e))?'il PC non risponde':errMsg(e);}
+  catch(e){MU.reach=false;MU.err=/fetch|network|load/i.test(errMsg(e))?'il dispositivo non risponde':errMsg(e);clearTimeout(MU.retryT);MU.retryT=setTimeout(()=>muLoadLib(true),8000);}
   MU.loading=false;if(S.view==='musica')renderMusic();mUI();
 }
 SUBS.music=()=>{const h=muHost(),st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),[...muLikes()].join(),Object.keys(muDeleted()).join()].join('|');
@@ -2786,6 +2786,7 @@ function dlRender(body){
       <p class="mini">Scrivi o incolla le canzoni, <b>una per riga</b> (meglio «Artista - Titolo»). Il tablet le cerca su YouTube, sceglie la versione audio ufficiale e le aggiunge alla tua musica. Puoi chiudere la pagina: continua da solo.</p>
       <textarea id="dl-in" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare">${esc(DL.draft)}</textarea>
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}Scarica tutte</button><button class="btn" id="dl-find" type="button">${ico('search')}Cerca e scegli</button><span class="mini" id="dl-msg"></span></div></div>
+    <div class="dl-box" id="dl-cv"></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
   </div>`;
@@ -2795,8 +2796,19 @@ function dlRender(body){
     try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
   $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
     try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'Tocca quella giusta per scaricarla':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
-  dlResults();dlJobs();dlLoad();
+  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();
 }
+function dlCv(){const el=$('#dl-cv');if(!el)return;const c=DL.cv||{};
+  if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;
+    el.innerHTML=`<h3>Copertine</h3><p class="mini">Cerco le copertine su YouTube: ${c.done} di ${c.tot} · ${c.found} trovate</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div><small>${esc(c.cur||'')}</small><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div></div><button class="btn sm" id="dl-cv-stop" type="button">Ferma</button></div>`;}
+  else{const m=c.missing;
+    el.innerHTML=`<h3>Copertine</h3><p class="mini">${m==null?'Controllo quali brani non hanno la copertina…':m?`<b>${m} ${plural(m,'brano','brani')}</b> senza copertina. Capri cerca ognuno su YouTube e usa l'immagine del video (ritagliata quadrata). I file musicali non vengono modificati.`:'Tutti i brani hanno una copertina.'}${c.found&&c.at?` Ultima ricerca: ${c.found} trovate.`:''}</p>
+      <div class="dl-row" style="margin-top:0">${m?`<button class="btn pri" id="dl-cv-go" type="button">${ico('search')}Cerca le copertine</button>`:''}<button class="btn ghost sm" id="dl-cv-redo" type="button">Rifai anche quelle già trovate da Capri</button></div>`;}
+  const st=$('#dl-cv-stop');if(st)st.onclick=()=>dlApi('POST','api/covers',{stop:true}).catch(e=>toast(errMsg(e),'err'));
+  const go=$('#dl-cv-go');if(go)go.onclick=async()=>{go.disabled=true;try{await dlApi('POST','api/covers',{});}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
+  const rd=$('#dl-cv-redo');if(rd)rd.onclick=async()=>{rd.disabled=true;try{await dlApi('POST','api/covers',{rifai:true});}catch(e){toast(errMsg(e),'err');rd.disabled=false;}};
+}
+async function dlCvLoad(){try{DL.cv=await dlApi('GET','api/covers');dlCv();}catch(e){}}
 function dlResults(){const el=$('#dl-res');if(!el)return;
   el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div>`+DL.res.map((r,i)=>`<div class="dlj"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy"><div><b>${esc(r.title)}</b><small>${esc(r.ch)}${r.dur?' · '+dlDur(r.dur):''}</small></div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join(''):'';
   const x=$('#dl-rx');if(x)x.onclick=()=>{DL.res=[];dlResults();};
