@@ -123,6 +123,26 @@ function build(d, err) {
 
 let data = null, err = null;
 try { data = await load(); } catch (e) { err = String(e.message || e); }
+
+// Avviso se Capri (il tablet) non risponde da più di 20 minuti: una notifica sola, poi un'altra quando torna.
+async function watch(ok) {
+  if (!config.runsInWidget) return;
+  const fm = FileManager.local(), f = fm.joinPath(fm.documentsDirectory(), "capri-stato.json");
+  let st = {}; try { st = JSON.parse(fm.readString(f)); } catch (e) {}
+  const now = Date.now();
+  if (ok) {
+    if (st.alerted) { const n = new Notification(); n.title = "Capri è di nuovo raggiungibile"; n.body = "Il tablet risponde di nuovo."; n.openURL = SITE; await n.schedule(); }
+    st = { lastOk: now };
+  } else {
+    st.firstKo = st.firstKo || now;
+    if (!st.alerted && now - st.firstKo > 20 * 60000) {
+      const n = new Notification(); n.title = "Capri non risponde"; n.body = "Il tablet non risponde da più di 20 minuti. Controlla che sia acceso e che Tailscale sia attivo sull'iPhone."; n.openURL = SITE;
+      await n.schedule(); st.alerted = true;
+    }
+  }
+  fm.writeString(f, JSON.stringify(st));
+}
+try { await watch(!err); } catch (e) {}
 const widget = build(data, err);
 if (config.runsInWidget) Script.setWidget(widget);
 else await widget.presentMedium();

@@ -19,6 +19,7 @@ yes | pkg update >/dev/null 2>&1 || true
 pkg install -y nodejs-lts python curl tar proot >/dev/null 2>&1 || pkg install -y nodejs python curl tar proot || die "Installazione dei programmi non riuscita: controlla la connessione e riprova."
 node -e 'process.exit(+process.versions.node.split(".")[0] >= 18 ? 0 : 1)' || die "Serve Node 18 o più recente."
 echo "  Strumenti per «Scarica musica» (yt-dlp e ffmpeg)…"
+pkg install -y termux-api >/dev/null 2>&1 || true  # batteria nella pagina di stato (serve anche l'app Termux:API)
 pkg install -y ffmpeg >/dev/null 2>&1 || warn "ffmpeg non installato: «Scarica musica» non potrà convertire le canzoni"
 # yt-dlp va tenuto aggiornato (YouTube cambia spesso): ad ogni «capri aggiorna» prende l'ultima versione
 pip install -U --quiet yt-dlp >/dev/null 2>&1 || pip install -U --quiet --break-system-packages yt-dlp >/dev/null 2>&1 || pkg install -y yt-dlp >/dev/null 2>&1 || warn "yt-dlp non installato: «Scarica musica» non funzionerà"
@@ -38,6 +39,7 @@ src="$(ls -d "$tmp"/*/ | head -1)"
 [ -f "$src/server/capri-server.mjs" ] || die "Il pacchetto scaricato non è completo."
 rm -rf "$DIR.old"; [ -d "$DIR" ] && mv "$DIR" "$DIR.old"
 mv "$src" "$DIR" && rm -rf "$tmp" "$DIR.old"
+date "+%d/%m/%Y %H:%M" > "$DIR/server/versione.txt"
 mkdir -p "$DATI" && chmod 700 "$DATI"
 
 say "4/7 Spengo il vecchio collegamento della musica (Cloudflare)"
@@ -119,12 +121,30 @@ if command -v tailscaled-start >/dev/null 2>&1; then tailscale status >/dev/null
 elif command -v tailscale-cli >/dev/null 2>&1; then tailscale-cli status >/dev/null 2>&1
 else tailscale status >/dev/null 2>&1; fi
 pkill -f 'server/capri-server.mjs' 2>/dev/null
+pkill -f 'capri-guardia.sh' 2>/dev/null
 cd "$DIR" && nohup sh -c 'while true; do
   [ -f "$DATI/server.log" ] && [ \$(wc -c < "$DATI/server.log") -gt 5000000 ] && mv "$DATI/server.log" "$DATI/server.log.1"
   node server/capri-server.mjs --dati "$DATI" >> "$DATI/server.log" 2>&1
   sleep 5
 done' >/dev/null 2>&1 &
+nohup sh "$HOME/.termux/capri-guardia.sh" >/dev/null 2>&1 &
 EOF
+# sorveglianza: ogni 2 minuti controlla Tailscale e il server e li rimette in piedi se si sono fermati
+cat > "$HOME/.termux/capri-guardia.sh" <<EOF
+#!/data/data/com.termux/files/usr/bin/sh
+sleep 90; ko=0
+while true; do
+  termux-wake-lock 2>/dev/null
+  if ! tailscale status >/dev/null 2>&1; then
+    echo "\$(date '+%d/%m %H:%M') Tailscale fermo: lo riavvio" >> "$DATI/guardia.log"
+    if command -v tailscaled-start >/dev/null 2>&1; then tailscaled-start >/dev/null 2>&1; else tailscale status >/dev/null 2>&1; fi
+  fi
+  if curl -fsS -m 10 http://127.0.0.1:8080/config.js >/dev/null 2>&1; then ko=0; else ko=\$((ko+1)); fi
+  if [ \$ko -ge 2 ]; then echo "\$(date '+%d/%m %H:%M') Server bloccato: lo riavvio" >> "$DATI/guardia.log"; pkill -f server/capri-server.mjs; ko=0; fi
+  sleep 120
+done
+EOF
+chmod 755 "$HOME/.termux/capri-guardia.sh"
 chmod 755 "$HOME/.termux/boot/capri.sh"
 cat > "$PREFIX/bin/capri.nuovo" <<EOF
 #!/data/data/com.termux/files/usr/bin/sh
@@ -132,10 +152,12 @@ case "\${1:-}" in
   aggiorna) curl -fsSL https://nicocoding06.github.io/Capri/server/installa-termux.sh -o "$HOME/capri-installa.sh" && exec bash "$HOME/capri-installa.sh" ;;
   riavvia) sh "$HOME/.termux/boot/capri.sh"; echo "Capri riavviato." ;;
   log) tail -n 60 "$DATI/server.log" ;;
+  ripristina) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --ripristina \${2:-} </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
+  stato) curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && echo "Server: acceso" || echo "Server: SPENTO (prova: capri riavvia)"; tailscale status >/dev/null 2>&1 && echo "Tailscale: acceso" || echo "Tailscale: SPENTO"; tail -n 5 "$DATI/guardia.log" 2>/dev/null ;;
   importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   pulisci) node "$DIR/server/capri-server.mjs" --dati "$DATI" --pulisci </dev/tty ;;
   password) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --password; sh "$HOME/.termux/boot/capri.sh" ;;
-  *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)" ;;
+  *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
 esac
 EOF
 chmod 755 "$PREFIX/bin/capri.nuovo" && mv -f "$PREFIX/bin/capri.nuovo" "$PREFIX/bin/capri"  # sostituzione in un colpo: non disturba un «capri» già in esecuzione

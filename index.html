@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-TAEVl634DdNhnT+R99Z23AXxisTBcvZPI7rXwHBftFA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-g8S2GbZic8SWPvW0OlApD+542Tj5gbWT58aCKip9Zkw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -656,6 +656,7 @@ body.msel #mp{display:none!important}
 .mf-c{flex:0 0 auto;white-space:nowrap;font:600 13px/1 inherit;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--p1);color:var(--mut);cursor:pointer;min-height:32px}
 .mf-c.on{color:#0b0710;background:#3dff9a;border-color:#3dff9a;box-shadow:0 0 12px -2px #3dff9a}
 @media(max-width:700px){.mu-filts{flex-direction:column}.mu-filt{overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.mu-filt::-webkit-scrollbar{display:none}}
+.tb{display:grid;gap:2px}.tb-r{display:flex;justify-content:space-between;gap:16px;padding:10px 2px;border-bottom:1px solid var(--line)}.tb-r span{color:var(--mut)}.tb-r b{text-align:right;font-weight:600}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
@@ -3462,7 +3463,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
-      <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
+      <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
       <div style="margin-top:10px"><button class="btn sm" id="m-beat" type="button">${ico('refresh')}Manda un segnale adesso</button></div></div>`}
     <button class="btn" id="m-wake" type="button">${ico('logo')}<span>${'wakeLock' in navigator?(wakeWanted()?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)'):'Computer sempre sveglio: non supportato da questo browser'}</span></button>
     <button class="btn" id="m-exp" type="button">Scarica backup completo (file .json)</button>
@@ -3477,6 +3478,8 @@ $('#menu-btn').onclick=()=>{
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});
+    $('#m-st').onclick=()=>tabletModal();
+    $('#m-bkdl').onclick=()=>bkDownloadModal();
     $('#m-bk').onclick=async()=>{const b=$('#m-bk');b.disabled=true;try{const r=await fetch('api/backup',{method:'POST',headers:{'X-Capri':'1'}});if(!r.ok)throw new Error('errore '+r.status);toast('Copia di sicurezza fatta','ok');}catch(e){toast('Non riuscita: '+errMsg(e),'err');}b.disabled=false;};}
   else $('#m-beat').onclick=async()=>{const b=$('#m-beat');b.disabled=true;try{await beat();$('#m-beat-t').textContent=beatText();toast('Segnale inviato: Supabase resta attivo','ok');}catch(e){toast('Non riuscito: '+errMsg(e),'err');}b.disabled=false;};
   $('#m-wake').onclick=async()=>{if(!('wakeLock' in navigator)){toast('Questo browser non lo supporta: usa Chrome, Edge o Safari aggiornati','err');return;}
@@ -3587,6 +3590,37 @@ async function start(session){
   let lastLoad=Date.now();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20000&&!pendN&&!dirty.size&&!S.ed){lastLoad=Date.now();loadAll().catch(()=>{});}});
   setTimeout(()=>{if(!autoRan){autoRan=true;autoPrices(false);}},1200);
+}
+/* ---------- stato del tablet e copia cifrata (solo Capri Server) ---------- */
+const fmtB=b=>b==null?'—':b>=1073741824?(b/1073741824).toFixed(1).replace('.',',')+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+async function tabletModal(){
+  openModal(`<div class="mh"><h2>Stato del tablet</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div id="tb-st"><p class="mini">Chiedo al tablet…</p></div><div class="mf"><span class="sp"></span><button class="btn pri" data-close type="button">Chiudi</button></div>`);
+  try{const j=await (await fetch('api/stato/tablet',{cache:'no-store'})).json();const el=$('#tb-st');if(!el)return;
+    const b=j.batteria,d=j.disco,row=(k,v,c)=>`<div class="tb-r"><span>${k}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+    const upd=Math.floor((j.ora-j.acceso)/60000),up=upd<60?upd+' min':upd<2880?Math.floor(upd/60)+' ore':Math.floor(upd/1440)+' giorni';
+    el.innerHTML=`<div class="tb">${row('Batteria',b?`${b.pct}%${b.carica?' · in carica':''}`:'— <span class="mini">(installa l\'app Termux:API per vederla)</span>',b&&b.pct<20&&!b.carica?'#ff2e93':'')}
+      ${row('Spazio libero',d?`${fmtB(d.libero)} su ${fmtB(d.totale)}`:'—',d&&d.libero<2*1073741824?'#ff2e93':'')}
+      ${row('Acceso da',up)}${row('Musica',j.musica.ok?`✓ ${j.musica.brani.toLocaleString('it-IT')} brani`:'✗ non risponde',j.musica.ok?'#3dff9a':'#ff2e93')}
+      ${row('Dati',`${j.dati.elementi.toLocaleString('it-IT')} elementi · ${fmtB(j.dati.peso)} + allegati ${fmtB(j.dati.allegati)}`)}
+      ${row('Ultima copia',j.backup.ultimo?j.backup.ultimo.split('-').reverse().join('/'):'mai','')}
+      ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto':'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'#ff2e93')}
+      ${row('Versione',`server ${esc(j.server)}${j.build?' · aggiornato il '+esc(j.build):''}`)}</div>
+      <p class="mini" style="margin-top:12px">Se qualcosa si ferma, il tablet lo riavvia da solo entro due minuti. In Termux: <code>capri stato</code>.</p>`;}
+  catch(e){const el=$('#tb-st');if(el)el.innerHTML=`<p>Il tablet non risponde: ${esc(errMsg(e))}</p>`;}
+}
+function bkDownloadModal(){
+  openModal(`<div class="mh"><h2>Copia cifrata</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="mini" style="margin:0 0 12px">Scarica su questo dispositivo una copia di <b>tutto</b> (dati, allegati, copertine), chiusa con una password che scegli adesso. Tienila sul PC o su una chiavetta: se il tablet si rompe la rimetti con <code>capri ripristina &lt;file&gt;</code>. Senza la password nessuno può aprirla, nemmeno tu: non dimenticarla.</p>
+  <form class="form" id="bkf"><label class="f full"><span>Password della copia (almeno 8 caratteri)</span><input type="password" name="p" minlength="8" required autocomplete="new-password"></label>
+  <label class="f full"><span>Ripetila</span><input type="password" name="p2" minlength="8" required autocomplete="new-password"></label></form>
+  <p class="gerr" id="bk-err"></p>
+  <div class="mf"><span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="bk-go" type="button">${ico('down')}Scarica</button></div>`);
+  $('#bk-go').onclick=async()=>{const f=$('#bkf'),p=f.p.value,e=$('#bk-err');if(p.length<8){e.textContent='Almeno 8 caratteri.';return;}if(p!==f.p2.value){e.textContent='Le due password non coincidono.';return;}
+    const b=$('#bk-go');b.disabled=true;b.textContent='Preparo la copia…';
+    try{const r=await fetch('api/backup/scarica',{method:'POST',headers:{'X-Capri':'1','Content-Type':'application/json'},body:JSON.stringify({password:p})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||'errore '+r.status);
+      const bl=await r.blob(),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=`capri-${new Date().toISOString().slice(0,10)}.capri`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},4000);
+      closeModal();toast(`Copia scaricata (${fmtB(bl.size)})`,'ok');}
+    catch(x){e.textContent=errMsg(x);b.disabled=false;b.innerHTML=ico('down')+'Scarica';}};
 }
 /* Dopo il trasloco sul tablet il vecchio sito avvisa dove si trova Capri adesso */
 function movedBanner(){const m=!LOCAL&&(S.cfg||{}).migratedLocal;if(!m||$('#moved'))return;

@@ -18,7 +18,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import dgram from 'node:dgram';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +34,9 @@ const MUSIC_PORT = 47123;
 const LAN_PORT = +opt('--porta-casa', process.env.CAPRI_PORTA_CASA || 8081); // accesso diretto dalla rete di casa, senza VPN
 const LAN_ON = !has('--senza-casa');
 const SUPA = { url: process.env.CAPRI_SUPABASE_URL || 'https://vwprxhnprbbjfwgkrciy.supabase.co', key: 'sb_publishable_cccF3AAYDzOD7IdZgmlt6g_PWwMdBAu' };
-const VERSION = '1.0';
+const VERSION = '1.1';
+const STARTED = Date.now();
+const BUILD = (() => { try { return fs.readFileSync(path.join(SITE, 'server', 'versione.txt'), 'utf8').trim(); } catch (e) { return ''; } })();
 
 await import(pathToFileURL(path.join(SITE, 'digest.js')).href);
 const { forSlot, slots: slotsOf, rome, ALL } = globalThis.CapriDigest;
@@ -478,6 +480,84 @@ async function backup(force) {
   } catch (e) { log('⚠ Copia di sicurezza non riuscita:', e.message); }
 }
 
+// ------------------------------------------------------------------ stato del tablet
+let BAT = { at: 0, v: null };
+function battery() {
+  // serve l'app Termux:API (facoltativa); se manca rispondo senza batteria
+  if (now() - BAT.at < 120000) return Promise.resolve(BAT.v);
+  return new Promise((ok) => {
+    let done = false; const fin = (v) => { if (done) return; done = true; BAT = { at: now(), v }; ok(v); };
+    try {
+      const pr = spawn('termux-battery-status', [], { stdio: ['ignore', 'pipe', 'ignore'] }); let out = '';
+      pr.on('error', () => fin(null)); pr.stdout.on('data', (d) => { out += d; });
+      pr.on('close', () => { try { const j = JSON.parse(out); fin({ pct: j.percentage, carica: /CHARG|FULL/.test(j.status || '') || j.plugged !== 'UNPLUGGED', temp: j.temperature }); } catch (e) { fin(null); } });
+      setTimeout(() => { try { pr.kill(); } catch (e) {} fin(null); }, 6000);
+    } catch (e) { fin(null); }
+  });
+}
+async function dirSize(d) {
+  let n = 0; for (const e of await fsp.readdir(d, { withFileTypes: true }).catch(() => [])) { const f = path.join(d, e.name); n += e.isDirectory() ? await dirSize(f) : (await fsp.stat(f).catch(() => ({ size: 0 }))).size; } return n;
+}
+async function tabletStatus() {
+  let disk = null;
+  try { const st = await fsp.statfs(TERMUX && fs.existsSync(path.join(HOME, 'storage', 'shared')) ? path.join(HOME, 'storage', 'shared') : DATA); disk = { libero: st.bavail * st.bsize, totale: st.blocks * st.bsize }; } catch (e) {}
+  const files = Object.values(DB.docs).reduce((n, c) => n + Object.keys(c).length, 0);
+  return {
+    server: VERSION, build: BUILD, acceso: STARTED, ora: now(), batteria: await battery(), disco: disk,
+    dati: { elementi: files, peso: (await fsp.stat(DB_FILE).catch(() => ({ size: 0 }))).size, allegati: await dirSize(path.join(DATA, 'allegati')) },
+    backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, musica: { ok: MUSIC.ok, brani: ((getDoc('music', 'host') || {}).info || {}).tracks || 0, cartella: musicFolder() },
+    yt: !!ytBin(), ffmpeg: !!ffmpegBin(), indirizzi: { fuori: DB.meta.url || '', casa: DB.meta.lan || '' },
+  };
+}
+
+// ------------------------------------------------------------------ copia cifrata (scaricabile) e ripristino
+const MAGIC = Buffer.from('CAPRIBK1');
+async function packAll() {
+  const files = {};
+  const root = path.join(DATA, 'allegati');
+  for (const u of await fsp.readdir(root).catch(() => [])) for (const f of await fsp.readdir(path.join(root, u)).catch(() => [])) files[u + '/' + f] = (await fsp.readFile(path.join(root, u, f))).toString('base64');
+  const covers = {};
+  for (const f of await fsp.readdir(COVER_DIR).catch(() => [])) if (/^[0-9a-f]{16}\.jpg$/.test(f)) covers[f] = (await fsp.readFile(path.join(COVER_DIR, f))).toString('base64');
+  await saving;
+  return Buffer.from(JSON.stringify({ v: 1, at: new Date().toISOString(), db: { ...DB, sessions: {} }, files, covers }));
+}
+function encrypt(buf, pw) {
+  const salt = randomBytes(16), iv = randomBytes(12), key = scryptSync(String(pw), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1048576 });
+  const c = createCipheriv('aes-256-gcm', key, iv); const enc = Buffer.concat([c.update(buf), c.final()]);
+  return Buffer.concat([MAGIC, salt, iv, c.getAuthTag(), enc]);
+}
+function decrypt(buf, pw) {
+  if (!buf.subarray(0, 8).equals(MAGIC)) throw new Error('non è una copia di Capri');
+  const salt = buf.subarray(8, 24), iv = buf.subarray(24, 36), tag = buf.subarray(36, 52), key = scryptSync(String(pw), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1048576 });
+  const d = createDecipheriv('aes-256-gcm', key, iv); d.setAuthTag(tag);
+  try { return Buffer.concat([d.update(buf.subarray(52)), d.final()]); } catch (e) { throw new Error('password sbagliata o file rovinato'); }
+}
+async function ripristina() {
+  const f = ARGS[ARGS.indexOf('--ripristina') + 1];
+  const bdir = backupDir();
+  let file = f && !f.startsWith('--') ? path.resolve(f) : null;
+  if (!file) {
+    const list = (await fsp.readdir(bdir).catch(() => [])).filter((x) => /^capri-.*\.(json|capri)$/.test(x)).sort().reverse();
+    if (!list.length) { console.log('  Nessuna copia trovata in', bdir); process.exit(1); }
+    console.log('\n  Copie disponibili in', bdir); list.slice(0, 14).forEach((x, i) => console.log(`   ${i + 1}) ${x}`));
+    const n = +(await ask('  Quale ripristino? (numero) ')); if (!list[n - 1]) { console.log('  Annullato.'); process.exit(0); }
+    file = path.join(bdir, list[n - 1]);
+  }
+  let raw = await fsp.readFile(file), pack;
+  if (raw.subarray(0, 8).equals(MAGIC)) pack = JSON.parse(decrypt(raw, process.env.CAPRI_PASSWORD_COPIA || await ask('  Password della copia: ', true)));
+  else { const db = JSON.parse(raw); pack = { db, files: {}, covers: {} }; }
+  const db = pack.db; if (!db || !db.docs) throw new Error('copia non valida');
+  const n = Object.values(db.docs).reduce((a, c) => a + Object.keys(c).length, 0);
+  if (!has('--si') && !/^s/i.test(await ask(`  La copia contiene ${n} elementi e ${Object.keys(pack.files || {}).length} allegati. Sostituisco i dati attuali? (prima ne faccio una copia) (si/no) `))) { console.log('  Annullato.'); process.exit(0); }
+  await backup(true);
+  DB = { ...DB, ...db, sessions: {}, meta: { ...db.meta, url: DB.meta.url, lan: DB.meta.lan } };
+  if (!DB.user && db.user) DB.user = db.user;
+  for (const [p, b] of Object.entries(pack.files || {})) if (okPath(p)) { await fsp.mkdir(path.dirname(fileOf(p)), { recursive: true }); await fsp.writeFile(fileOf(p), Buffer.from(b, 'base64'), { mode: 0o600 }); }
+  for (const [f2, b] of Object.entries(pack.covers || {})) if (/^[0-9a-f]{16}\.jpg$/.test(f2)) await fsp.writeFile(path.join(COVER_DIR, f2), Buffer.from(b, 'base64'));
+  await writeDb();
+  console.log('  ✓ Ripristino fatto. Riavvia Capri con:  capri riavvia');
+}
+
 // ------------------------------------------------------------------ server HTTP
 // rete di casa: solo indirizzi privati (192.168…, 10…, 172.16-31…, fe80…), mai da internet
 const isPrivate = (a) => { a = String(a || '').replace(/^::ffff:/, ''); return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|fe80:|fc|fd|::1$)/i.test(a); };
@@ -621,7 +701,15 @@ async function api(req, res, u, ip) {
       return send(res, 200, Buffer.from(await r.arrayBuffer()), 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' });
     } catch (e) { return fail(res, 404, 'nessuna anteprima'); }
   }
+  if (p === '/api/backup/scarica' && m === 'POST') {
+    const b = await readJson(req);
+    if (String(b.password || '').length < 8) return fail(res, 400, 'Scegli una password di almeno 8 caratteri per la copia');
+    const enc = encrypt(await packAll(), b.password);
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': enc.length, 'Content-Disposition': `attachment; filename="capri-${romeToday()}.capri"`, 'Cache-Control': 'no-store', ...SEC });
+    return res.end(enc);
+  }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
+  if (p === '/api/stato/tablet') return send(res, 200, await tabletStatus());
   if (p === '/api/stato') return send(res, 200, { casa: DB.meta.lan || '', server: VERSION, musica: MUSIC.ok, cartellaMusica: musicFolder(), backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, url: DB.meta.url || '' });
   fail(res, 404, 'non trovato');
 }
@@ -789,6 +877,7 @@ if (opt('--indirizzo')) { DB.meta.url = opt('--indirizzo').replace(/\/+$/, '') +
 if (opt('--musica')) { DB.meta.musicDir = opt('--musica'); save(0); }
 if (has('--ha-dati')) process.exit(DB.user && DB.user.hash && Object.keys(DB.docs).length ? 0 : 1);
 if (has('--imposta')) { await writeDb(); console.log('  ✓ Impostazioni salvate.'); process.exit(0); }
+if (has('--ripristina')) { try { await ripristina(); } catch (e) { console.log('  ✗', e.message); process.exit(1); } process.exit(0); }
 if (has('--pulisci')) { await pulisci(); process.exit(0); }
 if (has('--importa')) { await importa(); if (!has('--avvia')) process.exit(0); }
 if (has('--password')) { await setPassword(); if (!has('--avvia')) process.exit(0); }
