@@ -21,7 +21,7 @@ SUPA_KEY = "__KEY__"
 MUSIC_KEY = "__MUSICKEY__"
 SITE = "__SITE__"
 
-VERSION = "1.2"
+VERSION = "1.3"
 EXTS = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".wav"}
 MIME = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac", ".ogg": "audio/ogg",
         ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav"}
@@ -596,7 +596,62 @@ TRASH_FILE = os.path.join(APP, "cestino.json")
 TRASH_DIR = ".capri-cestino"
 TRASH_DAYS = 30
 COVERS = {"dir": ""}  # --copertine <cartella>: immagini <id>.jpg aggiunte da Capri per i brani senza copertina
-SCAN_NOW = threading.Event()  # «rileggi la cartella adesso» (dopo un download da Capri)
+SCAN_NOW = threading.Event()
+
+
+class LocalPlayer:
+    """Suona un brano dall'altoparlante del dispositivo (sveglia): termux-media-player su Android, altrimenti ffplay/mpv."""
+    def __init__(self):
+        self.proc = None
+        self.mode = None
+
+    def _termux(self, *a):
+        return subprocess.run(["termux-media-player", *a], capture_output=True, text=True, timeout=10)
+
+    def cmd(self, what, i):
+        try:
+            if what == "play":
+                path = LIB.paths.get(i)
+                if not path or not os.path.isfile(path):
+                    return {"ok": False, "error": "brano non trovato"}
+                self.stop()
+                if shutil.which("termux-media-player"):
+                    r = self._termux("play", path)
+                    self.mode = "termux"
+                    return {"ok": r.returncode == 0, "error": (r.stderr or r.stdout).strip()[:200] if r.returncode else ""}
+                for exe, args in (("ffplay", ["-nodisp", "-autoexit", "-loglevel", "quiet"]), ("mpv", ["--no-video", "--really-quiet"])):
+                    if shutil.which(exe):
+                        self.proc = subprocess.Popen([exe, *args, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        self.mode = "proc"
+                        return {"ok": True}
+                return {"ok": False, "error": "nessun lettore audio (installa l'app Termux:API)"}
+            if what == "playing":
+                if self.mode == "termux":
+                    r = self._termux("info")
+                    return {"ok": True, "playing": "Playing" in (r.stdout or "")}
+                return {"ok": True, "playing": bool(self.proc and self.proc.poll() is None)}
+            if what == "stopplay":
+                self.stop()
+                return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:200]}
+        return {"ok": False}
+
+    def stop(self):
+        if self.mode == "termux":
+            try:
+                self._termux("stop")
+            except Exception:
+                pass
+        if self.proc and self.proc.poll() is None:
+            try:
+                self.proc.terminate()
+            except Exception:
+                pass
+        self.proc = None
+
+
+LOCALPLAY = LocalPlayer()  # «rileggi la cartella adesso» (dopo un download da Capri)
 _trash_lock = threading.Lock()
 
 
@@ -741,9 +796,12 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         parts = [x for x in u.path.split("/") if x]
         try:
-            if len(parts) == 2 and parts[0] in ("del", "restore", "quit", "scan") and re.match(r"^[0-9a-z]{1,16}$", parts[1]):
+            if len(parts) == 2 and parts[0] in ("del", "restore", "quit", "scan", "play", "playing", "stopplay") and re.match(r"^[0-9a-z]{1,16}$", parts[1]):
                 if not check(parts[0] + "." + parts[1], q):
                     return self._send(403, b'{"error":"firma non valida"}')
+                if parts[0] in ("play", "playing", "stopplay"):
+                    body = LOCALPLAY.cmd(parts[0], parts[1])
+                    return self._send(200, json.dumps(body).encode(), extra={"Cache-Control": "no-store"})
                 if parts[0] == "scan":
                     SCAN_NOW.set()
                     return self._send(200, b'{"ok":true}', extra={"Cache-Control": "no-store"})

@@ -86,6 +86,7 @@ async function loadAll(){
   for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
+  if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
   if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}dlJobs();dlCv();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
@@ -1522,8 +1523,8 @@ function muStatus(){
   const sum=$('#mu-sum'),acts=$('#mu-acts');if(!sum)return;
   if(!key||!h){sum.innerHTML='Ascolta qui, anche dal telefono, le canzoni che hai sul PC.';
     acts.innerHTML=`<button class="btn pri" data-ma="${MACT.push(muSetupModal)-1}">${ico('plus')}Collega un dispositivo</button>`;return;}
-  if(on){sum.innerHTML=`<span class="mu-st on"><i></i>${esc((h.info&&h.info.name)||'Dispositivo')} acceso</span> · ${n.toLocaleString('it-IT')} ${plural(n,'brano','brani')}${MU.loading?' · aggiorno…':''}`;}
-  else sum.innerHTML=`<span class="mu-st"><i></i>Nessun dispositivo acceso</span>${h.at?` · ultimo segnale da ${esc((h.info&&h.info.name)||'dispositivo')} ${esc(ago(+h.at))}`:''}${MU.err&&h.url?' · '+esc(MU.err):''}${n?` · vedi la libreria, ma per ascoltare serve il tablet (o il PC) acceso con Capri Musica`:''}`;
+  if(on){sum.innerHTML=`<span class="mu-st on"><i></i>${esc((h.info&&h.info.name)||'Dispositivo')} acceso</span> · ${n.toLocaleString('it-IT')} ${plural(n,'brano','brani')}${MU.loading?' · aggiorno…':''}${OFF.msg?' · '+esc(OFF.msg):''}`;}
+  else sum.innerHTML=`<span class="mu-st"><i></i>Nessun dispositivo acceso</span>${OFF.ids().size?` · ${OFF.ids().size} ${plural(OFF.ids().size,'brano','brani')} sul telefono`:''}${h.at?` · ultimo segnale da ${esc((h.info&&h.info.name)||'dispositivo')} ${esc(ago(+h.at))}`:''}${MU.err&&h.url?' · '+esc(MU.err):''}${n?` · vedi la libreria, ma per ascoltare serve il tablet (o il PC) acceso con Capri Musica`:''}`;
   acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
     ${n?`<button class="btn${MSEL.on?' pri':''}" data-ma="${MACT.push(()=>mselToggleMode(!MSEL.on))-1}">${ico('check')}${MSEL.on?'Fine':'Seleziona'}</button>`:''}
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
@@ -1624,9 +1625,15 @@ function renderMusic(){
   else if(sel&&sel.k==='trash'){const del=muDeleted(),ids=Object.keys(del).sort((a,b)=>(del[b].at||0)-(del[a].at||0));
     html=`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;renderMusic();})}">‹ Indietro</button><div class="mu-head"><div><p class="mini">Eliminati da Capri</p><h2>Cestino</h2><p>${ids.length} ${plural(ids.length,'brano','brani')} · dopo 30 giorni spariscono per sempre dai dispositivi</p></div></div>`+
       (ids.length?`<div class="mu-list">${ids.map(i=>{const x=del[i];const left=Math.max(0,30-Math.floor((Date.now()-(x.at||0))/864e5));return `<div class="mr" style="cursor:default">${mcv('')}<span class="mt"><b>${esc(x.t||'Brano')}</b><span>${esc(x.a||'')}${x.al?' · '+esc(x.al):''}</span></span><span class="mal">${left?`ancora ${left} ${plural(left,'giorno','giorni')}`:'in eliminazione'}</span><span class="md2"></span><button class="btn sm ghost" style="grid-column:span 2" data-ma="${A(()=>muRestore(i))}">Ripristina</button></div>`;}).join('')}</div>`:'<div class="mu-empty">Il cestino è vuoto.</div>');}
+  else if(sel&&sel.k==='stats'){html=head('','Musica','Statistiche','Quanto ascolti, cosa e quando',[], '','')+muStatsHtml();}
+  else if(sel&&sel.k==='auto'){const a=MUAUTO[sel.id];if(!a){MU.sel=null;return renderMusic();}const tr=a.ids().map(i=>MU.by[i]).filter(Boolean);
+    const extra=sel.id==='offline'&&tr.length?`<button class="btn ghost" data-ma="${A(()=>{if(confirm('Togliere dal telefono tutti i brani salvati?'))OFF.remove(tr.map(t=>t.i));})}">Togli dal telefono</button>`:sel.id==='dups'&&tr.length?`<button class="btn ghost" data-ma="${A(()=>{mselToggleMode(true);muDups().forEach(g=>g.slice(1).forEach(i=>MSEL.ids.add(i)));renderMusic();mselBar();})}">${ico('check')}Seleziona le copie</button>`:'';
+    const empty={added:'Nessun brano aggiunto negli ultimi 30 giorni.',top:'Ascolta un po\' di musica: qui compariranno le più suonate.',never:'Hai ascoltato tutto!',offline:'Nessun brano salvato. Apri «Mi piace» o una playlist e tocca «Salva sul telefono».',dups:'Nessun doppione trovato.'}[sel.id];
+    html=head(tr.length?cvId(tr):'',a.kick,a.name,tot(tr)+(sel.id==='dups'&&tr.length?' · tieni la prima di ogni gruppo (la più pesante, di solito la qualità migliore)':''),tr.map(t=>t.i),a.name,extra)+(tr.length?rows(tr,'sel'):`<div class="mu-empty">${empty}</div>`);}
   else if(sel&&sel.k==='pl'){const pl=sel.id==='likes'?{id:'likes',name:'Mi piace',ids:[...L].reverse()}:sel.id==='recent'?{id:'recent',name:'Ascoltati di recente',ids:mRecent()}:muPls().find(x=>x.id===sel.id);
     if(!pl){MU.sel=null;return renderMusic();}const tr=(pl.ids||[]).map(i=>MU.by[i]).filter(Boolean);
-    const extra=pl.id!=='likes'&&pl.id!=='recent'?`<button class="btn ghost" data-ma="${A(()=>plRename(pl))}">Rinomina</button><button class="btn ghost danger" data-ma="${A(()=>plDelete(pl))}">Elimina</button>`:'';
+    const offB=OFF.ok()&&tr.length?(()=>{const have=OFF.ids(),miss=tr.filter(t=>!have.has(t.i)).length;return miss?`<button class="btn ghost" data-ma="${A(()=>OFF.add(tr.map(t=>t.i)))}">${ico('down')}Salva sul telefono (${miss})</button>`:`<button class="btn ghost" data-ma="${A(()=>OFF.remove(tr.map(t=>t.i)))}">${ico('check')}Salvata sul telefono</button>`;})():'';
+    const extra=offB+(pl.id!=='likes'&&pl.id!=='recent'?`<button class="btn ghost" data-ma="${A(()=>plRename(pl))}">Rinomina</button><button class="btn ghost danger" data-ma="${A(()=>plDelete(pl))}">Elimina</button>`:'');
     html=head(tr.length?cvId(tr):'',pl.id==='likes'?'Raccolta':'Playlist',pl.name,tot(tr)+((pl.ids||[]).length>tr.length?` · ${(pl.ids||[]).length-tr.length} non più sul PC`:''),tr.map(t=>t.i),pl.name,extra)+(tr.length?rows(tr,'sel'):'<div class="mu-empty">Ancora vuota: tocca ⋯ su un brano per aggiungerlo.</div>');}
   else if(MU.tab==='brani'){let list=muFilter(MU.lib);if(MU.sort==='recenti')list=[...list].sort((a,b)=>(+b.m||0)-(+a.m||0));else if(MU.sort==='titolo')list=[...list].sort((a,b)=>a.t.localeCompare(b.t,'it'));
     const ch=(k,v,l)=>`<button class="mf-c${MU[k]===v?' on':''}" data-ma="${A(()=>{MU[k]=v;MU.limit=200;try{localStorage.setItem('capri-mu-'+k,v);}catch(e){}renderMusic();})}" type="button">${l}</button>`;
@@ -1637,6 +1644,9 @@ function renderMusic(){
   else{const pls=muPls(),rec=mRecent();
     html=`<div class="mu-grid">${[{id:'likes',name:'Mi piace',ids:[...L]},...(rec.length?[{id:'recent',name:'Ascoltati di recente',ids:rec}]:[]),...pls].map(pl=>{const tr=(pl.ids||[]).map(i=>MU.by[i]).filter(Boolean);
       return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo(0,0);})}">${pl.id==='likes'?`<span class="mcv" style="background:linear-gradient(135deg,var(--cpp),#5b1bff);color:#fff">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
+      ${Object.entries(MUAUTO).map(([k,a])=>{const n=a.ids().length;if(!n&&(k==='dups'||k==='offline'))return'';return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'auto',id:k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-${k}">${ico({added:'plus',top:'star',never:'search',offline:'down',dups:'grid'}[k])}</span><b>${a.name}</b><span>${n} ${plural(n,'brano','brani')}</span></button>`;}).join('')}
+      ${LOCAL?(()=>{const al=(CACHE.music&&CACHE.music.get('alarm'))||{};return `<button class="mu-card" data-ma="${A(alarmModal)}"><span class="mcv mu-auto mu-auto-alarm">${ico('bell')}</span><b>Sveglia</b><span>${al.on?'Alle '+esc(al.ora||'07:00'):'Spenta'}</span></button>`;})():''}
+      <button class="mu-card" data-ma="${A(()=>{MU.sel={k:'stats'};renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-stats">${ico('chart')}</span><b>Statistiche</b><span>Cosa ascolti di più</span></button>
       <button class="mu-card" data-ma="${A(()=>plNew())}"><span class="mcv" style="background:var(--p2)">${ico('plus')}</span><b>Nuova playlist</b><span>Crea una raccolta</span></button>
       ${Object.keys(muDeleted()).length?`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'trash'};renderMusic();scrollTo(0,0);})}"><span class="mcv" style="background:var(--p2)">${ico('trash')}</span><b>Cestino</b><span>${Object.keys(muDeleted()).length} eliminati</span></button>`:''}</div>`;}
   body.innerHTML=html;muCovers(body);
@@ -1657,7 +1667,7 @@ async function plAdd(pl,id){const ids=(pl.ids||[]).filter(x=>x!==id).concat(id);
 async function plRemove(pl,id){await put('playlists/'+pl.id,{...body(pl),ids:(pl.ids||[]).filter(x=>x!==id),upd:Date.now()});}
 function muMore(id){const t=MU.by[id];if(!t)return;const sel=MU.sel,pl=sel&&sel.k==='pl'&&sel.id!=='likes'&&sel.id!=='recent'?muPls().find(x=>x.id===sel.id):null;
   openModal(`<div class="mh"><h2 style="font-size:18px">${esc(t.t)}</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin:-8px 0 14px">${esc(t.a)}${t.al?' · '+esc(t.al):''}</p>
-  <div class="mu-menu"><button data-m="next">${ico('mnext')}Riproduci dopo questo</button><button data-m="queue">${ico('queue')}Aggiungi in coda</button>
+  <div class="mu-menu"><button data-m="radio">${ico('shuffle')}Radio da questo brano</button><button data-m="next">${ico('mnext')}Riproduci dopo questo</button><button data-m="queue">${ico('queue')}Aggiungi in coda</button>
   ${muPls().map(p=>`<button data-pl="${esc(p.id)}">${ico('plus')}Aggiungi a “${esc(p.name)}”</button>`).join('')}<button data-m="newpl">${ico('plus')}Nuova playlist con questo brano</button>
   ${pl?`<button data-m="rmpl">${ico('queue')}Togli da “${esc(pl.name)}”</button>`:''}${t.al?`<button data-m="album">${ico('music')}Vai all'album</button>`:''}<button data-m="artist">${ico('music')}Vai all'artista</button>
   <button data-m="del" class="mu-del">${ico('trash')}Elimina dal dispositivo</button></div>`);
@@ -1665,6 +1675,7 @@ function muMore(id){const t=MU.by[id];if(!t)return;const sel=MU.sel,pl=sel&&sel.
     if(b.dataset.pl){const p=muPls().find(x=>x.id===b.dataset.pl);if(p)plAdd(p,id);}
     else if(m==='next'||m==='queue'){if(MU.qi<0){mPlayList([id],0,'');return;}const at=m==='next'?MU.qi+1:MU.queue.length;MU.queue.splice(at,0,id);MU.orig.push(id);mSave();mUI();toast(m==='next'?'Suonerà dopo questo':'Aggiunto in coda','ok');}
     else if(m==='del')muDelete(id);
+    else if(m==='radio')muRadio(id);
     else if(m==='newpl')plNew(id);else if(m==='rmpl')plRemove(pl,id);
     else if(m==='album'){MU.sel={k:'album',id:(t.al||'(senza album)')+'\u0001'+(t.aa||t.a||'').toLowerCase()};MU.limit=200;location.hash='#musica';renderMusic();scrollTo(0,0);mClose();}
     else if(m==='artist'){MU.sel={k:'artist',id:t.a||'Artista sconosciuto'};MU.limit=200;location.hash='#musica';renderMusic();scrollTo(0,0);mClose();}});
@@ -1735,18 +1746,118 @@ async function muRestore(id){
 const mRecent=()=>{try{return JSON.parse(localStorage.getItem('capri-mrecent')||'[]');}catch(e){return[];}};
 function mPushRecent(id){try{const r=mRecent().filter(x=>x!==id);r.unshift(id);localStorage.setItem('capri-mrecent',JSON.stringify(r.slice(0,50)));}catch(e){}}
 
+/* ---------- ascolti (conteggio, per playlist automatiche e statistiche) ---------- */
+const mPlays=()=>((CACHE.music&&CACHE.music.get('plays'))||{});
+let mCountT=0,mCountQ={};
+function mCount(id){if(!id)return;mCountQ[id]=(mCountQ[id]||0)+1;clearTimeout(mCountT);mCountT=setTimeout(mCountFlush,4000);}
+async function mCountFlush(){const q=mCountQ;mCountQ={};if(!Object.keys(q).length)return;
+  const p=mPlays(),ids={...(p.ids||{})},days={...(p.days||{})},art={...(p.art||{})},today=isoDay();
+  for(const[id,n]of Object.entries(q)){const o=ids[id]||[0,0];ids[id]=[o[0]+n,Date.now()];days[today]=(days[today]||0)+n;const t=MU.by[id];if(t){const a=(t.aa||t.a||'').trim()||'Artista sconosciuto';art[a]=(art[a]||0)+n;}}
+  const keep=Object.keys(days).sort().slice(-800);const d2={};keep.forEach(k=>d2[k]=days[k]);
+  await put('music/plays',{ids,days:d2,art,upd:Date.now()});}
+/* ---------- brani salvati sul telefono (ascolto senza tablet) ---------- */
+const OFF={
+  ok:()=>!!(window.caches&&window.isSecureContext),
+  ids(){try{return new Set(JSON.parse(localStorage.getItem('capri-offline')||'[]'));}catch(e){return new Set();}},
+  save(set){try{localStorage.setItem('capri-offline',JSON.stringify([...set]));}catch(e){}},
+  key:id=>new URL('offline-music/'+id,location.href).href,
+  urls:{},
+  async url(id){if(!OFF.ok())return null;if(OFF.urls[id])return OFF.urls[id];try{const c=await caches.open('capri-offline');const r=await c.match(OFF.key(id));if(!r)return null;const u=URL.createObjectURL(await r.blob());OFF.urls[id]=u;return u;}catch(e){return null;}},
+  busy:false,stop:false,
+  async add(ids){
+    if(!OFF.ok()){toast('Per salvare sul telefono apri Capri dall\'indirizzo con il lucchetto (Tailscale)','err');return;}
+    if(!muOnline()){toast('Serve il tablet acceso per salvare i brani','err');return;}
+    if(OFF.busy)return;OFF.busy=true;OFF.stop=false;const have=OFF.ids(),todo=ids.filter(i=>!have.has(i)&&MU.by[i]);let n=0,bytes=0;
+    try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch(e){}
+    const c=await caches.open('capri-offline');
+    for(const id of todo){if(OFF.stop)break;OFF.msg=`Salvo sul telefono ${n+1} di ${todo.length}…`;muStatus();
+      try{const r=await fetch(muUrl('a',id),{cache:'no-store'});if(!r.ok||r.status===206)throw new Error('errore '+r.status);const b=await r.blob();bytes+=b.size;
+        await c.put(OFF.key(id),new Response(b,{headers:{'Content-Type':b.type||'audio/mpeg'}}));have.add(id);OFF.save(have);n++;}
+      catch(e){if(/quota/i.test(String(e&&e.name)+String(e&&e.message))){toast('Spazio del telefono esaurito per Capri','err');break;}}}
+    OFF.busy=false;OFF.msg='';muStatus();renderMusic();toast(`${n} ${plural(n,'brano salvato','brani salvati')} sul telefono (${fmtB(bytes)})`,'ok');
+  },
+  async remove(ids){const have=OFF.ids();try{const c=await caches.open('capri-offline');for(const id of ids){await c.delete(OFF.key(id));have.delete(id);if(OFF.urls[id]){URL.revokeObjectURL(OFF.urls[id]);delete OFF.urls[id];}}}catch(e){}OFF.save(have);renderMusic();}
+};
+/* ---------- playlist automatiche ---------- */
+const MUAUTO={
+  added:{name:'Aggiunte di recente',kick:'Ultimi 30 giorni',ids:()=>MU.lib.filter(t=>(+t.m||0)>=Date.now()/1000-30*86400).sort((a,b)=>(+b.m||0)-(+a.m||0)).map(t=>t.i)},
+  top:{name:'Più ascoltate',kick:'Le tue preferite di sempre',ids:()=>{const p=mPlays().ids||{};return Object.keys(p).filter(i=>MU.by[i]).sort((a,b)=>p[b][0]-p[a][0]||p[b][1]-p[a][1]).slice(0,100);}},
+  never:{name:'Mai ascoltate',kick:'Da scoprire',ids:()=>{const p=mPlays().ids||{};return MU.lib.filter(t=>!p[t.i]).map(t=>t.i);}},
+  offline:{name:'Sul telefono',kick:'Si sentono anche senza tablet',ids:()=>[...OFF.ids()].filter(i=>MU.by[i])},
+  dups:{name:'Doppioni',kick:'Stesso titolo e artista',ids:()=>muDups().flat()},
+};
+const dupKey=t=>norm(String(t.aa||t.a||''))+'|'+norm(String(t.t||'')).replace(/\s*[\(\[][^\)\]]*(official|audio|video|lyrics?|testo|remaster|hd|hq|4k)[^\)\]]*[\)\]]/gi,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function muDups(){const g={};for(const t of MU.lib){const k=dupKey(t);(g[k]=g[k]||[]).push(t);}return Object.values(g).filter(x=>x.length>1).map(x=>x.sort((a,b)=>(+b.s||0)-(+a.s||0)).map(t=>t.i));}
+/* radio: parte da un brano e continua con lo stesso artista, lo stesso album e quelli aggiunti nello stesso periodo */
+function muRadio(id){const s0=MU.by[id];if(!s0)return;const art=norm(s0.aa||s0.a||''),al=norm(s0.al||''),m=+s0.m||0,p=mPlays().ids||{};
+  const score=t=>(norm(t.aa||t.a||'')===art?5:0)+(al&&norm(t.al||'')===al?3:0)+(Math.abs((+t.m||0)-m)<45*86400?2:0)+((p[t.i]||[0])[0]>2?1:0)+Math.random()*2.5;
+  const pool=MU.lib.filter(t=>t.i!==id).map(t=>[score(t),t.i]).sort((a,b)=>b[0]-a[0]).slice(0,60).map(x=>x[1]);
+  MU.shuffle=false;mPlayList([id,...shuffleArr(pool.slice(0,15)),...shuffleArr(pool.slice(15))],0,'Radio da «'+s0.t+'»');}
+/* ---------- spegnimento programmato ---------- */
+const SLEEP={t:0,end:0,eot:false};
+function sleepSet(min){clearTimeout(SLEEP.t);SLEEP.eot=false;SLEEP.end=0;
+  if(min==='eot'){SLEEP.eot=true;toast('La musica si ferma alla fine di questo brano','ok');}
+  else if(min){SLEEP.end=Date.now()+min*60000;SLEEP.t=setTimeout(()=>{fadeStop();},min*60000);toast(`La musica si ferma tra ${min} minuti`,'ok');}
+  else toast('Spegnimento programmato tolto','ok');const e=$('#mpf-sl');if(e)e.textContent=SLEEP.eot?'fine':SLEEP.end?min+'′':'';mUI();}
+function fadeStop(){const v0=AU.volume;let k=0;const iv=setInterval(()=>{k++;AU.volume=Math.max(0,v0*(1-k/20));if(k>=20){clearInterval(iv);AU.pause();AU.volume=v0;SLEEP.end=0;mUI();}},150);}
+function sleepModal(){const left=SLEEP.end?Math.ceil((SLEEP.end-Date.now())/60000):0;
+  openModal(`<div class="mh"><h2>Spegnimento programmato</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  ${left||SLEEP.eot?`<p class="mini" style="margin:-6px 0 12px">Attivo: ${SLEEP.eot?'alla fine del brano':`tra ${left} min`}.</p>`:''}
+  <div class="mu-menu">${[15,30,45,60,90].map(m=>`<button data-sl="${m}">${ico('moon')}Tra ${m} minuti</button>`).join('')}<button data-sl="eot">${ico('moon')}Alla fine del brano</button>${left||SLEEP.eot?`<button data-sl="0">${ico('refresh')}Togli</button>`:''}</div>`);
+  DLG.querySelector('.mu-menu').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(!b)return;closeModal();const v=b.dataset.sl;sleepSet(v==='eot'?'eot':+v);});}
+/* ---------- sveglia con la musica (suona il tablet) ---------- */
+const DOWS=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+function alarmModal(){const c={on:false,ora:'07:00',days:[0,1,2,3,4],src:'likes',min:30,vol:9,...((CACHE.music&&CACHE.music.get('alarm'))||{})};
+  const srcs=[['likes','Mi piace'],['added','Aggiunte di recente'],['top','Più ascoltate'],['all','Tutta la musica'],...muPls().map(p=>[p.id,p.name])];
+  openModal(`<div class="mh"><h2>Sveglia con la musica</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="mini" style="margin:-6px 0 14px">Suona il <b>tablet</b>, dal suo altoparlante, con il volume che sale piano. Serve l'app Termux:API sul tablet. Tienilo in carica vicino al letto.</p>
+  <form class="form" id="alf"><label class="f row"><input type="checkbox" name="on" ${c.on?'checked':''}><span>Sveglia attiva</span></label>
+    <label class="f"><span>Ora</span><input type="time" name="ora" value="${esc(c.ora)}" required></label>
+    <label class="f"><span>Dura al massimo</span><select name="min">${[10,20,30,45,60].map(m=>`<option value="${m}"${+c.min===m?' selected':''}>${m} minuti</option>`).join('')}</select></label>
+    <div class="f full"><span>Giorni</span><div class="al-days">${DOWS.map((d,i)=>`<label><input type="checkbox" name="d" value="${i}" ${c.days.includes(i)?'checked':''}><b>${d}</b></label>`).join('')}</div></div>
+    <label class="f"><span>Musica</span><select name="src">${srcs.map(([v,l])=>`<option value="${esc(v)}"${c.src===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label class="f"><span>Volume finale</span><input type="range" name="vol" min="2" max="15" value="${+c.vol||9}"></label></form>
+  <div class="mf"><button class="btn ghost" id="al-test" type="button">${ico('play')}Prova 1 minuto</button><span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="al-ok" type="button">Salva</button></div>`);
+  const read=()=>{const f=$('#alf');return{on:f.on.checked,ora:f.ora.value||'07:00',min:+f.min.value,src:f.src.value,vol:+f.vol.value,days:[...f.querySelectorAll('[name=d]:checked')].map(x=>+x.value)};};
+  $('#al-ok').onclick=async()=>{const v=read();if(await put('music/alarm',{...v,upd:Date.now()})){closeModal();toast(v.on?`Sveglia alle ${v.ora}${v.days.length===7?' tutti i giorni':v.days.length?' ('+v.days.map(i=>DOWS[i]).join(', ')+')':''}`:'Sveglia spenta','ok');renderMusic();}};
+  $('#al-test').onclick=async()=>{try{await dlApi('POST','api/sveglia',{prova:true,cfg:read()});toast('Il tablet suona per un minuto','ok');}catch(e){toast(errMsg(e),'err');}};
+}
+function alarmBanner(run,cur){let b=$('#al-bn');if(!run){if(b)b.remove();return;}
+  if(!b){b=document.createElement('div');b.id='al-bn';b.className='al-bn';document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target.closest('[data-alstop]')){dlApi('POST','api/sveglia',{stop:true}).catch(()=>{});b.remove();}});}
+  b.innerHTML=`${ico('bell')}<span><b>Sveglia</b>${cur?' · '+esc(cur):''}</span><button class="btn sm pri" data-alstop type="button">Ferma</button>`;}
+if(LOCAL)setTimeout(()=>fetch('api/sveglia',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.run)alarmBanner(true,j.cur);}).catch(()=>{}),3000);
+/* ---------- statistiche ---------- */
+function muStatsHtml(){const p=mPlays(),ids=p.ids||{},days=p.days||{},art=p.art||{};const tot=Object.values(days).reduce((a,b)=>a+b,0);
+  const d0=new Date(),sum=n=>{let x=0;for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d.getDate()-i);x+=days[isoDay(d)]||0;}return x;};
+  const yr=String(d0.getFullYear()),yTot=Object.entries(days).filter(([k])=>k.startsWith(yr)).reduce((a,[,v])=>a+v,0);
+  const top=Object.keys(ids).filter(i=>MU.by[i]).sort((a,b)=>ids[b][0]-ids[a][0]).slice(0,10);
+  const ta=Object.entries(art).sort((a,b)=>b[1]-a[1]).slice(0,8);const maxA=ta.length?ta[0][1]:1;
+  const wk=[];for(let i=27;i>=0;i--){const d=new Date(d0);d.setDate(d.getDate()-i);const k=isoDay(d);wk.push([k,days[k]||0]);}const maxD=Math.max(1,...wk.map(x=>x[1]));
+  const bestDay=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];
+  const box=(n,l)=>`<div class="ms-k"><b>${n.toLocaleString('it-IT')}</b><span>${l}</span></div>`;
+  if(!tot)return `<div class="mu-empty"><b>Ancora nessun ascolto</b>Capri conta un brano dopo 30 secondi di ascolto. Torna qui tra qualche giorno.</div>`;
+  return `<div class="ms">${d0.getMonth()===11?`<div class="ms-yr"><span class="mini">Il tuo ${yr} in musica</span><b>${yTot.toLocaleString('it-IT')} ascolti</b>${ta[0]?`<span>Artista dell'anno: <b>${esc(ta[0][0])}</b></span>`:''}${top[0]?`<span>Brano dell'anno: <b>${esc(MU.by[top[0]].t)}</b></span>`:''}</div>`:''}
+    <div class="ms-ks">${box(sum(7),'ascolti in 7 giorni')}${box(sum(30),'in 30 giorni')}${box(yTot,'nel '+yr)}${box(Object.keys(ids).length,'brani diversi')}</div>
+    <div class="ms-c"><h3>Ultime 4 settimane</h3><div class="ms-bars">${wk.map(([k,v])=>`<i style="height:${Math.max(3,v/maxD*100)}%" title="${k.split('-').reverse().join('/')}: ${v}"></i>`).join('')}</div>${bestDay?`<p class="mini">Giorno record: ${bestDay[0].split('-').reverse().join('/')} con ${bestDay[1]} ${plural(bestDay[1],'ascolto','ascolti')}.</p>`:''}</div>
+    <div class="ms-c"><h3>Artisti più ascoltati</h3>${ta.map(([a,v])=>`<div class="ms-a"><span>${esc(a)}</span><i style="width:${v/maxA*100}%"></i><b>${v}</b></div>`).join('')}</div>
+    <div class="ms-c"><h3>Brani più ascoltati</h3><ol class="ms-t">${top.map(i=>`<li><b>${esc(MU.by[i].t)}</b> <span>${esc(MU.by[i].a)} · ${ids[i][0]} ${plural(ids[i][0],'volta','volte')}</span></li>`).join('')}</ol></div></div>`;}
 /* ---------- riproduzione ---------- */
 function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function mPlayList(ids,start,from){
-  if(!ids.length)return;if(!muOnline()){toast('Nessun dispositivo raggiungibile: accendi il tablet con Capri Musica','err');return;}
+  if(!ids.length)return;
+  if(!muOnline()){const off=OFF.ids();ids=ids.filter(i=>off.has(i));if(!ids.length){toast('Il tablet non è raggiungibile e questi brani non sono salvati sul telefono','err');return;}start=0;toast('Senza tablet: suono i brani salvati sul telefono','ok');}
   MU.orig=ids.slice();MU.from=from||'';start=Math.max(0,Math.min(start||0,ids.length-1));
   if(MU.shuffle){const first=ids[start],rest=shuffleArr(ids.filter((_,j)=>j!==start));MU.queue=[first,...rest];MU.qi=0;}else{MU.queue=ids.slice();MU.qi=start;}
   MU.errs=0;mLoad(true);
 }
-function mLoad(play,pos){
+async function mLoad(play,pos){
   const id=MU.queue[MU.qi],t=MU.by[id];if(!t){mUI();return;}
-  const u=muUrl('a',id);if(!u){toast('Il PC non è collegato','err');return;}
-  AU.src=u;if(pos)AU.addEventListener('loadedmetadata',()=>{try{AU.currentTime=pos;}catch(e){}},{once:true});
+  let u=null;
+  if(OFF.ids().has(id)&&(!muOnline()||OFF.prefer)){u=await OFF.url(id);}
+  if(!u)u=muUrl('a',id);
+  if(!u){const ou=await OFF.url(id);if(ou)u=ou;else{toast('Il tablet non è collegato','err');return;}}
+  if(MU.queue[MU.qi]!==id)return;
+  MU.loadedId=id;AU.src=u;if(pos)AU.addEventListener('loadedmetadata',()=>{try{AU.currentTime=pos;}catch(e){}},{once:true});
   if(play){const p=AU.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tocca ▶ per avviare','ok');});}
   mPushRecent(id);mSession(t);mUI();mSave();
 }
@@ -1769,6 +1880,9 @@ if('mediaSession' in navigator){const ms=navigator.mediaSession,set=(a,f)=>{try{
   set('play',()=>mToggle());set('pause',()=>AU.pause());set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
   set('seekto',d=>{if(d.seekTime!=null)AU.currentTime=d.seekTime;});set('seekbackward',d=>{AU.currentTime=Math.max(0,AU.currentTime-(d.seekOffset||10));});set('seekforward',d=>{AU.currentTime=Math.min(AU.duration||0,AU.currentTime+(d.seekOffset||10));});}
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
+$('#mpf-sleep').onclick=()=>sleepModal();
+window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL}); /* per le prove automatiche */
+setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 function mUI(){
   const id=MU.queue[MU.qi],t=MU.by[id],mp=$('#mp');const show=!!t;mp.hidden=!show;document.body.classList.toggle('has-mp',show);if(!t)return;
   const L=muLikes(),playing=!AU.paused&&!AU.ended;
@@ -1791,10 +1905,11 @@ function mTime(){
   $('#mp-prog i').style.width=p+'%';
   if('mediaSession' in navigator&&d&&isFinite(d))try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(c,d),playbackRate:AU.playbackRate||1});}catch(e){}
 }
-AU.addEventListener('timeupdate',()=>{mTime();if(Math.floor(AU.currentTime)%10===0)mSave();});
+AU.addEventListener('timeupdate',()=>{mTime();if(Math.floor(AU.currentTime)%10===0)mSave();
+  if(AU.currentTime>30&&MU.countSrc!==AU.src&&MU.loadedId===MU.queue[MU.qi]){MU.countSrc=AU.src;mCount(MU.loadedId);}});
 AU.addEventListener('play',mUI);AU.addEventListener('pause',()=>{mUI();mSave();});AU.addEventListener('loadedmetadata',mTime);
 AU.addEventListener('playing',()=>{MU.errs=0;});
-AU.addEventListener('ended',()=>mNext(true));
+AU.addEventListener('ended',()=>{if(MU.loadedId&&MU.countSrc!==AU.src&&AU.duration<=30){MU.countSrc=AU.src;mCount(MU.loadedId);}if(SLEEP.eot){SLEEP.eot=false;mUI();return;}mNext(true);});
 AU.addEventListener('error',()=>{if(!AU.src||AU.src===location.href)return;MU.errs++;
   if(!muOnline()||MU.errs>=3){toast('Non riesco a riprodurre: il PC è acceso e collegato?','err');MU.reach=false;muStatus();mUI();return;}
   toast('Brano non riproducibile, passo al successivo','err');setTimeout(()=>mNext(true),900);});
@@ -2407,3 +2522,4 @@ async function boot(){
 }
 boot();
 }
+

@@ -480,6 +480,54 @@ async function backup(force) {
   } catch (e) { log('⚠ Copia di sicurezza non riuscita:', e.message); }
 }
 
+// ------------------------------------------------------------------ sveglia con la musica (suona il tablet)
+const ALARM = { run: false, stop: false, started: 0, cur: '' };
+const agent = (what, id) => fetch(`http://127.0.0.1:${MUSIC_PORT}/${what}/${id}?${msig(what + '.' + id, musicKey())}`, { signal: AbortSignal.timeout(15000) }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
+function termuxVol(v) { return new Promise((ok) => { try { const pr = spawn('termux-volume', ['music', String(v)], { stdio: 'ignore' }); pr.on('error', () => ok(false)); pr.on('close', () => ok(true)); setTimeout(() => ok(false), 5000); } catch (e) { ok(false); } }); }
+async function alarmIds(src) {
+  const lib = await musicLib(); const by = new Set(lib.map((t) => t.i)); let ids = [];
+  if (src === 'likes') ids = ((getDoc('music', 'likes') || {}).ids || []);
+  else if (src === 'added') ids = lib.filter((t) => (+t.m || 0) >= Date.now() / 1000 - 30 * 86400).map((t) => t.i);
+  else if (src === 'top') { const p = (getDoc('music', 'plays') || {}).ids || {}; ids = Object.keys(p).sort((a, b) => p[b][0] - p[a][0]).slice(0, 60); }
+  else if (src && (getDoc('playlists', src) || {}).ids) ids = getDoc('playlists', src).ids;
+  ids = ids.filter((i) => by.has(i)); if (!ids.length) ids = lib.map((t) => t.i);
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  return ids;
+}
+async function alarmRun(cfg, test) {
+  if (ALARM.run) return; Object.assign(ALARM, { run: true, stop: false, started: now(), cur: '' });
+  log('⏰ Sveglia: parte la musica'); broadcast({ eventType: 'ALARM', run: true });
+  try {
+    const ids = await alarmIds(cfg.src), vol = Math.max(1, Math.min(15, +cfg.vol || 9)), lim = (test ? 1 : Math.max(5, +cfg.min || 30)) * 60000;
+    const lib = Object.fromEntries((await musicLib()).map((t) => [t.i, t]));
+    await termuxVol(Math.min(3, vol));
+    let k = 0;
+    for (const id of ids) {
+      if (ALARM.stop || now() - ALARM.started > lim) break;
+      const r = await agent('play', id); if (!r.ok) { log('⚠ Sveglia:', r.error || 'non riesco a suonare'); break; }
+      ALARM.cur = lib[id] ? `${lib[id].a} - ${lib[id].t}` : ''; broadcast({ eventType: 'ALARM', run: true, cur: ALARM.cur });
+      await new Promise((r2) => setTimeout(r2, 2500));
+      while (!ALARM.stop && now() - ALARM.started < lim) {
+        if (k < 8) { k++; await termuxVol(Math.round(Math.min(3, vol) + (vol - Math.min(3, vol)) * k / 8)); } // volume che sale piano
+        const st = await agent('playing', 'x'); if (!st.playing) break;
+        for (let w = 0; w < 15 && !ALARM.stop; w++) await new Promise((r2) => setTimeout(r2, 1000));
+      }
+    }
+  } catch (e) { log('⚠ Sveglia:', e.message); }
+  await agent('stopplay', 'x');
+  Object.assign(ALARM, { run: false, cur: '' }); broadcast({ eventType: 'ALARM', run: false });
+}
+function alarmTick() {
+  const cfg = getDoc('music', 'alarm'); if (!cfg || !cfg.on || ALARM.run) return;
+  const r = rome(new Date()), [h, m] = String(cfg.ora || '07:00').split(':').map(Number);
+  const dow = (new Date().getDay() + 6) % 7; // 0 = lunedì
+  if (cfg.days && cfg.days.length && !cfg.days.includes(dow)) return;
+  const nowMin = r.hour * 60 + new Date().getMinutes(), at = h * 60 + m;
+  if (nowMin < at || nowMin > at + 5 || DB.meta.alarmDay === r.today) return;
+  DB.meta.alarmDay = r.today; save();
+  alarmRun(cfg);
+}
+
 // ------------------------------------------------------------------ stato del tablet
 let BAT = { at: 0, v: null };
 function battery() {
@@ -709,6 +757,13 @@ async function api(req, res, u, ip) {
     return res.end(enc);
   }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
+  if (p === '/api/sveglia' && m === 'POST') {
+    const b = await readJson(req);
+    if (b.stop) { ALARM.stop = true; await agent('stopplay', 'x'); return send(res, 200, { ok: true }); }
+    if (b.prova) { alarmRun({ ...(getDoc('music', 'alarm') || {}), ...(b.cfg || {}) }, true); return send(res, 200, { ok: true }); }
+    return fail(res, 400, 'richiesta non valida');
+  }
+  if (p === '/api/sveglia' && m === 'GET') return send(res, 200, { run: ALARM.run, cur: ALARM.cur });
   if (p === '/api/stato/tablet') return send(res, 200, await tabletStatus());
   if (p === '/api/stato') return send(res, 200, { casa: DB.meta.lan || '', server: VERSION, musica: MUSIC.ok, cartellaMusica: musicFolder(), backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, url: DB.meta.url || '' });
   fail(res, 404, 'non trovato');
@@ -898,7 +953,7 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);

@@ -657,6 +657,27 @@ body.msel #mp{display:none!important}
 .mf-c.on{color:#0b0710;background:#3dff9a;border-color:#3dff9a;box-shadow:0 0 12px -2px #3dff9a}
 @media(max-width:700px){.mu-filts{flex-direction:column}.mu-filt{overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.mu-filt::-webkit-scrollbar{display:none}}
 .tb{display:grid;gap:2px}.tb-r{display:flex;justify-content:space-between;gap:16px;padding:10px 2px;border-bottom:1px solid var(--line)}.tb-r span{color:var(--mut)}.tb-r b{text-align:right;font-weight:600}
+
+/* playlist automatiche e statistiche */
+.mu-auto{display:grid!important;place-items:center;color:#0b0710}.mu-auto svg{width:40%;height:40%}
+.mu-auto-added{background:linear-gradient(135deg,#3dff9a,#14b8a6)}.mu-auto-top{background:linear-gradient(135deg,#ffd60a,#ff8a1f)}
+.mu-auto-never{background:linear-gradient(135deg,#43b3ff,#5b1bff);color:#fff}.mu-auto-offline{background:linear-gradient(135deg,#22d3ee,#3dff9a)}
+.mu-auto-dups{background:linear-gradient(135deg,#ff2e93,#ff8a1f);color:#fff}.mu-auto-stats{background:linear-gradient(135deg,#0b0710,#ff2e93);color:#fff}
+.ms{display:grid;gap:14px}.ms-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.ms-k{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:14px}.ms-k b{display:block;font-size:26px;color:#3dff9a}.ms-k span{color:var(--mut);font-size:13px}
+.ms-c{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:16px}.ms-c h3{margin:0 0 12px;font-size:16px}
+.ms-bars{display:flex;align-items:flex-end;gap:3px;height:110px}.ms-bars i{flex:1;background:linear-gradient(#ff2e93,#3dff9a);border-radius:3px 3px 0 0;min-height:3px}
+.ms-a{display:grid;grid-template-columns:minmax(0,1.2fr) 2fr 40px;gap:10px;align-items:center;margin:6px 0}.ms-a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-a i{height:8px;border-radius:4px;background:#3dff9a;box-shadow:0 0 8px -2px #3dff9a}.ms-a b{text-align:right;font-size:13px;color:var(--mut)}
+.ms-t{margin:0;padding-left:22px;display:grid;gap:6px}.ms-t span{color:var(--mut);font-size:13px}
+.ms-yr{display:grid;gap:4px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#ff2e93,#5b1bff);color:#fff}.ms-yr b{font-size:24px}.ms-yr span b{font-size:inherit}
+#mpf-sleep{position:relative}#mpf-sleep em{position:absolute;right:-2px;top:-2px;font:700 10px/1 sans-serif;font-style:normal;background:#3dff9a;color:#0b0710;border-radius:8px;padding:2px 4px}#mpf-sleep em:empty{display:none}
+.mu-auto-alarm{background:linear-gradient(135deg,#ffd60a,#ff2e93)}
+.al-days{display:flex;flex-wrap:wrap;gap:6px}.al-days label{cursor:pointer}.al-days input{position:absolute;opacity:0;pointer-events:none}
+.al-days b{display:block;padding:8px 12px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--mut)}
+.al-days input:checked+b{background:#3dff9a;border-color:#3dff9a;color:#0b0710}.al-days input:focus-visible+b{outline:2px solid #fff}
+.al-bn{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:16px;background:rgba(10,6,14,.95);border:1px solid #ffd60a;box-shadow:0 0 24px -6px #ffd60a;max-width:calc(100vw - 20px)}
+.al-bn svg{width:20px;height:20px;color:#ffd60a;flex:0 0 auto}.al-bn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
@@ -954,7 +975,7 @@ body.has-mp main{padding-bottom:110px}
 <div id="mpf" hidden>
   <div class="mpf-bg" id="mpf-bg"></div>
   <div class="mpf-in">
-    <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
+    <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-sleep" type="button" aria-label="Spegnimento programmato"><svg><use href="#i-moon"/></svg><em id="mpf-sl"></em></button><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
     <div class="mpf-main">
       <div class="mpf-cv" id="mpf-cv"></div>
       <div class="mpf-q" id="mpf-q" hidden></div>
