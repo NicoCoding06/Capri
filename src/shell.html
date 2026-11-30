@@ -990,6 +990,8 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 .ds-grip{cursor:grab;color:var(--mut);font-size:20px;padding:4px 8px}.ds-row.drag{position:relative;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.5);border-color:#3dff9a;transition:none}
 #mp-open{touch-action:pan-y}
 #mpf .mpf-in{touch-action:none}#mpf .mpf-q,#mpf .mpf-ly{touch-action:pan-y}#mpf input[type=range]{touch-action:none}
+.nm-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.nt-prog{display:block;height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin:2px 0 8px;overflow:hidden}.nt-prog b{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body data-v="oggi">
@@ -1158,7 +1160,7 @@ button,a,.btn,.ibtn{touch-action:manipulation}
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-book"/></svg>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1>Diary</h1><p class="sum" id="dy-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn pri" id="dy-new"><svg><use href="#i-plus"/></svg>Nuovo appunto</button></div></div>
+        <div class="right"><button class="btn ghost" id="dy-exp"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="dy-new"><svg><use href="#i-plus"/></svg>Nuovo appunto</button></div></div>
       <div class="stats" id="dy-stats"></div>
     </div>
     <div class="dy-wrap">

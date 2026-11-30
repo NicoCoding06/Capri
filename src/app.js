@@ -1253,7 +1253,7 @@ function nFiltered(){
 function nCard(n,mini){
   const items=n.items||[],lista=n.kind==='lista',done=items.filter(i=>i.d).length,max=mini?4:12;
   return`<div class="nt" role="button" tabindex="0" data-nid="${esc(n.id)}" style="--c:${esc(n.color||NCOL[0])}"><h3>${esc(n.title||(lista?'Lista':'Nota'))}${n.pin?'<span class="pin" title="Fissata">●</span>':''}${(n.att||[]).length?`<span class="mic" title="${n.att.length} ${plural(n.att.length,'nota vocale','note vocali')}">🎙</span>`:''}</h3>
-  ${lista?items.slice(0,max).map((it,i)=>`<label class="ck${it.d?' done':''}" data-stop><input type="checkbox" data-ck="${i}" ${it.d?'checked':''}><span>${esc(it.t)}</span></label>`).join('')+(items.length>max?`<small style="margin-top:4px">+ altre ${items.length-max}</small>`:''):n.body?`<p${mini?' style="-webkit-line-clamp:4"':''}>${esc(n.body)}</p>`:''}
+  ${lista&&items.length?`<i class="nt-prog"><b style="width:${done/items.length*100}%"></b></i>`:''}${lista?items.map((it,i)=>({it,i})).sort((a,b)=>(a.it.d?1:0)-(b.it.d?1:0)).slice(0,max).map(({it,i})=>`<label class="ck${it.d?' done':''}" data-stop><input type="checkbox" data-ck="${i}" ${it.d?'checked':''}><span>${esc(it.t)}</span></label>`).join('')+(items.length>max?`<small style="margin-top:4px">+ altre ${items.length-max}</small>`:''):n.body?`<p${mini?' style="-webkit-line-clamp:4"':''}>${esc(n.body)}</p>`:''}
   <small>${fmtTime(n.upd||n.created)}${lista&&items.length?` · ${done}/${items.length} fatte`:''}</small></div>`;
 }
 function renderNotes(){
@@ -1343,7 +1343,14 @@ function noteModal(n,kind){
    <div class="nv" id="nm-voice"></div>
    <label class="f row"><input type="checkbox" id="nm-pin" ${d.pin?'checked':''}><span>Fissa in alto e nella pagina Oggi</span></label>
   </div>
+  <div class="nm-tools"><button class="btn sm ghost" id="nm-tk" type="button">${ico('ticket')}Crea un ticket</button><button class="btn sm ghost" id="nm-cp" type="button">Copia testo</button><button class="btn sm ghost" id="nm-clr" type="button">Togli le spuntate</button></div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)saveN();}});
+  const noteText=()=>{read();return (d.title?d.title+'\n\n':'')+(d.kind==='lista'?d.items.map(i=>(i.d?'☑ ':'☐ ')+i.t).join('\n'):d.body);};
+  $('#nm-cp').onclick=()=>copyText(noteText());
+  $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
+  $('#nm-tk').onclick=()=>{read();const p=parseQuick(d.title||'',cfg().tcats);const desc=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>'- '+i.t).join('\n'):d.body;const sub=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>({x:i.t,ok:false})):[];
+    closeModal();ticketModal(null);setTimeout(()=>{const f=$('#tf');if(!f)return;const ti=f.querySelector('[name=title]');ti.value=d.title||'Dalla nota';ti.dispatchEvent(new Event('input'));f.querySelector('[name=desc]').value=desc;if(sub.length){const inp=$('#t-subin');sub.forEach(x=>{inp.value=x.x;$('#t-subadd').click();});}},60);};
+  const syncTools=()=>{$('#nm-clr').hidden=d.kind!=='lista';};syncTools();$('#nm-kind').addEventListener('click',()=>setTimeout(syncTools,0));
   const read=()=>{d.title=$('#nm-title').value.trim();d.body=$('#nm-body').value;d.color=(DLG.querySelector('[name=nc]:checked')||{}).value||d.color;d.pin=$('#nm-pin').checked;
     d.items=$$('#nm-list .cl-row').map(r=>({t:r.querySelector('[type=text]').value.trim(),d:r.querySelector('[type=checkbox]').checked})).filter(i=>i.t);};
   const drawList=()=>{$('#nm-list').innerHTML=d.items.map((it,i)=>`<div class="cl-row"><input type="checkbox" ${it.d?'checked':''} aria-label="Fatto"><input type="text" value="${esc(it.t)}" placeholder="Elemento"><button class="btn sm ghost" data-rm="${i}" type="button" aria-label="Rimuovi">×</button></div>`).join('')+`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="nm-add" type="button">${ico('plus')}Aggiungi elemento</button>${d.items.some(i=>i.d)?'<button class="btn ghost sm" id="nm-clean" type="button">Togli quelli fatti</button>':''}</div>`;};
@@ -1880,6 +1887,11 @@ $('#dy-list').addEventListener('click',e=>{
   const c=e.target.closest('[data-did]');if(!c)return;const x=S.diary.find(y=>y.id===c.dataset.did);if(x)diaryModal(x);
 });
 $('#dy-list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.did){const x=S.diary.find(y=>y.id===e.target.dataset.did);if(x)diaryModal(x);}});
+/* esporta il Diary (quello che vedi, con i filtri) in un file Markdown */
+function diaryExport(){const L=dFiltered().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));if(!L.length){toast('Niente da esportare','err');return;}
+  const txt=`# Diary\n\nEsportato il ${fmtDate(Date.now())} · ${L.length} ${plural(L.length,'appunto','appunti')}\n\n`+L.map(x=>`## ${x.title||'Appunto'}\n\n_${fmtDate(x.date)}${x.cat?' · '+x.cat:''}${(x.tags||[]).length?' · '+x.tags.map(t=>'#'+t).join(' '):''}_\n\n${x.body||''}\n`).join('\n---\n\n');
+  saveBlob(`diary-${isoDay()}.md`,new Blob([txt],{type:'text/markdown;charset=utf-8'}));toast('Diary esportato','ok');}
+$('#dy-exp').onclick=()=>diaryExport();
 $('#dy-new').onclick=()=>diaryModal(null);
 function diaryModal(x){
   const isNew=!x;
