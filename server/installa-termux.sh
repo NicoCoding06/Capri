@@ -131,7 +131,7 @@ case "\${1:-}" in
   importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   pulisci) node "$DIR/server/capri-server.mjs" --dati "$DATI" --pulisci </dev/tty ;;
   password) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --password; sh "$HOME/.termux/boot/capri.sh" ;;
-  *) echo "Capri: $URL"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)" ;;
+  *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)" ;;
 esac
 EOF
 chmod 755 "$PREFIX/bin/capri"
@@ -139,7 +139,9 @@ sh "$HOME/.termux/boot/capri.sh"
 sleep 5
 if curl -fsS "http://127.0.0.1:$PORTA/config.js" >/dev/null 2>&1; then
   printf '\n\033[1;32m✓ Capri è acceso sul tablet.\033[0m\n\n'
-  echo "  Indirizzo (solo dai tuoi dispositivi con Tailscale): $URL"
+  echo "  Fuori casa (con Tailscale acceso): $URL"
+  sleep 3; CASA="$(node -e "try{process.stdout.write(require('$DATI/capri.json').meta.lan||'')}catch(e){}")"
+  [ -n "$CASA" ] && echo "  A casa, senza VPN (stessa rete Wi-Fi del tablet): $CASA"
   echo "  Comandi utili: scrivi  capri  in Termux."
   echo "  Per l'avvio automatico dopo un riavvio serve l'app Termux:Boot (F-Droid), aperta almeno una volta."
 else

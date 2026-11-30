@@ -48,6 +48,9 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   `/cal/<token>.ics`; `/musica-api/*` → programma musica su 127.0.0.1:47123 (avviato dal server con `--locale`, niente Cloudflare).
   Ogni modifica (non GET) vuole l'intestazione `X-Capri: 1`. Notifiche push dal server (`server/webpush.mjs`, RFC 8291 + VAPID, senza npm),
   copia di sicurezza ogni notte in `Documents/Capri backup` (14 giorni).
+- Accesso da casa senza VPN: seconda porta 8081 su 0.0.0.0, solo indirizzi privati (`req.lan`), HTTP senza lucchetto: cookie senza `Secure`,
+  niente notifiche push né service worker (il browser li blocca fuori da HTTPS). Indirizzo in `meta.lan`, mostrato nel menu ⋯ e da `capri`.
+  `--senza-casa` la spegne; `CAPRI_CASA_PROVA=1` accetta qualsiasi indirizzo (solo per le prove).
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
   La grafica è la stessa: ogni differenza passa da `LOCAL`. La versione su GitHub Pages continua a funzionare con Supabase.

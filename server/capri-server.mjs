@@ -16,6 +16,7 @@ import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
+import dgram from 'node:dgram';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
@@ -30,6 +31,8 @@ const TERMUX = (process.env.PREFIX || '').includes('com.termux');
 const DATA = path.resolve(opt('--dati', process.env.CAPRI_DATI || path.join(HOME, 'capri-dati')));
 const PORT = +opt('--porta', process.env.CAPRI_PORTA || 8080);
 const MUSIC_PORT = 47123;
+const LAN_PORT = +opt('--porta-casa', process.env.CAPRI_PORTA_CASA || 8081); // accesso diretto dalla rete di casa, senza VPN
+const LAN_ON = !has('--senza-casa');
 const SUPA = { url: process.env.CAPRI_SUPABASE_URL || 'https://vwprxhnprbbjfwgkrciy.supabase.co', key: 'sb_publishable_cccF3AAYDzOD7IdZgmlt6g_PWwMdBAu' };
 const VERSION = '1.0';
 
@@ -319,10 +322,17 @@ async function backup(force) {
 }
 
 // ------------------------------------------------------------------ server HTTP
-const server = http.createServer(async (req, res) => {
+// rete di casa: solo indirizzi privati (192.168…, 10…, 172.16-31…, fe80…), mai da internet
+const isPrivate = (a) => { a = String(a || '').replace(/^::ffff:/, ''); return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|fe80:|fc|fd|::1$)/i.test(a); };
+async function lanAddress() {
+  // senza permessi speciali: chiedo al sistema da quale indirizzo uscirebbe un pacchetto (non viene inviato niente)
+  try { for (const l of Object.values(os.networkInterfaces())) for (const x of l || []) if (x.family === 'IPv4' && !x.internal && isPrivate(x.address) && !x.address.startsWith('100.')) return x.address; } catch (e) {}
+  return new Promise((ok) => { const so = dgram.createSocket('udp4'); so.on('error', () => ok('')); so.connect(53, '192.168.1.1', () => { const a = so.address().address; so.close(); ok(isPrivate(a) ? a : ''); }); });
+}
+const handler = async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
-  const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
+  const ip = (!req.lan && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '';
   try {
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
     if (p.startsWith('/cal/') && /^\/cal\/[\w-]{32,80}\.ics$/.test(p)) {
@@ -341,6 +351,11 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) fail(res, e.code >= 400 && e.code < 600 ? e.code : 500, e.code >= 400 ? e.message : 'errore interno');
     if (!(e.code >= 400)) log('⚠ Errore:', e.stack || e.message);
   }
+};
+const server = http.createServer(handler);
+const lanServer = http.createServer((req, res) => {
+  if (!isPrivate(req.socket.remoteAddress) && !process.env.CAPRI_CASA_PROVA) { req.socket.destroy(); return; }
+  req.lan = true; return handler(req, res);
 });
 
 async function api(req, res, u, ip) {
@@ -354,7 +369,7 @@ async function api(req, res, u, ip) {
     if (!okMail || !checkPw(b.password || '')) { tries.get(ip).push(now()); return fail(res, 400, 'Invalid login credentials'); }
     const tok = newSession(req);
     return send(res, 200, { user: { id: DB.user.id, email: DB.user.email } }, undefined,
-      { 'Set-Cookie': `capri_s=${tok}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}` });
+      { 'Set-Cookie': `capri_s=${tok}; HttpOnly;${req.lan ? '' : ' Secure;'} SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}` });
   }
   const s = session(req);
   if (!s) return fail(res, 401, 'Non hai fatto l’accesso');
@@ -362,7 +377,7 @@ async function api(req, res, u, ip) {
   if (p === '/api/logout' && m === 'POST') {
     const b = await readJson(req);
     if (b.all) DB.sessions = {}; else delete DB.sessions[s.key];
-    save(); return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': 'capri_s=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0' });
+    save(); return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': `capri_s=; HttpOnly;${req.lan ? '' : ' Secure;'} SameSite=Strict; Path=/; Max-Age=0` });
   }
   if (p === '/api/password' && m === 'POST') {
     const b = await readJson(req);
@@ -413,7 +428,7 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/rpc/capri_music') return fail(res, 400, 'chiave non valida');
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
-  if (p === '/api/stato') return send(res, 200, { server: VERSION, musica: MUSIC.ok, cartellaMusica: musicFolder(), backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, url: DB.meta.url || '' });
+  if (p === '/api/stato') return send(res, 200, { casa: DB.meta.lan || '', server: VERSION, musica: MUSIC.ok, cartellaMusica: musicFolder(), backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, url: DB.meta.url || '' });
   fail(res, 404, 'non trovato');
 }
 
@@ -590,9 +605,17 @@ server.listen(PORT, '127.0.0.1', () => {
   if (!DB.user) log('  ⚠ Nessuna password: esegui  node server/capri-server.mjs --importa  (o --password)');
 });
 server.on('error', (e) => { console.error('Non riesco ad avviare il server:', e.message); process.exit(1); });
+if (LAN_ON) {
+  lanServer.on('error', (e) => log('⚠ Accesso da casa non disponibile:', e.message));
+  lanServer.listen(LAN_PORT, '0.0.0.0', async () => {
+    const a = await lanAddress(); DB.meta.lan = a ? `http://${a}:${LAN_PORT}/` : ''; save();
+    log('  Da casa, senza VPN:', a ? DB.meta.lan : `http://<indirizzo del tablet>:${LAN_PORT}`);
+  });
+  setInterval(async () => { const a = await lanAddress(); const u = a ? `http://${a}:${LAN_PORT}/` : ''; if (u !== DB.meta.lan) { DB.meta.lan = u; save(); log('  Nuovo indirizzo di casa:', u || '—'); } }, 300000);
+}
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
 setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
-const bye = async () => { try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
+const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);
