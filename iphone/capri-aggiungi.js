@@ -1,10 +1,9 @@
 // Capri · aggiungi a voce con Siri (app Scriptable)
 // Esempi da dire dopo "Ehi Siri, Capri":
-//   "spesa 12,50 pizza"          → spesa di 12,50 € (categoria riconosciuta dalle parole, se possibile)
 //   "ticket chiamare il commercialista domani urgente"
 //   "nota comprare le batterie"
 //   "diario il rebase interattivo si fa con git rebase -i"
-// Senza parola iniziale: con un numero diventa una spesa, altrimenti una nota.
+// Senza parola iniziale diventa una nota.
 
 const API = "__URL__/rest/v1/rpc/capri_api";
 const KEY = "__KEY__";
@@ -29,7 +28,6 @@ function clean(s) { return s.replace(/\s+/g, " ").replace(/^[\s,.:;-]+|[\s,.:;-]
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
 const TYPES = [
-  ["spesa", /^(spesa|spese|spesi|ho speso|pagato|ho pagato)\b/],
   ["ticket", /^(ticket|promemoria|ricordami di|ricordami|da fare|devo)\b/],
   ["nota", /^(nota|appunta|scrivi)\b/],
   ["diary", /^(diario|diary|ho imparato che|ho imparato|imparato)\b/]
@@ -59,7 +57,7 @@ function parse(raw, cfg) {
   let low = text.toLowerCase(), tipo = "";
   for (const [t, re] of TYPES) { const m = low.match(re); if (m) { tipo = t; text = clean(text.slice(m[0].length)); low = text.toLowerCase(); break; } }
   const num = low.match(/(\d+)\s*(?:euro|€)\s*e\s*(\d{1,2})\b/) || low.match(/(\d+)[.,](\d{1,2})\b/) || low.match(/(\d+)/);
-  if (!tipo) tipo = num ? "spesa" : "nota";
+  if (!tipo) tipo = "nota";
   if (tipo === "spesa") {
     if (!num) return { tipo, err: "Non ho capito l'importo" };
     const amount = +(num[1] + "." + (num[2] ? num[2].padEnd(2, "0") : "0"));
@@ -92,7 +90,7 @@ function parse(raw, cfg) {
 async function ask() {
   const a = new Alert();
   a.title = "Capri";
-  a.message = "Es. “spesa 12,50 pizza”, “ticket chiamare Mario domani”, “nota …”, “diario …”";
+  a.message = "Es. “ticket chiamare Mario domani”, “nota …”, “diario …”";
   a.addTextField("Cosa aggiungo?", "");
   a.addAction("Aggiungi");
   a.addCancelAction("Annulla");
@@ -115,7 +113,7 @@ else {
   let cfg = {};
   try { cfg = (await call({ p_action: "riepilogo" })).config || {}; } catch (e) { cfg = {}; }
   const p = parse(input, cfg);
-  if (p.err) done(p.err + ". Prova con: spesa 12,50 pizza.", false);
+  if (p.err) done(p.err + ". Prova con: ticket chiamare Mario domani.", false);
   else {
     try {
       const r = await call({ p_action: "aggiungi", p_tipo: p.tipo, p_testo: p.testo || "", p_importo: p.importo == null ? null : p.importo, p_categoria: p.categoria || "", p_extra: p.extra || "" });

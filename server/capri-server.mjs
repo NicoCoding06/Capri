@@ -444,7 +444,7 @@ async function notifyTick() {
 // ------------------------------------------------------------------ calendario privato (.ics)
 function calendar() {
   const L = (c) => Object.entries(DB.docs[c] || {}).map(([id, d]) => ({ ...d, _id: id }));
-  return buildICS({ tickets: L('tickets'), abbonamenti: L('abbonamenti'), site: DB.meta.url || '' }, romeToday());
+  return buildICS({ tickets: L('tickets'), abbonamenti: [], site: DB.meta.url || '' }, romeToday()); // Finanze tolta: niente pagamenti
 }
 function calState() {
   const f = getDoc('calfeed', 'main'); if (!f || !f.token) return;

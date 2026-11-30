@@ -8,8 +8,6 @@
   var KINDS = {
     riepilogo: 'Riepilogo completo',
     ticket: 'Solo ticket urgenti',
-    scadenze: 'Abbonamenti e scadenze',
-    spese: 'Spese del giorno e del mese',
     settimana: 'Riepilogo della settimana',
     abitudini: 'Abitudini ancora da fare',
     ripasso: 'Un appunto del Diary da ripassare',
@@ -46,7 +44,7 @@
     var cfg = data.cfg || {};
     var act = (data.tickets || []).filter(function (t) { return t && t.status !== 'fatto'; });
     var items = act.map(function (t) { return { t: t, n: t.due ? dd(t.due) : null, u: t.urg || 2 }; });
-    var hot = items.filter(function (x) { return (x.n !== null && x.n <= 1) || x.u === 4; })
+    var hot = items.filter(function (x) { return (x.n !== null && (x.n <= 1 || x.n === 3)) || x.u === 4; })
       .sort(function (a, b) { return ((a.n === null ? 99 : a.n) - (b.n === null ? 99 : b.n)) || (b.u - a.u); });
     var late = items.filter(function (x) { return x.n !== null && x.n < 0; }).length;
     var todayN = items.filter(function (x) { return x.n === 0; }).length;
@@ -104,7 +102,7 @@
     var kind = slot.kind || 'riepilogo', tag = 'capri-' + (slot.id || kind);
     var p = null;
     if (kind === 'riepilogo' || kind === 'ticket') {
-      p = build({ tickets: data.tickets, abb: data.abb, cfg: { name: cfg.name, abb: kind === 'riepilogo' } }, now);
+      p = build({ tickets: data.tickets, abb: data.abb, cfg: { name: cfg.name, abb: false } }, now); // Finanze tolta: niente abbonamenti nel riepilogo
     } else if (kind === 'scadenze') {
       var l = abbLines(data.abb, today, 4);
       if (l.length) p = { title: '💳 Scadenze in arrivo', body: l.join('\n'), url: './#abbonamenti' };

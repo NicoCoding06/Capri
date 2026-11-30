@@ -678,6 +678,36 @@ body.msel #mp{display:none!important}
 .al-days input:checked+b{background:#3dff9a;border-color:#3dff9a;color:#0b0710}.al-days input:focus-visible+b{outline:2px solid #fff}
 .al-bn{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:16px;background:rgba(10,6,14,.95);border:1px solid #ffd60a;box-shadow:0 0 24px -6px #ffd60a;max-width:calc(100vw - 20px)}
 .al-bn svg{width:20px;height:20px;color:#ffd60a;flex:0 0 auto}.al-bn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ticket: sotto-attività, colonne, focus */
+.subp{font-size:12px;font-weight:700;color:var(--mut);display:inline-flex;align-items:center;gap:6px;margin-top:6px}.subp i{display:inline-block;width:60px;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.subp i b{display:block;height:100%;background:#3dff9a}
+.subl{display:grid;gap:4px;margin:10px 0}.subl .cl-row{display:grid;grid-template-columns:24px 1fr 36px;gap:8px;align-items:center}.subl .cl-row.dn span{text-decoration:line-through;color:var(--mut)}
+.tgrid.kbw{display:block}
+.kb{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.kb-c{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:10px;min-height:200px;scroll-snap-align:start;transition:border-color .15s,background .15s}
+.kb-c.over{border-color:#3dff9a;background:color-mix(in srgb,#3dff9a 8%,var(--p1))}
+.kb-c h3{margin:2px 4px 10px;font-size:14px;display:flex;justify-content:space-between;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.kb-k{display:block;width:100%;text-align:left;background:var(--p2,#17131c);border:1px solid var(--line);border-left:3px solid var(--u);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:grab;color:inherit}
+.kb-k b{display:block;font-weight:600;margin-bottom:4px}.kb-k small{color:var(--mut);font-size:12px}.kb-k.drag{opacity:.4}
+.kb-mv{display:flex;gap:4px;margin-top:8px}.kb-mv button{flex:1;font-size:12px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer}
+@media(max-width:700px){.kb{grid-template-columns:repeat(4,85vw)}}
+.focus{position:fixed;inset:0;z-index:120;background:radial-gradient(900px 500px at 50% 0%,rgba(255,46,147,.18),transparent 70%),#07050a;display:grid;place-items:center;padding:24px;overflow:auto}
+.focus-in{width:min(560px,100%);display:grid;gap:18px;text-align:center}
+.focus-t{font-size:clamp(24px,6vw,36px);font-weight:800;line-height:1.15}
+.focus-clock{font:800 clamp(64px,20vw,120px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#3dff9a;text-shadow:0 0 30px rgba(61,255,154,.5);font-variant-numeric:tabular-nums}
+.focus-clock.brk{color:#43b3ff;text-shadow:0 0 30px rgba(67,179,255,.5)}
+.focus .subl{text-align:left;background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:12px}
+.focus-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* ricerca unica */
+.fs-in{font-size:18px}.fs-g{margin-top:14px}.fs-g h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.fs-r{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--p1);color:inherit;margin-bottom:6px;cursor:pointer}
+.fs-r b{display:block}.fs-r small{color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs-r mark{background:rgba(61,255,154,.25);color:#fff;border-radius:3px}
+/* note vocali */
+.nv{display:grid;gap:8px}.nv-row{display:flex;gap:10px;align-items:center}.nv-row audio{flex:1;height:38px}.nv-rec{color:#ff2e93}.nv-rec.on{animation:need 1s infinite}
+.nt .mic{color:#ff2e93;margin-left:6px}
+/* abitudini: mappa */
+.hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;overflow-x:auto;padding:2px 0}.hm i{width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,.06)}
+.hm i.l1{background:rgba(61,255,154,.3)}.hm i.l2{background:rgba(61,255,154,.6)}.hm i.l3{background:#3dff9a;box-shadow:0 0 6px -1px #3dff9a}.hm i.fut{background:none}
+.yago{border-left:3px solid #ff2e93;padding-left:10px;margin:6px 0}.yago b{display:block}.yago small{color:var(--mut)}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
@@ -833,7 +863,7 @@ body.has-mp main{padding-bottom:110px}
     <a href="#musica" data-nav="musica"><svg><use href="#i-music"/></svg><span>Musica</span></a>
     <a href="#calendario" data-nav="calendario" class="nav-desk"><svg><use href="#i-cal"/></svg><span>Calendario</span></a>
   </nav>
-  <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button></div>
+  <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="find-btn" aria-label="Cerca in tutto Capri"><svg><use href="#i-search"/></svg></button><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button></div>
 </header>
 <main>
   <div class="alert" id="errbar" hidden style="--c:var(--u4);cursor:default;margin-bottom:16px"><span class="dot"></span><span class="t"></span><button class="btn sm" id="errbar-retry" type="button">Riprova</button></div>
@@ -842,7 +872,7 @@ body.has-mp main{padding-bottom:110px}
       <svg class="hero-art" id="o-art" viewBox="0 0 24 24"><use href="#i-home"/></svg>
       <button class="cp-bot" type="button" aria-label="Bit, la mascotte di Capri"><svg class="b"><use href="#cp-bot-art"/></svg><svg class="r" aria-hidden="true"><use href="#cp-bot-art"/></svg><svg class="g" aria-hidden="true"><use href="#cp-bot-art"/></svg></button><div class="cp-say" id="cp-say" role="status"></div>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1 id="o-hi">Ciao</h1><p class="sum" id="o-sum">&nbsp;</p></div>
-        <div class="right qa"><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
+        <div class="right qa"><button class="btn ghost" data-quick="voce" title="Ti leggo il riepilogo del giorno"><svg><use href="#i-bell"/></svg>Ascolta</button><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
     </div>
     <div class="alerts" id="o-alerts"></div>
     <div class="dash" id="o-dash"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
@@ -851,10 +881,11 @@ body.has-mp main{padding-bottom:110px}
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-ticket"/></svg>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1>Ticket</h1><p class="sum" id="t-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost" id="t-cats"><svg><use href="#i-tag"/></svg>Categorie</button><button class="btn pri" id="t-new"><svg><use href="#i-plus"/></svg>Nuovo ticket</button></div></div>
+        <div class="right"><button class="btn ghost" id="t-cats"><svg><use href="#i-tag"/></svg>Categorie</button><label class="btn ghost" id="t-photo" title="Fotografa un foglio, una bolletta, un promemoria"><svg><use href="#i-clip"/></svg>Da foto<input type="file" accept="image/*" capture="environment" hidden></label><button class="btn pri" id="t-new"><svg><use href="#i-plus"/></svg>Nuovo ticket</button></div></div>
       <div class="stats" id="t-stats"></div>
     </div>
     <div class="filters">
+      <div class="seg" id="t-view"><button data-v="lista" class="on">Elenco</button><button data-v="col">Colonne</button></div>
       <div class="seg" id="t-status"><button data-v="attivi" class="on">Attivi</button><button data-v="fatto">Completati</button><button data-v="tutti">Tutti</button></div>
       <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="t-q" placeholder="Cerca in titoli, descrizioni, note, allegati" aria-label="Cerca nei ticket"></label>
       <select id="t-cat" aria-label="Macrocategoria"></select>
