@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-PWL2eg8/BU//xShR3wWlCeRiwW17+a7QkTz99iArg2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-SMVK53rx8idB8q2IROVIx/T1jX60VmEMjdECHvIIwcM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -737,6 +737,24 @@ body.msel #mp{display:none!important}
 .pt-code{font:800 64px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.25em;text-align:center;color:#3dff9a;text-shadow:0 0 30px rgba(61,255,154,.45);margin:6px 0 14px}
 .pt-url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#ff2e93;word-break:break-all}
 .pt-req{margin-top:14px;display:grid;gap:4px;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:12px}
+/* leggi dopo */
+.lt-add{display:flex;gap:10px;margin-bottom:14px}.lt-add input{flex:1}
+.lt-list{display:grid;gap:10px}
+.lt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--p1);border:1px solid var(--line);cursor:pointer;text-align:left;color:inherit;width:100%}
+.lt b{display:block;font-size:16px;line-height:1.3}.lt small{display:block;color:var(--mut);margin-top:4px}.lt p{margin:6px 0 0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lt.read{opacity:.55}.lt .st{font-size:12px;color:#3dff9a;white-space:nowrap}.lt .st.err{color:#ff2e93}
+.rd{position:fixed;inset:0;z-index:105;background:#0b0710;overflow:auto;-webkit-overflow-scrolling:touch}
+.rd-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(11,7,16,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.rd-bar .sp{flex:1}.rd-prog{position:absolute;left:0;bottom:-1px;height:2px;background:#3dff9a;box-shadow:0 0 8px #3dff9a;width:0}
+.rd-in{max-width:680px;margin:0 auto;padding:28px 20px 120px;font:19px/1.65 Georgia,'Times New Roman',serif;color:#e9e6ee}
+.rd-in h1.rd-t{font:800 clamp(26px,5vw,36px)/1.15 Helvetica,Arial,sans-serif;margin:0 0 10px;color:#fff}
+.rd-meta{font:14px/1.4 Helvetica,Arial,sans-serif;color:var(--mut);margin-bottom:26px}
+.rd-in a{color:#3dff9a}.rd-in blockquote{border-left:3px solid #ff2e93;margin:1em 0;padding:.2em 0 .2em 1em;color:#cfc8d8}
+.rd-in pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--p1);padding:12px;border-radius:10px;overflow:auto}
+.rd-in h2,.rd-in h3,.rd-in h4{font-family:Helvetica,Arial,sans-serif;color:#fff;line-height:1.25}
+.rd-in table{border-collapse:collapse;font-size:15px}.rd-in td,.rd-in th{border:1px solid var(--line);padding:4px 8px}
+.rd-sum{font:15px/1.5 Helvetica,Arial,sans-serif;background:color-mix(in srgb,#3dff9a 8%,var(--p1));border:1px solid color-mix(in srgb,#3dff9a 35%,transparent);border-radius:14px;padding:12px 14px;margin:0 0 24px}
+.rd-hl{position:fixed;z-index:3;transform:translate(-50%,-110%);display:none}.rd-hl.on{display:block}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
@@ -1012,7 +1030,7 @@ body.has-mp main{padding-bottom:110px}
         <div class="right"><button class="btn pri" id="n-new"><svg><use href="#i-plus"/></svg>Nuova nota</button></div></div>
     </div>
     <div class="filters">
-      <div class="seg" id="n-filter"><button data-v="tutte" class="on">Tutte</button><button data-v="pin">Fissate</button><button data-v="liste">Liste</button></div>
+      <div class="seg" id="n-filter"><button data-v="tutte" class="on">Tutte</button><button data-v="pin">Fissate</button><button data-v="liste">Liste</button><button data-v="leggi" id="n-leggi" hidden>Da leggere</button></div>
       <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="n-q" placeholder="Cerca nelle note" aria-label="Cerca nelle note"></label>
     </div>
     <div class="ngrid" id="n-grid"><div class="skel"></div></div>
@@ -1054,6 +1072,7 @@ body.has-mp main{padding-bottom:110px}
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="capri-local.js"></script>
+<script src="vendor/readability.js"></script>
 <script src="digest.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
@@ -2494,10 +2513,63 @@ function nCard(n,mini){
   <small>${fmtTime(n.upd||n.created)}${lista&&items.length?` · ${done}/${items.length} fatte`:''}</small></div>`;
 }
 function renderNotes(){
-  const g=$('#n-grid');const list=nFiltered();
+  const g=$('#n-grid');if(S.nf.f==='leggi'&&LOCAL){g.classList.add('ltw');return renderLetture(g);}g.classList.remove('ltw');const list=nFiltered();
   $('#n-sum').innerHTML=S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${S.notes.some(n=>n.pin)?`, ${S.notes.filter(n=>n.pin).length} fissate in alto e nella pagina Oggi`:''}. Si salvano da sole mentre scrivi.`:'Appunti, idee e liste (anche quella della spesa). Si salvano da sole.';
   if(!S.ready)return;
   g.innerHTML=list.length?list.map(n=>nCard(n)).join(''):(S.notes.length?`<div class="empty">${ico('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${ico('note')}<b>Nessuna nota</b>Premi “Nuova nota” per scrivere un appunto o una lista.</div>`);
+}
+/* ---------- intelligenza artificiale locale (llama.cpp sul tablet): stato ---------- */
+const AI={ok:false,stato:null};
+if(LOCAL)setTimeout(()=>fetch('api/ia',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){AI.ok=!!j.pronta;AI.stato=j;}}).catch(()=>{}),2000);
+/* ---------- leggi dopo: articoli salvati, testo pulito con Readability, senza pubblicità ---------- */
+const LT=()=>[...(CACHE.letture||new Map()).entries()].map(([id,d])=>({...d,id})).sort((a,b)=>(a.read?1:0)-(b.read?1:0)||(b.created||0)-(a.created||0));
+SUBS.letture=()=>{ltExtract();if(S.view==='note'&&S.nf.f==='leggi')renderNotes();const b=$('#n-leggi');if(b){const n=LT().filter(x=>!x.read&&x.status==='pronto').length;b.textContent='Da leggere'+(n?' · '+n:'');}};
+function renderLetture(g){const L=LT(),q=norm(S.nf.q||'');const list=q?L.filter(x=>norm([x.title,x.site,x.text].join(' ')).includes(q)):L;
+  $('#n-sum').innerHTML=L.length?`${L.filter(x=>!x.read).length} da leggere · ${L.filter(x=>x.read).length} letti. Il testo è salvato sul tablet, senza pubblicità.`:'Salva qui gli articoli da leggere con calma: il tablet scarica il testo e lo pulisce da pubblicità e distrazioni.';
+  g.innerHTML=`<div class="lt-add"><input id="lt-url" type="url" inputmode="url" placeholder="Incolla un link e premi Invio" aria-label="Link da salvare"><button class="btn pri" id="lt-go" type="button">${ico('plus')}Salva</button></div>
+  <div class="lt-list">${list.length?list.map(x=>{const min=x.words?Math.max(1,Math.round(x.words/220)):0,st=x.status==='pronto'?(x.read?'letto':min+' min'):x.status==='errore'?'non riuscito':'scarico…';
+    return `<button class="lt${x.read?' read':''}" data-lt="${esc(x.id)}" type="button"><div><b>${esc(x.title||x.url)}</b><small>${esc(x.site||'')}${x.byline?' · '+esc(x.byline):''}${x.hl&&x.hl.length?` · ${x.hl.length} ${plural(x.hl.length,'evidenziazione','evidenziazioni')}`:''}</small>${x.excerpt?`<p>${esc(x.excerpt)}</p>`:x.err?`<p>${esc(x.err)}</p>`:''}</div><span class="st${x.status==='errore'?' err':''}">${st}</span></button>`;}).join(''):`<div class="empty">${ico('book')}<b>Niente da leggere</b>Incolla un link qui sopra, oppure da iPhone dì a Siri «Capri leggi» con un link copiato.</div>`}</div>`;
+  const go=async()=>{const i=$('#lt-url'),u=i.value.trim();if(!u)return;try{const j=await dlApi('POST','api/letture',{url:/^https?:\/\//i.test(u)?u:'https://'+u});i.value='';toast(j.dup?'Era già salvato':'Salvato: lo preparo per la lettura','ok');}catch(e){toast(errMsg(e),'err');}};
+  $('#lt-go').onclick=go;$('#lt-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+  g.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{const x=LT().find(y=>y.id===b.dataset.lt);if(!x)return;if(x.status==='pronto')readerOpen(x);else if(x.status==='errore'){if(confirm(`Non sono riuscito a scaricarlo (${x.err||'errore'}). Aprire il sito originale?`))window.open(x.url,'_blank','noopener');}else toast('Ancora in preparazione…','');});
+}
+/* testo pulito: solo tag sicuri, niente script, immagini esterne o stili */
+const LT_OK=new Set(['P','H1','H2','H3','H4','H5','UL','OL','LI','BLOCKQUOTE','PRE','CODE','EM','STRONG','B','I','A','BR','HR','FIGURE','FIGCAPTION','TABLE','THEAD','TBODY','TR','TD','TH','SUP','SUB','SPAN','DIV','SECTION','ARTICLE','SMALL','MARK','DL','DT','DD']);
+function ltClean(html){const tpl=document.createElement('template');tpl.innerHTML=html;
+  const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===1){if(!LT_OK.has(c.tagName)){if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|FORM|INPUT|BUTTON|SVG|IMG|PICTURE|VIDEO|AUDIO|SOURCE|NOSCRIPT|LINK|META)$/.test(c.tagName))c.remove();else{walk(c);c.replaceWith(...c.childNodes);}continue;}
+      for(const a of [...c.attributes]){if(c.tagName==='A'&&a.name==='href'&&/^https?:/i.test(a.value))continue;c.removeAttribute(a.name);}
+      if(c.tagName==='A'){c.setAttribute('target','_blank');c.setAttribute('rel','noopener noreferrer');}walk(c);}else if(c.nodeType!==3)c.remove();}};
+  walk(tpl.content);return tpl.innerHTML.replace(/(<(div|span|section|article)>\s*<\/\2>)/g,'');}
+let ltBusy=false;
+async function ltExtract(){if(!LOCAL||ltBusy||!window.Readability)return;const todo=LT().filter(x=>x.status==='da-estrarre');if(!todo.length)return;ltBusy=true;
+  for(const x of todo){try{const r=await fetch('api/letture/raw/'+x.id,{cache:'no-store'});if(!r.ok)throw new Error('pagina non trovata');const html=await r.text();
+      const doc=new DOMParser().parseFromString(html,'text/html');const base=doc.createElement('base');base.href=x.final||x.url;doc.head.prepend(base);
+      const art=new Readability(doc,{charThreshold:300}).parse();if(!art||!art.content)throw new Error('non sono riuscito a trovare il testo dell\'articolo');
+      const clean=ltClean(art.content),text=(art.textContent||'').replace(/\s+/g,' ').trim();
+      await put('letture/'+x.id,{...body(x),status:'pronto',title:(art.title||x.title||'').trim().slice(0,300),byline:(art.byline||'').trim().slice(0,120),site:(art.siteName||x.site||'').slice(0,80),excerpt:(art.excerpt||text.slice(0,200)).slice(0,300),html:clean.slice(0,600000),text:text.slice(0,200000),words:text.split(' ').length,upd:Date.now()});
+      fetch('api/letture/raw/'+x.id,{method:'DELETE',headers:{'X-Capri':'1'}}).catch(()=>{});}
+    catch(e){await put('letture/'+x.id,{...body(x),status:'errore',err:errMsg(e),upd:Date.now()});}}
+  ltBusy=false;}
+function readerOpen(x){
+  const el=document.createElement('div');el.className='rd';el.id='reader';document.body.appendChild(el);document.body.classList.add('lock');
+  el.innerHTML=`<div class="rd-bar"><button class="btn ghost sm" data-r="x" type="button">‹ Indietro</button><span class="sp"></span>${AI.ok?`<button class="btn ghost sm" data-r="ai" type="button">✦ Riassumi</button>`:''}<a class="btn ghost sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Originale</a><button class="btn ghost sm" data-r="read" type="button">${x.read?'Da leggere':'✓ Letto'}</button><button class="btn ghost sm danger" data-r="del" type="button" aria-label="Elimina">${ico('trash')}</button><i class="rd-prog"></i></div>
+    <article class="rd-in"><h1 class="rd-t">${esc(x.title||'')}</h1><div class="rd-meta">${esc(x.site||'')}${x.byline?' · '+esc(x.byline):''}${x.words?` · ${Math.max(1,Math.round(x.words/220))} min di lettura`:''}</div>${x.sum?`<div class="rd-sum"><b>In breve</b><br>${esc(x.sum).replace(/\n/g,'<br>')}</div>`:'<div class="rd-sum" hidden></div>'}<div class="rd-body">${x.html||''}</div></article>
+    <button class="btn pri sm rd-hl" id="rd-hl" type="button">✎ Salva nel Diary</button>`;
+  const close=()=>{const pos=el.scrollTop/(el.scrollHeight-el.clientHeight||1);put('letture/'+x.id,{...body(LT().find(y=>y.id===x.id)||x),pos,upd:Date.now()});el.remove();document.body.classList.remove('lock');document.removeEventListener('selectionchange',sel);};
+  setTimeout(()=>{if(x.pos)el.scrollTop=x.pos*(el.scrollHeight-el.clientHeight);},50);
+  el.addEventListener('scroll',()=>{const p=el.querySelector('.rd-prog');if(p)p.style.width=Math.min(100,el.scrollTop/(el.scrollHeight-el.clientHeight||1)*100)+'%';});
+  const hl=el.querySelector('#rd-hl');let quote='';
+  const sel=()=>{const s=getSelection(),t=s&&String(s).trim();if(!t||t.length<8||!el.contains(s.anchorNode)){hl.classList.remove('on');return;}quote=t.slice(0,1200);const r=s.getRangeAt(0).getBoundingClientRect();hl.style.left=Math.max(90,Math.min(innerWidth-90,r.left+r.width/2))+'px';hl.style.top=Math.max(70,r.top)+'px';hl.classList.add('on');};
+  document.addEventListener('selectionchange',sel);
+  hl.addEventListener('click',async()=>{if(!quote)return;const cur=LT().find(y=>y.id===x.id)||x;const id=uid(),ms=Date.now();
+    await put('diary/'+id,{title:quote.slice(0,90)+(quote.length>90?'…':''),body:`> ${quote.replace(/\n/g,'\n> ')}\n\nDa «${cur.title}» (${cur.site||''}) · ${cur.url}`,cat:'Letture',tags:['letture'],date:isoDay(),pin:false,created:ms,upd:ms});
+    await put('letture/'+x.id,{...body(cur),hl:[...(cur.hl||[]),{x:quote.slice(0,300),at:ms}],upd:ms});getSelection().removeAllRanges();hl.classList.remove('on');toast('Salvato nel Diary','ok');});
+  el.querySelector('.rd-bar').addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r,cur=LT().find(y=>y.id===x.id)||x;
+    if(a==='x')close();
+    else if(a==='read'){await put('letture/'+x.id,{...body(cur),read:!cur.read,upd:Date.now()});close();}
+    else if(a==='del'){if(!armed(b,'Elimina'))return;close();await drop('letture/'+x.id);toast('Eliminato','ok');}
+    else if(a==='ai'){b.disabled=true;b.textContent='✦ Riassumo…';try{const j=await dlApi('POST','api/ia/riassumi',{id:x.id});const box=el.querySelector('.rd-sum');box.hidden=false;box.innerHTML='<b>In breve</b><br>'+esc(j.sum).replace(/\n/g,'<br>');b.textContent='✦ Fatto';}catch(err){toast(errMsg(err),'err');b.disabled=false;b.textContent='✦ Riassumi';}}});
+  document.addEventListener('keydown',function k(e){if(e.key==='Escape'&&document.getElementById('reader')===el){close();document.removeEventListener('keydown',k);}});
 }
 function toggleCk(id,i){const n=S.notes.find(x=>x.id===id);if(!n)return;const b=body(n);b.items=b.items||[];if(!b.items[i])return;b.items[i].d=!b.items[i].d;b.upd=Date.now();put('note/'+id,b);}
 function onNoteClick(e){
@@ -2511,6 +2583,7 @@ $('#n-grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset
 $('#n-new').onclick=()=>noteModal(null);
 $('#n-q').addEventListener('input',e=>{S.nf.q=e.target.value.trim();renderNotes();});
 $('#n-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.nf.f=b.dataset.v;$$('#n-filter button').forEach(x=>x.classList.toggle('on',x===b));renderNotes();});
+if(LOCAL){const b=$('#n-leggi');if(b)b.hidden=false;}
 function noteModal(n,kind){
   const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now()};
   d.items=d.items||[];const orig=JSON.stringify(body(d));let deleted=false;

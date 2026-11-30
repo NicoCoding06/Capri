@@ -53,6 +53,13 @@ function pickCat(text, cats, kw) {
 }
 
 function parse(raw, cfg) {
+  // un link (anche da «Condividi» o dagli appunti) va in Leggi dopo
+  const link = String(raw || "").match(/https?:\/\/\S+/);
+  if (link || /^\s*leggi\b/i.test(String(raw || ""))) {
+    let u = link ? link[0] : "";
+    if (!u) { try { const p = Pasteboard.paste(); const m = String(p || "").match(/https?:\/\/\S+/); if (m) u = m[0]; } catch (e) {} }
+    return u ? { tipo: "link", testo: u } : { tipo: "link", err: "Non trovo un link: copialo prima e riprova" };
+  }
   let text = clean(String(raw || ""));
   let low = text.toLowerCase(), tipo = "";
   for (const [t, re] of TYPES) { const m = low.match(re); if (m) { tipo = t; text = clean(text.slice(m[0].length)); low = text.toLowerCase(); break; } }
@@ -90,7 +97,7 @@ function parse(raw, cfg) {
 async function ask() {
   const a = new Alert();
   a.title = "Capri";
-  a.message = "Es. “ticket chiamare Mario domani”, “nota …”, “diario …”";
+  a.message = "Es. “ticket chiamare Mario domani”, “nota …”, “diario …”, “leggi” (con un link copiato)";
   a.addTextField("Cosa aggiungo?", "");
   a.addAction("Aggiungi");
   a.addCancelAction("Annulla");
@@ -106,7 +113,7 @@ function done(msg, ok) {
   }
 }
 
-let input = args.shortcutParameter || (args.plainTexts && args.plainTexts[0]) || (args.queryParameters && args.queryParameters.testo) || "";
+let input = args.shortcutParameter || (args.urls && args.urls[0]) || (args.plainTexts && args.plainTexts[0]) || (args.queryParameters && args.queryParameters.testo) || "";
 if (!input && !config.runsWithSiri) input = await ask();
 if (!String(input).trim()) { done("Non ho ricevuto niente da aggiungere.", false); }
 else {
@@ -117,7 +124,7 @@ else {
   else {
     try {
       const r = await call({ p_action: "aggiungi", p_tipo: p.tipo, p_testo: p.testo || "", p_importo: p.importo == null ? null : p.importo, p_categoria: p.categoria || "", p_extra: p.extra || "" });
-      const msg = p.tipo === "spesa" ? "Spesa di " + eur(p.importo) + " registrata" + (p.categoria && p.categoria !== "Altro" ? " in " + p.categoria : "") + "."
+      const msg = p.tipo === "link" ? (r.dup ? "Era già in Leggi dopo." : "Salvato in Leggi dopo: lo trovi in Capri, Note.") : p.tipo === "spesa" ? "Spesa di " + eur(p.importo) + " registrata" + (p.categoria && p.categoria !== "Altro" ? " in " + p.categoria : "") + "."
         : p.tipo === "ticket" ? "Ticket " + (r && r.num ? "numero " + r.num + " " : "") + "creato: " + p.testo + (p.extra ? ", scadenza " + p.extra.split("-").reverse().join("/") : "") + "."
         : p.tipo === "diary" ? "Appunto salvato nel Diary." : "Nota salvata.";
       done(msg, true);

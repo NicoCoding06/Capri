@@ -152,7 +152,7 @@ const fileOf = (p) => path.join(DATA, 'allegati', p);
 
 // ------------------------------------------------------------------ Siri e widget (stessa logica della funzione SQL capri_api)
 function romeToday() { return rome(new Date()).today; }
-function capriApi(b) {
+async function capriApi(b) {
   const tok = (getDoc('apitoken', 'main') || {}).token || '';
   const given = String(b.p_token || '');
   if (given.length < 32 || tok.length < 32 || given.length !== tok.length || !timingSafeEqual(Buffer.from(given), Buffer.from(tok))) throw Object.assign(new Error('token non valido'), { code: 400 });
@@ -185,6 +185,9 @@ function capriApi(b) {
   } else if (b.p_tipo === 'diary') {
     if (!testo) throw Object.assign(new Error('testo mancante'), { code: 400 });
     c = 'diary'; data = { title: testo, body: String(b.p_extra || ''), cat: String(b.p_categoria || '').trim(), tags: [], date: today, pin: false, created: ms, upd: ms };
+  } else if (b.p_tipo === 'link') {
+    const url = (testo.match(/https?:\/\/\S+/) || [])[0]; if (!url) throw Object.assign(new Error('nessun link'), { code: 400 });
+    return { ok: true, tipo: 'link', ...(await letturaAdd(url)) };
   } else throw Object.assign(new Error('tipo non valido'), { code: 400 });
   setDoc(c, id, data);
   return { ok: true, tipo: b.p_tipo, id, num: num ?? null };
@@ -351,6 +354,33 @@ async function ytPump() {
   ytPump();
 }
 function ytNotify() { broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID }); }
+
+// ------------------------------------------------------------------ leggi dopo
+// Il tablet scarica la pagina; il testo pulito lo estrae il sito con Readability (serve un browser) e lo salva nel documento.
+const LT_DIR = path.join(DATA, 'letture'); fs.mkdirSync(LT_DIR, { recursive: true });
+async function letturaAdd(url) {
+  let u; try { u = new URL(String(url).trim()); } catch (e) { throw Object.assign(new Error('Link non valido'), { code: 400 }); }
+  if (!/^https?:$/.test(u.protocol)) throw Object.assign(new Error('Solo link http o https'), { code: 400 });
+  if (!process.env.CAPRI_LT_PROVA && (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(u.hostname) || u.hostname.endsWith('.ts.net'))) throw Object.assign(new Error('Questo link non si può salvare'), { code: 400 });
+  const dup = Object.entries(DB.docs.letture || {}).find(([, d]) => d.url === u.href);
+  if (dup) return { id: dup[0], dup: true };
+  const id = 'lt' + randomBytes(6).toString('hex'), ms = now();
+  setDoc('letture', id, { url: u.href, title: u.hostname, site: u.hostname.replace(/^www\./, ''), status: 'scarico', created: ms, upd: ms, read: false });
+  (async () => {
+    try {
+      const r = await fetch(u.href, { headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Mobile Safari/537.36', 'Accept-Language': 'it-IT,it;q=0.9,en;q=0.6' }, redirect: 'follow', signal: AbortSignal.timeout(25000) });
+      if (!r.ok) throw new Error('il sito ha risposto ' + r.status);
+      const ct = r.headers.get('content-type') || '';
+      if (!/html|xml/i.test(ct)) throw new Error('non è una pagina di testo');
+      const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 5 * 1048576) throw new Error('pagina troppo grande');
+      const cs = (ct.match(/charset=([\w-]+)/i) || buf.subarray(0, 2000).toString('latin1').match(/<meta[^>]+charset=["']?([\w-]+)/i) || [])[1] || 'utf-8';
+      let html; try { html = new TextDecoder(cs).decode(buf); } catch (e) { html = buf.toString('utf8'); }
+      await fsp.writeFile(path.join(LT_DIR, id + '.html'), html);
+      const d = getDoc('letture', id); if (d) setDoc('letture', id, { ...d, status: 'da-estrarre', final: r.url, upd: now() });
+    } catch (e) { const d = getDoc('letture', id); if (d) setDoc('letture', id, { ...d, status: 'errore', err: e.message, upd: now() }); }
+  })();
+  return { id };
+}
 
 // ------------------------------------------------------------------ riconoscere i brani (AcoustID + MusicBrainz)
 // Per i brani senza titolo/artista nei tag: impronta audio con fpcalc → AcoustID → MusicBrainz. I file non vengono toccati:
@@ -778,7 +808,7 @@ const handler = async (req, res) => {
     }
     if (p === '/api/rpc/capri_api' || p === '/rest/v1/rpc/capri_api') {
       if (req.method === 'OPTIONS') return send(res, 204, '');
-      return send(res, 200, capriApi(await readJson(req)));
+      return send(res, 200, await capriApi(await readJson(req)));
     }
     if (p.startsWith('/api/')) return api(req, res, u, ip);
     if (req.method === 'GET' || req.method === 'HEAD') { if (await serveStatic(req, res, p)) return; }
@@ -880,6 +910,10 @@ async function api(req, res, u, ip) {
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }
+  if (p === '/api/letture' && m === 'POST') { const b = await readJson(req); return send(res, 200, await letturaAdd(b.url)); }
+  const lr = p.match(/^\/api\/letture\/raw\/(lt[0-9a-f]{12})$/);
+  if (lr && m === 'GET') { try { return send(res, 200, await fsp.readFile(path.join(LT_DIR, lr[1] + '.html'), 'utf8'), 'text/plain; charset=utf-8'); } catch (e) { return fail(res, 404, 'non trovato'); } }
+  if (lr && m === 'DELETE') { await fsp.unlink(path.join(LT_DIR, lr[1] + '.html')).catch(() => {}); return send(res, 200, { ok: true }); }
   if (p === '/api/riconosci' && m === 'GET') { let senza = null; try { senza = (await musicLib()).filter((t) => !t.tg || /artista sconosciuto/i.test(t.a || '')).length; } catch (e) {} return send(res, 200, { ...ID, senza, fpcalc: !!fpcalcBin(), key: !!keys().acoustid }); }
   if (p === '/api/riconosci' && m === 'POST') { const b = await readJson(req); if (b.stop) { ID.stop = true; return send(res, 200, { ok: true }); } await identifyRun(!!b.tutti); return send(res, 200, { ok: true }); }
   if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid, podcastindex: !!(k.piKey && k.piSecret) }); }

@@ -737,6 +737,24 @@ body.msel #mp{display:none!important}
 .pt-code{font:800 64px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.25em;text-align:center;color:#3dff9a;text-shadow:0 0 30px rgba(61,255,154,.45);margin:6px 0 14px}
 .pt-url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#ff2e93;word-break:break-all}
 .pt-req{margin-top:14px;display:grid;gap:4px;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:12px}
+/* leggi dopo */
+.lt-add{display:flex;gap:10px;margin-bottom:14px}.lt-add input{flex:1}
+.lt-list{display:grid;gap:10px}
+.lt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--p1);border:1px solid var(--line);cursor:pointer;text-align:left;color:inherit;width:100%}
+.lt b{display:block;font-size:16px;line-height:1.3}.lt small{display:block;color:var(--mut);margin-top:4px}.lt p{margin:6px 0 0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lt.read{opacity:.55}.lt .st{font-size:12px;color:#3dff9a;white-space:nowrap}.lt .st.err{color:#ff2e93}
+.rd{position:fixed;inset:0;z-index:105;background:#0b0710;overflow:auto;-webkit-overflow-scrolling:touch}
+.rd-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(11,7,16,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.rd-bar .sp{flex:1}.rd-prog{position:absolute;left:0;bottom:-1px;height:2px;background:#3dff9a;box-shadow:0 0 8px #3dff9a;width:0}
+.rd-in{max-width:680px;margin:0 auto;padding:28px 20px 120px;font:19px/1.65 Georgia,'Times New Roman',serif;color:#e9e6ee}
+.rd-in h1.rd-t{font:800 clamp(26px,5vw,36px)/1.15 Helvetica,Arial,sans-serif;margin:0 0 10px;color:#fff}
+.rd-meta{font:14px/1.4 Helvetica,Arial,sans-serif;color:var(--mut);margin-bottom:26px}
+.rd-in a{color:#3dff9a}.rd-in blockquote{border-left:3px solid #ff2e93;margin:1em 0;padding:.2em 0 .2em 1em;color:#cfc8d8}
+.rd-in pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--p1);padding:12px;border-radius:10px;overflow:auto}
+.rd-in h2,.rd-in h3,.rd-in h4{font-family:Helvetica,Arial,sans-serif;color:#fff;line-height:1.25}
+.rd-in table{border-collapse:collapse;font-size:15px}.rd-in td,.rd-in th{border:1px solid var(--line);padding:4px 8px}
+.rd-sum{font:15px/1.5 Helvetica,Arial,sans-serif;background:color-mix(in srgb,#3dff9a 8%,var(--p1));border:1px solid color-mix(in srgb,#3dff9a 35%,transparent);border-radius:14px;padding:12px 14px;margin:0 0 24px}
+.rd-hl{position:fixed;z-index:3;transform:translate(-50%,-110%);display:none}.rd-hl.on{display:block}
 .dl{display:grid;gap:16px}
 .dl-box{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px}
 .dl-box h3{margin:0 0 4px;font-size:18px}.dl-box p{margin:0 0 12px}
@@ -1012,7 +1030,7 @@ body.has-mp main{padding-bottom:110px}
         <div class="right"><button class="btn pri" id="n-new"><svg><use href="#i-plus"/></svg>Nuova nota</button></div></div>
     </div>
     <div class="filters">
-      <div class="seg" id="n-filter"><button data-v="tutte" class="on">Tutte</button><button data-v="pin">Fissate</button><button data-v="liste">Liste</button></div>
+      <div class="seg" id="n-filter"><button data-v="tutte" class="on">Tutte</button><button data-v="pin">Fissate</button><button data-v="liste">Liste</button><button data-v="leggi" id="n-leggi" hidden>Da leggere</button></div>
       <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="n-q" placeholder="Cerca nelle note" aria-label="Cerca nelle note"></label>
     </div>
     <div class="ngrid" id="n-grid"><div class="skel"></div></div>
@@ -1054,6 +1072,7 @@ body.has-mp main{padding-bottom:110px}
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="capri-local.js"></script>
+<script src="vendor/readability.js"></script>
 <script src="digest.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
