@@ -87,6 +87,7 @@ async function loadAll(){
 }
 function onRealtime(pl){
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
+  if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
   if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}dlJobs();dlCv();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
@@ -1705,6 +1706,7 @@ function muStatus(){
   else sum.innerHTML=`<span class="mu-st"><i></i>Nessun dispositivo acceso</span>${OFF.ids().size?` · ${OFF.ids().size} ${plural(OFF.ids().size,'brano','brani')} sul telefono`:''}${h.at?` · ultimo segnale da ${esc((h.info&&h.info.name)||'dispositivo')} ${esc(ago(+h.at))}`:''}${MU.err&&h.url?' · '+esc(MU.err):''}${n?` · vedi la libreria, ma per ascoltare serve il tablet (o il PC) acceso con Capri Musica`:''}`;
   acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
     ${n?`<button class="btn${MSEL.on?' pri':''}" data-ma="${MACT.push(()=>mselToggleMode(!MSEL.on))-1}">${ico('check')}${MSEL.on?'Fine':'Seleziona'}</button>`:''}
+    ${LOCAL&&n?`<button class="btn${PT.on?' pri':''}" data-ma="${MACT.push(partyModal)-1}">🎉 ${PT.on?'Festa · '+esc(PT.code):'Festa'}</button>`:''}
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
 }
 /* ---------- Scarica musica (solo Capri sul tablet): il tablet cerca su YouTube e scarica con yt-dlp ---------- */
@@ -2004,6 +2006,37 @@ function alarmBanner(run,cur){let b=$('#al-bn');if(!run){if(b)b.remove();return;
   if(!b){b=document.createElement('div');b.id='al-bn';b.className='al-bn';document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target.closest('[data-alstop]')){dlApi('POST','api/sveglia',{stop:true}).catch(()=>{});b.remove();}});}
   b.innerHTML=`${ico('bell')}<span><b>Sveglia</b>${cur?' · '+esc(cur):''}</span><button class="btn sm pri" data-alstop type="button">Ferma</button>`;}
 if(LOCAL)setTimeout(()=>fetch('api/sveglia',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.run)alarmBanner(true,j.cur);}).catch(()=>{}),3000);
+/* ---------- modalità festa: gli ospiti chiedono canzoni dal loro telefono ---------- */
+const PT={on:false,code:'',host:'',url:'',after:0};
+const myHostId=(()=>{try{let v=localStorage.getItem('capri-host-id');if(!v){v='h'+Math.random().toString(36).slice(2,10);localStorage.setItem('capri-host-id',v);}return v;}catch(e){return 'h-'+Date.now();}})();
+const partyIsMine=()=>PT.on&&PT.host===myHostId;
+function partyEvent(pl){
+  if(pl.on===false){const was=PT.on;Object.assign(PT,{on:false,code:'',host:''});if(was)toast('Modalità festa finita','ok');renderMusic();return;}
+  if(pl.code){Object.assign(PT,{on:true,code:pl.code,host:pl.host});renderMusic();}
+  if(pl.add&&partyIsMine()){const id=pl.add.id;if(!MU.by[id])return;
+    if(MU.qi<0||!MU.queue.length){mPlayList([id],0,'Festa');}
+    else{const at=Math.min(MU.queue.length,MU.qi+1+PT.after);MU.queue.splice(at,0,id);MU.orig.push(id);PT.after++;mSave();mUI();if(!$('#mpf-q').hidden)mQueue();}
+    toast(`🎉 ${pl.add.by?pl.add.by+' ha chiesto':'Richiesta'}: ${pl.add.t}`,'ok');}
+}
+function partyNow(){if(!partyIsMine())return;const t=MU.by[MU.queue[MU.qi]];
+  fetch('api/festa',{method:'POST',headers:{'X-Capri':'1','Content-Type':'application/json'},body:JSON.stringify({host:myHostId,ora:t&&!AU.paused?{i:t.i,t:t.t,a:t.a,pic:t.pic}:null})}).catch(()=>{});}
+async function partyModal(){let st={};try{st=await dlApi('GET','api/festa');}catch(e){}Object.assign(PT,{on:!!st.on,code:st.code||'',host:st.host||'',url:st.url||''});
+  const draw=()=>{const lan=PT.url;
+    DLG.querySelector('#pt-b').innerHTML=PT.on?`<div class="pt-code">${esc(PT.code)}</div>
+      <p style="text-align:center;margin:0 0 14px">Gli ospiti, collegati al <b>Wi-Fi di casa</b>, aprono<br><b class="pt-url">${esc(lan||'http://<indirizzo del tablet>:8081/festa')}</b><br>e scrivono questo codice.</p>
+      ${partyIsMine()?'<p class="mini" style="text-align:center">Le canzoni chieste finiscono nella coda di <b>questo dispositivo</b>, una dopo l\'altra dopo quella che suona.</p>':'<p class="mini" style="text-align:center;color:#ff2e93">La musica della festa suona su un altro dispositivo. Per farla suonare qui, spegni e riaccendi la festa da questo.</p>'}
+      ${(st.req||[]).length?`<div class="pt-req"><b>Chieste finora</b>${st.req.slice(-8).reverse().map(r=>`<div>${esc(r.t)} <span class="mini">${r.by?'· '+esc(r.by):''}</span></div>`).join('')}</div>`:''}`
+      :`<p style="margin:0 0 6px">Chi è a casa tua può chiedere canzoni dal proprio telefono: apre una pagina sul Wi-Fi, scrive un codice e sceglie dalla tua musica. Non vede nient'altro di Capri.</p><p class="mini">La festa dura al massimo 8 ore. Le canzoni suonano su questo dispositivo.</p>`;
+    DLG.querySelector('#pt-go').textContent=PT.on?'Finisci la festa':'Inizia la festa';};
+  openModal(`<div class="mh"><h2>🎉 Modalità festa</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div id="pt-b"></div>
+  <div class="mf">${PT.on?'<button class="btn ghost" id="pt-copy" type="button">Copia l\'indirizzo</button>':''}<span class="sp"></span><button class="btn pri" id="pt-go" type="button"></button></div>`);
+  draw();
+  $('#pt-go').onclick=async()=>{try{const j=await dlApi('POST','api/festa',{on:!PT.on,host:myHostId});Object.assign(PT,{on:!!j.on,code:j.code||'',host:j.on?myHostId:'',url:j.url||PT.url});PT.after=0;
+      if(PT.on){partyNow();closeModal();partyModal();}else{closeModal();toast('Festa finita','ok');}renderMusic();}catch(e){toast(errMsg(e),'err');}};
+  const cp=$('#pt-copy');if(cp)cp.onclick=async()=>{if(await copyText(PT.url+'?c='+PT.code))toast('Indirizzo copiato','ok');};
+}
+if(LOCAL)setTimeout(()=>fetch('api/festa',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on)Object.assign(PT,{on:true,code:j.code,host:j.host,url:j.url||''});}).catch(()=>{}),2500);
+AU.addEventListener('play',partyNow);AU.addEventListener('pause',partyNow);
 /* ---------- statistiche ---------- */
 function muStatsHtml(){const p=mPlays(),ids=p.ids||{},days=p.days||{},art=p.art||{};const tot=Object.values(days).reduce((a,b)=>a+b,0);
   const d0=new Date(),sum=n=>{let x=0;for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d.getDate()-i);x+=days[isoDay(d)]||0;}return x;};

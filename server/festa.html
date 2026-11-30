@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07050a">
+<title>Capri · Festa</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#07050a;color:#fff;font:16px/1.4 Helvetica,Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(800px 400px at 90% -10%,rgba(255,46,147,.22),transparent 70%),radial-gradient(700px 400px at -10% 110%,rgba(61,255,154,.14),transparent 70%),#07050a}
+main{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 40px}
+h1{margin:0;font-size:34px;letter-spacing:-.02em}h1 b{color:#ff2e93}.k{font:700 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#3dff9a}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:16px;margin-top:16px}
+input{width:100%;font:inherit;font-size:17px;color:#fff;background:#120d17;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px 14px;min-height:48px}
+input:focus{outline:2px solid #3dff9a;border-color:transparent}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;background:#ff2e93;color:#fff}
+button.g{background:#3dff9a;color:#07050a}button.o{background:none;border:1px solid rgba(255,255,255,.2);color:#fff}button[disabled]{opacity:.5}
+.row{display:flex;gap:10px}.row input{flex:1}
+.code{font:800 34px/1 ui-monospace,Menlo,monospace;letter-spacing:.4em;text-align:center}
+.np{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center}.np img,.np i{width:64px;height:64px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,#ff2e93,#5b1bff);display:block}
+.np b{display:block;font-size:18px}.np span{color:#a3a3ae}
+.t{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}.t:last-child{border:0}
+.t img,.t i{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#1b1420;display:block}
+.t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.t span{display:block;color:#a3a3ae;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t button{padding:8px 12px;min-height:38px;font-size:14px}
+.msg{min-height:22px;margin-top:10px;color:#3dff9a}.err{color:#ff2e93}
+.mini{color:#a3a3ae;font-size:14px}[hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#3dff9a;color:#07050a;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 0 24px -4px #3dff9a;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <p class="k">// capri · modalità festa</p>
+  <h1>Chiedi una <b>canzone</b></h1>
+  <section class="card" id="entra">
+    <p style="margin:0 0 12px">Scrivi il codice che vedi sullo schermo di chi fa la musica.</p>
+    <input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="····" aria-label="Codice della festa">
+    <input id="nome" style="margin-top:10px" maxlength="24" placeholder="Il tuo nome (facoltativo)" aria-label="Il tuo nome">
+    <button class="g" id="go" style="width:100%;margin-top:12px">Entra</button>
+    <p class="msg err" id="emsg"></p>
+  </section>
+  <section id="dentro" hidden>
+    <div class="card"><p class="k" style="margin:0 0 10px">In riproduzione</p><div class="np" id="np"><i></i><div><b>—</b><span>&nbsp;</span></div></div></div>
+    <div class="card"><div class="row"><input id="q" type="search" placeholder="Cerca titolo o artista" autocomplete="off" aria-label="Cerca"></div><div id="res"></div></div>
+    <div class="card" id="reqc" hidden><p class="k" style="margin:0 0 6px">Richieste</p><div id="req"></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  'use strict';
+  var $=function(s){return document.querySelector(s);},LIB=[],T=0;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+  function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(T);T=setTimeout(function(){e.classList.remove('on');},2600);}
+  function api(m,u,b){return fetch(u,{method:m,headers:b?{'Content-Type':'application/json','X-Capri':'1'}:{'X-Capri':'1'},body:b?JSON.stringify(b):undefined,credentials:'same-origin',cache:'no-store'})
+    .then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok)throw new Error(j.message||('errore '+r.status));return j;});});}
+  function cover(t){return t&&t.pic?'<img src="festa/cover/'+esc(t.i)+'" alt="" loading="lazy">':'<i></i>';}
+  try{$('#nome').value=localStorage.getItem('capri-festa-nome')||'';}catch(e){}
+  try{var qc=(location.search.match(/[?&]c=(\d{4})/)||[])[1];if(qc)$('#code').value=qc;}catch(e){}
+  function enter(){var c=$('#code').value.replace(/\D/g,'');if(c.length!==4){$('#emsg').textContent='Il codice ha 4 cifre.';return;}
+    $('#go').disabled=true;api('POST','festa/api/entra',{code:c}).then(function(){try{localStorage.setItem('capri-festa-nome',$('#nome').value.trim());}catch(e){}start();})
+      .catch(function(e){$('#emsg').textContent=e.message;}).then(function(){$('#go').disabled=false;});}
+  $('#go').addEventListener('click',enter);$('#code').addEventListener('keydown',function(e){if(e.key==='Enter')enter();});
+  function start(){api('GET','festa/api/lib').then(function(j){LIB=j.tracks||[];$('#entra').hidden=true;$('#dentro').hidden=false;draw();stato();setInterval(stato,8000);$('#q').focus();})
+    .catch(function(){$('#entra').hidden=false;$('#dentro').hidden=true;});}
+  function draw(){var w=norm($('#q').value.trim()),list=w?LIB.filter(function(t){return norm(t.t+' '+t.a+' '+(t.al||'')).indexOf(w)>=0;}):LIB.slice().sort(function(){return Math.random()-.5;});
+    $('#res').innerHTML=(w?'':'<p class="mini" style="margin:12px 0 4px">Qualche idea a caso:</p>')+list.slice(0,40).map(function(t){return '<div class="t">'+cover(t)+'<div><b>'+esc(t.t)+'</b><span>'+esc(t.a)+'</span></div><button data-id="'+esc(t.i)+'">Chiedi</button></div>';}).join('')+(w&&!list.length?'<p class="mini" style="margin-top:12px">Nessuna canzone trovata.</p>':'');}
+  var QT=0;$('#q').addEventListener('input',function(){clearTimeout(QT);QT=setTimeout(draw,150);});
+  $('#res').addEventListener('click',function(e){var b=e.target.closest('button[data-id]');if(!b)return;b.disabled=true;
+    api('POST','festa/api/chiedi',{id:b.getAttribute('data-id'),nome:$('#nome').value.trim()}).then(function(){b.textContent='✓ In coda';toast('Richiesta inviata!');stato();})
+      .catch(function(x){b.disabled=false;toast(x.message);});});
+  function stato(){api('GET','festa/api/stato').then(function(j){var n=j.ora;
+      $('#np').innerHTML=n?cover(n)+'<div><b>'+esc(n.t)+'</b><span>'+esc(n.a)+'</span></div>':'<i></i><div><b>In pausa</b><span>&nbsp;</span></div>';
+      $('#reqc').hidden=!(j.req&&j.req.length);$('#req').innerHTML=(j.req||[]).slice(-10).reverse().map(function(r){return '<div class="t">'+cover(r)+'<div><b>'+esc(r.t)+'</b><span>'+esc(r.a)+(r.by?' · chiesta da '+esc(r.by):'')+'</span></div><span></span></div>';}).join('');})
+    .catch(function(e){if(/finita|non attiva|codice/i.test(e.message)){$('#dentro').hidden=true;$('#entra').hidden=false;$('#emsg').textContent='La festa è finita o il codice è cambiato.';}});}
+  api('GET','festa/api/stato').then(start).catch(function(){});
+})();
+</script>
+</body>

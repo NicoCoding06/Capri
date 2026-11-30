@@ -528,6 +528,51 @@ function alarmTick() {
   alarmRun(cfg);
 }
 
+// ------------------------------------------------------------------ modalità festa: gli ospiti sul Wi-Fi di casa chiedono canzoni
+const PARTY = { on: false, code: '', host: '', until: 0, ora: null, req: [], guests: new Map(), lastByIp: new Map() };
+const FESTA_HTML = (() => { try { return fs.readFileSync(path.join(SITE, 'server', 'festa.html'), 'utf8'); } catch (e) { return ''; } })();
+const FESTA_CSP = (() => { const m = FESTA_HTML.match(/<script>([\s\S]*?)<\/script>/); const h = m ? createHash('sha256').update(m[1]).digest('base64') : '';
+  return `default-src 'none'; script-src 'sha256-${h}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`; })();
+function partyActive() { if (PARTY.on && now() > PARTY.until) { partyStop(); } return PARTY.on; }
+function partyStop() { Object.assign(PARTY, { on: false, code: '', host: '', ora: null, req: [] }); PARTY.guests.clear(); broadcast({ eventType: 'PARTY', on: false }); }
+function guest(req) { const g = cookies(req).capri_g; return g && PARTY.guests.has(g) ? PARTY.guests.get(g) : null; }
+let PLIB = { at: 0, tracks: [] };
+async function partyLib() { if (now() - PLIB.at < 60000 && PLIB.tracks.length) return PLIB.tracks;
+  const del = (getDoc('music', 'deleted') || {}).ids || {};
+  PLIB = { at: now(), tracks: (await musicLib()).filter((t) => !del[t.i]).map((t) => ({ i: t.i, t: t.t, a: t.a, al: t.al || '', pic: t.pic ? 1 : 0 })) }; return PLIB.tracks; }
+async function festa(req, res, u) {
+  const p = u.pathname, m = req.method, ip = req.socket.remoteAddress || '';
+  if (p === '/festa' || p === '/festa/') return send(res, 200, FESTA_HTML, MIME['.html'], { 'Content-Security-Policy': FESTA_CSP });
+  if (m !== 'GET' && req.headers['x-capri'] !== '1') return fail(res, 403, 'richiesta non valida');
+  if (p === '/festa/api/entra' && m === 'POST') {
+    if (tooMany('festa' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto');
+    const b = await readJson(req);
+    if (!partyActive()) return fail(res, 400, 'La festa non è attiva');
+    if (String(b.code || '') !== PARTY.code) { (tries.get('festa' + ip) || []).push(now()); return fail(res, 400, 'Codice sbagliato'); }
+    const g = randomBytes(18).toString('base64url'); PARTY.guests.set(g, { ip, at: now(), n: 0 });
+    return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': `capri_g=${g}; HttpOnly; SameSite=Strict; Path=/festa; Max-Age=43200` });
+  }
+  const gg = guest(req);
+  if (!partyActive() || !gg) return fail(res, 401, 'La festa è finita o il codice è cambiato');
+  if (p === '/festa/api/lib') return send(res, 200, { tracks: await partyLib() });
+  if (p === '/festa/api/stato') return send(res, 200, { ora: PARTY.ora, req: PARTY.req.slice(-15).map((r) => ({ i: r.i, t: r.t, a: r.a, by: r.by, pic: r.pic })) });
+  if (p === '/festa/api/chiedi' && m === 'POST') {
+    const b = await readJson(req), lib = await partyLib(), t = lib.find((x) => x.i === b.id);
+    if (!t) return fail(res, 400, 'Canzone non trovata');
+    const last = PARTY.lastByIp.get(ip) || 0; if (now() - last < 15000) return fail(res, 429, 'Aspetta qualche secondo prima di chiederne un\'altra');
+    if (gg.n >= 25) return fail(res, 429, 'Hai già chiesto tante canzoni: lascia spazio agli altri');
+    if (PARTY.req.slice(-30).some((r) => r.i === t.i && now() - r.at < 30 * 60000)) return fail(res, 409, 'È già nella coda');
+    PARTY.lastByIp.set(ip, now()); gg.n++;
+    const r = { ...t, by: String(b.nome || '').replace(/[<>]/g, '').trim().slice(0, 24), at: now() };
+    PARTY.req.push(r); PARTY.req = PARTY.req.slice(-60);
+    broadcast({ eventType: 'PARTY', on: true, add: { id: t.i, by: r.by, t: t.t } });
+    return send(res, 200, { ok: true });
+  }
+  const cm = p.match(/^\/festa\/cover\/([0-9a-f]{16})$/);
+  if (cm) return proxyMusic(req, res, `/c/${cm[1]}?${msig('c.' + cm[1], musicKey())}`);
+  fail(res, 404, 'non trovato');
+}
+
 // ------------------------------------------------------------------ stato del tablet
 let BAT = { at: 0, v: null };
 function battery() {
@@ -619,6 +664,7 @@ const handler = async (req, res) => {
   const p = u.pathname;
   const ip = (!req.lan && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '';
   try {
+    if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
     if (p.startsWith('/cal/') && /^\/cal\/[\w-]{32,80}\.ics$/.test(p)) {
       const f = getDoc('calfeed', 'main') || {}, want = '/cal/' + f.token + '.ics';
@@ -757,6 +803,17 @@ async function api(req, res, u, ip) {
     return res.end(enc);
   }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
+  if (p === '/api/festa' && m === 'GET') { partyActive(); return send(res, 200, { on: PARTY.on, code: PARTY.code, host: PARTY.host, until: PARTY.until, url: DB.meta.lan ? DB.meta.lan + 'festa' : '', ospiti: PARTY.guests.size, req: PARTY.req.slice(-20) }); }
+  if (p === '/api/festa' && m === 'POST') {
+    const b = await readJson(req);
+    if (b.ora !== undefined) { if (partyActive() && b.host === PARTY.host) { PARTY.ora = b.ora && b.ora.i ? { i: String(b.ora.i).slice(0, 16), t: String(b.ora.t || '').slice(0, 200), a: String(b.ora.a || '').slice(0, 200), pic: b.ora.pic ? 1 : 0 } : null; } return send(res, 200, { ok: true }); }
+    if (b.on) {
+      Object.assign(PARTY, { on: true, code: String(1000 + Math.floor(Math.random() * 9000)), host: String(b.host || '').slice(0, 40), until: now() + 8 * 3600e3, req: [], ora: null }); PARTY.guests.clear();
+      broadcast({ eventType: 'PARTY', on: true, code: PARTY.code, host: PARTY.host });
+      log('🎉 Festa iniziata, codice', PARTY.code);
+    } else partyStop();
+    return send(res, 200, { on: PARTY.on, code: PARTY.code, url: DB.meta.lan ? DB.meta.lan + 'festa' : '' });
+  }
   if (p === '/api/sveglia' && m === 'POST') {
     const b = await readJson(req);
     if (b.stop) { ALARM.stop = true; await agent('stopplay', 'x'); return send(res, 200, { ok: true }); }
