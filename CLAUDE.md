@@ -89,6 +89,10 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   «Artista - Titolo»; nei casi dubbi, se attiva, l'IA locale con `parseIA` che accetta solo parole già presenti nel nome). `/api/nomi` GET stato e
   proposte, POST {} cerca, {applica:[{i,t,a}]} salva in `music/meta` con `src:'pulizia'` (poi «Riconosci» può ancora completarli), {stop}.
   Anche i nuovi download da YouTube perdono queste scritte (`--replace-in-metadata meta_title`).
+  Artisti: `splitArtist` (artista principale; «, ; x feat ft» → «(feat. …)» nel titolo; «&/e» divisi solo se la prima parte esiste da sola),
+  stessa grafia ovunque (la più usata). Lavora anche sui brani già corretti (tiene album/anno/MusicBrainz). Una volta dopo l'aggiornamento parte da
+  sola e applica le proposte sicure (`DB.meta.nomiAuto`), con annullamento ({annulla}, `DB.meta.nomiUndo`). Nel sito `muArtists` raggruppa per
+  artista principale senza badare alle maiuscole e mette nella pagina dell'artista anche i brani dove è ospite.
 - Leggi dopo (Note → Da leggere, coll `letture`): il server scarica la pagina (`/api/letture`, `letture/raw/<id>`), il sito estrae il testo con
   `vendor/readability.js` (Mozilla, Apache 2.0) e lo ripulisce (`ltClean`: niente script, immagini, stili); lettore con evidenziazioni → Diary (cat «Letture»).
   Siri/Condividi: tipo `link` in `capri_api`. Prova: `CAPRI_LT_PROVA=1` permette link locali.

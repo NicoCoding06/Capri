@@ -1799,8 +1799,16 @@ const mcv=(id,cls='')=>`<span class="mcv ${cls}"${id?` data-cv="${id}"`:''}>${ic
 function muAlbums(list){const m=new Map();for(const t of list){const art=t.aa||t.a||'';const k=(t.al||'(senza album)')+'\u0001'+art.toLowerCase();if(!m.has(k))m.set(k,{k,al:t.al||'Senza album',a:art,tr:[]});m.get(k).tr.push(t);}
   const out=[...m.values()];for(const a of out){a.tr.sort((x,y)=>(x.dn||0)-(y.dn||0)||(x.n||0)-(y.n||0)||x.t.localeCompare(y.t));a.y=(a.tr.find(t=>t.y)||{}).y||'';a.cv=cvId(a.tr);}
   return out.sort((x,y)=>x.a.localeCompare(y.a,'it')||x.al.localeCompare(y.al,'it'));}
-function muArtists(list){const m=new Map();for(const t of list){const a=t.a||'Artista sconosciuto';if(!m.has(a))m.set(a,{a,tr:[]});m.get(a).tr.push(t);}
-  return [...m.values()].map(x=>({...x,cv:cvId(x.tr)})).sort((x,y)=>x.a.localeCompare(y.a,'it'));}
+/* artisti: «A, B», «A feat. B», «A x B» contano come A; maiuscole e minuscole non separano più lo stesso artista.
+   Nella pagina di un artista ci sono anche i brani dove compare come ospite. */
+const artMain=a=>String(a||'').split(/\s+(?:feat\.?|ft\.?|featuring)\s+|\s*[,;]\s*|\s+[x×]\s+/i)[0].trim()||'Artista sconosciuto';
+function muArtists(list){const m=new Map(),name=new Map();
+  for(const t of list){const a=artMain(t.a),k=a.toLowerCase();if(!m.has(k)){m.set(k,{a,tr:[],ospite:[]});name.set(k,new Map());}m.get(k).tr.push(t);const c=name.get(k);c.set(a,(c.get(a)||0)+1);}
+  for(const [k,x] of m){x.a=[...name.get(k)].sort((p,q)=>q[1]-p[1])[0][0];}
+  const fe=list.filter(t=>/\b(feat|ft)\b|,|\s[x×]\s/i.test(t.a+' '+t.t));
+  if(fe.length){const rx=[...m].filter(([k])=>k.length>2).map(([k,x])=>[k,x,new RegExp('(^|[^\\p{L}])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\p{L}])','u')]);
+    for(const t of fe){const txt=(t.a+' '+t.t).toLowerCase(),own=artMain(t.a).toLowerCase();for(const [k,x,r] of rx)if(k!==own&&r.test(txt))x.ospite.push(t);}}
+  return [...m.values()].map(x=>({...x,tr:x.tr.concat(x.ospite)})).map(x=>({...x,cv:cvId(x.tr)})).sort((x,y)=>x.a.localeCompare(y.a,'it'));}
 /* data di aggiunta = quando il file è arrivato nella cartella (t.m, in secondi) */
 const MUPER=[['tutto','Sempre'],['1','Oggi'],['7','7 giorni'],['30','30 giorni'],['90','3 mesi'],['365','1 anno']];
 const muPer=list=>{const d=+MU.per||0;if(!d)return list;const lim=Date.now()/1000-d*86400;return list.filter(t=>(+t.m||0)>=lim);};
@@ -1854,6 +1862,7 @@ function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
   const al=$('#dl-id-all');if(al)al.onclick=async()=>{if(!confirm('Controllo tutta la libreria con MusicBrainz? Con molti brani ci vuole tempo (circa un secondo a brano).'))return;try{await dlApi('POST','api/riconosci',{tutti:true});}catch(e){toast(errMsg(e),'err');}};
 }
 /* pulizia dei nomi: propone, tu controlli e applichi (i file restano com'erano) */
+const nmUndo=c=>c.undo&&c.undo.n?`<button class="btn ghost sm" id="dl-nm-undo" type="button">Annulla l'ultima pulizia (${c.undo.n} ${plural(c.undo.n,'brano','brani')}, ${new Date(c.undo.at).toLocaleDateString('it-IT',{day:'numeric',month:'short'})})</button>`:'';
 function dlNm(){const el=$('#dl-nm');if(!el)return;const c=DL.nm||{},L=c.list||[];DL.nmOff=DL.nmOff||{};
   if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;el.innerHTML=`<h3>Pulisci i nomi</h3><p class="mini">Controllo ${c.done} di ${c.tot}${c.ia?` · ${c.ia} sistemati dall'IA`:''}${c.cur?` · Bit pensa a «${esc(c.cur)}»`:''}</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div><button class="btn sm" id="dl-nm-stop" type="button">Ferma</button></div>`;}
   else if(L.length){const sel=L.filter(x=>!DL.nmOff[x.i]).length;
@@ -1861,10 +1870,11 @@ function dlNm(){const el=$('#dl-nm');if(!el)return;const c=DL.nm||{},L=c.list||[
     <div class="nm-l">${L.map(x=>`<div class="nm-r${DL.nmOff[x.i]?' off':''}"><input type="checkbox" data-nmk="${esc(x.i)}" ${DL.nmOff[x.i]?'':'checked'} aria-label="Applica"><div><s>${esc(x.da.a)} · ${esc(x.da.t)}</s>
       <div class="nm-in"><input data-nmt="${esc(x.i)}" value="${esc(x.a.t)}" aria-label="Titolo"><input data-nma="${esc(x.i)}" value="${esc(x.a.a)}" aria-label="Artista"></div>
       ${x.src==='ia'?'<small class="nm-b">✦ IA</small>':x.dubbio?'<small class="nm-b warn">da controllare</small>':''}</div></div>`).join('')}</div>
-    <div class="dl-row"><button class="btn pri" id="dl-nm-ok" type="button">Applica ${sel}</button><button class="btn ghost sm" id="dl-nm-re" type="button">${ico('refresh')}Ricontrolla</button></div>`;}
-  else el.innerHTML=`<h3>Pulisci i nomi</h3><p class="mini">Sistema i nomi disordinati dei brani, tipo «Artista - Titolo (Official Video) [HD]» o «01 - track_name»: tiene solo titolo e artista. ${c.iaOk?'Per i casi dubbi chiede all\'IA locale, che può solo riordinare le parole, non inventarne.':'Con l\'IA locale attiva (menu ⋯) risolve anche i casi dubbi.'} I file non vengono toccati.${c.at&&!c.run?' Ultimo controllo: nessun nome da sistemare.':''}</p><div class="dl-row" style="margin-top:0"><button class="btn pri" id="dl-nm-go" type="button">${ico('search')}Cerca i nomi da sistemare</button></div>`;
+    <div class="dl-row"><button class="btn pri" id="dl-nm-ok" type="button">Applica ${sel}</button><button class="btn ghost sm" id="dl-nm-re" type="button">${ico('refresh')}Ricontrolla</button>${nmUndo(c)}</div>`;}
+  else el.innerHTML=`<h3>Pulisci i nomi</h3><p class="mini">Sistema i nomi disordinati dei brani, tipo «Artista - Titolo (Official Video) [HD]» o «01 - track_name», e gli artisti: «Sfera Ebbasta, Shiva» diventa artista «Sfera Ebbasta» con «(feat. Shiva)» nel titolo, e lo stesso artista scritto in modi diversi si unisce. ${c.iaOk?'Per i casi dubbi chiede all\'IA locale, che può solo riordinare le parole, non inventarne.':'Con l\'IA locale attiva (menu ⋯) risolve anche i casi dubbi.'} I file non vengono toccati.${c.at&&!c.run?' Ultimo controllo: nessun nome da sistemare.':''}</p><div class="dl-row" style="margin-top:0"><button class="btn pri" id="dl-nm-go" type="button">${ico('search')}Cerca i nomi da sistemare</button>${nmUndo(c)}</div>`;
   const go=$('#dl-nm-go')||$('#dl-nm-re');if(go)go.onclick=async()=>{go.disabled=true;try{DL.nm=await dlApi('POST','api/nomi',{});DL.nmOff={};dlNm();}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
   const st=$('#dl-nm-stop');if(st)st.onclick=()=>dlApi('POST','api/nomi',{stop:true}).catch(()=>{});
+  const un=$('#dl-nm-undo');if(un)un.onclick=async()=>{if(!armed(un,'Conferma'))return;try{await dlApi('POST','api/nomi',{annulla:true});toast('Nomi tornati come prima','ok');dlNmLoad();}catch(e){toast(errMsg(e),'err');}};
   el.querySelectorAll('[data-nmk]').forEach(b=>b.onchange=()=>{DL.nmOff[b.dataset.nmk]=!b.checked;b.closest('.nm-r').classList.toggle('off',!b.checked);const n=L.filter(x=>!DL.nmOff[x.i]).length,k=$('#dl-nm-ok');if(k)k.textContent='Applica '+n;});
   const ok=$('#dl-nm-ok');if(ok)ok.onclick=async()=>{const ap=L.filter(x=>!DL.nmOff[x.i]).map(x=>({i:x.i,t:el.querySelector(`[data-nmt="${CSS.escape(x.i)}"]`).value,a:el.querySelector(`[data-nma="${CSS.escape(x.i)}"]`).value}));
     if(!ap.length)return;ok.disabled=true;try{const j=await dlApi('POST','api/nomi',{applica:ap});toast(`${j.n} ${plural(j.n,'nome sistemato','nomi sistemati')}`,'ok');await dlNmLoad();}catch(e){toast(errMsg(e),'err');ok.disabled=false;}};

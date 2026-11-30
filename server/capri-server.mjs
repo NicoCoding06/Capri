@@ -24,7 +24,7 @@ import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 import { createAI, P as PROMPT } from './ai.mjs';
-import { ruleClean, parseIA, IA_PROMPT } from './nomi.mjs';
+import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -452,33 +452,53 @@ async function identifyRun(all) {
 // ------------------------------------------------------------------ pulizia dei nomi («Artista - Titolo (Official Video) [HD]» → titolo e artista)
 // Regole per i casi chiari; l'IA locale (se attiva) per quelli dubbi, con il vincolo di usare solo parole già presenti nel nome.
 const NM = { run: false, tot: 0, done: 0, ia: 0, cur: '', list: [], at: 0, stop: false };
-async function nomiRun() {
+async function nomiRun(auto) {
   if (NM.run) return;
-  const lib = await musicLib(), meta = (getDoc('music', 'meta') || {}).ids || {};
+  const raw = await musicLib(), meta = (getDoc('music', 'meta') || {}).ids || {};
+  // valori come li vede il sito: le correzioni già fatte (riconoscimento, pulizie precedenti) contano
+  const lib = raw.map((t) => { const f = meta[t.i]; return f && f.t ? { ...t, t: f.t, a: f.a || t.a, fix: f } : t; });
+  // artisti che esistono da soli (per decidere se «A & B» è un duo o due artisti) e grafia più usata di ogni artista
+  const known = new Set(), cnt = new Map();
+  for (const t of lib) { const m = splitArtist(t.a).main; if (!m) continue; known.add(m.toLowerCase());
+    const k = m.toLowerCase(), c = cnt.get(k) || new Map(); c.set(m, (c.get(m) || 0) + 1); cnt.set(k, c); }
+  const canon = new Map([...cnt].map(([k, c]) => [k, [...c].sort((x, y) => y[1] - x[1] || (/[a-z]/.test(x[0]) ? -1 : 1))[0][0]]));
   const todo = [];
   for (const t of lib) {
-    if (meta[t.i]) continue; // già corretto (riconosciuto o pulito)
-    const r = ruleClean(t);
-    if (r.t !== t.t || r.a !== t.a || r.dubbio) todo.push({ tr: t, r });
+    if (t.fix && t.fix.src === 'pulizia-no') continue; // proposta già scartata
+    const r = ruleClean({ ...t, known, canon });
+    if (r.t !== t.t || r.a !== t.a || (r.dubbio && !t.fix)) todo.push({ tr: t, r });
   }
   const useIA = iaOn() && iaCfg().on;
-  Object.assign(NM, { run: true, tot: todo.length, done: 0, ia: 0, cur: '', list: [], at: now(), stop: false }); ytNotify();
+  Object.assign(NM, { run: true, tot: todo.length, done: 0, ia: 0, cur: '', list: [], at: now(), stop: false, auto: !!auto }); ytNotify();
   (async () => {
     for (const { tr, r } of todo) {
       if (NM.stop) break;
       let to = { t: r.t, a: r.a }, src = 'regole';
-      if (r.dubbio && useIA) {
+      if (r.dubbio && useIA && !tr.fix) {
         NM.cur = tr.t; ytNotify();
-        try { const x = parseIA(await AI.chat(IA_PROMPT, `Nome: ${tr.t}\nCanale o artista indicato: ${tr.a}`, { max: 60, temp: 0 }), tr); if (x) { to = { t: x.t, a: x.a || r.a }; src = 'ia'; NM.ia++; } }
+        try { const x = parseIA(await AI.chat(IA_PROMPT, `Nome: ${tr.t}\nCanale o artista indicato: ${tr.a}`, { max: 60, temp: 0 }), tr);
+          if (x) { const y = ruleClean({ t: x.t, a: x.a || r.a, known, canon }); to = { t: y.t, a: y.a }; src = 'ia'; NM.ia++; } }
         catch (e) { log('Pulizia nomi IA:', e.message); }
       }
-      if (to.t !== tr.t || to.a !== tr.a) NM.list.push({ i: tr.i, da: { t: tr.t, a: tr.a }, a: to, src, dubbio: r.dubbio && src !== 'ia' });
+      if (to.t !== tr.t || to.a !== tr.a) NM.list.push({ i: tr.i, da: { t: tr.t, a: tr.a }, a: to, src, dubbio: r.dubbio && src !== 'ia' && !tr.fix });
       NM.done++; if (NM.done % 10 === 0) ytNotify();
     }
+    if (auto && NM.list.length) { const n = nomiApply(NM.list.filter((x) => !x.dubbio).map((x) => ({ i: x.i }))); log(`🧹 Pulizia automatica: ${n} brani sistemati (si può annullare)`); }
     Object.assign(NM, { run: false, cur: '' }); log(`🧹 Pulizia nomi: ${NM.list.length} proposte su ${NM.done} brani`); ytNotify();
   })();
 }
-const nomiState = () => ({ run: NM.run, tot: NM.tot, done: NM.done, ia: NM.ia, cur: NM.cur, list: NM.list, at: NM.at, iaOk: iaOn() && iaCfg().on });
+// salva le correzioni (tenendo album, anno e dati di MusicBrainz già trovati) e ricorda com'era prima, per poter annullare
+function nomiApply(items) {
+  const meta = { ...((getDoc('music', 'meta') || {}).ids || {}) }, want = new Map(items.map((x) => [String(x.i), x])), prev = {}; let n = 0;
+  for (const x of NM.list) { const w = want.get(x.i); if (!w) continue;
+    const t = String(w.t || x.a.t).trim().slice(0, 200), a = String(w.a || x.a.a).trim().slice(0, 200); if (!t) continue;
+    prev[x.i] = meta[x.i] || null; const old = meta[x.i] || {};
+    meta[x.i] = { ...old, t, a, al: old.al || '', y: old.y || '', src: old.src && old.src !== 'pulizia' ? old.src : 'pulizia', clean: 1, at: now() }; n++; }
+  setDoc('music', 'meta', { ids: meta }); NM.list = NM.list.filter((x) => !want.has(x.i));
+  DB.meta.nomiUndo = { at: now(), prev }; save(); ytNotify();
+  return n;
+}
+const nomiState = () => ({ undo: DB.meta.nomiUndo ? { at: DB.meta.nomiUndo.at, n: Object.keys(DB.meta.nomiUndo.prev || {}).length } : null, auto: !!NM.auto, run: NM.run, tot: NM.tot, done: NM.done, ia: NM.ia, cur: NM.cur, list: NM.list, at: NM.at, iaOk: iaOn() && iaCfg().on });
 
 // ------------------------------------------------------------------ copertine mancanti: cerca il brano su YouTube e usa l'anteprima del video
 const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null, src: { mb: 0, yt: 0 } };
@@ -1003,14 +1023,10 @@ async function api(req, res, u, ip) {
   if (p === '/api/nomi' && m === 'POST') {
     const b = await readJson(req);
     if (b.stop) { NM.stop = true; return send(res, 200, { ok: true }); }
-    if (Array.isArray(b.applica)) {
-      const meta = { ...((getDoc('music', 'meta') || {}).ids || {}) }, want = new Map(b.applica.map((x) => [String(x.i), x])); let n = 0;
-      for (const x of NM.list) { const w = want.get(x.i); if (!w) continue;
-        const t = String(w.t || x.a.t).trim().slice(0, 200), a = String(w.a || x.a.a).trim().slice(0, 200); if (!t) continue;
-        meta[x.i] = { t, a, al: '', y: '', src: 'pulizia', at: now() }; n++; }
-      setDoc('music', 'meta', { ids: meta }); NM.list = NM.list.filter((x) => !want.has(x.i)); ytNotify();
-      return send(res, 200, { ok: true, n });
-    }
+    if (Array.isArray(b.applica)) { const n = nomiApply(b.applica); return send(res, 200, { ok: true, n }); }
+    if (b.annulla) { const u = DB.meta.nomiUndo; if (!u) return fail(res, 400, 'niente da annullare');
+      const meta = { ...((getDoc('music', 'meta') || {}).ids || {}) }; for (const [id, v] of Object.entries(u.prev || {})) { if (v) meta[id] = v; else delete meta[id]; }
+      setDoc('music', 'meta', { ids: meta }); delete DB.meta.nomiUndo; save(); ytNotify(); return send(res, 200, { ok: true }); }
     if (b.scarta) { NM.list = NM.list.filter((x) => x.i !== b.scarta); return send(res, 200, { ok: true }); }
     try { await nomiRun(); } catch (e) { return fail(res, 400, e.message); }
     return send(res, 200, nomiState());
@@ -1272,6 +1288,9 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
+setTimeout(async function nomiAuto(tries = 0) { if ((DB.meta.nomiAuto || 0) >= 2) return;
+  try { await musicLib(); } catch (e) { if (tries < 20) setTimeout(() => nomiAuto(tries + 1), 60000); return; }
+  DB.meta.nomiAuto = 2; save(); nomiRun(true).catch((e) => log('Pulizia automatica:', e.message)); }, 45000);
 setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); if (rome(new Date()).hour >= 6) iaWeek(false).catch((e) => log('IA settimana:', e.message)); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });

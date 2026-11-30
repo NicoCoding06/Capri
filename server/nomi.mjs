@@ -22,6 +22,29 @@ export function cleanTitle(t) {
   return tidy(s);
 }
 
+// «Sfera Ebbasta, Shiva», «Anna feat. Guè», «Lazza x Sfera» → artista principale + featuring nel titolo.
+// «&» e «e» si dividono solo se la prima parte esiste già da sola nella libreria (così «Simon & Garfunkel» resta intero).
+const FEAT_RE = /\s+(?:feat\.?|ft\.?|featuring|with|con)\s+/i;
+export function splitArtist(a, known) {
+  let s = String(a || '').trim(); if (!s) return { main: s, feat: [] };
+  let feat = [];
+  const f = s.split(FEAT_RE); if (f.length > 1) { s = f[0]; feat = f.slice(1).join(', ').split(/\s*(?:,|;|&|\s+x\s+|\s+e\s+)\s*/i); }
+  let parts = s.split(/\s*[,;／]\s*|\s+[x×]\s+/i).filter(Boolean);
+  if (parts.length === 1 && known) { const amp = s.split(/\s+(?:&|e|and)\s+/i); if (amp.length > 1 && known.has(amp[0].toLowerCase())) parts = amp; }
+  const main = parts[0] || s; feat = parts.slice(1).concat(feat).map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== main.toLowerCase());
+  return { main: main.trim(), feat: [...new Set(feat)] };
+}
+function withFeat(t, feat) {
+  if (!feat.length) return t;
+  const low = t.toLowerCase(), miss = feat.filter((x) => !low.includes(x.toLowerCase()));
+  if (!miss.length) return t.replace(/\s+(?:ft\.?|featuring)\s+/i, ' feat. ');
+  if (/\((?:feat|ft)\.?\s+[^)]*\)/i.test(t)) return t.replace(/\((?:feat|ft)\.?\s+([^)]*)\)/i, (m, x) => `(feat. ${x}, ${miss.join(', ')})`);
+  if (/\s(?:feat|ft)\.?\s/i.test(t)) return t + ', ' + miss.join(', ');
+  return `${t} (feat. ${miss.join(', ')})`;
+}
+// «ft. X» lasciato nel titolo dopo la pulizia → «(feat. X)»
+const tidyFeat = (t) => t.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+([^()\[\]]+)$/i, ' (feat. $1)');
+
 // regole: restituisce {t,a} pulito e quanto è sicuro (alto = basta la regola, basso = meglio chiedere all'IA)
 export function ruleClean(tr) {
   const a0 = String(tr.a || ''), t0 = String(tr.t || '');
@@ -37,7 +60,10 @@ export function ruleClean(tr) {
   }
   if (/^[a-z0-9\s]+$/.test(t) && t.length > 3) t = t.replace(/\b\w/g, (c) => c.toUpperCase()); // tutto minuscolo
   if (!t) t = t0;
-  return { t, a: a || a0, dubbio };
+  a = a || a0;
+  if (!UNKNOWN.test(a)) { const sp = splitArtist(a, tr.known); a = sp.main; t = withFeat(tidyFeat(t), sp.feat); } else t = tidyFeat(t);
+  if (tr.canon && tr.canon.get(a.toLowerCase())) a = tr.canon.get(a.toLowerCase()); // stessa grafia ovunque («sfera ebbasta» → «Sfera Ebbasta»)
+  return { t, a, dubbio };
 }
 
 export const IA_PROMPT = 'Ricevi il nome disordinato di una canzone (preso da un file o da YouTube). Rispondi con DUE righe esatte:\nTITOLO: il titolo della canzone\nARTISTA: l\'artista (con eventuali «feat.»)\nTogli scritte come Official Video, Lyrics, HD, numeri di traccia. Usa solo parole presenti nel testo ricevuto, non inventare nulla. Se l\'artista non c\'è scrivi ARTISTA: ?';
