@@ -1766,8 +1766,14 @@ function muSig(what){const k=muKey();if(!k)return'';const e=Math.ceil(Date.now()
   let q=MU.sigs.get(ck);if(!q){q=`e=${e}&s=${b64u(hmac256(k,ck).buffer).slice(0,32)}`;if(MU.sigs.size>4000)MU.sigs.clear();MU.sigs.set(ck,q);}return q;}
 function muUrl(kind,id){const h=muHost();if(!h||!h.url)return'';const q=muSig(id?kind+'.'+id:kind);return q?`${h.url}/${id?kind+'/'+id:kind}?${q}`:'';}
 const muDeleted=()=>((muDoc('deleted')||{}).ids)||{};
+/* ritocco solo per come si vede (i dati e i file restano uguali): «Artista - Titolo [Video]» → «Titolo», «A;B» → «A, B» */
+const MU_JUNK=/\s*[\(\[](?:official[^\)\]]*|video(?: ufficiale)?|audio(?: ufficiale)?|lyrics?(?: video)?|testo|visuali[sz]er|hd|hq|4k|explicit)[\)\]]/gi;
+function muTidy(t){let a=String(t.a||'').replace(/\s*;\s*/g,', ').replace(/\s*-\s*topic$/i,''),x=String(t.t||'').replace(MU_JUNK,'').trim();
+  const m=a.split(/,\s*/)[0].toLowerCase();if(m&&x.toLowerCase().startsWith(m+' - '))x=x.slice(m.length+3).trim();
+  x=x.replace(/\s*\[(feat\.?[^\]]*)\]/i,' ($1)');
+  return x===t.t&&a===t.a?t:{...t,t:x||t.t,a:a||t.a,aa:t.aa?String(t.aa).replace(/\s*;\s*/g,', '):t.aa};}
 function muSetLib(j){const gone=muDeleted();if(j.tracks!==MU.lib)MU.raw=Array.isArray(j.tracks)?j.tracks:[];const fx=((CACHE.music&&CACHE.music.get('meta'))||{}).ids||{};
-  MU.lib=(MU.raw||[]).filter(t=>!gone[t.i]).map(t=>{const f=fx[t.i];return f&&f.t?{...t,t:f.t,a:f.a||t.a,aa:'',al:f.al||t.al,y:f.y||t.y,fixed:f.src}:t;});MU.libAt=j.at||0;MU.by={};const ac={};
+  MU.lib=(MU.raw||[]).filter(t=>!gone[t.i]).map(t=>{const f=fx[t.i];return muTidy(f&&f.t?{...t,t:f.t,a:f.a||t.a,aa:'',al:f.al||t.al,y:f.y||t.y,fixed:f.src}:t);});MU.libAt=j.at||0;MU.by={};const ac={};
   const ak=t=>(t.al||'')+'\u0001'+(t.aa||t.a||'').toLowerCase();
   for(const t of MU.lib){MU.by[t.i]=t;if(t.pic&&t.al&&!ac[ak(t)])ac[ak(t)]=t.i;}
   for(const t of MU.lib)t.cv=t.pic?t.i:(t.al&&ac[ak(t)])||'';}
