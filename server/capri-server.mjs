@@ -13,6 +13,7 @@ import http from 'node:http';
 import https from 'node:https';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline';
@@ -138,14 +139,28 @@ async function readJson(req) { const b = await readBody(req); try { return b.len
 
 // ------------------------------------------------------------------ file del sito
 const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.js|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
+// compressione: le pagine e i dati viaggiano compressi (brotli/gzip) e le pagine già scaricate non si riscaricano (ETag → 304)
+const ZC = new Map();
+function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }
+function zip(buf, e) { return e === 'br' ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : zlib.gzipSync(buf, { level: 6 }); }
+function sendZ(req, res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
+  const b = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)), e = enc(req);
+  if (!e || b.length < 2048) return send(res, code, b, type, extra);
+  const z = zip(b, e); res.writeHead(code, { 'Content-Type': type, 'Content-Length': z.length, 'Content-Encoding': e, Vary: 'Accept-Encoding', 'Cache-Control': 'no-store', ...SEC, ...extra }); res.end(z);
+}
 async function serveStatic(req, res, p) {
   if (p === '/' || p === '') p = '/index.html';
   if (p === '/config.js') { send(res, 200, `window.CAPRI_CONFIG={local:true,url:location.origin,key:'locale',server:${JSON.stringify(VERSION)}};\n`, MIME['.js']); return true; }
   if (!STATIC.test(p)) return false;
   const f = path.join(SITE, decodeURIComponent(p));
   try {
-    const data = await fsp.readFile(f);
-    send(res, 200, data, MIME[path.extname(f)] || 'application/octet-stream', { 'Cache-Control': 'no-cache' });
+    const st = await fsp.stat(f), type = MIME[path.extname(f)] || 'application/octet-stream', e = /^(text|application\/(javascript|json|manifest))|svg/.test(type) ? enc(req) : '';
+    const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}${e ? '-' + e : ''}"`;
+    if (req.headers['if-none-match'] === tag) { res.writeHead(304, { ETag: tag, 'Cache-Control': 'no-cache', ...SEC }); res.end(); return true; }
+    let c = ZC.get(f + e);
+    if (!c || c.tag !== tag) { const raw = await fsp.readFile(f); c = { tag, body: e && raw.length > 1024 ? zip(raw, e) : raw, z: e && raw.length > 1024 }; ZC.set(f + e, c); }
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': c.body.length, 'Cache-Control': 'no-cache', ETag: tag, ...(c.z ? { 'Content-Encoding': e, Vary: 'Accept-Encoding' } : {}), ...SEC });
+    res.end(req.method === 'HEAD' ? undefined : c.body);
   } catch (e) { fail(res, 404, 'non trovato'); }
   return true;
 }
@@ -1036,7 +1051,7 @@ async function api(req, res, u, ip) {
     const only = u.searchParams.get('coll');
     const list = only ? rows.filter((r) => r.coll === only) : rows;
     const from = +(u.searchParams.get('from') || 0), to = +(u.searchParams.get('to') || list.length - 1);
-    return send(res, 200, list.slice(from, to + 1));
+    return sendZ(req, res, 200, list.slice(from, to + 1));
   }
   const dm = p.match(/^\/api\/docs\/([\w-]{1,40})\/([\w.-]{1,120})$/);
   if (dm && m === 'PUT') { const b = await readJson(req); if (!b || typeof b.data !== 'object' || b.data === null) return fail(res, 400, 'dati mancanti'); setDoc(dm[1], dm[2], b.data); return send(res, 200, { ok: true }); }
