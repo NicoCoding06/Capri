@@ -1064,6 +1064,13 @@ html{scroll-behavior:smooth}body.lock{overscroll-behavior:none}
 .ia-prop label{display:flex;gap:10px;align-items:flex-start}.ia-prop input{margin-top:3px;accent-color:#9b7bff}
 .ia-plan{white-space:pre-wrap;line-height:1.55}.ia-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#5b1bff;color:#fff;font-size:12px;margin-right:4px}
 .ia-foot{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}.ia-foot .sp{flex:1}
+
+/* finestrelle di conferma */
+.uia{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:ovIn .18s ease}
+.uia.out{animation:ovOut .2s ease forwards}.uia.out .uia-b{animation:dlgOut .2s ease forwards}
+.uia-b{width:min(380px,100%);background:var(--p1);border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:dlgIn .28s var(--spring)}
+.uia-b p{margin:0 0 14px;line-height:1.45;font-size:16px}.uia-i{width:100%;margin-bottom:14px}
+.uia-f{display:flex;gap:8px;justify-content:flex-end}.uia-f .btn{min-width:96px}
 </style>
 </head>
 <body data-v="oggi">

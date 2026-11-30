@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-yXZY+PgAKrO5wstD4dp6oEkN2obSR5d2JiAMAqrHG2Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-WLjzV95QccurH4sD3L5qo83wWLhk3Q0UTbxj/2BiNmI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1064,6 +1064,13 @@ html{scroll-behavior:smooth}body.lock{overscroll-behavior:none}
 .ia-prop label{display:flex;gap:10px;align-items:flex-start}.ia-prop input{margin-top:3px;accent-color:#9b7bff}
 .ia-plan{white-space:pre-wrap;line-height:1.55}.ia-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#5b1bff;color:#fff;font-size:12px;margin-right:4px}
 .ia-foot{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}.ia-foot .sp{flex:1}
+
+/* finestrelle di conferma */
+.uia{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:ovIn .18s ease}
+.uia.out{animation:ovOut .2s ease forwards}.uia.out .uia-b{animation:dlgOut .2s ease forwards}
+.uia-b{width:min(380px,100%);background:var(--p1);border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:dlgIn .28s var(--spring)}
+.uia-b p{margin:0 0 14px;line-height:1.45;font-size:16px}.uia-i{width:100%;margin-bottom:14px}
+.uia-f{display:flex;gap:8px;justify-content:flex-end}.uia-f .btn{min-width:96px}
 </style>
 </head>
 <body data-v="oggi">
@@ -1651,10 +1658,20 @@ function netBar(on,txt){let b=document.getElementById('netbar');if(!on){if(b){b.
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.append(b);}b.className='';b.innerHTML=`<span class="nb-dot"></span>${esc(txt||'Senza collegamento')}<span class="mut"> · riprovo da solo</span>`;}
 addEventListener('offline',()=>netBar(true,navigator.onLine?'Collegamento perso':'Sei offline'));addEventListener('online',()=>{if(!NETBAD)netBar(false);});
 const OV=$('#ov'),DLG=$('#dlg');let onClose=null;
-function openModal(html,{wide=false,close=null}={}){DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'');OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
+function openModal(html,{wide=false,close=null}={}){try{if(!(history.state&&history.state.cm))history.pushState({cm:1},'');}catch(e){}DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'');OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
+function uiAsk(msg,{input=null,ok='OK',cancel='Annulla',danger=false}={}){return new Promise(res=>{
+  const w=document.createElement('div');w.className='uia';w.innerHTML=`<div class="uia-b" role="dialog" aria-modal="true"><p>${esc(msg).replace(/\n/g,'<br>')}</p>${input!==null?`<input class="uia-i" value="${esc(input)}" maxlength="120">`:''}<div class="uia-f"><button class="btn ghost" data-r="0" type="button">${esc(cancel)}</button><button class="btn ${danger?'danger':'pri'}" data-r="1" type="button">${esc(ok)}</button></div></div>`;
+  document.body.append(w);const i=w.querySelector('.uia-i');setTimeout(()=>{if(i){i.focus();i.select();}else w.querySelector('[data-r="1"]').focus();},40);
+  const done=v=>{w.classList.add('out');setTimeout(()=>w.remove(),220);document.removeEventListener('keydown',kd,true);res(v);};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(input!==null?null:false);}else if(e.key==='Enter'){e.stopPropagation();e.preventDefault();done(input!==null?i.value:true);}};document.addEventListener('keydown',kd,true);
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1'?(input!==null?i.value:true):(input!==null?null:false));else if(e.target===w)done(input!==null?null:false);});});}
+const uiConfirm=(msg,o={})=>uiAsk(msg,{ok:/elimin|togli|esci|disattiv/i.test(msg)?'Conferma':'OK',danger:/elimin|togli|esci|disattiv/i.test(msg),...o});
+const uiPrompt=(msg,val='',o={})=>uiAsk(msg,{input:val||'',ok:'Salva',...o});
 function closeModal(){if(OV.hidden)return;const c=onClose;onClose=null;try{if(c)c();}catch(e){console.error(e);}
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){try{const g=OV.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));g.classList.add('ov-ghost');g.setAttribute('aria-hidden','true');document.body.append(g);setTimeout(()=>g.remove(),300);}catch(e){}}
-  OV.hidden=true;DLG.innerHTML='';document.body.classList.remove('lock');S.redraw=null;}
+  OV.hidden=true;DLG.innerHTML='';document.body.classList.remove('lock');S.redraw=null;
+  setTimeout(()=>{if(OV.hidden&&history.state&&history.state.cm){CMBACK=true;history.back();}},0);}
+let CMBACK=false;addEventListener('popstate',()=>{if(CMBACK){CMBACK=false;return;}if(!OV.hidden)closeModal();});
 DLG.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeModal();});
 document.addEventListener('keydown',e=>{if(OV.hidden)return;if(e.key==='Escape'){e.preventDefault();closeModal();}else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){const b=DLG.querySelector('.mf .btn.pri');if(b){e.preventDefault();b.click();}}});
 function armed(b,label='Conferma'){if(b.dataset.armed)return true;b.dataset.armed='1';const o=b.innerHTML;b.textContent=label;b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.innerHTML=o;b.classList.remove('warn');}},3500);return false;}
@@ -1844,7 +1861,7 @@ function tCard(t){
     <div class="tk-f"><button class="btn sm ghost" data-act="open">Apri</button>${!done&&n!==null&&n<=0?'<button class="btn sm ghost" data-act="snooze" title="Sposta la scadenza">Rimanda</button>':''}${done?'':'<button class="btn sm ghost" data-act="focus" title="Lavoraci adesso, senza distrazioni">Focus</button>'}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?'Riapri':'✓ Completa'}</button></div>
   </article>`;
 }
-function renderTickets(){
+function renderTickets(){if(S.view==='ticket'&&matchMedia('(pointer:coarse)').matches&&S.tickets.some(t=>t.status!=='fatto'))hintOnce('tkswipe','Scorri un ticket a destra per completarlo, a sinistra per rimandarlo');
   const sel=$('#t-cat');const cv=S.tf.cat;
   sel.innerHTML='<option value="">Tutte le categorie</option>'+cfg().tcats.map(c=>`<option ${c.n===cv?'selected':''}>${esc(c.n)}</option>`).join('');
   const act=S.tickets.filter(t=>t.status!=='fatto');
@@ -1921,6 +1938,8 @@ function swipeRows(root,sel,acts){let S2=null;
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
   root.addEventListener('click',e=>{if(Date.now()-SWIPED<450){e.stopPropagation();e.preventDefault();}},true);
 }
+/* suggerimenti che compaiono una sola volta, per far scoprire i gesti */
+function hintOnce(k,msg){try{if(localStorage.getItem('capri-hint-'+k))return;localStorage.setItem('capri-hint-'+k,'1');}catch(e){return;}setTimeout(()=>toast('💡 '+msg,''),900);}
 /* rimanda un ticket: scelte rapide */
 function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat=((6-wd+7)%7)||7;
   const opts=[[1,'Domani'],[2,'Dopodomani'],[sat,'Sabato'],[mon,'Lunedì prossimo'],[7,'Tra una settimana'],[30,'Tra un mese']];
@@ -1963,7 +1982,8 @@ async function toggleDone(t){
   b.status=done?'fatto':'aperto';b.upd=Date.now();if(done)b.doneAt=Date.now();else delete b.doneAt;
   b.notes=(b.notes||[]).concat({t:Date.now(),x:done?'Ticket completato.':'Ticket riaperto.'});
   const nx=done?await spawnNext(b):null;
-  if(await put('tickets/'+t.id,b))toast(done?`#${t.num} completato`+(nx?` · il prossimo (#${nx.num}) scade il ${fmtDate(nx.due)}`:''):`#${t.num} riaperto`,'ok');
+  if(done&&navigator.vibrate)navigator.vibrate(15);
+  if(await put('tickets/'+t.id,b))toast(done?`✓ #${t.num} completato`+(nx?` · il prossimo (#${nx.num}) scade il ${fmtDate(nx.due)}`:''):`#${t.num} riaperto`,'ok',done&&!nx?{label:'Annulla',fn:()=>{const c=S.tickets.find(x=>x.id===t.id);if(c&&c.status==='fatto')toggleDone(c);}}:null);
 }
 function persistTicketPart(id,part){
   const base=S.tickets.find(t=>t.id===id);if(!base)return Promise.resolve(false);
@@ -2910,7 +2930,7 @@ function renderLetture(g){const L=LT(),q=norm(S.nf.q||'');const list=q?L.filter(
     return `<button class="lt${x.read?' read':''}" data-lt="${esc(x.id)}" type="button"><div><b>${esc(x.title||x.url)}</b><small>${esc(x.site||'')}${x.byline?' · '+esc(x.byline):''}${x.hl&&x.hl.length?` · ${x.hl.length} ${plural(x.hl.length,'evidenziazione','evidenziazioni')}`:''}</small>${x.excerpt?`<p>${esc(x.excerpt)}</p>`:x.err?`<p>${esc(x.err)}</p>`:''}</div><span class="st${x.status==='errore'?' err':''}">${st}</span></button>`;}).join(''):`<div class="empty">${ico('book')}<b>Niente da leggere</b>Incolla un link qui sopra, oppure da iPhone dì a Siri «Capri leggi» con un link copiato.</div>`}</div>`;
   const go=async()=>{const i=$('#lt-url'),u=i.value.trim();if(!u)return;try{const j=await dlApi('POST','api/letture',{url:/^https?:\/\//i.test(u)?u:'https://'+u});i.value='';toast(j.dup?'Era già salvato':'Salvato: lo preparo per la lettura','ok');}catch(e){toast(errMsg(e),'err');}};
   $('#lt-go').onclick=go;$('#lt-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
-  g.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{const x=LT().find(y=>y.id===b.dataset.lt);if(!x)return;if(x.status==='pronto')readerOpen(x);else if(x.status==='errore'){if(confirm(`Non sono riuscito a scaricarlo (${x.err||'errore'}). Aprire il sito originale?`))window.open(x.url,'_blank','noopener');}else toast('Ancora in preparazione…','');});
+  g.querySelectorAll('[data-lt]').forEach(b=>b.onclick=async()=>{const x=LT().find(y=>y.id===b.dataset.lt);if(!x)return;if(x.status==='pronto')readerOpen(x);else if(x.status==='errore'){if(await uiConfirm(`Non sono riuscito a scaricarlo (${x.err||'errore'}). Aprire il sito originale?`))window.open(x.url,'_blank','noopener');}else toast('Ancora in preparazione…','');});
 }
 /* testo pulito: solo tag sicuri, niente script, immagini esterne o stili */
 const LT_OK=new Set(['P','H1','H2','H3','H4','H5','UL','OL','LI','BLOCKQUOTE','PRE','CODE','EM','STRONG','B','I','A','BR','HR','FIGURE','FIGCAPTION','TABLE','THEAD','TBODY','TR','TD','TH','SUP','SUB','SPAN','DIV','SECTION','ARTICLE','SMALL','MARK','DL','DT','DD']);
@@ -3709,7 +3729,7 @@ function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
     <div class="dl-row" style="margin-top:0">${n?`<button class="btn pri" id="dl-id-go" type="button">${ico('search')}Riconosci</button>`:''}<button class="btn ghost sm" id="dl-id-all" type="button">Controlla anche quelli con i dati</button></div>`;}
   const st=$('#dl-id-stop');if(st)st.onclick=()=>dlApi('POST','api/riconosci',{stop:true}).catch(e=>toast(errMsg(e),'err'));
   const go=$('#dl-id-go');if(go)go.onclick=async()=>{go.disabled=true;try{await dlApi('POST','api/riconosci',{});}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
-  const al=$('#dl-id-all');if(al)al.onclick=async()=>{if(!confirm('Controllo tutta la libreria con MusicBrainz? Con molti brani ci vuole tempo (circa un secondo a brano).'))return;try{await dlApi('POST','api/riconosci',{tutti:true});}catch(e){toast(errMsg(e),'err');}};
+  const al=$('#dl-id-all');if(al)al.onclick=async()=>{if(!await uiConfirm('Controllo tutta la libreria con MusicBrainz? Con molti brani ci vuole tempo (circa un secondo a brano).'))return;try{await dlApi('POST','api/riconosci',{tutti:true});}catch(e){toast(errMsg(e),'err');}};
 }
 /* pulizia dei nomi: propone, tu controlli e applichi (i file restano com'erano) */
 const nmUndo=c=>c.undo&&c.undo.n?`<button class="btn ghost sm" id="dl-nm-undo" type="button">Annulla l'ultima pulizia (${c.undo.n} ${plural(c.undo.n,'brano','brani')}, ${new Date(c.undo.at).toLocaleDateString('it-IT',{day:'numeric',month:'short'})})</button>`:'';
@@ -3808,7 +3828,7 @@ function renderMusic(){
       (ids.length?`<div class="mu-list">${ids.map(i=>{const x=del[i];const left=Math.max(0,30-Math.floor((Date.now()-(x.at||0))/864e5));return `<div class="mr" style="cursor:default">${mcv('')}<span class="mt"><b>${esc(x.t||'Brano')}</b><span>${esc(x.a||'')}${x.al?' · '+esc(x.al):''}</span></span><span class="mal">${left?`ancora ${left} ${plural(left,'giorno','giorni')}`:'in eliminazione'}</span><span class="md2"></span><button class="btn sm ghost" style="grid-column:span 2" data-ma="${A(()=>muRestore(i))}">Ripristina</button></div>`;}).join('')}</div>`:'<div class="mu-empty">Il cestino è vuoto.</div>');}
   else if(sel&&sel.k==='stats'){html=head('','Musica','Statistiche','Quanto ascolti, cosa e quando',[], '','')+muStatsHtml();}
   else if(sel&&sel.k==='auto'){const a=MUAUTO[sel.id];if(!a){MU.sel=null;return renderMusic();}const tr=a.ids().map(i=>MU.by[i]).filter(Boolean);
-    const extra=sel.id==='offline'&&tr.length?`<button class="btn ghost" data-ma="${A(()=>{if(confirm('Togliere dal telefono tutti i brani salvati?'))OFF.remove(tr.map(t=>t.i));})}">Togli dal telefono</button>`:sel.id==='dups'&&tr.length?`<button class="btn ghost" data-ma="${A(()=>{mselToggleMode(true);muDups().forEach(g=>g.slice(1).forEach(i=>MSEL.ids.add(i)));renderMusic();mselBar();})}">${ico('check')}Seleziona le copie</button>`:'';
+    const extra=sel.id==='offline'&&tr.length?`<button class="btn ghost" data-ma="${A(async()=>{if(await uiConfirm('Togliere dal telefono tutti i brani salvati?'))OFF.remove(tr.map(t=>t.i));})}">Togli dal telefono</button>`:sel.id==='dups'&&tr.length?`<button class="btn ghost" data-ma="${A(()=>{mselToggleMode(true);muDups().forEach(g=>g.slice(1).forEach(i=>MSEL.ids.add(i)));renderMusic();mselBar();})}">${ico('check')}Seleziona le copie</button>`:'';
     const empty={added:'Nessun brano aggiunto negli ultimi 30 giorni.',top:'Ascolta un po\' di musica: qui compariranno le più suonate.',never:'Hai ascoltato tutto!',offline:'Nessun brano salvato. Apri «Mi piace» o una playlist e tocca «Salva sul telefono».',dups:'Nessun doppione trovato.'}[sel.id];
     html=head(tr.length?cvId(tr):'',a.kick,a.name,tot(tr)+(sel.id==='dups'&&tr.length?' · tieni la prima di ogni gruppo (la più pesante, di solito la qualità migliore)':''),tr.map(t=>t.i),a.name,extra)+(tr.length?rows(tr,'sel'):`<div class="mu-empty">${empty}</div>`);}
   else if(sel&&sel.k==='pl'){const pl=sel.id==='likes'?{id:'likes',name:'Mi piace',ids:[...L].reverse()}:sel.id==='recent'?{id:'recent',name:'Ascoltati di recente',ids:mRecent()}:muPls().find(x=>x.id===sel.id);
@@ -3842,7 +3862,7 @@ function plNew(addId){
   const go=async()=>{const n=$('#plf [name=n]').value.trim();if(!n)return;const id=uid();closeModal();await put('playlists/'+id,{name:n,ids:addId?[addId]:[],created:Date.now(),upd:Date.now()});toast(addId?`Aggiunto a “${n}”`:'Playlist creata','ok');};
   $('#pl-ok').onclick=go;$('#plf').onsubmit=e=>{e.preventDefault();go();};
 }
-function plRename(pl){const n=prompt('Nuovo nome',pl.name);if(n&&n.trim())put('playlists/'+pl.id,{...body(pl),name:n.trim(),upd:Date.now()});}
+async function plRename(pl){const n=await uiPrompt('Nuovo nome',pl.name);if(n&&n.trim())put('playlists/'+pl.id,{...body(pl),name:n.trim(),upd:Date.now()});}
 async function plDelete(pl){MU.sel=null;await dropUndo('playlists/'+pl.id,'Playlist eliminata');}
 async function plAdd(pl,id){const ids=(pl.ids||[]).filter(x=>x!==id).concat(id);await put('playlists/'+pl.id,{...body(pl),ids,upd:Date.now()});toast(`Aggiunto a “${pl.name}”`,'ok');}
 async function plRemove(pl,id){await put('playlists/'+pl.id,{...body(pl),ids:(pl.ids||[]).filter(x=>x!==id),upd:Date.now()});}
@@ -3866,7 +3886,7 @@ function muMore(id){const t=MU.by[id];if(!t)return;const sel=MU.sel,pl=sel&&sel.
 /* ---------- eliminare brani (cestino di 30 giorni su ogni dispositivo) ---------- */
 async function muDelete(id){
   const t=MU.by[id];if(!t)return;
-  if(!confirm(`Eliminare «${t.t}» di ${t.a}?\n\nVerrà tolto dalla cartella della musica su PC e tablet. Per 30 giorni lo puoi ripristinare da Musica → Playlist → Cestino.`))return;
+  if(!await uiConfirm(`Eliminare «${t.t}» di ${t.a}?\n\nVerrà tolto dalla cartella della musica su PC e tablet. Per 30 giorni lo puoi ripristinare da Musica → Playlist → Cestino.`))return;
   const qi=MU.queue.indexOf(id);
   if(qi>=0){const cur=qi===MU.qi;MU.queue.splice(qi,1);MU.orig=MU.orig.filter(x=>x!==id);if(qi<MU.qi)MU.qi--;
     if(cur){AU.pause();AU.removeAttribute('src');try{AU.load();}catch(e){}if(MU.qi>=MU.queue.length)MU.qi=MU.queue.length-1;if(MU.queue.length&&MU.qi>=0)mLoad(true);}mSave();}
@@ -3880,7 +3900,7 @@ async function muDelete(id){
 async function muDeleteMany(ids){
   ids=ids.filter(id=>MU.by[id]);if(!ids.length)return false;
   const n=ids.length;
-  if(!confirm(`Eliminare ${n} ${plural(n,'brano','brani')}?\n\n${ids.slice(0,6).map(id=>'• '+MU.by[id].t+' — '+MU.by[id].a).join('\n')}${n>6?`\n…e altri ${n-6}`:''}\n\nVerranno tolti dalla cartella della musica. Per 30 giorni li puoi ripristinare da Musica → Playlist → Cestino.`))return false;
+  if(!await uiConfirm(`Eliminare ${n} ${plural(n,'brano','brani')}?\n\n${ids.slice(0,6).map(id=>'• '+MU.by[id].t+' — '+MU.by[id].a).join('\n')}${n>6?`\n…e altri ${n-6}`:''}\n\nVerranno tolti dalla cartella della musica. Per 30 giorni li puoi ripristinare da Musica → Playlist → Cestino.`))return false;
   const gone=new Set(ids);
   if(MU.queue.some(x=>gone.has(x))){const cur=MU.queue[MU.qi];MU.queue=MU.queue.filter(x=>!gone.has(x));MU.orig=MU.orig.filter(x=>!gone.has(x));
     if(gone.has(cur)){AU.pause();AU.removeAttribute('src');try{AU.load();}catch(e){}MU.qi=Math.min(MU.qi,MU.queue.length-1);if(MU.queue.length&&MU.qi>=0)mLoad(true);}else MU.qi=MU.queue.indexOf(cur);mSave();}
@@ -3915,7 +3935,7 @@ function mselPlaylist(ids){
   <div class="mu-menu">${muPls().map(p=>`<button data-pl="${esc(p.id)}">${ico('plus')}${esc(p.name)}</button>`).join('')}<button data-pl="">${ico('plus')}Nuova playlist</button></div>`);
   DLG.querySelector('.mu-menu').addEventListener('click',async e=>{const b=e.target.closest('[data-pl]');if(!b)return;closeModal();
     let p=b.dataset.pl?muPls().find(x=>x.id===b.dataset.pl):null;
-    if(!p){const name=prompt('Nome della nuova playlist');if(!name||!name.trim())return;const id='pl'+Date.now().toString(36);p={id,name:name.trim(),ids:[],created:Date.now()};}
+    if(!p){const name=await uiPrompt('Nome della nuova playlist');if(!name||!name.trim())return;const id='pl'+Date.now().toString(36);p={id,name:name.trim(),ids:[],created:Date.now()};}
     const all=(p.ids||[]).filter(x=>!ids.includes(x)).concat(ids);
     await put('playlists/'+p.id,{...body(p),ids:all,upd:Date.now()});toast(`${ids.length} aggiunti a “${p.name}”`,'ok');mselToggleMode(false);});
 }
@@ -4243,7 +4263,7 @@ function muEdit(id){const t=MU.by[id];if(!t)return;
     const ids=cur();ids[id]={...(ids[id]||{}),...x,src:'manuale',at:Date.now()};await put('music/meta',{ids});closeModal();toast('Info aggiornate','ok');};
   const o=$('#me-orig');if(o)o.onclick=async()=>{const ids=cur();delete ids[id];await put('music/meta',{ids});closeModal();toast('Tornato ai dati del file','ok');};}
 /* salva la coda come playlist */
-async function queueToPl(){const ids=MU.queue.slice(Math.max(0,MU.qi));if(!ids.length)return;const name=prompt('Nome della playlist',`Coda del ${new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'}).format(new Date())}`);if(!name||!name.trim())return;
+async function queueToPl(){const ids=MU.queue.slice(Math.max(0,MU.qi));if(!ids.length)return;const name=await uiPrompt('Nome della playlist',`Coda del ${new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'}).format(new Date())}`);if(!name||!name.trim())return;
   const id=uid();await put('playlists/'+id,{name:name.trim(),ids:[...new Set(ids)],created:Date.now(),upd:Date.now()});toast(`Playlist «${name.trim()}» creata con ${new Set(ids).size} brani`,'ok');}
 /* riordinare la coda trascinando (dito o mouse) dalla maniglia ≡ */
 {const box=$('#mpf-q');let drag=null;
@@ -4366,7 +4386,7 @@ async function muSetupModal(){
   $('#mu-android').onclick=async()=>{try{if(!key)key=await muNewKey();const C=getCfg()||{},q=v=>"'"+String(v).replace(/'/g,"'\\''")+"'";
     const cmd=`pkg install -y python cloudflared && termux-setup-storage; curl -fsSL ${q(SITE_URL()+'musica/capri-musica.py')} -o ~/capri-musica.py && python ~/capri-musica.py --chiave ${q(key)} --supabase ${q(C.url||'')} --pk ${q(C.key||'')} --sito ${q(SITE_URL())} --cartella ~/storage/shared --imposta-avvio`;
     if(await copyText(cmd))toast('Comando copiato: incollalo in Termux sul tablet','ok');else{prompt('Copia questo comando:',cmd);}}catch(e){toast('Errore: '+errMsg(e),'err');}};
-  const rg=$('#mu-regen');if(rg)rg.onclick=async()=>{if(!confirm('Il programma già installato smetterà di funzionare finché non riscarichi e riapri il nuovo file. Continuare?'))return;key=await muNewKey();MU.sigs.clear();toast('Nuova chiave: riscarica il programma','ok');};
+  const rg=$('#mu-regen');if(rg)rg.onclick=async()=>{if(!await uiConfirm('Il programma già installato smetterà di funzionare finché non riscarichi e riapri il nuovo file. Continuare?'))return;key=await muNewKey();MU.sigs.clear();toast('Nuova chiave: riscarica il programma','ok');};
   const iv=setInterval(()=>{const w=$('#mu-wait');if(!w){clearInterval(iv);return;}if(muOnline())w.textContent='✅ Il PC è collegato: chiudi e goditi la musica.';},3000);
 }
 
@@ -4428,7 +4448,7 @@ function renderCalSync(){
 }
 const ago=ms=>{const m=Math.round((Date.now()-ms)/60000);return m<1?'adesso':m<60?`${m} min fa`:m<1440?`${Math.round(m/60)} ${plural(Math.round(m/60),'ora','ore')} fa`:`${Math.round(m/1440)} ${plural(Math.round(m/1440),'giorno','giorni')} fa`;};
 async function calNewToken(again){
-  if(again&&!confirm('Il vecchio link smette di funzionare: sull\'iPhone dovrai abbonarti di nuovo. Continuare?'))return;
+  if(again&&!await uiConfirm('Il vecchio link smette di funzionare: sull\'iPhone dovrai abbonarti di nuovo. Continuare?'))return;
   const old=CACHE.calfeed&&CACHE.calfeed.get('main');const b=crypto.getRandomValues(new Uint8Array(24));
   const token='cal_'+b64u(b.buffer);const prev=[...((old&&old.prev)||[]),...(old&&old.token?[old.token]:[])].slice(-5);
   if(await put('calfeed/main',{token,prev,created:Date.now()}))toast(again?'Nuovo link creato: pronto entro un\'ora':'Link creato: sarà pronto entro un\'ora','ok');renderCal();
@@ -4546,7 +4566,7 @@ async function securityModal(){
         catch(e){toast('Codice non valido: riprova con quello nuovo','err');}};
     }catch(e){toast('Non riesco ad attivarla: '+errMsg(e),'err');on.disabled=false;}};
   const off=$('#sc-mfa-off');
-  if(off)off.onclick=async()=>{if(!confirm('Disattivare la verifica in due passaggi? Per entrare basterà di nuovo la sola password.'))return;
+  if(off)off.onclick=async()=>{if(!await uiConfirm('Disattivare la verifica in due passaggi? Per entrare basterà di nuovo la sola password.'))return;
     try{const{error}=await SB.auth.mfa.unenroll({factorId:f.id});if(error)throw error;toast('Verifica in due passaggi disattivata','ok');securityModal();}catch(e){toast('Non riuscito: '+errMsg(e),'err');}};
   const cp=DLG.querySelector('[data-sqlcp]');
   if(cp)cp.onclick=async()=>{try{const r=await fetch('sicurezza.sql',{cache:'no-store'});if(!r.ok)throw new Error('file non trovato');if(await copyText(await r.text()))toast('Copiato: incollalo nel SQL Editor','ok');else toast('Copia non riuscita','err');}catch(e){toast('Errore: '+errMsg(e),'err');}};
@@ -4555,7 +4575,7 @@ async function securityModal(){
     const{error}=await SB.auth.updateUser({password:p1});
     if(error){toast(/reauth|recent/i.test(error.message)?'Per sicurezza Supabase chiede di rientrare: esci, rientra e riprova.':'Non riuscito: '+errMsg(error),'err');return;}
     $('#sc-p1').value=$('#sc-p2').value='';toast('Password cambiata','ok');};
-  $('#sc-out').onclick=async()=>{if(!confirm('Esci da Capri su tutti i dispositivi, compreso questo?'))return;
+  $('#sc-out').onclick=async()=>{if(!await uiConfirm('Esci da Capri su tutti i dispositivi, compreso questo?'))return;
     try{await SB.auth.signOut({scope:'global'});}catch(e){}await authStorage.removeItem('capri-login-at');location.reload();};
 }
 
@@ -4617,7 +4637,7 @@ async function iphoneModal(){
     try{const {data,error}=await SB.rpc('capri_api',{p_token:apiToken(),p_action:'riepilogo'});if(error)throw error;
       r.innerHTML=`✅ Funziona: ${(data.tickets||[]).length} ticket aperti, ${(data.spese||[]).length} spese questo mese.`;}
     catch(e){const m=errMsg(e);r.textContent=/capri_api|PGRST202|function|schema cache/i.test(m+(e&&e.code))?(LOCAL?'Non funziona: '+m:'Non ancora attivo: esegui prima il codice SQL su Supabase.'):'Non funziona: '+m;}};
-  $('#ip-regen').onclick=async()=>{if(!confirm('La vecchia chiave smette di funzionare e dovrai ricopiare i due script. Continuare?'))return;
+  $('#ip-regen').onclick=async()=>{if(!await uiConfirm('La vecchia chiave smette di funzionare e dovrai ricopiare i due script. Continuare?'))return;
     try{tok=await newToken();toast('Nuova chiave creata: ricopia i due script','ok');}catch(e){toast('Errore: '+errMsg(e),'err');}};
 }
 
