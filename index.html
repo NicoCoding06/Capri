@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-eHV7W22jwGFfTK5EwuAZOX6puHye83UJbqEroNzlQ44='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-XhcbSGNogXUjEEa9y7mnbJHdHM0mduh1/a3GUrxZd/E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -916,6 +916,15 @@ button,a,.btn,.ibtn{touch-action:manipulation}
   .ibtn{width:38px;height:38px}
   .hero .right .btn{font-size:14px;padding:0 8px}
 }
+
+/* trascina a sinistra → in coda */
+.mu-list{overflow:hidden}
+.mu-list .mr{position:relative;touch-action:pan-y}
+.mu-list .mr::after{content:'＋ In coda';position:absolute;top:0;bottom:0;left:100%;width:150px;display:flex;align-items:center;padding-left:18px;font-weight:700;font-size:14px;color:var(--dim);background:linear-gradient(90deg,color-mix(in srgb,var(--mu) 18%,transparent),transparent);border-radius:12px;opacity:0;transition:opacity .15s,color .15s}
+.mu-list .mr.sw{background:var(--p1)}
+.mu-list .mr.sw::after{opacity:1}
+.mu-list .mr.sw-ok::after{color:#0b0b0d;background:var(--mu)}
+.mu-list .mr.sw-back{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body data-v="oggi">
@@ -3460,7 +3469,8 @@ function muMore(id){const t=MU.by[id];if(!t)return;const sel=MU.sel,pl=sel&&sel.
   <button data-m="del" class="mu-del">${ico('trash')}Elimina dal dispositivo</button></div>`);
   DLG.querySelector('.mu-menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;closeModal();
     if(b.dataset.pl){const p=muPls().find(x=>x.id===b.dataset.pl);if(p)plAdd(p,id);}
-    else if(m==='next'||m==='queue'){if(MU.qi<0){mPlayList([id],0,'');return;}const at=m==='next'?MU.qi+1:MU.queue.length;MU.queue.splice(at,0,id);MU.orig.push(id);mSave();mUI();toast(m==='next'?'Suonerà dopo questo':'Aggiunto in coda','ok');}
+    else if(m==='queue'){mQAdd(id);}
+    else if(m==='next'){if(MU.qi<0){mPlayList([id],0,'');return;}const at=m==='next'?MU.qi+1:MU.queue.length;MU.queue.splice(at,0,id);MU.orig.push(id);mSave();mUI();toast(m==='next'?'Suonerà dopo questo':'Aggiunto in coda','ok');}
     else if(m==='del')muDelete(id);
     else if(m==='radio')muRadio(id);
     else if(m==='newpl')plNew(id);else if(m==='rmpl')plRemove(pl,id);
@@ -3692,12 +3702,14 @@ function mShuffle(){MU.shuffle=!MU.shuffle;const cur=MU.queue[MU.qi];
 function mRepeat(){MU.repeat=MU.repeat==='off'?'all':MU.repeat==='all'?'one':'off';mSave();mUI();toast(MU.repeat==='off'?'Ripetizione spenta':MU.repeat==='all'?'Ripeti la coda':'Ripeti il brano','ok');}
 function mSave(){try{localStorage.setItem('capri-mstate',JSON.stringify({queue:MU.queue.slice(0,2000),orig:MU.orig.slice(0,2000),qi:MU.qi,pos:Math.floor(AU.currentTime||0),shuffle:MU.shuffle,repeat:MU.repeat,from:MU.from,vol:AU.volume}));}catch(e){}}
 try{const st=JSON.parse(localStorage.getItem('capri-mstate')||'null');if(st&&Array.isArray(st.queue)){Object.assign(MU,{queue:st.queue,orig:st.orig||st.queue,qi:st.qi??-1,shuffle:!!st.shuffle,repeat:st.repeat||'off',from:st.from||''});MU.restorePos=st.pos||0;if(st.vol!=null)AU.volume=st.vol;}}catch(e){}
-function mSession(t){if(!('mediaSession' in navigator))return;try{const cu=t.cv?muUrl('c',t.cv):'';
+function mSession(t){if(!('mediaSession' in navigator))return;mSessionActions();try{const cu=t.cv?muUrl('c',t.cv):'';
   navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
-if('mediaSession' in navigator){const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
+/* iPhone a volte dimentica i gestori quando cambia brano: li registro di nuovo a ogni brano (vedi mSession) */
+function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   set('play',()=>mToggle());set('pause',()=>AU.pause());set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
   set('seekto',d=>{if(d.seekTime!=null)AU.currentTime=d.seekTime;});/* niente ±10 s: con questi gestori iPhone e Android mostrano i salti di 10 secondi al posto di «brano precedente/successivo» */
   set('seekbackward',null);set('seekforward',null);}
+mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
 window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL}); /* per le prove automatiche */
@@ -3739,8 +3751,26 @@ function mQueue(){const el=$('#mpf-q'),L=muLikes();const up=MU.queue.slice(MU.qi
 function mOpen(){const f=$('#mpf');f.hidden=false;document.body.style.overflow='hidden';mUI();mTime();}
 function mClose(){$('#mpf').hidden=true;document.body.style.overflow='';}
 
+function mQAdd(id){if(MU.qi<0){mPlayList([id],0,'');return;}MU.queue.push(id);MU.orig.push(id);mSave();mUI();const t=MU.by[id];toast(`In coda: ${t?t.t:'brano'}`,'ok');}
+/* trascina un brano verso sinistra per metterlo in coda (come su Spotify); in verticale la pagina scorre normalmente */
+let SWJUST=0;
+(function(){let S=null;const root=$('#v-musica');
+  root.addEventListener('pointerdown',e=>{if(MSEL.on||e.button>0)return;const r=e.target.closest('#mu-body .mu-list [data-mr]');if(!r||e.target.closest('button'))return;
+    S={r,x:e.clientX,y:e.clientY,id:e.pointerId,dx:0,on:false};},{passive:true});
+  root.addEventListener('pointermove',e=>{if(!S||e.pointerId!==S.id)return;const dx=e.clientX-S.x,dy=e.clientY-S.y;
+    if(!S.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){S=null;return;}
+      if(dx<-12&&Math.abs(dx)>Math.abs(dy)*1.5){S.on=true;S.r.classList.add('sw');try{S.r.setPointerCapture(e.pointerId);}catch(_){}}else return;}
+    S.dx=Math.max(-150,Math.min(0,dx));S.r.style.transform=`translateX(${S.dx}px)`;
+    const ok=S.dx<-80;if(ok!==S.ok){S.ok=ok;S.r.classList.toggle('sw-ok',ok);if(ok&&navigator.vibrate)navigator.vibrate(10);}});
+  const end=e=>{if(!S||e.pointerId!==S.id)return;const s=S;S=null;if(!s.on)return;SWJUST=Date.now();
+    s.r.classList.add('sw-back');s.r.style.transform='';setTimeout(()=>s.r.classList.remove('sw','sw-ok','sw-back'),260);
+    if(s.dx<-80){const id=(MU.lists[s.r.dataset.ctx]||[])[+s.r.dataset.mr];if(id)mQAdd(id);}};
+  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
+})();
+
 /* ---------- eventi ---------- */
 $('#v-musica').addEventListener('click',e=>{
+  if(Date.now()-SWJUST<450){e.stopPropagation();return;}
   const lk=e.target.closest('[data-like]');if(lk){e.stopPropagation();muLike(lk.dataset.like);return;}
   const mo=e.target.closest('[data-more]');if(mo){e.stopPropagation();muMore(mo.dataset.more);return;}
   const a=e.target.closest('[data-ma]');if(a){e.stopPropagation();const f=MACT[+a.dataset.ma];if(f)f();return;}
