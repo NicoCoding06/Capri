@@ -1,7 +1,7 @@
 {
   "name": "Capri",
   "short_name": "Capri",
-  "description": "Ticket, wishlist e finanze personali",
+  "description": "Ticket, diary, note, libri, musica e Pomodoro: tutto il tuo Capri",
   "start_url": "./#oggi",
   "scope": "./",
   "display": "standalone",
@@ -9,8 +9,62 @@
   "theme_color": "#08080a",
   "lang": "it",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "shortcuts": [
+    {
+      "name": "Libri",
+      "url": "./#libri",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Modalità focus",
+      "url": "./#focus",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Schermo di sotto (Thor)",
+      "short_name": "Sotto",
+      "url": "./#sotto",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

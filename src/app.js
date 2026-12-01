@@ -2018,6 +2018,36 @@ function duoSetup(){const k=duoKey();
   $('#duo-save').onclick=()=>{save();closeModal();toast('Codice salvato','ok');if(DUO.el){duoSend({t:'hello'});duoDraw();}};
   $('#duo-go').onclick=()=>{save();closeModal();location.hash='#sotto';};}
 
+/* ================= INSTALLA COME APP =================
+   Android/Chrome installa una web app vera (senza barra dell'indirizzo) solo da un indirizzo https: dall'indirizzo di casa
+   (http://192.168…:8081) offre solo «Crea scorciatoia», che si apre come una scheda del browser. Qui si spiega come fare. */
+let BIP=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;});
+addEventListener('appinstalled',()=>{BIP=null;toast('Capri installata: aprila dall\'icona nella schermata Home','ok');});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const isAndroid=()=>/Android/i.test(navigator.userAgent);
+async function installModal(){
+  if(isStandalone()){toast('Stai già usando Capri come app ✨','ok');return;}
+  if(BIP){try{BIP.prompt();const r=await BIP.userChoice;if(r&&r.outcome==='accepted')BIP=null;}catch(e){}return;}
+  let ts='';if(LOCAL){try{const j=await (await fetch('api/stato',{cache:'no-store'})).json();ts=j.url||'';}catch(e){}}
+  const http=!isSecureContext,org=location.origin;
+  const body=isIOS?`<ol class="inst"><li>Tocca il pulsante <b>Condividi</b> di Safari (il quadrato con la freccia).</li><li>Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b>.</li></ol>`
+    :http?`<p>Stai usando l'indirizzo di casa <code>${esc(org)}</code>, che non ha il lucchetto (https). Da qui Chrome per Android crea solo una <b>scorciatoia</b>, che si apre come una scheda con la barra dell'indirizzo: è per questo che non vedi «Installa app». Senza lucchetto non vanno nemmeno il joystick e lo schermo sempre acceso.</p>
+      <h3 class="inst-h">Modo consigliato: indirizzo Tailscale</h3>
+      <ol class="inst"><li>Installa l'app <b>Tailscale</b> su questo dispositivo ed entra con il tuo account (lo stesso del tablet).</li>
+        <li>Apri ${ts?`<a href="${esc(ts)}">${esc(ts.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'l\'indirizzo Tailscale di Capri (menu ⋯, «Fuori casa»)'} in Chrome.</li>
+        <li>Menu <b>⋮</b> di Chrome → <b>Aggiungi a schermata Home</b> → <b>Installa</b> (non «Crea scorciatoia»).</li></ol>
+      <h3 class="inst-h">Senza Tailscale, solo a casa</h3>
+      <ol class="inst"><li>In Chrome apri <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> (copiala e incollala nella barra).</li>
+        <li>Metti <b>Enabled</b> e nel riquadro scrivi <code>${esc(org)}</code>.</li><li>Tocca <b>Relaunch</b>, riapri Capri e dal menu ⋮ scegli <b>Aggiungi a schermata Home</b> → <b>Installa</b>.</li></ol>
+      <div class="inst-cp"><button class="btn" data-cp="chrome://flags/#unsafely-treat-insecure-origin-as-secure" type="button">Copia l'indirizzo dei flag</button><button class="btn" data-cp="${esc(org)}" type="button">Copia ${esc(org.replace(/^http:\/\//,''))}</button></div>`
+    :`<ol class="inst"><li>Apri il menu <b>⋮</b> di Chrome (in alto a destra).</li><li>Tocca <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b> → <b>Installa</b>.<br><span class="mini">Se ti propone solo «Crea scorciatoia», ricarica la pagina, aspetta qualche secondo e riprova: Chrome deve prima scaricare il service worker.</span></li></ol>`;
+  openModal(`<div class="mh"><h2>${ico('down')} Installa Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <div class="inst-b">${body}${isAndroid()?`<p class="mini">Sull'AYN Thor: dopo l'installazione tieni premuta l'icona di Capri → <i>Screen Launch</i> per scegliere su quale schermo aprirla. Tenendola premuta trovi anche le scorciatoie <b>Libri</b>, <b>Modalità focus</b> e <b>Schermo di sotto</b>.</p>`:''}</div>`);
+  DLG.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast('Copiato','ok');}catch(e){uiPrompt?uiPrompt('Copia da qui',b.dataset.cp):toast(b.dataset.cp,'ok');}});}
+/* su Android, la prima volta che apri Capri nel browser, un promemoria con il pulsante per installarla */
+setTimeout(()=>{try{if(!isAndroid()||isStandalone()||localStorage.getItem('capri-inst-hint'))return;localStorage.setItem('capri-inst-hint','1');toast('Vuoi Capri come app, senza barra dell\'indirizzo?','ok',{label:'Come fare',fn:installModal});}catch(e){}},6000);
+
 /* ================= OGGI ================= */
 let OACT=[];
 function renderOggi(){
@@ -3480,6 +3510,7 @@ $('#menu-btn').onclick=()=>{
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn" id="m-name-ok" type="button">Salva nome</button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
+    <button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
     ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
@@ -3498,6 +3529,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
+  $('#m-inst').onclick=()=>{closeModal();installModal();};
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});

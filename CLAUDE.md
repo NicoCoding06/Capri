@@ -167,6 +167,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Joystick/croce anche fuori dal lettore (`padBtn`): nella sezione Libri e nelle liste dello schermo di sotto sposta la selezione (`gpMove`, classe `gp-f`),
   A sceglie, B torna a Lettura, Start/L1/R1 cambiano scheda. Sotto: batteria e «N pagine alla fine del capitolo».
 
+- Installa come app (menu ⋯ → «Installa Capri come app», `installModal`): usa `beforeinstallprompt` se c'è; su Android dall'indirizzo di casa
+  (http, niente lucchetto) Chrome offre solo «Crea scorciatoia», quindi spiega l'indirizzo Tailscale (https) o il flag
+  `chrome://flags/#unsafely-treat-insecure-origin-as-secure`. Manifest con `id`, `display_override` e scorciatoie Libri / Modalità focus / Schermo di sotto.
+
 ## Telefono
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
 - Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,
