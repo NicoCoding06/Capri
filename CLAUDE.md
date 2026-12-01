@@ -171,6 +171,15 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   (http, niente lucchetto) Chrome offre solo «Crea scorciatoia», quindi spiega l'indirizzo Tailscale (https) o il flag
   `chrome://flags/#unsafely-treat-insecure-origin-as-secure`. Manifest con `id`, `display_override` e scorciatoie Libri / Modalità focus / Schermo di sotto.
 
+- App Capri per AYN Thor (`android/`, Java senza librerie, minSdk 26): WebView a tutto schermo che carica Capri solo da indirizzi privati
+  (`Net.isPrivate`, verifica `config.js` con `local:true`). Trova il tablet con «CAPRI?» in broadcast UDP sulla porta 47199 (il server risponde
+  {capri, port} solo a indirizzi privati), poi prova la porta 8081 su tutta la /24; altrimenti indirizzo scritto a mano (salvato).
+  `MainActivity` = schermo di sopra (`#libri`), appena `window.capriReady()` apre `BottomActivity` (`#sotto`) sull'altro display
+  (`ActivityOptions.setLaunchDisplayId`). Tasti e levette → `window.capriPad(i)` (numeri del gamepad standard, 100/101 levetta destra),
+  Indietro → `window.capriBack()`; con l'app (`NATIVE`, user agent «CapriThor/») il sito non usa il Gamepad API. Schermo sempre acceso,
+  scelta file, download. Build: workflow `thor-app.yml` → release `thor-app` (`releases/latest/download/capri-thor.apk`), firma con
+  `android/app/capri-thor.keystore` (password nel build.gradle); se fallisce il registro va nel ramo `ci-log`.
+
 ## Telefono
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
 - Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,

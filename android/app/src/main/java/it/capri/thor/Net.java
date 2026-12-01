@@ -115,6 +115,51 @@ final class Net {
         } finally {
             if (s != null) s.close();
         }
+        return scan();
+    }
+
+    /**
+     * Piano B: alcuni tablet a schermo spento ignorano i broadcast. Provo la porta di Capri su tutti gli indirizzi
+     * della stessa rete (/24) del Thor, in parallelo, e tengo il primo che risponde come Capri.
+     */
+    static String scan() {
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                    if (!(ia.getAddress() instanceof Inet4Address)) continue;
+                    final String me = ia.getAddress().getHostAddress();
+                    if (!isPrivate(me)) continue;
+                    final String pre = me.substring(0, me.lastIndexOf('.') + 1);
+                    java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(48);
+                    java.util.concurrent.ExecutorCompletionService<String> cs = new java.util.concurrent.ExecutorCompletionService<>(ex);
+                    int n = 0;
+                    for (int i = 1; i < 255; i++) {
+                        final String host = pre + i;
+                        if (host.equals(me)) continue;
+                        cs.submit(() -> {
+                            try (java.net.Socket so = new java.net.Socket()) {
+                                so.connect(new java.net.InetSocketAddress(host, DEFAULT_PORT), 350);
+                            } catch (Exception e) { return null; }
+                            String base = "http://" + host + ":" + DEFAULT_PORT + "/";
+                            return isCapri(base) ? base : null;
+                        });
+                        n++;
+                    }
+                    String found = null;
+                    long until = System.currentTimeMillis() + 15000;
+                    for (int k = 0; k < n && found == null && System.currentTimeMillis() < until; k++) {
+                        try {
+                            java.util.concurrent.Future<String> f = cs.poll(until - System.currentTimeMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+                            if (f == null) break;
+                            found = f.get();
+                        } catch (Exception ignored) {}
+                    }
+                    ex.shutdownNow();
+                    if (found != null) return found;
+                }
+            }
+        } catch (Exception ignored) {}
         return null;
     }
 }
