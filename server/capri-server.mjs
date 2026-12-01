@@ -1529,6 +1529,14 @@ server.listen(PORT, '127.0.0.1', () => {
 server.on('error', (e) => { console.error('Non riesco ad avviare il server:', e.message); process.exit(1); });
 if (LAN_ON) {
   lanServer.on('error', (e) => log('⚠ Accesso da casa non disponibile:', e.message));
+  // l'app Capri per AYN Thor trova il tablet da sola: manda «CAPRI?» in broadcast sulla porta 47199 e qui rispondiamo con la porta di casa.
+  // Rispondiamo solo a indirizzi della rete di casa (privati).
+  try {
+    const disc = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+    disc.on('error', (e) => { log('⚠ Ricerca per l\'app Thor non disponibile:', e.message); try { disc.close(); } catch (x) {} });
+    disc.on('message', (msg, r) => { if (String(msg).trim() !== 'CAPRI?' || !isPrivate(r.address)) return; const b = Buffer.from(JSON.stringify({ capri: 1, port: LAN_PORT, v: VERSION })); disc.send(b, r.port, r.address); });
+    disc.bind(47199, '0.0.0.0');
+  } catch (e) {}
   lanServer.listen(LAN_PORT, '0.0.0.0', async () => {
     const a = await lanAddress(); DB.meta.lan = a ? `http://${a}:${LAN_PORT}/` : ''; save();
     log('  Da casa, senza VPN:', a ? DB.meta.lan : `http://<indirizzo del tablet>:${LAN_PORT}`);

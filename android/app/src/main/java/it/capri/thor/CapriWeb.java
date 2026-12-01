@@ -1,0 +1,339 @@
+package it.capri.thor;
+
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * Base comune ai due schermi: una WebView a tutto schermo che carica Capri dal tablet, solo da indirizzi della rete di casa.
+ * I tasti del Thor (croce, A/B/X/Y, dorsali, Start/Select, levette) arrivano qui e passano al sito con window.capriPad(i),
+ * usando gli stessi numeri del «gamepad standard» del browser (0=A, 1=B, 2=X, 3=Y, 4=L1, 5=R1, 6=L2, 7=R2, 8=Select, 9=Start,
+ * 12-15 croce su/giù/sinistra/destra; 100/101 = levetta destra su/giù).
+ */
+abstract class CapriWeb extends Activity {
+    static final int FILE_REQ = 4242;
+
+    protected WebView web;
+    protected FrameLayout root;
+    protected String base;
+    private ValueCallback<Uri[]> fileCb;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    /** Parte dopo «#» da aprire (es. "libri" o "sotto"). */
+    abstract String startHash();
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(7, 6, 10));
+        setContentView(root);
+        immersive();
+    }
+
+    // ------------------------------------------------------------------ schermo intero
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) immersive();
+    }
+
+    @SuppressWarnings("deprecation")
+    void immersive() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        }
+    }
+
+    // ------------------------------------------------------------------ messaggi a schermo (ricerca, errori)
+    TextView message(String text) {
+        root.removeAllViews();
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.rgb(61, 255, 154));
+        t.setTextSize(17);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(48, 48, 48, 48);
+        root.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        web = null;
+        return t;
+    }
+
+    // ------------------------------------------------------------------ WebView
+    void openCapri(String baseUrl) {
+        base = baseUrl;
+        root.removeAllViews();
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(7, 6, 10));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportZoom(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setUserAgentString(s.getUserAgentString() + " CapriThor/1");
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (sameServer(u)) return false;
+                String sc = u.getScheme() == null ? "" : u.getScheme();
+                if (sc.equals("http") || sc.equals("https") || sc.equals("mailto")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException ignored) {}
+                }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) onOffline();
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                CookieManager.getInstance().flush();
+                onCapriLoaded();
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Scegli i file"), FILE_REQ);
+                } catch (ActivityNotFoundException e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        web.setDownloadListener((url, ua, cd, mime, len) -> {
+            if (!url.startsWith("http")) {
+                Toast.makeText(this, "Questo download si fa dal browser", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                DownloadManager.Request q = new DownloadManager.Request(Uri.parse(url));
+                q.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url));
+                q.addRequestHeader("User-Agent", ua);
+                q.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                q.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, cd, mime));
+                ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(q);
+                Toast.makeText(this, "Download avviato", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Download non riuscito", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        web.loadUrl(base + "#" + startHash());
+        web.requestFocus();
+    }
+
+    boolean sameServer(Uri u) {
+        Uri b = Uri.parse(base);
+        return u != null && "http".equals(u.getScheme()) && b.getHost() != null && b.getHost().equals(u.getHost()) && b.getPort() == u.getPort();
+    }
+
+    /** Pagina caricata (lo usa lo schermo di sopra per aprire quello di sotto). */
+    void onCapriLoaded() {}
+
+    /** Il tablet non risponde. */
+    abstract void onOffline();
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req != FILE_REQ) { super.onActivityResult(req, res, data); return; }
+        if (fileCb == null) return;
+        Uri[] out = null;
+        if (res == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                int n = data.getClipData().getItemCount();
+                out = new Uri[n];
+                for (int i = 0; i < n; i++) out[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                out = new Uri[]{data.getData()};
+            }
+        }
+        fileCb.onReceiveValue(out);
+        fileCb = null;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) { web.destroy(); web = null; }
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------ tasti e levette
+    private long lastRepeat = 0;
+
+    static int padIndex(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_BUTTON_A: return 0;
+            case KeyEvent.KEYCODE_BUTTON_B: return 1;
+            case KeyEvent.KEYCODE_BUTTON_X: return 2;
+            case KeyEvent.KEYCODE_BUTTON_Y: return 3;
+            case KeyEvent.KEYCODE_BUTTON_L1: return 4;
+            case KeyEvent.KEYCODE_BUTTON_R1: return 5;
+            case KeyEvent.KEYCODE_BUTTON_L2: return 6;
+            case KeyEvent.KEYCODE_BUTTON_R2: return 7;
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return 8;
+            case KeyEvent.KEYCODE_BUTTON_START: return 9;
+            case KeyEvent.KEYCODE_BUTTON_THUMBL: return 10;
+            case KeyEvent.KEYCODE_BUTTON_THUMBR: return 11;
+            case KeyEvent.KEYCODE_DPAD_UP: return 12;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return 13;
+            case KeyEvent.KEYCODE_DPAD_LEFT: return 14;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return 15;
+            default: return -1;
+        }
+    }
+
+    static boolean fromPad(KeyEvent e) {
+        int src = e.getSource();
+        return (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+                || (src & InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD
+                || KeyEvent.isGamepadButton(e.getKeyCode());
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int i = padIndex(e.getKeyCode());
+        if (web == null || i < 0 || !fromPad(e)) return super.dispatchKeyEvent(e);
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            boolean repeatable = i >= 12 || i == 4 || i == 5;
+            if (e.getRepeatCount() == 0) { lastRepeat = System.currentTimeMillis(); pad(i); }
+            else if (repeatable && System.currentTimeMillis() - lastRepeat > 170) { lastRepeat = System.currentTimeMillis(); pad(i); }
+        }
+        return true;
+    }
+
+    /** Manda il tasto al sito; se il sito non lo usa, fa la cosa più naturale (B = indietro, croce = scorri). */
+    void pad(final int i) {
+        if (web == null) return;
+        web.evaluateJavascript("(function(){try{return window.capriPad?!!window.capriPad(" + i + "):false}catch(e){return false}})()", v -> {
+            if ("true".equals(v) || web == null) return;
+            if (i == 1) back();
+            else if (i == 12) web.pageUp(false);
+            else if (i == 13) web.pageDown(false);
+        });
+    }
+
+    void back() {
+        if (web != null && web.canGoBack()) web.goBack();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(function(){try{return window.capriBack?!!window.capriBack():false}catch(e){return false}})()", v -> {
+            if ("true".equals(v)) return;
+            if (web != null && web.canGoBack()) web.goBack();
+            else backAtStart();
+        });
+    }
+
+    /** Indietro quando non c'è più niente da chiudere. */
+    void backAtStart() { moveTaskToBack(true); }
+
+    // levette: sinistra = croce (con ripetizione), destra su/giù = 100/101 (una volta per spinta)
+    private int lx = 0, ly = 0, ry = 0, hx = 0, hy = 0;
+    private final Runnable repeat = new Runnable() {
+        @Override public void run() {
+            if (lx != 0) pad(lx > 0 ? 15 : 14);
+            else if (ly != 0) pad(ly > 0 ? 13 : 12);
+            else return;
+            ui.postDelayed(this, 180);
+        }
+    };
+
+    static int dir(float v) { return v > 0.6f ? 1 : v < -0.6f ? -1 : 0; }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) {
+        if (web == null || (ev.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK || ev.getAction() != MotionEvent.ACTION_MOVE)
+            return super.dispatchGenericMotionEvent(ev);
+        int nx = dir(ev.getAxisValue(MotionEvent.AXIS_X)), ny = dir(ev.getAxisValue(MotionEvent.AXIS_Y));
+        int nry = dir(ev.getAxisValue(MotionEvent.AXIS_RZ));
+        int nhx = dir(ev.getAxisValue(MotionEvent.AXIS_HAT_X)), nhy = dir(ev.getAxisValue(MotionEvent.AXIS_HAT_Y));
+        if (nx != lx || ny != ly) {
+            ui.removeCallbacks(repeat);
+            boolean fresh = (nx != 0 && nx != lx) || (ny != 0 && ny != ly);
+            lx = nx; ly = ny;
+            if (fresh) { if (lx != 0) pad(lx > 0 ? 15 : 14); else pad(ly > 0 ? 13 : 12); }
+            if (lx != 0 || ly != 0) ui.postDelayed(repeat, 450);
+        }
+        if (nry != ry) { ry = nry; if (ry != 0) pad(ry < 0 ? 100 : 101); }
+        // croce che arriva come «hat» (alcuni controller la mandano così invece che come tasti)
+        if (nhx != hx) { hx = nhx; if (hx != 0) pad(hx > 0 ? 15 : 14); }
+        if (nhy != hy) { hy = nhy; if (hy != 0) pad(hy > 0 ? 13 : 12); }
+        return true;
+    }
+}

@@ -1921,7 +1921,7 @@ function txtHtml(t){const blocks=/\n\s*\n/.test(t)?t.split(/\n\s*\n+/):t.split('
 const GP={on:false,prev:{},held:{},ax:{}};
 const GP_MAP={0:'next',1:'back',2:'toc',3:'aa',4:'prev',5:'next',6:'chPrev',7:'chNext',8:'theme',9:'ui',12:'prev',13:'next',14:'prev',15:'next'};
 function gpCheck(){if(!RD.el&&!DUO.el&&S.view!=='libri')GP.on=false;}
-function gpStart(){if(GP.on||!navigator.getGamepads)return;GP.on=true;requestAnimationFrame(gpLoop);}
+function gpStart(){if(GP.on||!navigator.getGamepads||NATIVE)return;GP.on=true;requestAnimationFrame(gpLoop);}
 addEventListener('gamepadconnected',()=>{if(RD.el||DUO.el||S.view==='libri')gpStart();});
 const GP_REP=new Set([4,5,12,13,14,15]);
 function gpLoop(){if(!GP.on)return;if(!RD.el&&!DUO.el&&S.view!=='libri'){GP.on=false;return;}
@@ -1940,6 +1940,20 @@ function gpLoop(){if(!GP.on)return;if(!RD.el&&!DUO.el&&S.view!=='libri'){GP.on=f
   else if(!OV.hidden&&RD.el)for(const p of pads){p.buttons.forEach((b,i)=>{const k=p.index+':'+i,down=b.pressed||b.value>.5;if(down&&!GP.prev[k]&&(i===1||i===2||i===3))closeModal();GP.prev[k]=down;});}
   requestAnimationFrame(gpLoop);}
 
+/* ---------- app Capri per AYN Thor (android/): i tasti arrivano dall'app con window.capriPad(i), stessi numeri del gamepad standard;
+   100/101 = levetta destra su/giù. Restituisce true se il sito ha usato il tasto (altrimenti l'app fa «indietro» o scorre). ---------- */
+const NATIVE=/CapriThor\//.test(navigator.userAgent);
+window.capriReady=()=>!!S.ready;
+window.capriPad=i=>{RD.lastPad=Date.now();
+  if(!OV.hidden){if(i===1||i===9){closeModal();return true;}return false;}
+  if(i===100||i===101){if(RD.el){padAct(i===100?'fsUp':'fsDown');return true;}return false;}
+  if(RD.el||DUO.el){padBtn(i);return true;}
+  if(BC.el){if(i===1){bachecaClose();return true;}return false;}
+  if(S.view==='libri'){const box=$('#lb-main');if(i===1&&!(box&&box.querySelector('.gp-f')))return false;padBtn(i);return true;}
+  return false;};
+window.capriBack=()=>{if(!OV.hidden){closeModal();return true;}if(RD.el){rdClose();return true;}if(BC.el){bachecaClose();return true;}
+  if(DUO.el){if(DUO.tab!=='leggi'){DUO.tab='leggi';duoDraw();}return true;}return false;};
+if(NATIVE)document.documentElement.classList.add('native');
 /* ---------- doppio schermo (AYN Thor): finestra di sopra = libro, finestra di sotto = #sotto ----------
    Messaggi {t:'hello'|'state'|'pos'|'cmd', k:chiave, from, mid}: BroadcastChannel tra finestre dello stesso browser
    e /api/relay (SSE RELAY) tra app diverse. Solo le finestre con la stessa chiave (`capri-duo`) si parlano. */
@@ -2027,7 +2041,7 @@ addEventListener('appinstalled',()=>{BIP=null;toast('Capri installata: aprila da
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
 async function installModal(){
-  if(isStandalone()){toast('Stai già usando Capri come app ✨','ok');return;}
+  if(isStandalone()||NATIVE){toast('Stai già usando Capri come app ✨','ok');return;}
   if(BIP){try{BIP.prompt();const r=await BIP.userChoice;if(r&&r.outcome==='accepted')BIP=null;}catch(e){}return;}
   let ts='';if(LOCAL){try{const j=await (await fetch('api/stato',{cache:'no-store'})).json();ts=j.url||'';}catch(e){}}
   const http=!isSecureContext,org=location.origin;
@@ -2043,10 +2057,10 @@ async function installModal(){
       <div class="inst-cp"><button class="btn" data-cp="chrome://flags/#unsafely-treat-insecure-origin-as-secure" type="button">Copia l'indirizzo dei flag</button><button class="btn" data-cp="${esc(org)}" type="button">Copia ${esc(org.replace(/^http:\/\//,''))}</button></div>`
     :`<ol class="inst"><li>Apri il menu <b>⋮</b> di Chrome (in alto a destra).</li><li>Tocca <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b> → <b>Installa</b>.<br><span class="mini">Se ti propone solo «Crea scorciatoia», ricarica la pagina, aspetta qualche secondo e riprova: Chrome deve prima scaricare il service worker.</span></li></ol>`;
   openModal(`<div class="mh"><h2>${ico('down')} Installa Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
-    <div class="inst-b">${body}${isAndroid()?`<p class="mini">Sull'AYN Thor: dopo l'installazione tieni premuta l'icona di Capri → <i>Screen Launch</i> per scegliere su quale schermo aprirla. Tenendola premuta trovi anche le scorciatoie <b>Libri</b>, <b>Modalità focus</b> e <b>Schermo di sotto</b>.</p>`:''}</div>`);
+    <div class="inst-b">${isAndroid()?`<div class="inst-apk"><b>🎮 App Capri per AYN Thor</b><span class="mini">Si collega da sola al tablet sulla rete di casa, apre il libro sopra e i comandi sotto, legge il joystick. Niente Tailscale né flag.</span><a class="btn pri" href="https://github.com/NicoCoding06/Capri/releases/latest/download/capri-thor.apk" target="_blank" rel="noopener">${ico('down')}Scarica l'app (APK)</a><span class="mini">Poi aprila e consenti a Chrome di «installare app sconosciute».</span></div><h3 class="inst-h">Oppure come web app</h3>`:''}${body}${isAndroid()?`<p class="mini">Sull'AYN Thor: dopo l'installazione tieni premuta l'icona di Capri → <i>Screen Launch</i> per scegliere su quale schermo aprirla. Tenendola premuta trovi anche le scorciatoie <b>Libri</b>, <b>Modalità focus</b> e <b>Schermo di sotto</b>.</p>`:''}</div>`);
   DLG.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast('Copiato','ok');}catch(e){uiPrompt?uiPrompt('Copia da qui',b.dataset.cp):toast(b.dataset.cp,'ok');}});}
 /* su Android, la prima volta che apri Capri nel browser, un promemoria con il pulsante per installarla */
-setTimeout(()=>{try{if(!isAndroid()||isStandalone()||localStorage.getItem('capri-inst-hint'))return;localStorage.setItem('capri-inst-hint','1');toast('Vuoi Capri come app, senza barra dell\'indirizzo?','ok',{label:'Come fare',fn:installModal});}catch(e){}},6000);
+setTimeout(()=>{try{if(NATIVE||!isAndroid()||isStandalone()||localStorage.getItem('capri-inst-hint'))return;localStorage.setItem('capri-inst-hint','1');toast('Vuoi Capri come app, senza barra dell\'indirizzo?','ok',{label:'Come fare',fn:installModal});}catch(e){}},6000);
 
 /* ================= OGGI ================= */
 let OACT=[];
@@ -3510,7 +3524,7 @@ $('#menu-btn').onclick=()=>{
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn" id="m-name-ok" type="button">Salva nome</button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
-    <button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>
+    ${NATIVE?'':`<button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
     ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
@@ -3529,7 +3543,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
-  $('#m-inst').onclick=()=>{closeModal();installModal();};
+  {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};}
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});
