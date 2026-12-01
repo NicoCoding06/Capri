@@ -120,6 +120,7 @@ function tooMany(ip) {
 // ------------------------------------------------------------------ utilità HTTP
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4',
   '.py': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8', '.bat': 'text/plain; charset=utf-8', '.ics': 'text/calendar; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.zip': 'application/zip' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 function send(res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
@@ -138,7 +139,7 @@ function readBody(req, limit = 2e6) {
 async function readJson(req) { const b = await readBody(req); try { return b.length ? JSON.parse(b) : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
-const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.js|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
+const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.js|vendor\/sveglio\.mp4|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
 // compressione: le pagine e i dati viaggiano compressi (brotli/gzip) e le pagine già scaricate non si riscaricano (ETag → 304)
 const ZC = new Map();
 function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }

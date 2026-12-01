@@ -1991,14 +1991,24 @@ function diaryModal(x){
 let WL=null;
 const touchOnly=()=>matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
 const wakeWanted=()=>{try{const v=localStorage.getItem('capri-wake');return v===null?!touchOnly():v==='1';}catch(e){return!touchOnly();}};
-const wakeActive=()=>!!(WL&&!WL.released);
-function paintWake(){const on=wakeActive();document.body.classList.toggle('awake',on);const b=$('.brand');if(b)b.title=on?'Capri sta tenendo sveglio il computer':(wakeWanted()&&!('wakeLock' in navigator)?'Questo browser non permette di tenere sveglio il computer':'');}
+/* senza https (es. a casa con l'indirizzo http del tablet) il browser non offre il Wake Lock: in quel caso un video muto
+   e invisibile in riproduzione continua tiene acceso lo schermo (stesso trucco di NoSleep.js) */
+let WV=null;
+const wakeApi=()=>'wakeLock' in navigator;
+function wakeVideo(on){if(!on){if(WV){WV.pause();WV.remove();WV=null;}return false;}
+  if(!WV){WV=document.createElement('video');WV.src='vendor/sveglio.mp4';WV.muted=true;WV.loop=true;WV.playsInline=true;WV.setAttribute('playsinline','');WV.setAttribute('aria-hidden','true');
+    WV.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';document.body.append(WV);
+    WV.addEventListener('timeupdate',()=>{if(WV&&WV.currentTime>3)WV.currentTime=0.1;});}
+  const p=WV.play();if(p&&p.catch)p.catch(()=>{});return !WV.paused;}
+const wakeActive=()=>!!(WL&&!WL.released)||!!(WV&&!WV.paused);
+function paintWake(){const on=wakeActive();document.body.classList.toggle('awake',on);const b=$('.brand');if(b)b.title=on?'Capri sta tenendo sveglio il computer':'';}
 async function wakeOn(){
-  if(!wakeWanted()||!('wakeLock' in navigator)||document.visibilityState!=='visible'||wakeActive()){paintWake();return;}
-  try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',paintWake);}catch(e){WL=null;}
+  if(!wakeWanted()||document.visibilityState!=='visible'||wakeActive()){paintWake();return;}
+  if(wakeApi()){try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',paintWake);}catch(e){WL=null;}}
+  if(!WL)wakeVideo(true);
   paintWake();
 }
-async function wakeOff(){try{if(WL)await WL.release();}catch(e){}WL=null;paintWake();}
+async function wakeOff(){try{if(WL)await WL.release();}catch(e){}WL=null;wakeVideo(false);paintWake();}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakeOn();});
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(wakeWanted()&&!wakeActive())wakeOn();},{passive:true}));
 setInterval(()=>{if(wakeWanted()&&document.visibilityState==='visible'&&!wakeActive())wakeOn();},30000);
@@ -3082,7 +3092,7 @@ $('#menu-btn').onclick=()=>{
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
       <div style="margin-top:10px"><button class="btn sm" id="m-beat" type="button">${ico('refresh')}Manda un segnale adesso</button></div></div>`}
-    <button class="btn" id="m-wake" type="button">${ico('logo')}<span>${'wakeLock' in navigator?(wakeWanted()?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)'):'Computer sempre sveglio: non supportato da questo browser'}</span></button>
+    <button class="btn" id="m-wake" type="button">${ico('logo')}<span>${wakeWanted()?'Schermo sempre acceso: attivo (tocca per spegnere)':'Schermo sempre acceso: spento (tocca per attivare)'}</span></button>
     <button class="btn" id="m-exp" type="button">Scarica backup completo (file .json)</button>
     <label class="btn" style="cursor:pointer"><input type="file" accept=".json,application/json" hidden id="m-imp">Ripristina da un backup</label>
     <div class="note-box"><b>Installa come app</b><br>${ios?'In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.':'Nel menu del browser (⋮) scegli “Installa app” o “Aggiungi a schermata Home”.'} Capri si aprirà a schermo intero con la sua icona.</div>
@@ -3104,9 +3114,9 @@ $('#menu-btn').onclick=()=>{
   if($('#m-mail'))$('#m-mail').onclick=()=>{closeModal();mailModal();};
   if($('#m-keys'))$('#m-keys').onclick=()=>{closeModal();keysModal();};
   if($('#m-ia'))$('#m-ia').onclick=()=>{closeModal();iaModal();};
-  $('#m-wake').onclick=async()=>{if(!('wakeLock' in navigator)){toast('Questo browser non lo supporta: usa Chrome, Edge o Safari aggiornati','err');return;}
+  $('#m-wake').onclick=async()=>{
     const on=!wakeWanted();try{localStorage.setItem('capri-wake',on?'1':'0');}catch(e){}if(on)await wakeOn();else await wakeOff();
-    $('#m-wake span').textContent=on?'Computer sempre sveglio: attivo (tocca per spegnere)':'Computer sempre sveglio: spento (tocca per attivare)';toast(on?(wakeActive()?'Il computer resterà sveglio finché Capri è aperto':'Attivo: parte appena Capri è in primo piano'):'Il computer può tornare in standby','ok');};
+    $('#m-wake span').textContent=on?'Schermo sempre acceso: attivo (tocca per spegnere)':'Schermo sempre acceso: spento (tocca per attivare)';toast(on?(wakeActive()?'Lo schermo resterà acceso finché Capri è aperto in primo piano':'Attivo: parte appena tocchi la pagina'):'Lo schermo può tornare in standby','ok');};
   $('#m-exp').onclick=()=>{saveBlob(`capri-backup-${isoDay()}.json`,new Blob([JSON.stringify(backupData(),null,1)],{type:'application/json'}));toast('Backup scaricato','ok');};
   $('#m-imp').onchange=async e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
