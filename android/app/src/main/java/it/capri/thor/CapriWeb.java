@@ -4,6 +4,11 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.graphics.drawable.GradientDrawable;
+import android.webkit.JavascriptInterface;
+import android.widget.Button;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -59,6 +64,7 @@ abstract class CapriWeb extends Activity {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
         }
+        applyRotation(getSharedPreferences("capri", Context.MODE_PRIVATE).getString(rotKey(), "auto"), false);
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(7, 6, 10));
         setContentView(root);
@@ -123,6 +129,7 @@ abstract class CapriWeb extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
 
+        web.addJavascriptInterface(new Bridge(), "CapriApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -187,6 +194,44 @@ abstract class CapriWeb extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(base + "#" + startHash());
         web.requestFocus();
+    }
+
+    // ------------------------------------------------------------------ blocco rotazione (scelto dal sito: menu ⋯ o pulsante col lucchetto)
+    String rotKey() { return "rot_" + getClass().getSimpleName(); }
+
+    void applyRotation(String m, boolean save) {
+        int o;
+        switch (m == null ? "auto" : m) {
+            case "lock": o = ActivityInfo.SCREEN_ORIENTATION_LOCKED; break;
+            case "land": o = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE; break;
+            case "port": o = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT; break;
+            default: o = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; m = "auto";
+        }
+        setRequestedOrientation(o);
+        if (save) getSharedPreferences("capri", Context.MODE_PRIVATE).edit().putString(rotKey(), m).apply();
+    }
+
+    /** Ponte per il sito: solo le pagine di Capri sul tablet arrivano qui (vedi sameServer). */
+    class Bridge {
+        @JavascriptInterface public void setRotation(String m) { runOnUiThread(() -> applyRotation(m, true)); }
+        @JavascriptInterface public String getRotation() { return getSharedPreferences("capri", Context.MODE_PRIVATE).getString(rotKey(), "auto"); }
+    }
+
+    /** Pulsante ben visibile sul nero: pieno (rosa, testo nero) o con bordo neon. */
+    Button neonButton(String text, boolean filled) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setPadding(48, 24, 48, 24);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(28);
+        float d = getResources().getDisplayMetrics().density;
+        if (filled) { g.setColor(Color.rgb(255, 46, 147)); b.setTextColor(Color.rgb(7, 5, 10)); }
+        else { g.setColor(Color.rgb(24, 22, 32)); g.setStroke(Math.round(2 * d), Color.rgb(61, 255, 154)); b.setTextColor(Color.rgb(61, 255, 154)); }
+        b.setBackground(g);
+        b.setStateListAnimator(null);
+        return b;
     }
 
     boolean sameServer(Uri u) {

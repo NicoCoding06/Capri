@@ -1609,7 +1609,7 @@ function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
   const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
   el.classList.toggle('night',now.getHours()>=23||now.getHours()<7);
   const act=S.tickets.filter(x=>x.status!=='fatto'),tk=fzTickets(),dd=x=>x.due?daysTo(x.due):null,on=pmActive(),st=pmGet();
-  el.innerHTML=`<div class="fz-bar"><span class="fz-tag">// FOCUS</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(DAYF.format(now))}</span><span class="sp"></span><button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
+  el.innerHTML=`<div class="fz-bar"><span class="fz-tag">// FOCUS</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(DAYF.format(now))}</span><span class="sp"></span>${rotBtn('btn ghost sm fz-rot')}<button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
   <div class="fz-main${on?'':' idle'}">
     <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
     <section class="fz-list"><h3><span>Da fare</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
@@ -1757,7 +1757,7 @@ async function rdOpen(id,at){
   RD.cap=-1;RD.html='';RD.page=0;RD.pages=1;RD.id=id;RD.book=(LB.list||[]).find(x=>x.id===id)||b||{id,title:idx.title,author:idx.author,ext:idx.kind};RD.idx=idx;RD.ui=false;
   const el=document.createElement('div');el.className='bk';el.id='bk';RD.el=el;document.body.append(el);document.body.classList.add('lock');
   el.innerHTML=`<div class="bk-top"><button class="bk-i" data-rd="x" type="button" aria-label="Chiudi il libro">←</button><div class="bk-tt"><b>${esc(idx.title||RD.book.title)}</b><small id="bk-ch"></small></div>
-      <button class="bk-i" data-rd="toc" type="button" aria-label="Indice">☰</button><button class="bk-i" data-rd="aa" type="button" aria-label="Aspetto">Aa</button></div>
+      ${rotBtn('bk-i bk-rot')}<button class="bk-i" data-rd="toc" type="button" aria-label="Indice">☰</button><button class="bk-i" data-rd="aa" type="button" aria-label="Aspetto">Aa</button></div>
     <div class="bk-in" id="bk-in"><div class="bk-flow" id="bk-flow"></div></div>
     <div class="bk-bot"><input type="range" id="bk-sl" min="0" max="${idx.n-1}" step="1" value="0" aria-label="Capitolo"><span id="bk-pc"></span></div>
     <div class="bk-run" id="bk-run"></div><div class="bk-pg" id="bk-pg"></div><div class="bk-load" id="bk-load"><i></i></div>`;
@@ -1943,6 +1943,27 @@ function gpLoop(){if(!GP.on)return;if(!RD.el&&!DUO.el&&S.view!=='libri'){GP.on=f
   else if(!OV.hidden&&RD.el)for(const p of pads){p.buttons.forEach((b,i)=>{const k=p.index+':'+i,down=b.pressed||b.value>.5;if(down&&!GP.prev[k]&&(i===1||i===2||i===3))closeModal();GP.prev[k]=down;});}
   requestAnimationFrame(gpLoop);}
 
+/* ---------- blocco rotazione: nell'app per il Thor lo fa Android (window.CapriApp, per ogni schermo); nel browser prova lo Screen
+   Orientation API, che funziona solo con Capri installata e a schermo intero. Pulsante rapido (data-rot) = Automatica ↔ Bloccata così. ---------- */
+const ROT_L={auto:'Automatica',lock:'Bloccata così',land:'Sempre orizzontale',port:'Sempre verticale'};
+const ROT_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/><rect x="8" y="12" width="8" height="7" rx="1.5"/><path d="M10 12v-1.5a2 2 0 0 1 4 0V12"/></svg>';
+function rotGet(){try{if(window.CapriApp)return CapriApp.getRotation()||'auto';}catch(e){}try{return localStorage.getItem('capri-rot')||'auto';}catch(e){return 'auto';}}
+async function rotSet(m,quiet){if(!ROT_L[m])m='auto';
+  if(window.CapriApp){try{CapriApp.setRotation(m);}catch(e){}}
+  else{const so=screen.orientation;
+    try{if(!so||!so.lock)throw 0;if(m==='auto')so.unlock();else await so.lock(m==='lock'?so.type:m==='land'?'landscape':'portrait');}
+    catch(e){if(!quiet)toast(m==='auto'?'Rotazione automatica':'Il browser blocca la rotazione solo con Capri installata come app a schermo intero','err');if(m!=='auto')return;}
+    try{localStorage.setItem('capri-rot',m);}catch(e){}}
+  document.querySelectorAll('[data-rot]').forEach(x=>{x.classList.toggle('on',m!=='auto');x.title='Rotazione: '+ROT_L[m];});
+  if(!quiet)toast((m==='auto'?'🔄 ':'🔒 ')+'Rotazione: '+ROT_L[m],'ok');}
+const rotBtn=(cls='')=>`<button class="${cls}${rotGet()!=='auto'?' on':''}" data-rot type="button" aria-label="Blocca la rotazione" title="Rotazione: ${ROT_L[rotGet()]}">${ROT_SVG}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rot]');if(!b)return;e.preventDefault();e.stopPropagation();rotSet(rotGet()==='auto'?'lock':'auto');},true);
+function rotModal(){const cur=rotGet();
+  openModal(`<div class="mh"><h2>${ROT_SVG} Rotazione schermo</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <div class="rot-l">${Object.entries(ROT_L).map(([k,l])=>`<button class="rowi${k===cur?' on':''}" data-rm="${k}" type="button"><span class="t">${l}</span>${k===cur?'<span class="s">✓</span>':''}</button>`).join('')}</div>
+    <p class="mini">${window.CapriApp?'Vale per questo schermo: sul Thor sopra e sotto hanno ognuno la sua impostazione.':'Nel browser funziona solo con Capri installata come app a schermo intero.'} C'è anche il pulsante rapido col lucchetto nel lettore e nello schermo di sotto.</p>`);
+  DLG.querySelector('.rot-l').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;closeModal();rotSet(b.dataset.rm);});}
+if(!window.CapriApp&&rotGet()!=='auto')setTimeout(()=>rotSet(rotGet(),true),1500);
 /* ---------- app Capri per AYN Thor (android/): i tasti arrivano dall'app con window.capriPad(i), stessi numeri del gamepad standard;
    100/101 = levetta destra su/giù. Restituisce true se il sito ha usato il tasto (altrimenti l'app fa «indietro» o scorre). ---------- */
 const NATIVE=/CapriThor\//.test(navigator.userAgent);
@@ -2001,7 +2022,7 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
   if(tick&&el.dataset.tab===DUO.tab){const c=el.querySelector('.du-clock');if(c)c.textContent=clock;const d=el.querySelector('.du-dot');if(d)d.classList.toggle('on',live);return;}
   el.dataset.tab=DUO.tab;
   const tabs=[['leggi','Lettura'],['libri','Libreria'],['indice','Indice'],['focus','Focus']];
-  const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-bat" id="du-bat">${DUO.bat||''}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span><button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
+  const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-bat" id="du-bat">${DUO.bat||''}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span>${rotBtn('du-x du-rot')}<button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
   const nav=`<div class="du-tabs">${tabs.map(([k,l])=>`<button class="${DUO.tab===k?'on':''}" data-dc="tab" data-v="${k}" type="button">${l}</button>`).join('')}</div>`;
   let body='';
   if(DUO.tab==='leggi'){
@@ -3527,6 +3548,7 @@ $('#menu-btn').onclick=()=>{
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn" id="m-name-ok" type="button">Salva nome</button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
+    ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
     ${NATIVE?'':`<button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
@@ -3546,7 +3568,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
-  {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};}
+  {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};const mr=$('#m-rot');if(mr)mr.onclick=()=>{closeModal();rotModal();};}
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});

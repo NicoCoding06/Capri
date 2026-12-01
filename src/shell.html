@@ -1280,6 +1280,35 @@ body.lock{overscroll-behavior:none}
 #mpf-q .q-h>span:last-child{display:flex;gap:4px;flex:0 0 auto}#mpf-q .q-h .btn{min-height:30px;padding:0 9px;font-size:12.5px;text-transform:none;letter-spacing:0}
 #mpf-q .q-sep{margin:16px 4px 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
 
+/* ================= rotazione e contrasto dei pulsanti ================= */
+[data-rot] svg,#m-rot svg,.mh h2>svg:first-child{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-rot] svg{width:20px;height:20px}#m-rot svg{width:18px;height:18px}.mh h2>svg:first-child{width:22px;height:22px}
+[data-rot].on{color:#07050a!important;background:#3dff9a!important;border-color:#3dff9a!important;box-shadow:0 0 14px -3px #3dff9a}
+.bk-i[data-rot]{display:grid;place-items:center}.du-x[data-rot]{display:grid;place-items:center;padding:0;width:38px}
+.fz-rot{width:40px;padding:0}
+.rot-l{display:grid;gap:4px}.rot-l .rowi{width:100%;text-align:left}.rot-l .rowi.on{box-shadow:inset 3px 0 0 #3dff9a;background:rgba(61,255,154,.08)}
+/* pulsanti «ghost» e secondari: bordo e fondo più visibili sul nero (OLED) */
+.btn{border-color:rgba(255,255,255,.16)}
+.btn.ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2)}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.ibtn{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.05)}
+.pm-b{border-color:rgba(255,255,255,.22);background:#1d1a24}
+.du-row button,.du-aa button,.du-x{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.08)}
+.du-tabs button{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#d4d4dc}
+.du-big{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.08)}
+.bk-i{border-color:color-mix(in srgb,var(--fg) 40%,transparent)}
+/* WebView vecchie (senza color-mix): bordi e fondi di riserva, così niente sparisce */
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+  .card,.hero,.dlg,.lb-ct,.fz-list,.bc-p,.toast{border:1px solid rgba(255,255,255,.18)}
+  .card{background:#14121a}.hero{background:#15121b}
+  .kicker{border:1px solid #3dff9a}.lb-bar{background:rgba(255,255,255,.15)}
+  .bk-i{border-color:rgba(255,255,255,.35)}
+  .pm-ph{border:1px solid var(--pc)}
+  .top{box-shadow:0 1px 0 0 rgba(255,46,147,.35)}
+  .nav{border-color:rgba(255,255,255,.14)}
+  input,select,textarea{border-color:rgba(255,255,255,.22)}
+}
+
 /* ================= schermi bassi e larghi (schermo di sopra dell'AYN Thor, telefono in orizzontale) =================
    Barra di navigazione verticale a sinistra, intestazioni compatte: lo spazio in altezza va al contenuto. */
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px){

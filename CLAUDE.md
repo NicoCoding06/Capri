@@ -179,6 +179,9 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Indietro → `window.capriBack()`; con l'app (`NATIVE`, user agent «CapriThor/») il sito non usa il Gamepad API. Schermo sempre acceso,
   scelta file, download. Build: workflow `thor-app.yml` → release `thor-app` (`releases/latest/download/capri-thor.apk`), firma con
   `android/app/capri-thor.keystore` (password nel build.gradle); se fallisce il registro va nel ramo `ci-log`.
+- Blocco rotazione (`rotSet`/`rotGet`, pulsante `data-rot` nel lettore, sotto e in modalità focus; menu ⋯ → Rotazione schermo: Automatica, Bloccata così,
+  Sempre orizzontale/verticale). Nell'app `window.CapriApp.setRotation/getRotation` (Android `setRequestedOrientation`, una scelta per schermo);
+  nel browser Screen Orientation API (solo app installata a schermo intero). Pulsanti ghost/secondari più contrastati e riserva senza `color-mix`.
 
 ## Telefono
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
