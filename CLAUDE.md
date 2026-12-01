@@ -161,6 +161,11 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
 - Doppio schermo AYN Thor (`DUO`): sopra il lettore, sotto `#sotto` (Lettura con pagina ‹ ›, Libreria, Indice, Aspetto, Focus col Pomodoro).
   Messaggi {t:hello|ping|state|pos|cmd, k} via BroadcastChannel `capri-duo` e `/api/relay` (evento SSE `RELAY`); parlano solo le finestre con la
   stessa chiave `capri-duo` (localStorage, mostrata come #codice). Con lo schermo di sotto collegato il lettore sopra resta senza pulsanti.
+- Schermi bassi e larghi (sopra del Thor ~731×411, telefono in orizzontale): blocco CSS in fondo a `src/shell.html` (`orientation:landscape` e
+  `max-height:500px`): barra di navigazione verticale a sinistra, intestazioni compatte, Pomodoro con quadrante e comandi affiancati.
+  Il lettore va a due pagine anche lì (`W>=600 && W>H*1.45`), con il titolo del capitolo in alto (`bk-run`).
+  Joystick/croce anche fuori dal lettore (`padBtn`): nella sezione Libri e nelle liste dello schermo di sotto sposta la selezione (`gpMove`, classe `gp-f`),
+  A sceglie, B torna a Lettura, Start/L1/R1 cambiano scheda. Sotto: batteria e «N pagine alla fine del capitolo».
 
 ## Telefono
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).

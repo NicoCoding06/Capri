@@ -1757,7 +1757,7 @@ async function rdOpen(id,at){
       <button class="bk-i" data-rd="toc" type="button" aria-label="Indice">☰</button><button class="bk-i" data-rd="aa" type="button" aria-label="Aspetto">Aa</button></div>
     <div class="bk-in" id="bk-in"><div class="bk-flow" id="bk-flow"></div></div>
     <div class="bk-bot"><input type="range" id="bk-sl" min="0" max="${idx.n-1}" step="1" value="0" aria-label="Capitolo"><span id="bk-pc"></span></div>
-    <div class="bk-pg" id="bk-pg"></div><div class="bk-load" id="bk-load"><i></i></div>`;
+    <div class="bk-run" id="bk-run"></div><div class="bk-pg" id="bk-pg"></div><div class="bk-load" id="bk-load"><i></i></div>`;
   rdApplySet();
   try{history.pushState({rd:1},'');}catch(e){}
   try{if('wakeLock' in navigator)RD.wl=await navigator.wakeLock.request('screen');}catch(e){}
@@ -1785,7 +1785,7 @@ async function rdGo(n,o={}){if(!RD.el||RD.busy)return;RD.busy=true;const load=$(
   finally{RD.busy=false;if(load)load.classList.remove('on');}}
 function rdFragPage(f){const t=document.getElementById('rdx-'+f);if(!t)return 0;const fl=$('#bk-flow'),st=RD.step||1;const x=t.getBoundingClientRect().left-fl.getBoundingClientRect().left;return Math.max(0,Math.min(RD.pages-1,Math.floor((x+4)/st)));}
 async function rdLayout(){const inn=$('#bk-in'),fl=$('#bk-flow');if(!inn||!fl)return;const s=rdSet();
-  const W=inn.clientWidth,H=inn.clientHeight,two=s.two&&W>=820&&W>H*1.15,G=two?Math.round(W*.06):Math.round(Math.max(24,W*.08));
+  const W=inn.clientWidth,H=inn.clientHeight,two=s.two&&(W>=820&&W>H*1.15||W>=600&&W>H*1.45),G=two?Math.round(W*.06):Math.round(Math.max(24,W*.08));
   fl.style.width=W+'px';fl.style.height=H+'px';fl.style.textAlign=(two?(W-G)/2:W)<430?'left':'justify';fl.lang=(RD.idx&&RD.idx.lang)||'it';fl.style.columnWidth=two?((W-G)/2)+'px':W+'px';fl.style.columnCount=two?2:1;fl.style.columnGap=G+'px';
   RD.el.style.setProperty('--rdh',(H-4)+'px');RD.step=W+G;fl.style.transform='translateX(0)';
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -1796,7 +1796,7 @@ function rdShow(pg,instant){const fl=$('#bk-flow');if(!fl)return;RD.page=Math.ma
   fl.style.transition=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'transform .28s cubic-bezier(.2,.7,.2,1)';
   fl.style.transform=`translateX(${-RD.page*RD.step}px)`;
   const n=RD.idx.n,tot=(RD.cap+(RD.pages>1?RD.page/(RD.pages-1):1)*.999)/n;RD.tot=Math.min(1,tot);
-  const chT=rdChapTitle();$('#bk-ch').textContent=chT;$('#bk-sl').value=RD.cap;
+  const chT=rdChapTitle();$('#bk-ch').textContent=chT;$('#bk-run').textContent=chT;$('#bk-sl').value=RD.cap;
   $('#bk-pc').textContent=`${Math.round(RD.tot*100)}%`;
   $('#bk-pg').textContent=`${RD.page+1}/${RD.pages}${n>1?` · cap. ${RD.cap+1}/${n}`:''}`;
   rdSaveSoon();duoSend({t:'pos',s:rdState(false)});}
@@ -1824,11 +1824,38 @@ function rdWire(){const el=RD.el,inn=$('#bk-in');
   inn.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-st<700){e.preventDefault();dx<0?rdNext():rdPrev();}},{passive:false});
   let wt=0;el.addEventListener('wheel',e=>{if(!OV.hidden)return;e.preventDefault();if(Date.now()-wt<350)return;wt=Date.now();(e.deltaY||e.deltaX)>0?rdNext():rdPrev();},{passive:false});}
 /* tastiera (e D-pad del Thor quando arriva come frecce): se arriva anche dal Gamepad API vince quello, niente pagine doppie */
-addEventListener('keydown',e=>{const on=RD.el||DUO.el;if(!on||!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  const map={ArrowRight:'next',ArrowDown:'next',PageDown:'next',' ':'next',ArrowLeft:'prev',ArrowUp:'prev',PageUp:'prev',Escape:'back',Enter:'ui','+':'fsUp','=':'fsUp','-':'fsDown',t:'toc',i:'toc'};
-  const a=map[e.key];if(!a){if(e.key.length===1)e.stopImmediatePropagation();return;}e.preventDefault();e.stopImmediatePropagation();
-  if(Date.now()-RD.lastPad<350)return;clearTimeout(RD.keyT);RD.keyT=setTimeout(()=>{if(Date.now()-RD.lastPad<350)return;padAct(a);},/^Arrow/.test(e.key)?70:0);},true);
+addEventListener('keydown',e=>{const on=RD.el||DUO.el||(S.view==='libri'&&!BC.el&&gpLibActive());if(!on||!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+  const btn={ArrowUp:12,ArrowDown:13,ArrowLeft:14,ArrowRight:15,Enter:0,Escape:1}[e.key];
+  const map={PageDown:'next',' ':'next',PageUp:'prev','+':'fsUp','=':'fsUp','-':'fsDown',t:'toc',i:'toc',m:'ui'};
+  const a=btn==null?map[e.key]:null;
+  if(btn==null&&!a){if((RD.el||DUO.el)&&e.key.length===1)e.stopImmediatePropagation();return;}
+  if(!RD.el&&!DUO.el&&btn==null)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(Date.now()-RD.lastPad<350)return;clearTimeout(RD.keyT);RD.keyT=setTimeout(()=>{if(Date.now()-RD.lastPad<350)return;btn!=null?padBtn(btn):padAct(a);},/^Arrow/.test(e.key)?70:0);},true);
 function padAct(a){if(DUO.el&&!RD.el){duoCmd(a);return;}const f=RDACT[a];if(f&&RD.el)f();}
+/* un tasto del joystick (indici del gamepad standard) a seconda di cosa c'è sullo schermo:
+   lettore → GP_MAP; schermo di sotto → comandi o, nelle liste, spostamento con la croce e A per scegliere; Libri → griglia dei libri */
+const DIRS={12:'up',13:'down',14:'left',15:'right'};
+function padBtn(i){
+  if(RD.el){const a=GP_MAP[i];if(a)padAct(a);return;}
+  if(DUO.el){const list=DUO.tab==='libri'||DUO.tab==='indice'||DUO.tab==='aspetto'||DUO.tab==='focus';
+    if(i===9||i===5&&list){duoTab(1);return;}if(i===8||i===4&&list){duoTab(-1);return;}
+    if(list){if(DIRS[i]){gpMove(DUO.el.querySelector('.du-body'),DIRS[i]);return;}if(i===0){gpPick(DUO.el.querySelector('.du-body'));return;}if(i===1){DUO.tab='leggi';duoDraw();return;}return;}
+    const a=GP_MAP[i];if(a)padAct(a);return;}
+  if(S.view==='libri'){const box=$('#lb-main');if(DIRS[i])gpMove(box,DIRS[i]);else if(i===0)gpPick(box);else if(i===1){const f=box.querySelector('.gp-f');if(f){f.classList.remove('gp-f');f.blur();}}}}
+function duoTab(d){const T=['leggi','libri','indice','focus'];let k=T.indexOf(DUO.tab);if(k<0)k=0;DUO.tab=T[(k+d+T.length)%T.length];duoDraw();}
+/* navigazione «spaziale» con la croce: va all'elemento più vicino nella direzione scelta */
+function gpItems(box){return box?[...box.querySelectorAll('button,[data-lb]')].filter(x=>x.offsetParent&&!x.disabled):[];}
+function gpMove(box,dir){const L=gpItems(box);if(!L.length)return;let cur=box.querySelector('.gp-f');
+  if(!cur||!L.includes(cur)){cur=box.querySelector('.on')||L[0];if(cur&&L.includes(cur)){gpSet(box,cur);return;}}
+  const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
+  for(const x of L){if(x===cur)continue;const q=x.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;
+    const ok=dir==='up'?dy<-4:dir==='down'?dy>4:dir==='left'?dx<-4:dx>4;if(!ok)continue;
+    const main=dir==='up'||dir==='down'?Math.abs(dy):Math.abs(dx),side=dir==='up'||dir==='down'?Math.abs(dx):Math.abs(dy);const d=main+side*2.2;if(d<bd){bd=d;best=x;}}
+  if(best)gpSet(box,best);}
+function gpSet(box,x){box.querySelectorAll('.gp-f').forEach(e=>e.classList.remove('gp-f'));x.classList.add('gp-f');try{x.focus({preventScroll:true});}catch(e){}x.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}
+function gpPick(box){const f=box&&box.querySelector('.gp-f');if(f)f.click();else{const L=gpItems(box);if(L[0])gpSet(box,L[0]);}}
+const gpLibActive=()=>!!(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean))||!!document.querySelector('#lb-main .gp-f');
 function rdToc(){const toc=RD.idx.toc||[];const cur=(()=>{let k=-1;toc.forEach((x,i)=>{if(x.i<=RD.cap)k=i;});return k;})();
   openModal(`<div class="mh"><h2>Indice</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
     <div class="bk-toc">${toc.length?toc.map((x,k)=>`<button class="rowi${k===cur?' on':''}" data-ti="${k}" type="button" style="padding-left:${12+Math.min(4,x.d)*16}px"><span class="t">${esc(x.t)}</span></button>`).join(''):Array.from({length:RD.idx.n},(_,i)=>`<button class="rowi${i===RD.cap?' on':''}" data-ci="${i}" type="button"><span class="t">Parte ${i+1}</span></button>`).join('')}</div>`);
@@ -1857,7 +1884,7 @@ async function pdfIndex(id,b){toast('Apro il PDF…','ok');const m=await pdfLib(
     if(i>=0)toc.push({t:String(it.title||'').trim()||('Pagina '+(i+1)),i,f:'',d});if(it.items&&it.items.length&&d<3)await walk(it.items,d+1);}};await walk(out,0);}catch(e){}
   let title=b.title,author=b.author||'';try{const md=await doc.getMetadata();if(md&&md.info){if(md.info.Title&&String(md.info.Title).trim().length>2)title=String(md.info.Title).trim();if(md.info.Author)author=String(md.info.Author).trim();}}catch(e){}
   return {id,kind:'pdf',title,author,toc,n:doc.numPages,spine:[]};}
-const pdfSpread=()=>{const inn=$('#bk-in');if(!inn)return false;const s=rdSet();return s.two&&(RD.pz||1)===1&&inn.clientWidth>=820&&inn.clientWidth>inn.clientHeight*1.15;};
+const pdfSpread=()=>{const inn=$('#bk-in');if(!inn)return false;const s=rdSet(),W=inn.clientWidth,H=inn.clientHeight;return s.two&&(RD.pz||1)===1&&(W>=820&&W>H*1.15||W>=600&&W>H*1.45);};
 async function pdfShow(n){const inn=$('#bk-in'),fl=$('#bk-flow');const spread=pdfSpread();
   if(spread&&n%2===1&&n>0)n--; /* le coppie partono dalle pagine pari (1-2, 3-4…) come in un libro aperto */
   RD.cap=Math.max(0,Math.min(RD.idx.n-1,n));RD.page=0;RD.pages=1;
@@ -1871,7 +1898,7 @@ async function pdfShow(n){const inn=$('#bk-in'),fl=$('#bk-flow');const spread=pd
     await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;canv.push(c);}
   fl.replaceChildren(...canv);fl.style.gap=gap+'px';inn.scrollTop=0;
   const n2=RD.idx.n,last=nums[nums.length-1];RD.tot=n2>1?last/(n2-1):1;
-  $('#bk-ch').textContent=rdChapTitle();$('#bk-sl').value=RD.cap;$('#bk-pc').textContent=Math.round(RD.tot*100)+'%';
+  $('#bk-ch').textContent=rdChapTitle();$('#bk-run').textContent='';$('#bk-sl').value=RD.cap;$('#bk-pc').textContent=Math.round(RD.tot*100)+'%';
   $('#bk-pg').textContent=`${nums.map(x=>x+1).join('–')} / ${n2}`;
   rdSaveSoon();duoSend({t:'pos',s:rdState(false)});}
 /* pulizia dell'XHTML del libro: niente script, stili o oggetti esterni; immagini dal server; link interni → capitoli */
@@ -1893,19 +1920,24 @@ function txtHtml(t){const blocks=/\n\s*\n/.test(t)?t.split(/\n\s*\n+/):t.split('
 /* ---------- joystick (Gamepad API; il controller del Thor si presenta come gamepad standard) ---------- */
 const GP={on:false,prev:{},held:{},ax:{}};
 const GP_MAP={0:'next',1:'back',2:'toc',3:'aa',4:'prev',5:'next',6:'chPrev',7:'chNext',8:'theme',9:'ui',12:'prev',13:'next',14:'prev',15:'next'};
-function gpCheck(){if(!RD.el&&!DUO.el)GP.on=false;}
+function gpCheck(){if(!RD.el&&!DUO.el&&S.view!=='libri')GP.on=false;}
 function gpStart(){if(GP.on||!navigator.getGamepads)return;GP.on=true;requestAnimationFrame(gpLoop);}
-addEventListener('gamepadconnected',()=>{if(RD.el||DUO.el)gpStart();});
-function gpLoop(){if(!GP.on)return;if(!RD.el&&!DUO.el){GP.on=false;return;}
+addEventListener('gamepadconnected',()=>{if(RD.el||DUO.el||S.view==='libri')gpStart();});
+const GP_REP=new Set([4,5,12,13,14,15]);
+function gpLoop(){if(!GP.on)return;if(!RD.el&&!DUO.el&&S.view!=='libri'){GP.on=false;return;}
   let pads=[];try{pads=[...navigator.getGamepads()].filter(Boolean);}catch(e){}
   const now=performance.now();
-  if(document.visibilityState==='visible'&&document.hasFocus())for(const p of pads){
-    p.buttons.forEach((b,i)=>{const k=p.index+':'+i,down=b.pressed||b.value>.5,a=GP_MAP[i];if(!a){GP.prev[k]=down;return;}
-      if(down&&!GP.prev[k]){GP.held[k]=now+420;RD.lastPad=Date.now();clearTimeout(RD.keyT);padAct(a);}
-      else if(down&&(i===12||i===13||i===14||i===15||i===4||i===5)&&now>GP.held[k]){GP.held[k]=now+170;RD.lastPad=Date.now();padAct(a);}
+  if(document.visibilityState==='visible'&&document.hasFocus()&&OV.hidden)for(const p of pads){
+    p.buttons.forEach((b,i)=>{const k=p.index+':'+i,down=b.pressed||b.value>.5;
+      if(down&&!GP.prev[k]){GP.held[k]=now+420;RD.lastPad=Date.now();clearTimeout(RD.keyT);padBtn(i);}
+      else if(down&&GP_REP.has(i)&&now>GP.held[k]){GP.held[k]=now+170;RD.lastPad=Date.now();padBtn(i);}
       GP.prev[k]=down;});
-    const ax=(i,neg,pos)=>{const v=p.axes[i]||0,k=p.index+':a'+i,st=v>.6?1:v<-.6?-1:0;if(st&&st!==GP.ax[k]){RD.lastPad=Date.now();padAct(st>0?pos:neg);GP.ax[k+'t']=now+450;}else if(st&&now>(GP.ax[k+'t']||0)&&(i===0)){GP.ax[k+'t']=now+200;padAct(st>0?pos:neg);}GP.ax[k]=st;};
-    ax(0,'prev','next');ax(3,'fsUp','fsDown');}
+    /* levette: in lettura la sinistra gira pagina e la destra cambia la grandezza del testo; nelle liste la sinistra fa da croce */
+    const lists=!RD.el;const stick=(i,neg,pos,rep)=>{const v=p.axes[i]||0,k=p.index+':a'+i,st=v>.6?1:v<-.6?-1:0;
+      if(st&&st!==GP.ax[k]){RD.lastPad=Date.now();(st>0?pos:neg)();GP.ax[k+'t']=now+450;}else if(st&&rep&&now>(GP.ax[k+'t']||0)){GP.ax[k+'t']=now+180;(st>0?pos:neg)();}GP.ax[k]=st;};
+    if(lists){stick(0,()=>padBtn(14),()=>padBtn(15),true);stick(1,()=>padBtn(12),()=>padBtn(13),true);}
+    else{stick(0,()=>padAct('prev'),()=>padAct('next'),true);stick(3,()=>padAct('fsUp'),()=>padAct('fsDown'),false);}}
+  else if(!OV.hidden&&RD.el)for(const p of pads){p.buttons.forEach((b,i)=>{const k=p.index+':'+i,down=b.pressed||b.value>.5;if(down&&!GP.prev[k]&&(i===1||i===2||i===3))closeModal();GP.prev[k]=down;});}
   requestAnimationFrame(gpLoop);}
 
 /* ---------- doppio schermo (AYN Thor): finestra di sopra = libro, finestra di sotto = #sotto ----------
@@ -1935,7 +1967,8 @@ function duoRecv(m){if(!m||m.from===DUO.me||m.k!==duoKey()||DUO.mids.has(m.mid))
     const f=RDACT[a];if(f&&!['toc','aa','back'].includes(a))f();}}
 function duoCmd(a,v,f){if(a==='toc'){DUO.tab='indice';duoDraw();return;}if(a==='aa'){DUO.tab='aspetto';duoDraw();return;}if(a==='back'){if(DUO.tab!=='leggi'){DUO.tab='leggi';duoDraw();}return;}if(a==='ui')return;
   duoSend({t:'cmd',a,v,f});const b=DUO.el&&DUO.el.querySelector(`[data-dc="${a}"]`);if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');}}
-function duoOpen(){if(DUO.el)return;const el=document.createElement('div');el.className='duo';DUO.el=el;document.body.append(el);document.body.classList.add('lock');
+function duoOpen(){if(DUO.el)return;
+  try{if(navigator.getBattery)navigator.getBattery().then(b=>{const up=()=>{DUO.bat=`${b.charging?'⚡':'🔋'}${Math.round(b.level*100)}%`;const e=document.getElementById('du-bat');if(e)e.textContent=DUO.bat;};up();b.addEventListener('levelchange',up);b.addEventListener('chargingchange',up);}).catch(()=>{});}catch(e){}const el=document.createElement('div');el.className='duo';DUO.el=el;document.body.append(el);document.body.classList.add('lock');
   try{if('wakeLock' in navigator)navigator.wakeLock.request('screen').then(w=>DUO.wl=w).catch(()=>{});}catch(e){}
   el.addEventListener('click',e=>{const b=e.target.closest('[data-dc]');if(!b)return;const a=b.dataset.dc;
     if(a==='tab'){DUO.tab=b.dataset.v;duoDraw();return;}
@@ -1951,12 +1984,12 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
   if(tick&&el.dataset.tab===DUO.tab){const c=el.querySelector('.du-clock');if(c)c.textContent=clock;const d=el.querySelector('.du-dot');if(d)d.classList.toggle('on',live);return;}
   el.dataset.tab=DUO.tab;
   const tabs=[['leggi','Lettura'],['libri','Libreria'],['indice','Indice'],['focus','Focus']];
-  const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span><button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
+  const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-bat" id="du-bat">${DUO.bat||''}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span><button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
   const nav=`<div class="du-tabs">${tabs.map(([k,l])=>`<button class="${DUO.tab===k?'on':''}" data-dc="tab" data-v="${k}" type="button">${l}</button>`).join('')}</div>`;
   let body='';
   if(DUO.tab==='leggi'){
     body=live?`<div class="du-book">${s.cover?`<img class="du-cv" src="api/libri/${s.id}/copertina" alt="">`:'<div class="du-cv lb-gen" style="--h:300"><b>📖</b></div>'}<div class="du-bt"><b>${esc(s.title)}</b><small>${esc(s.ch||'')}</small>
-      <div class="du-prog"><span class="lb-bar"><i style="width:${Math.round((s.tot||0)*100)}%"></i></span><em>${Math.round((s.tot||0)*100)}% · ${s.pdf?`pag. ${s.cap+1}/${s.n}`:`pag. ${s.page+1}/${s.pages} · cap. ${s.cap+1}/${s.n}`}</em></div></div></div>
+      <div class="du-prog"><span class="lb-bar"><i style="width:${Math.round((s.tot||0)*100)}%"></i></span><em>${Math.round((s.tot||0)*100)}% · ${s.pdf?`pag. ${s.cap+1}/${s.n}`:`pag. ${s.page+1}/${s.pages} · cap. ${s.cap+1}/${s.n}`}</em>${!s.pdf&&s.pages-s.page>1?`<em class="du-left"><i>${s.pages-s.page-1}</i> ${plural(s.pages-s.page-1,'pagina','pagine')} alla fine del capitolo</em>`:''}</div></div></div>
       <div class="du-pad"><button class="du-big" data-dc="prev" type="button" aria-label="Pagina precedente">‹</button><button class="du-big pri" data-dc="next" type="button" aria-label="Pagina successiva">›</button></div>
       <div class="du-row"><button data-dc="chPrev" type="button">« Cap.</button><button data-dc="set" data-k="fs" data-v="-1" type="button">A−</button><button data-dc="set" data-k="fs" data-v="1" type="button">A+</button><button data-dc="tab" data-v="aspetto" type="button">Aa</button><button data-dc="chNext" type="button">Cap. »</button></div>`
       :`<div class="du-wait"><p class="cp-line">// in attesa dello schermo di sopra</p><p>Apri Capri sullo <b>schermo di sopra</b> e scegli un libro: qui compariranno i comandi.</p><p class="mini">Oppure scegline uno da <b>Libreria</b>: si apre sopra.</p><button class="btn sm" data-dc="tab" data-v="libri" type="button">Libreria</button></div>`;}
@@ -1969,7 +2002,8 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
       <div><span>Tema</span>${o('th','nero','Nero')}${o('th','seppia','Seppia')}${o('th','carta','Carta')}</div>
       <div><span>Margini</span>${o('mg','0','S')}${o('mg','1','M')}${o('mg','2','L')}</div></div>`;}
   else if(DUO.tab==='focus'){const tk=fzTickets().slice(0,5);body=`<div class="du-focus">${pmHtml(false)}<div class="du-tk">${tk.map(x=>`<div class="fz-tk" style="--u:${URG[x.urg||2].c}"><i class="du-u"></i><span>${esc(x.title||'Ticket')}</span></div>`).join('')||'<p class="mini">Niente da fare ✨</p>'}</div></div>`;}
-  el.innerHTML=head+`<div class="du-body">${body}</div>`+nav;}
+  const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean);
+  el.innerHTML=head+`<div class="du-body">${body}</div>`+(pad&&DUO.tab!=='leggi'?'<p class="du-hint">✚ sposta · Ⓐ scegli · Ⓑ lettura · Start schede</p>':'')+nav;}
 function duoSetup(){const k=duoKey();
   openModal(`<div class="mh"><h2>Doppio schermo · AYN Thor</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
     <div class="duo-help">
@@ -3510,7 +3544,7 @@ function route(){
   $$('[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===v);if(a.dataset.nav===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   const prevV=document.body.dataset.pv;document.body.dataset.pv=v;if(prevV!==v){const el=$('#v-'+v);el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
-  if(v==='finanze')renderFin();else if(v==='oggi')renderOggi();else if(v==='note')renderNotes();else if(v==='diary')renderDiary();else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri')renderLibri();
+  if(v==='finanze')renderFin();else if(v==='oggi')renderOggi();else if(v==='note')renderNotes();else if(v==='diary')renderDiary();else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   scrollTo(0,0);
 }
