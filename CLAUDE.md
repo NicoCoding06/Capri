@@ -72,7 +72,8 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
 - Ticket: sotto-attività `sub [{x,ok}]`, vista a colonne per stato (trascina o pulsanti ‹ ›), «Da foto», Focus (25+5 minuti).
   Ricerca unica (lente in alto, Ctrl/⌘+K), riepilogo a voce (Oggi → Ascolta), «Un anno fa oggi», note vocali (`note.att`, MediaRecorder),
   mappa delle abitudini (17 settimane), promemoria ticket 3 giorni prima nel riepilogo. Modalità bacheca `#bacheca` (menu ⋯), che si può aprire da sola in carica.
-- Coda: riordino trascinando la maniglia ≡ (pointer events) e «Svuota».
+- Coda come Spotify: `mQAdd` mette il brano dopo quello in corso e dopo gli altri messi in coda (`MU.uqEnd`, salvato); «Riproduci dopo» = primo.
+  Vista: «In coda» poi «Prossimi da: …» (separatore trascinabile). «Svuota» toglie prima i brani messi in coda. Riordino trascinando ≡.
 - Modalità festa: `/festa` (pagina `server/festa.html`, CSP con impronta) solo sulla porta di casa (`req.lan`); codice di 4 cifre, cookie `capri_g`
   (Path=/festa), `festa/api/entra|lib|stato|chiedi`, `festa/cover/<id>`; una richiesta ogni 15 s per IP, 25 per ospite, niente doppioni in 30 min.
   Chi organizza: `/api/festa` GET/POST {on, host} e {ora} (canzone in corso). Le richieste arrivano come SSE `PARTY` e le mette in coda solo il
@@ -101,7 +102,7 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   `/api/ia/settimana` (riepilogo in `ia/settimana`, card «La tua settimana» in Oggi il lunedì). Email lunghe → titolo e «In breve» dall'IA.
   Prove: `CAPRI_IA_MODEL_URL` e un finto `llama-server`.
 - Un errore imprevisto non ferma più il server (`uncaughtException` registrato nel log); i download grandi usano http/https a flusso.
-- Sezioni tolte su richiesta: Finanze, Wishlist e Podcast (server/podcast.mjs eliminato, cartella puntate liberata all'avvio) (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
+- Sezioni tolte su richiesta: Finanze, Wishlist, Podcast e Abitudini (`HABITS_OFF`, notifica «abitudini» spenta in digest.js), (server/podcast.mjs eliminato, cartella puntate liberata all'avvio) (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
   La grafica è la stessa: ogni differenza passa da `LOCAL`. La versione su GitHub Pages continua a funzionare con Supabase.

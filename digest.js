@@ -9,7 +9,6 @@
     riepilogo: 'Riepilogo completo',
     ticket: 'Solo ticket urgenti',
     settimana: 'Riepilogo della settimana',
-    abitudini: 'Abitudini ancora da fare',
     ripasso: 'Un appunto del Diary da ripassare',
     custom: 'Un messaggio scritto da me'
   };
@@ -140,6 +139,7 @@
       ];
       p = { title: '📊 La tua settimana' + (cfg.name ? ', ' + cfg.name : ''), body: lines.join('\n'), url: './#oggi' };
     } else if (kind === 'abitudini') {
+      return null; // abitudini tolte su richiesta
       var left = habitsLeft(data.habits, today);
       if (left.length) {
         var risk = left.map(function (h) { return { h: h, s: habitStreak(h, today) }; }).filter(function (x) { return x.s >= 2; }).sort(function (a, b) { return b.s - a.s; })[0];
