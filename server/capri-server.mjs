@@ -27,6 +27,7 @@ import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 import { createAI, P as PROMPT } from './ai.mjs';
 import { parseQuick } from './quick.mjs';
 import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
+import { createLibrary, BOOK_EXT } from './libri.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -139,7 +140,7 @@ function readBody(req, limit = 2e6) {
 async function readJson(req) { const b = await readBody(req); try { return b.length ? JSON.parse(b) : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
-const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.js|vendor\/sveglio\.mp4|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
+const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/sveglio\.mp4|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
 // compressione: le pagine e i dati viaggiano compressi (brotli/gzip) e le pagine già scaricate non si riscaricano (ETag → 304)
 const ZC = new Map();
 function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }
@@ -655,6 +656,33 @@ async function reminderTick() {
   if (changed) { const cut = now() - 3 * 864e5; for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k]; save(); }
 }
 
+// Pomodoro (sezione Oggi): stato in docs pomodoro/stato. Il server fa avanzare la fase quando il tempo scade (anche a sito chiuso)
+// e manda una notifica push a tutti i dispositivi. Stessa logica di pmAdvance in src/app.js: tenerle uguali.
+const POM_DEF = { w: 25, s: 5, l: 15, every: 4, auto: false, sound: true };
+const romeDayOf = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+let pomBusy = false;
+async function pomodoroTick() {
+  const d = (DB.docs.pomodoro || {}).stato; if (!d || !d.run || !(+d.end > 0) || +d.end > now() || pomBusy) return;
+  pomBusy = true;
+  try {
+    const set = { ...POM_DEF, ...(d.set || {}) }; let st = { ph: ['w', 's', 'l'].includes(d.ph) ? d.ph : 'w', run: true, end: +d.end, n: +d.n || 0, set, log: { ...(d.log || {}) }, left: null };
+    const first = st.ph; let i = 0;
+    while (st.run && st.end <= now() && i++ < 50) {
+      const endAt = st.end;
+      if (st.ph === 'w') { const k = romeDayOf(endAt); st.log[k] = (st.log[k] || 0) + 1; st.n++; if (st.n >= set.every) { st.ph = 'l'; st.n = 0; } else st.ph = 's'; } else st.ph = 'w';
+      const dur = Math.max(1, +set[st.ph] || POM_DEF[st.ph]) * 60;
+      if (set.auto) { st.end = endAt + dur * 1000; } else { st.run = false; st.end = 0; st.left = dur; }
+    }
+    const lateBy = now() - +d.end;
+    setDoc('pomodoro', 'stato', { ph: st.ph, run: st.run, end: st.run ? st.end : 0, left: st.run ? null : st.left, n: st.n, set, log: st.log, upd: now() });
+    if (lateBy < 120000) {
+      const body = first === 'w' ? (st.ph === 'l' ? `Pomodoro finito! Pausa lunga di ${set.l} minuti` : `Pomodoro finito: pausa di ${set.s} minuti`) : 'Pausa finita: si torna a lavorare';
+      await pushAll({ title: '🍅 Capri · Pomodoro', body: body + (st.run ? ' (già partita)' : ''), tag: 'capri-pomodoro', url: './#oggi' });
+    }
+  } catch (e) { log('⚠ Pomodoro:', e.message); } finally { pomBusy = false; }
+}
+setInterval(() => { pomodoroTick(); }, 3000);
+
 // ------------------------------------------------------------------ testi delle canzoni (LRCLIB: archivio aperto, testi sincronizzati)
 const LRC_URL = process.env.CAPRI_LRC_URL || 'https://lrclib.net';
 const LRC_DIR = path.join(DATA, 'testi');
@@ -975,6 +1003,56 @@ async function ripristina() {
   console.log('  ✓ Ripristino fatto. Riavvia Capri con:  capri riavvia');
 }
 
+
+// ------------------------------------------------------------------ Libri (EPUB, PDF, TXT nella cartella Libri del tablet)
+const SHARED = path.join(HOME, 'storage', 'shared');
+const LIBRI_DIR = path.resolve(opt('--libri', process.env.CAPRI_LIBRI || path.join(SHARED, 'Libri')));
+try { fs.mkdirSync(LIBRI_DIR, { recursive: true }); } catch (e) {}
+const LIBRI = createLibrary({ dirs: [...new Set([LIBRI_DIR, path.join(SHARED, 'Books'), path.join(SHARED, 'Documents', 'Libri')])].filter((d) => d === LIBRI_DIR || fs.existsSync(d)),
+  cacheFile: path.join(DATA, 'libri.json'), coverDir: path.join(DATA, 'libri-copertine'), log });
+const BOOK_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bmp': 'image/bmp', '.avif': 'image/avif' };
+async function libriApi(req, res, u, p, m) {
+  if (p === '/api/libri' && m === 'GET') {
+    const l = await LIBRI.scan(u.searchParams.get('rileggi') === '1');
+    return send(res, 200, { dir: LIBRI_DIR.replace(SHARED, 'Memoria interna'), libri: l.map(({ file, ...b }) => b) });
+  }
+  if (p === '/api/libri/carica' && m === 'POST') {
+    let name = path.basename(String(u.searchParams.get('nome') || '')).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 180);
+    if (!name || !BOOK_EXT.test(name)) return fail(res, 400, 'Sono accettati solo file EPUB, PDF e TXT');
+    let dest = path.join(LIBRI_DIR, name), k = 1; while (fs.existsSync(dest)) dest = path.join(LIBRI_DIR, name.replace(BOOK_EXT, ` (${++k}).$1`));
+    const tmp = dest + '.parziale'; let n = 0, tooBig = false;
+    await new Promise((ok, ko) => { const w = fs.createWriteStream(tmp);
+      req.on('data', (c) => { n += c.length; if (n > 400 * 1048576) { tooBig = true; req.destroy(); w.destroy(); ok(); } });
+      req.pipe(w); w.on('finish', ok); w.on('error', ko); req.on('error', ko); });
+    if (tooBig) { await fsp.unlink(tmp).catch(() => {}); return fail(res, 413, 'File troppo grande (massimo 400 MB)'); }
+    await fsp.rename(tmp, dest); const l = await LIBRI.scan(true); const b = l.find((x) => x.file === dest);
+    log(`📚 Libro aggiunto: ${path.basename(dest)}`); return send(res, 200, { ok: true, id: b ? b.id : null });
+  }
+  const lm = p.match(/^\/api\/libri\/([0-9a-f]{16})\/(copertina|indice|cap\/(\d+)|res|file)$/);
+  if (!lm || m !== 'GET') return fail(res, 404, 'non trovato');
+  const id = lm[1], what = lm[2];
+  if (what === 'copertina') {
+    const b = await LIBRI.find(id); if (!b || !b.cover) return fail(res, 404, 'nessuna copertina');
+    let data; try { data = await fsp.readFile(LIBRI.coverFile(id)); } catch (e) { return fail(res, 404, 'nessuna copertina'); }
+    const c = (JSON.parse(await fsp.readFile(path.join(DATA, 'libri.json'), 'utf8').catch(() => '{}'))[id] || {});
+    return send(res, 200, data, c.coverType || 'image/jpeg', { 'Cache-Control': 'private, max-age=604800', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+  }
+  if (what === 'indice') { const x = await LIBRI.index(id); return x ? send(res, 200, x) : fail(res, 404, 'libro non trovato'); }
+  if (lm[3] != null) { const x = await LIBRI.chapter(id, +lm[3]); return x ? sendZ(req, res, 200, x) : fail(res, 404, 'capitolo non trovato'); }
+  if (what === 'res') {
+    const r = await LIBRI.resource(id, u.searchParams.get('p') || ''); if (!r) return fail(res, 404, 'risorsa non trovata');
+    const type = BOOK_MIME[path.extname(r.name).toLowerCase()]; if (!type) return fail(res, 415, 'tipo non servito');
+    return send(res, 200, r.data, type, { 'Cache-Control': 'private, max-age=604800', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+  }
+  if (what === 'file') {
+    const b = await LIBRI.find(id); if (!b) return fail(res, 404, 'libro non trovato');
+    const type = { pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', epub: 'application/epub+zip' }[b.ext];
+    const st = await fsp.stat(b.file); const h = { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'private, max-age=3600', ...SEC, ...(b.ext === 'pdf' ? {} : { 'Content-Security-Policy': "default-src 'none'; sandbox" }), 'Content-Disposition': `${b.ext === 'pdf' ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(path.basename(b.file))}` };
+    res.writeHead(200, h); fs.createReadStream(b.file).pipe(res); return;
+  }
+  return fail(res, 404, 'non trovato');
+}
+
 // ------------------------------------------------------------------ server HTTP
 // rete di casa: solo indirizzi privati (192.168…, 10…, 172.16-31…, fe80…), mai da internet
 const isPrivate = (a) => { a = String(a || '').replace(/^::ffff:/, ''); return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|fe80:|fc|fd|::1$)/i.test(a); };
@@ -1066,6 +1144,9 @@ async function api(req, res, u, ip) {
     await fsp.writeFile(fileOf(fp), body, { mode: 0o600 });
     return send(res, 200, { ok: true, path: fp });
   }
+  if (p === '/api/libri' || p.startsWith('/api/libri/')) return libriApi(req, res, u, p, m);
+  // doppio schermo (AYN Thor): i messaggi tra la finestra di sopra e quella di sotto passano dal server (anche tra app diverse)
+  if (p === '/api/relay' && m === 'POST') { const b = await readJson(req); if (!b || typeof b.m !== 'object') return fail(res, 400, 'messaggio non valido'); broadcast({ eventType: 'RELAY', m: b.m }); return send(res, 200, { ok: true }); }
   if (p === '/api/files/delete' && m === 'POST') {
     const b = await readJson(req);
     for (const fp of (b.paths || []).filter(okPath)) await fsp.unlink(fileOf(fp)).catch(() => {});

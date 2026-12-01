@@ -71,7 +71,8 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (termux-media-player) e volume crescente (`termux-volume`); `/api/sveglia` POST {prova|stop}, evento SSE `ALARM`.
 - Ticket: sotto-attività `sub [{x,ok}]`, vista a colonne per stato (trascina o pulsanti ‹ ›), «Da foto», Focus (25+5 minuti).
   Ricerca unica (lente in alto, Ctrl/⌘+K), riepilogo a voce (Oggi → Ascolta), «Un anno fa oggi», note vocali (`note.att`, MediaRecorder),
-  mappa delle abitudini (17 settimane), promemoria ticket 3 giorni prima nel riepilogo. Modalità bacheca `#bacheca` (menu ⋯), che si può aprire da sola in carica.
+  mappa delle abitudini (17 settimane), promemoria ticket 3 giorni prima nel riepilogo. Modalità focus `#focus` (ex bacheca, `#bacheca` funziona ancora; menu ⋯ e Oggi):
+  solo Pomodoro e i ticket da fare (`fzTickets`: in corso, scaduti, critici, in scadenza), si può aprire da sola in carica.
 - Coda come Spotify: `mQAdd` mette il brano dopo quello in corso e dopo gli altri messi in coda (`MU.uqEnd`, salvato); «Riproduci dopo» = primo.
   Vista: «In coda» poi «Prossimi da: …» (separatore trascinabile). «Svuota» toglie prima i brani messi in coda. Riordino trascinando ≡.
 - Modalità festa: `/festa` (pagina `server/festa.html`, CSP con impronta) solo sulla porta di casa (`req.lan`); codice di 4 cifre, cookie `capri_g`
@@ -143,6 +144,23 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
 - Fluidità: le sezioni nascoste non si ridisegnano (`LAZY`, rifatte all'apertura); finestre a pannello dal basso sotto 700 px (trascina giù
   l'intestazione), chiusura animata con copia «fantasma»; Indietro chiude la finestra (`history.state.cm`); `uiConfirm`/`uiPrompt` al posto di
   confirm/prompt; trascina giù per aggiornare (solo app installata); barra «senza collegamento» (`netBar`); scorciatoie (tasto ?).
+
+## Pomodoro, Libri e doppio schermo (1 dicembre 2026, sera)
+- Pomodoro (card in Oggi, `pmCard`/`pmHtml`): stato condiviso in `pomodoro/stato` {ph 'w'|'s'|'l', run, end ms, left s, n, set {w,s,l,every,auto,sound},
+  log {'AAAA-MM-GG':n}}. `pmAdvance` (src/app.js) e `pomodoroTick` (server, ogni 3 s) fanno lo stesso passaggio di fase: tenerli uguali.
+  Il server manda la push «🍅 Capri · Pomodoro» (tag `capri-pomodoro`); in locale il sito non avanza la fase se la scheda è nascosta.
+  Suono sintetizzato (WebAudio), countdown nel titolo della scheda, impostazioni con l'ingranaggio.
+- Libri (sezione `#libri`, `server/libri.mjs`): EPUB/PDF/TXT dalla cartella `Libri` della memoria del tablet (anche `Books`, `Documents/Libri`;
+  `--libri <cartella>`), lettore zip/OPF/nav/ncx senza librerie, cache in `~/capri-dati/libri.json` e copertine in `libri-copertine/`.
+  API: `/api/libri` (?rileggi=1), `/api/libri/carica?nome=` (POST file, max 400 MB), `/api/libri/<id>/copertina|indice|cap/<n>|res?p=|file`.
+  Lettore `rdOpen` (classi `bk-*`: `.rd-*` è il lettore di «Da leggere»): colonne CSS a pagine, due pagine affiancate sugli schermi larghi,
+  `epubClean` toglie script/stili/on*, immagini da `res`, link interni → capitoli. PDF con pdf.js (`vendor/pdf.min.mjs` + worker + `vendor/pdf-fonts/`,
+  Mozilla, Apache 2.0, caricato solo all'apertura di un PDF). Avanzamento in coll `libri/<id>` {cap, pct, tot, at, t, a, fin}; aspetto per dispositivo
+  in localStorage `capri-rd`. Comandi: tocchi ai lati, swipe, frecce, rotella, Gamepad API (`GP_MAP`: A/R1 avanti, L1 indietro, L2/R2 capitolo,
+  X indice, Y aspetto, B esci, Select tema, levetta sinistra pagine, destra grandezza testo; solo la finestra con il focus legge il joystick).
+- Doppio schermo AYN Thor (`DUO`): sopra il lettore, sotto `#sotto` (Lettura con pagina ‹ ›, Libreria, Indice, Aspetto, Focus col Pomodoro).
+  Messaggi {t:hello|ping|state|pos|cmd, k} via BroadcastChannel `capri-duo` e `/api/relay` (evento SSE `RELAY`); parlano solo le finestre con la
+  stessa chiave `capri-duo` (localStorage, mostrata come #codice). Con lo schermo di sotto collegato il lettore sopra resta senza pulsanti.
 
 ## Telefono
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
