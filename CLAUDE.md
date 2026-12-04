@@ -62,6 +62,8 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   yt-dlp e ffmpeg li installa `installa-termux.sh` (si aggiorna con `capri aggiorna`).
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
+- `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo
+  (timer con pid in `~/.capri-pubblico.pid`), `capri pubblico off` lo chiude e rimette `tailscale serve`.
 - Affidabilità: `~/.termux/capri-guardia.sh` (avviato da Termux:Boot) ogni 2 minuti riavvia Tailscale e il server se fermi (registro `guardia.log`).
   `/api/stato/tablet` (batteria via `termux-battery-status`, spazio, dati, copia, versione da `server/versione.txt`); `/api/backup/scarica` = copia
   cifrata AES-256-GCM con chiave scrypt (`CAPRIBK1`+salt+iv+tag), ripristino con `capri ripristina [file]` (anche le copie notturne .json).

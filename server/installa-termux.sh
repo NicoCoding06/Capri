@@ -171,13 +171,20 @@ case "\${1:-}" in
   aggiorna) curl -fsSL https://nicocoding06.github.io/Capri/server/installa-termux.sh -o "$HOME/capri-installa.sh" && exec bash "$HOME/capri-installa.sh" ;;
   riavvia) sh "$HOME/.termux/boot/capri.sh"; echo "Capri riavviato." ;;
   log) tail -n 60 "$DATI/server.log" ;;
+  pubblico) pf="$HOME/.capri-pubblico.pid"; [ -f "\$pf" ] && kill "\$(cat "\$pf")" 2>/dev/null; rm -f "\$pf"
+    if [ "\${2:-}" = off ]; then tailscale funnel --https=443 off >/dev/null 2>&1; tailscale serve --bg $PORTA >/dev/null 2>&1; echo "Capri non è più raggiungibile da internet (solo dai tuoi dispositivi con Tailscale)."; exit 0; fi
+    ore="\${2:-2}"; case "\$ore" in *[!0-9]*|'') ore=2 ;; esac
+    tailscale funnel --bg $PORTA || { echo "Non riuscito: se compare un link, aprilo, abilita Funnel e riprova."; exit 1; }
+    nohup sh -c "sleep \$((ore*3600)); tailscale funnel --https=443 off; tailscale serve --bg $PORTA" >/dev/null 2>&1 &
+    echo \$! > "\$pf"
+    echo "Capri ora si apre da QUALSIASI computer, anche senza Tailscale: $URL"; echo "Si richiude da solo tra \$ore ore. Per chiuderlo prima:  capri pubblico off" ;;
   remoto) [ "\${2:-}" = password ] && { passwd; exit; }; pgrep -x sshd >/dev/null 2>&1 || sshd 2>/dev/null; echo "Accesso da remoto (solo con Tailscale acceso sul telefono o sul PC):"; echo "  indirizzo: $DNS   porta: 2222   utente: capri (va bene qualsiasi nome)"; echo "  da PC:     ssh -p 2222 capri@$DNS"; echo "  da iPhone: app Termius → nuovo host con questi dati"; echo "  poi scrivi:  capri stato   oppure   capri riavvia"; echo "  cambia password:  capri remoto password" ;;
   ripristina) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --ripristina \${2:-} </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   stato) curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && echo "Server: acceso" || echo "Server: SPENTO (prova: capri riavvia)"; tailscale status >/dev/null 2>&1 && echo "Tailscale: acceso" || echo "Tailscale: SPENTO"; tail -n 5 "$DATI/guardia.log" 2>/dev/null ;;
   importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   pulisci) node "$DIR/server/capri-server.mjs" --dati "$DATI" --pulisci </dev/tty ;;
   password) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --password; sh "$HOME/.termux/boot/capri.sh" ;;
-  *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri remoto     come entrare nel tablet dal telefono per riavviare Capri"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
+  *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri remoto     come entrare nel tablet dal telefono per riavviare Capri"; echo "  capri pubblico [ore]  apre Capri da internet per qualche ora (poi si richiude); capri pubblico off lo chiude"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
 esac
 EOF
 chmod 755 "$PREFIX/bin/capri.nuovo" && mv -f "$PREFIX/bin/capri.nuovo" "$PREFIX/bin/capri"  # sostituzione in un colpo: non disturba un «capri» già in esecuzione
