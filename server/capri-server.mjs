@@ -435,11 +435,10 @@ const AI = createAI({ dir: path.join(DATA, 'ia'), log });
 const VOCE = createVoce({ dir: path.join(DATA, 'voce'), log, script: path.join(SITE, 'server', 'voce-installa.sh') });
 // parole che Whisper deve riconoscere meglio: i tuoi artisti più ascoltati, le playlist, i generi e i nomi delle sezioni
 function vocePrompt() {
-  const plays = getDoc('music', 'plays') || {}, gen = getDoc('music', 'generi') || {};
-  const arts = Object.entries(plays.art || {}).sort((a, b) => b[1] - a[1]).map(([a]) => a);
-  for (const v of Object.values(gen.art || {})) if (v && v.a && arts.length < 60 && !arts.includes(v.a)) arts.push(v.a);
-  const pls = Object.values((DB.docs || {}).playlists || {}).map((x) => x && x.name).filter(Boolean).slice(0, 15);
-  return `Capri. Metti, vai a, apri, ticket, Diary, note, libri, musica, Pomodoro, playlist, casuale. Artisti: ${arts.slice(0, 45).join(', ')}.${pls.length ? ' Playlist: ' + pls.join(', ') + '.' : ''} Generi: trap, rap, pop, rock, indie, elettronica, house, techno, reggaeton, R&B, jazz, classica, lo-fi.`;
+  // Whisper usa il prompt come «frase detta prima»: una frase breve e naturale aiuta; un lungo elenco di nomi lo confonde (e a volte lo ripete)
+  const plays = getDoc('music', 'plays') || {};
+  const arts = Object.entries(plays.art || {}).sort((a, b) => b[1] - a[1]).map(([a]) => a).filter((a) => a && !/sconosciut/i.test(a)).slice(0, 6);
+  return `Metti ${arts.length ? arts.slice(0, 3).join(', metti ') : 'un po\' di musica'}. Vai ai ticket. Avvia un Pomodoro.${arts.length > 3 ? ' Ascolta ' + arts.slice(3).join(', ') + '.' : ''}`;
 }
 const iaCfg = () => ({ on: false, email: true, settimana: true, ...(DB.meta.ia || {}) });
 const iaOn = () => iaCfg().on && AI.hasModel() && !!AI.bin();

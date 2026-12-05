@@ -17,8 +17,8 @@ const PORT = 8092;
 
 export function createVoce({ dir, log, script }) {
   fs.mkdirSync(dir, { recursive: true });
-  const S = { proc: null, ready: false, idle: null, dl: null, build: null, queue: Promise.resolve(), busy: 0, mod: 'base', last: 0 };
-  try { const k = fs.readFileSync(path.join(dir, 'modello.txt'), 'utf8').trim(); if (MODELS[k]) S.mod = k; } catch (e) { /* predefinito: base */ }
+  const S = { proc: null, ready: false, idle: null, dl: null, build: null, queue: Promise.resolve(), busy: 0, mod: 'small', last: 0 }; // small: in italiano sbaglia molto meno di base
+  try { const k = fs.readFileSync(path.join(dir, 'modello.txt'), 'utf8').trim(); if (MODELS[k]) S.mod = k; } catch (e) { /* predefinito: small */ }
   const file = () => path.join(dir, MODELS[S.mod].file);
   const own = path.join(dir, 'whisper.cpp', 'build', 'bin', 'whisper-server');
   const bin = () => {
@@ -72,7 +72,8 @@ export function createVoce({ dir, log, script }) {
     if (!hasModel()) throw new Error('il modello della voce non è ancora scaricato');
     if (!S.proc) {
       const threads = String(Math.max(2, Math.min(6, os.cpus().length - 1)));
-      S.proc = spawn(b, ['-m', file(), '--host', '127.0.0.1', '--port', String(PORT), '-t', threads, '-l', 'it', '--no-timestamps'], { stdio: ['ignore', 'ignore', 'pipe'] });
+      // -bs 5: ricerca a fascio (prova 5 strade e tiene la migliore) · -sns: niente «[musica]» e simili · -ac 768: finestra di 15 s invece di 30 (i comandi sono brevi: il doppio più veloce)
+      S.proc = spawn(b, ['-m', file(), '--host', '127.0.0.1', '--port', String(PORT), '-t', threads, '-l', 'it', '--no-timestamps', '-bs', '5', '-bo', '5', '-sns', '-ac', '768'], { stdio: ['ignore', 'ignore', 'pipe'] });
       S.proc.stderr.on('data', () => {});
       S.proc.on('exit', () => { S.proc = null; S.ready = false; });
       log('🎙 Whisper acceso');
@@ -96,7 +97,7 @@ export function createVoce({ dir, log, script }) {
         const fd = new FormData();
         fd.append('file', new Blob([wav], { type: 'audio/wav' }), 'voce.wav');
         fd.append('language', 'it'); fd.append('temperature', '0'); fd.append('response_format', 'json');
-        if (prompt) fd.append('prompt', prompt.slice(0, 700));
+        if (prompt) fd.append('prompt', prompt.slice(0, 300));
         const r = await fetch(`http://127.0.0.1:${PORT}/inference`, { method: 'POST', body: fd, signal: AbortSignal.timeout(90000) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.error) throw new Error(j.error || 'errore ' + r.status);

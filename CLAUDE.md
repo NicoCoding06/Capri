@@ -92,7 +92,9 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (`mcDown`, `mcWav`) → `POST /api/voce/ascolta` → Whisper sul tablet (`server/voce.mjs`: whisper-server su 127.0.0.1:8092, `-l it`, si spegne dopo
   10 min; `prompt` = artisti più ascoltati, playlist, generi, sezioni da `vocePrompt()`). Installazione su richiesta (`/api/voce` POST {attiva}):
   `server/voce-installa.sh` prova `pkg install whisper-cpp`, altrimenti clona e compila whisper.cpp in `~/capri-dati/voce/whisper.cpp`
-  (`GGML_NO_OPENMP`); modello `ggml-base-q5_1.bin` (o `small`, {modello}). Comandi senza IA in `mcRun`: Pomodoro, lettore (pausa/salta/indietro),
+  (`GGML_NO_OPENMP`); modello predefinito `ggml-small-q5_1.bin` (base = «Veloce», {modello}), whisper-server con `-bs 5 -bo 5 -sns -ac 768`;
+  prompt = frase breve e naturale con 3-6 artisti più ascoltati (gli elenchi lunghi peggiorano). Il sito taglia il silenzio iniziale (0,3 s prima della voce),
+  normalizza il volume e aggiunge 0,25 s di silenzio ai lati; soglia = 3,2 × il pezzo più silenzioso, stop dopo 1,3 s di silenzio. Comandi senza IA in `mcRun`: Pomodoro, lettore (pausa/salta/indietro),
   ticket (`parseQuick`), note, meteo, riepilogo (`morningText`), sezioni, musica (`mcPick`: generi `MC_GEN`, playlist, artisti, album, brani con `mcSim`).
   Risposte a voce con speechSynthesis (it-IT); `mcUnlock` sblocca audio e voce dentro il tocco (iPhone). Microfono solo in HTTPS.
   Prove: finto `whisper-server` (legge `/tmp/fakevoce.txt`), `CAPRI_VOCE_PROVA=1`, Chrome con `--use-file-for-fake-audio-capture`.

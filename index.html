@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-3IFs8EJiW95Mtdpse9N3mMHWXpZwBASY2+F5w/pa+7k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-Owr4mS2TZ188/D8BRt9OR790yJIuQxteL6AjsRuNy4c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -3498,7 +3498,9 @@ async function mcVoce(){if(!LOCAL)return null;try{MC.voce=await dlApi('GET','api
 function mcSetup(){const box=MC.el&&MC.el.querySelector('.mc-setup');if(!box)return;const v=MC.voce;clearTimeout(MC.poll);
   if(!LOCAL){box.innerHTML='<p class="mini">La voce funziona con Capri sul tablet. Qui puoi scrivere i comandi.</p>';return;}
   if(!v){box.innerHTML='';return;}
-  if(v.pronta){box.innerHTML=window.isSecureContext?'<p class="mini">Tocca la mascotte e parla: smette di ascoltare da sola quando hai finito.</p>':'<p class="mini">🔒 Il microfono funziona solo con l\'indirizzo con il lucchetto (https://…ts.net). Qui puoi scrivere i comandi.</p>';return;}
+  if(v.pronta){box.innerHTML=(window.isSecureContext?'<p class="mini">Tocca la mascotte e parla: smette di ascoltare da sola quando hai finito.</p>':'')+`<div class="seg mc-mod" role="group" aria-label="Precisione della voce"><button type="button" data-mod="base" class="${v.mod==='base'?'on':''}">Veloce</button><button type="button" data-mod="small" class="${v.mod==='small'?'on':''}">Precisa</button></div>${v.ultimo?`<p class="mini">Ultima frase capita in ${(v.ultimo/1000).toFixed(1)} s.</p>`:''}`;
+    box.querySelectorAll('[data-mod]').forEach(b=>b.onclick=async()=>{if(b.classList.contains('on'))return;try{MC.voce=await dlApi('POST','api/voce',{modello:b.dataset.mod});}catch(e){toast(errMsg(e),'err');}mcSetup();});
+    if(!window.isSecureContext)box.insertAdjacentHTML('beforeend','<p class="mini">🔒 Il microfono funziona solo con l\'indirizzo con il lucchetto (https://…ts.net). Qui puoi scrivere i comandi.</p>');return;}
   if(v.installo||v.scarico){box.innerHTML=`<p class="mini">Preparo la voce sul tablet${v.installo?`: ${esc(v.installo.step)}…`:''}${v.scarico?` · modello ${v.scarico.pct}% (${v.scarico.mb} MB)`:''}</p><div class="dlb"><i style="width:${v.scarico?v.scarico.pct:12}%"></i></div><p class="mini">La prima volta può servire qualche minuto: puoi chiudere, continua da solo.</p>`;
     MC.poll=setTimeout(async()=>{await mcVoce();mcSetup();},2500);return;}
   box.innerHTML=`<p class="mini">Per capirti uso <b>Whisper</b> sul tablet: la tua voce non esce di casa. Va scaricato una volta (${Math.round((v.peso||6e7)/1e6)} MB${v.whisper?'':' più il programma, che il tablet prepara da solo'}).${v.err?` <br>Ultimo errore: ${esc(v.err)}`:''}</p><button class="btn pri" type="button" id="mc-on">Attiva la voce</button>`;
@@ -3537,19 +3539,24 @@ async function mcListen(){let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
   catch(e){mcSay(e&&e.name==='NotAllowedError'?'Non ho il permesso del microfono: consentilo nelle impostazioni del browser.':'Non riesco ad aprire il microfono.',false);return;}
   const C=window.AudioContext||window.webkitAudioContext,ac=new C();try{await ac.resume();}catch(e){}
-  const src=ac.createMediaStreamSource(stream),pr=ac.createScriptProcessor(4096,1,1),bufs=[],t0=performance.now();let speech=false,loud=0,noise=0,nN=0;
-  MC.rec={stream,ac,src,pr,bufs,rate:ac.sampleRate,speech:()=>speech};mcState('listen');mcSay('Ti ascolto…',false);MC.el.querySelector('.mc-heard').textContent='';
-  pr.onaudioprocess=e=>{if(!MC.rec)return;const d=e.inputBuffer.getChannelData(0);bufs.push(new Float32Array(d));let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];const rms=Math.sqrt(s/d.length),now=performance.now();
-    if(now-t0<350){noise+=rms;nN++;return;}const thr=Math.max(.012,(nN?noise/nN:0)*2.6);
-    if(MC.el)MC.el.style.setProperty('--lv',Math.min(1,rms/(thr*4)).toFixed(2));
-    if(rms>thr){speech=true;loud=now;}
-    if((speech&&now-loud>1150)||(!speech&&now-t0>6000)||now-t0>15000)mcStop(false);};
+  // pezzi da 2048 campioni (~45 ms): il rumore di fondo è il pezzo più silenzioso visto finora, la voce è almeno 3 volte tanto.
+  // Così funziona anche se inizi a parlare subito dopo il tocco. Si ferma dopo 1,3 s di silenzio.
+  const src=ac.createMediaStreamSource(stream),pr=ac.createScriptProcessor(2048,1,1),bufs=[],rms=[],t0=performance.now();let speech=false,loud=0,floor=1,run=0,first=-1;
+  MC.rec={stream,ac,src,pr,bufs,rms,rate:ac.sampleRate,speech:()=>speech,first:()=>first};mcState('listen');mcSay('Ti ascolto…',false);MC.el.querySelector('.mc-heard').textContent='';
+  pr.onaudioprocess=e=>{if(!MC.rec)return;const d=e.inputBuffer.getChannelData(0);bufs.push(new Float32Array(d));let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];const r=Math.sqrt(s/d.length),now=performance.now();rms.push(r);
+    if(r>1e-4)floor=Math.min(floor,r);const thr=Math.max(.008,Math.min(.06,floor*3.2));
+    if(MC.el)MC.el.style.setProperty('--lv',Math.min(1,r/(thr*4)).toFixed(2));
+    if(r>thr){run++;if(run>=2){if(!speech)first=bufs.length-run;speech=true;loud=now;}}else run=0;
+    if((speech&&now-loud>1300)||(!speech&&now-t0>7000)||now-t0>15000)mcStop(false);};
   src.connect(pr);pr.connect(ac.destination);}
 function mcStop(cancel){const r=MC.rec;if(!r)return;MC.rec=null;try{r.pr.disconnect();r.src.disconnect();r.stream.getTracks().forEach(t=>t.stop());r.ac.close();}catch(e){}
   if(MC.el)MC.el.style.setProperty('--lv',0);if(cancel){mcState('idle');return;}
   if(!r.speech()){mcState('idle');mcSay('Non ti ho sentito. Tocca e riprova.',false);return;}
-  let n=0;for(const b of r.bufs)n+=b.length;const all=new Float32Array(n);let o=0;for(const b of r.bufs){all.set(b,o);o+=b.length;}
-  mcSend(mcWav(mcDown(all,r.rate,16000),16000));}
+  // tengo da ~0,3 s prima della voce alla fine (meno silenzio = meno frasi inventate da Whisper) e porto il volume a un livello pieno
+  const from=Math.max(0,r.first()-Math.ceil(.3*r.rate/2048)),parts=r.bufs.slice(from);let n=0;for(const b of parts)n+=b.length;const all=new Float32Array(n);let o=0;for(const b of parts){all.set(b,o);o+=b.length;}
+  let pk=0;for(let i=0;i<all.length;i++){const v=Math.abs(all[i]);if(v>pk)pk=v;}if(pk>0&&pk<.7){const g=Math.min(8,.85/pk);for(let i=0;i<all.length;i++)all[i]*=g;}
+  const pad=new Float32Array(Math.round(.25*16000)),x=mcDown(all,r.rate,16000),out=new Float32Array(x.length+pad.length*2);out.set(x,pad.length);
+  mcSend(mcWav(out,16000));}
 function mcDown(x,from,to){if(from===to)return x;const k=from/to,n=Math.floor(x.length/k),y=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*k),b=Math.min(x.length,Math.floor((i+1)*k));let s=0;for(let j=a;j<b;j++)s+=x[j];y[i]=s/Math.max(1,b-a);}return y;}
 function mcWav(x,rate){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
   w(0,'RIFF');v.setUint32(4,36+x.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,x.length*2,true);

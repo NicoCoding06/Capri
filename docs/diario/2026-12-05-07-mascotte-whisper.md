@@ -60,3 +60,18 @@ Le righe `PASSO …` che lo script stampa diventano l'avanzamento che vedi nella
 - Il browser può registrare e trasformare l'audio da solo (Web Audio), senza librerie.
 - Un WAV è solo un'intestazione di 44 byte più i numeri dei campioni.
 - Per «capire» frasi semplici bastano regole ordinate e una misura di somiglianza: l'IA serve solo per le frasi davvero libere (la prossima fase).
+
+## Aggiornamento: il riconoscimento era scarso, cosa ho cambiato
+Il primo giro capiva male. Le cause probabili, e i rimedi:
+
+1. **Modello troppo piccolo.** «base» in italiano sbaglia una parola su quattro. Ora il predefinito è **small** (190 MB): molto più preciso.
+   - Nella mascotte ci sono due pulsanti, «Veloce» (base) e «Precisa» (small), più il tempo impiegato per l'ultima frase.
+2. **Il prompt era un lungo elenco di nomi.** Whisper lo usa come «frase detta prima»: un elenco di 45 artisti lo spinge a inventare nomi o a ripeterli. Ora è una frase breve e naturale: «Metti Sfera Ebbasta, metti … Vai ai ticket. Avvia un Pomodoro.»
+3. **Ricerca a fascio (beam search, `-bs 5`).** Invece di scegliere ogni parola subito, Whisper tiene aperte 5 ipotesi e alla fine sceglie la frase più probabile nel complesso.
+4. **`-sns` (suppress non-speech tokens).** Niente più «[musica]», «(applausi)» e simili inventati sul rumore.
+5. **`-ac 768`.** Whisper analizza sempre finestre di 30 secondi; i comandi durano pochi secondi, quindi gli dico di usarne 15. Circa il doppio più veloce, e questo compensa il modello più grande.
+6. **Registrazione più pulita** (`mcListen`/`mcStop`):
+   - prima misuravo il rumore nei primi 350 ms, ma se parlavi subito il «rumore» era la tua voce e la soglia diventava altissima: tagliava le frasi. Ora il rumore di fondo è il pezzo più silenzioso sentito finora, e la voce deve superarlo di 3,2 volte per almeno due pezzi di fila;
+   - mando a Whisper solo da 0,3 secondi prima che inizi a parlare: il silenzio lungo è dove Whisper inventa frasi («Sottotitoli a cura di…»);
+   - **normalizzo il volume**: se hai parlato piano, alzo tutto fino a un livello pieno (al massimo 8 volte), così Whisper sente meglio;
+   - aggiungo 0,25 secondi di silenzio all'inizio e alla fine, perché Whisper sbaglia meno quando la frase non è attaccata ai bordi.
