@@ -38,9 +38,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view guardiano >/dev/null 2>&1 || gh release create guardiano --title "App Capri Guardiano (tablet)" --notes "Installa capri-guardiano.apk sul tablet dove gira Capri (Termux). Si ricostruisce a ogni modifica della cartella guardiano/." 
+          gh release view guardiano >/dev/null 2>&1 || gh release create guardiano --title "App Capri Guardiano (tablet)" --notes "Installa capri-guardiano.apk sul tablet dove gira Capri (Termux). Si ricostruisce a ogni modifica della cartella guardiano/." --latest=false
           gh release upload guardiano capri-guardiano.apk --clobber
-          gh release edit guardiano  --notes "Ultima build: ${GITHUB_SHA::7} ($(date -u +'%d/%m/%Y %H:%M') UTC). Installa capri-guardiano.apk sul tablet di Capri."
+          gh release edit guardiano --latest=false --notes "Ultima build: ${GITHUB_SHA::7} ($(date -u +'%d/%m/%Y %H:%M') UTC). Installa capri-guardiano.apk sul tablet di Capri."
       # se qualcosa va storto, il registro finisce nel ramo ci-log (così si legge anche senza accesso ad Actions)
       - name: Registro degli errori
         if: failure()

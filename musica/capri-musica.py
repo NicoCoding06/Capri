@@ -143,7 +143,7 @@ def read_id3(f, want_pic=False):
         ext = _syncsafe(data[:4]) if ver == 4 else struct.unpack(">I", data[:4])[0] + 4
         pos = ext
     names = {"TIT2": "t", "TPE1": "a", "TALB": "al", "TPE2": "aa", "TRCK": "n", "TYER": "y", "TDRC": "y", "TPOS": "dn",
-             "TT2": "t", "TP1": "a", "TAL": "al", "TP2": "aa", "TRK": "n", "TYE": "y", "TLEN": "len", "TLE": "len"}
+             "TT2": "t", "TP1": "a", "TAL": "al", "TP2": "aa", "TRK": "n", "TYE": "y", "TLEN": "len", "TLE": "len", "TCON": "g", "TCO": "g"}
     while pos < len(data):
         if ver == 2:
             if pos + 6 > len(data):
@@ -187,6 +187,34 @@ def read_id3(f, want_pic=False):
     return tags, end, pic
 
 
+# generi standard di ID3v1 (i tag vecchi scrivono il numero, per esempio «(17)» = Rock)
+ID3_GENRES = ("Blues,Classic Rock,Country,Dance,Disco,Funk,Grunge,Hip-Hop,Jazz,Metal,New Age,Oldies,Other,Pop,R&B,Rap,Reggae,Rock,Techno,"
+              "Industrial,Alternative,Ska,Death Metal,Pranks,Soundtrack,Euro-Techno,Ambient,Trip-Hop,Vocal,Jazz+Funk,Fusion,Trance,Classical,"
+              "Instrumental,Acid,House,Game,Sound Clip,Gospel,Noise,Alternative Rock,Bass,Soul,Punk,Space,Meditative,Instrumental Pop,"
+              "Instrumental Rock,Ethnic,Gothic,Darkwave,Techno-Industrial,Electronic,Pop-Folk,Eurodance,Dream,Southern Rock,Comedy,Cult,"
+              "Gangsta,Top 40,Christian Rap,Pop/Funk,Jungle,Native American,Cabaret,New Wave,Psychedelic,Rave,Showtunes,Trailer,Lo-Fi,Tribal,"
+              "Acid Punk,Acid Jazz,Polka,Retro,Musical,Rock & Roll,Hard Rock,Folk,Folk-Rock,National Folk,Swing,Fast Fusion,Bebop,Latin,Revival,"
+              "Celtic,Bluegrass,Avantgarde,Gothic Rock,Progressive Rock,Psychedelic Rock,Symphonic Rock,Slow Rock,Big Band,Chorus,Easy Listening,"
+              "Acoustic,Humour,Speech,Chanson,Opera,Chamber Music,Sonata,Symphony,Booty Bass,Primus,Porn Groove,Satire,Slow Jam,Club,Tango,Samba,"
+              "Folklore,Ballad,Power Ballad,Rhythmic Soul,Freestyle,Duet,Punk Rock,Drum Solo,A Cappella,Euro-House,Dance Hall").split(",")
+
+
+def genre_name(v):
+    """«(17)», «17», «(17)Rock», «Rock» → «Rock». Più generi separati da / ; o NUL: tiene il primo."""
+    v = str(v or "").replace("\x00", "/").strip()
+    m = re.match(r"^\((\d{1,3})\)(.*)$", v) or re.match(r"^(\d{1,3})()$", v)  # «(17)Rock», «(17)» o «17», non «80s»
+    if m:
+        n, rest = int(m.group(1)), m.group(2).strip()
+        if rest and not rest.startswith("("):
+            v = rest
+        elif n < len(ID3_GENRES):
+            v = ID3_GENRES[n]
+        else:
+            v = ""
+    v = re.split(r"\s*[/;|]\s*", v)[0].strip() if v else ""
+    return "" if v.lower() in ("other", "unknown", "genre", "sconosciuto", "misc") else v[:40]
+
+
 def read_id3v1(f):
     try:
         f.seek(-128, 2)
@@ -196,7 +224,7 @@ def read_id3v1(f):
     if b[:3] != b"TAG":
         return {}
     g = lambda x: x.split(b"\x00")[0].decode("latin-1", "replace").strip()
-    t = {"t": g(b[3:33]), "a": g(b[33:63]), "al": g(b[63:93]), "y": g(b[93:97])}
+    t = {"t": g(b[3:33]), "a": g(b[33:63]), "al": g(b[63:93]), "y": g(b[93:97]), "g": genre_name(str(b[127])) if b[127] < len(ID3_GENRES) else ""}
     if b[125] == 0 and b[126]:
         t["n"] = str(b[126])
     return {k: v for k, v in t.items() if v}
@@ -277,7 +305,7 @@ def vorbis_comments(b):
         vl = struct.unpack("<I", b[:4])[0]
         p = 4 + vl
         n = struct.unpack("<I", b[p:p + 4])[0]; p += 4
-        m = {"title": "t", "artist": "a", "album": "al", "albumartist": "aa", "album artist": "aa", "tracknumber": "n", "date": "y", "year": "y"}
+        m = {"title": "t", "artist": "a", "album": "al", "albumartist": "aa", "album artist": "aa", "tracknumber": "n", "date": "y", "year": "y", "genre": "g"}
         for _ in range(min(n, 500)):
             ln = struct.unpack("<I", b[p:p + 4])[0]; p += 4
             kv = b[p:p + ln].decode("utf-8", "replace"); p += ln
@@ -324,7 +352,7 @@ def _atoms(f, start, end):
 
 def read_mp4(f, total, want_pic=False):
     tags, dur, pic = {}, 0, None
-    m = {b"\xa9nam": "t", b"\xa9ART": "a", b"\xa9alb": "al", b"aART": "aa", b"\xa9day": "y"}
+    m = {b"\xa9nam": "t", b"\xa9ART": "a", b"\xa9alb": "al", b"aART": "aa", b"\xa9day": "y", b"\xa9gen": "g"}
     for typ, s, e in _atoms(f, 0, total):
         if typ != b"moov":
             continue
@@ -353,6 +381,10 @@ def read_mp4(f, total, want_pic=False):
                                 val = b[8:]
                                 if t5 in m and t5 not in tags:
                                     tags[m[t5]] = val.decode("utf-8", "replace").strip()
+                                elif t5 == b"gnre" and len(val) >= 2 and "g" not in tags:
+                                    n = struct.unpack(">H", val[:2])[0] - 1
+                                    if 0 <= n < len(ID3_GENRES):
+                                        tags["g"] = ID3_GENRES[n]
                                 elif t5 == b"trkn" and len(val) >= 4:
                                     tags["n"] = str(struct.unpack(">H", val[2:4])[0])
                                 elif t5 == b"covr":
@@ -460,7 +492,7 @@ class Library:
                     rel = os.path.relpath(p, root)
                     key = p + "|" + str(int(st.st_mtime)) + "|" + str(st.st_size)
                     info = self.cache.get(key)
-                    if info is None:
+                    if info is None or "gv" not in info:  # «gv»: letto anche il genere (le librerie vecchie si rileggono una volta)
                         try:
                             tags, dur, _ = probe(p)
                         except Exception as e:
@@ -469,7 +501,7 @@ class Library:
                         info = {"t": tags.get("t") or g_t, "a": tags.get("a") or g_a or "Artista sconosciuto",
                                 "al": tags.get("al") or g_al or "", "aa": tags.get("aa", ""), "n": _num(tags.get("n")),
                                 "dn": _num(tags.get("dn")), "y": (tags.get("y") or "")[:4], "d": dur, "pic": 1 if tags.get("pic") else 0,
-                                "tg": 1 if tags.get("t") else 0}
+                                "tg": 1 if tags.get("t") else 0, "g": genre_name(tags.get("g")), "gv": 1}
                         parsed += 1
                     new_cache[key] = info
                     # codice uguale su ogni dispositivo: dai tag del brano, altrimenti da nome e misura del file
