@@ -1,8 +1,7 @@
 name: Notifiche Capri
 
+# Le notifiche ora le manda il server sul tablet: qui resta solo la prova automatica (a ogni modifica) e l'avvio a mano.
 on:
-  schedule:
-    - cron: '7 * * * *'
   workflow_dispatch:
     inputs:
       force:
