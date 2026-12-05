@@ -79,7 +79,8 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (`DB.meta.generiLib`). `/api/generi` GET stato, POST {} nuovi, {rifai}, {stop}, {artista,g} o {id,g} (g vuoto = automatico). Avanzamento nell'evento `YT.generi`.
   Sito: schede per genere in Playlist, filtro Genere in Brani, pagina genere (salva come playlist), pulsante genere nella pagina artista, select in Modifica info,
   «I tuoi generi» nelle statistiche (quote, ultimi tempi, in crescita da `music/plays.gm {'AAAA-MM':{g:n}}`, generi trascurati), box «Generi» in Scarica.
-- `capri batteria` (`server/capri-batteria.sh`, eseguito UNA volta in automatico alla fine di `capri aggiorna`, segno in `$DATI/.batteria`):
+- `capri batteria` (`server/capri-batteria.sh`, NON più automatico: Nico non vuole i passaggi del debug wireless). Senza argomenti = versione veloce:
+  `termux-wake-lock`, intent `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` per Termux e lista Samsung «mai in sospensione» (due tocchi). `capri batteria completo`:
   installa `android-tools`, associa adb al debug wireless del tablet (porte da `adb mdns services`, codice chiesto a Nico), poi via `adb shell`:
   `dumpsys deviceidle whitelist +pkg`, `cmd appops set pkg RUN_ANY_IN_BACKGROUND|RUN_IN_BACKGROUND allow`, `am set-standby-bucket pkg active`
   (Termux, Termux:Boot, Termux:API, Capri Guardiano), `settings put global settings_enable_monitor_phantom_procs false` + `device_config` max_phantom_processes;

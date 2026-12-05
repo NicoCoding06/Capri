@@ -75,3 +75,13 @@ Con finti `adb`, `am` e `pkg` che scrivono in un registro ogni comando ricevuto 
 - adb è il «super telecomando» di Android; il debug wireless lo porta sul dispositivo stesso.
 - Doze, standby bucket e processi fantasma sono i tre modi con cui Android chiude le app in background.
 - Un file vuoto o una data in un file è il modo più semplice per ricordarsi «questa cosa l'ho già fatta».
+
+## Aggiornamento: niente più passaggi obbligatori
+I passaggi del debug wireless erano troppi, quindi:
+- `capri aggiorna` **non** lancia più lo script da solo;
+- `capri batteria` ora è la **versione veloce**: apre due schermate di Android e basta un tocco su ciascuna («Consenti» per Termux senza limiti di batteria e, su Samsung, Termux tra le «App mai in sospensione»);
+- la versione con adb resta disponibile con `capri batteria completo`, per chi vuole anche togliere il limite dei processi figlio.
+
+Come si apre una schermata di Android da Termux: `am start -a <azione> -d package:com.termux`. `am` («activity manager») manda un Intent come farebbe un'app; l'azione `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` è la finestra ufficiale «Consenti all'app di funzionare in background».
+
+Il limite dei processi figlio senza adb non si può togliere: ci pensa comunque Capri Guardiano, che riavvia Capri se Android lo chiude.

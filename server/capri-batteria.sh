@@ -16,6 +16,22 @@ say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 ask() { printf '%s' "$1" >&2; read -r ans <"$TTY" || ans=""; }
 apri() { am start "$@" >/dev/null 2>&1 || true; }
 
+# Versione veloce (predefinita): niente debug wireless, solo due schermate di Android da confermare con un tocco.
+if [ "${1:-}" != "completo" ]; then
+  say "Capri · batteria (versione veloce, 2 tocchi)"
+  termux-wake-lock 2>/dev/null || true
+  echo "  1) Si apre la richiesta «Consenti a Termux di funzionare sempre in background?»: tocca  Consenti."
+  apri -a android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS -d package:com.termux
+  sleep 4
+  if pm path com.samsung.android.lool >/dev/null 2>&1 || [ -n "$(getprop ro.product.manufacturer 2>/dev/null | grep -i samsung)" ]; then
+    echo "  2) Si apre la lista Samsung «App mai in sospensione»: tocca  +  e scegli Termux (e Capri Guardiano, se c'è)."
+    apri -a com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY -p com.samsung.android.lool --ei activity_type 2
+  fi
+  mkdir -p "$DATI"; date '+%d/%m/%Y %H:%M (veloce)' > "$DATI/.batteria"
+  say "Fatto. Se vuoi anche i «processi figlio» liberi (serve il debug wireless):  capri batteria completo"
+  exit 0
+fi
+
 say "Capri · batteria e processi in background"
 echo "  Servono 2 minuti e qualche tocco. Così Android non chiude più Termux, nemmeno di notte."
 
