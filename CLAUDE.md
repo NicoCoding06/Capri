@@ -85,6 +85,16 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (Termux, Termux:Boot, Termux:API, Capri Guardiano), `settings put global settings_enable_monitor_phantom_procs false` + `device_config` max_phantom_processes;
   la lista Samsung «App mai in sospensione» si apre con l'intent `com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY` (activity_type 2) e serve un tocco.
   Alla fine `adb_wifi_enabled 0`. Prova: `CAPRI_TTY=/dev/stdin` e finti `adb`/`am`/`pkg`.
+- Mascotte / assistente vocale (`MC`, `mascOpen`, `mcRun` in src/app.js; solo `LOCAL`): overlay `.mc` all'apertura (una volta per sessione,
+  `capri-mc-start` in localStorage) e dal logo in alto (simbolo `#i-masc`, il microchip con gli occhi); `#mascotte`/`#voce` lo aprono (per Siri).
+  Stati `data-st` idle|listen|think|talk|err. Microfono con Web Audio (ScriptProcessor, VAD: stop dopo ~1,1 s di silenzio, max 15 s) → WAV 16 kHz
+  (`mcDown`, `mcWav`) → `POST /api/voce/ascolta` → Whisper sul tablet (`server/voce.mjs`: whisper-server su 127.0.0.1:8092, `-l it`, si spegne dopo
+  10 min; `prompt` = artisti più ascoltati, playlist, generi, sezioni da `vocePrompt()`). Installazione su richiesta (`/api/voce` POST {attiva}):
+  `server/voce-installa.sh` prova `pkg install whisper-cpp`, altrimenti clona e compila whisper.cpp in `~/capri-dati/voce/whisper.cpp`
+  (`GGML_NO_OPENMP`); modello `ggml-base-q5_1.bin` (o `small`, {modello}). Comandi senza IA in `mcRun`: Pomodoro, lettore (pausa/salta/indietro),
+  ticket (`parseQuick`), note, meteo, riepilogo (`morningText`), sezioni, musica (`mcPick`: generi `MC_GEN`, playlist, artisti, album, brani con `mcSim`).
+  Risposte a voce con speechSynthesis (it-IT); `mcUnlock` sblocca audio e voce dentro il tocco (iPhone). Microfono solo in HTTPS.
+  Prove: finto `whisper-server` (legge `/tmp/fakevoce.txt`), `CAPRI_VOCE_PROVA=1`, Chrome con `--use-file-for-fake-audio-capture`.
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
 - `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo

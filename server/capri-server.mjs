@@ -28,6 +28,7 @@ import { family, pickFamily, parseGenreIA, IA_GENRE, famList, artMain } from './
 import { createAI, P as PROMPT } from './ai.mjs';
 import { parseQuick } from './quick.mjs';
 import { qrSvg } from './qr.mjs';
+import { createVoce } from './voce.mjs';
 import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 
@@ -431,6 +432,15 @@ function ytNotify() { let nomi = null; try { nomi = nomiState(); } catch (e) {} 
 // ------------------------------------------------------------------ IA locale (facoltativa)
 fsp.rm(path.join(DATA, 'podcast'), { recursive: true, force: true }).catch(() => {}); // podcast tolti: libera lo spazio
 const AI = createAI({ dir: path.join(DATA, 'ia'), log });
+const VOCE = createVoce({ dir: path.join(DATA, 'voce'), log, script: path.join(SITE, 'server', 'voce-installa.sh') });
+// parole che Whisper deve riconoscere meglio: i tuoi artisti più ascoltati, le playlist, i generi e i nomi delle sezioni
+function vocePrompt() {
+  const plays = getDoc('music', 'plays') || {}, gen = getDoc('music', 'generi') || {};
+  const arts = Object.entries(plays.art || {}).sort((a, b) => b[1] - a[1]).map(([a]) => a);
+  for (const v of Object.values(gen.art || {})) if (v && v.a && arts.length < 60 && !arts.includes(v.a)) arts.push(v.a);
+  const pls = Object.values((DB.docs || {}).playlists || {}).map((x) => x && x.name).filter(Boolean).slice(0, 15);
+  return `Capri. Metti, vai a, apri, ticket, Diary, note, libri, musica, Pomodoro, playlist, casuale. Artisti: ${arts.slice(0, 45).join(', ')}.${pls.length ? ' Playlist: ' + pls.join(', ') + '.' : ''} Generi: trap, rap, pop, rock, indie, elettronica, house, techno, reggaeton, R&B, jazz, classica, lo-fi.`;
+}
 const iaCfg = () => ({ on: false, email: true, settimana: true, ...(DB.meta.ia || {}) });
 const iaOn = () => iaCfg().on && AI.hasModel() && !!AI.bin();
 // riepilogo della settimana: il lunedì mattina (o quando lo chiedi), con i dati veri della settimana appena passata
@@ -1351,6 +1361,20 @@ async function api(req, res, u, ip) {
       for (const q of lines) if (!seen.has(q.toLowerCase())) { seen.add(q.toLowerCase()); ytAdd({ q: q.slice(0, 200) }); }
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
+  }
+  if (p === '/api/voce' && m === 'GET') return send(res, 200, VOCE.status());
+  if (p === '/api/voce' && m === 'POST') {
+    const b = await readJson(req);
+    if (b.modello) VOCE.setModel(String(b.modello));
+    if (b.elimina) await VOCE.remove();
+    if (b.attiva || b.modello) { VOCE.install(); if (!VOCE.status().modello) VOCE.download(); }
+    return send(res, 200, VOCE.status());
+  }
+  if (p === '/api/voce/ascolta' && m === 'POST') {
+    const wav = await readBody(req, 4e6); // circa 2 minuti di WAV 16 kHz al massimo
+    if (wav.length < 2000 || wav.slice(0, 4).toString() !== 'RIFF') return fail(res, 400, 'audio non valido');
+    try { return send(res, 200, await VOCE.transcribe(wav, vocePrompt())); }
+    catch (e) { return fail(res, 503, e.message); }
   }
   if (p === '/api/ia' && m === 'GET') return send(res, 200, { ...AI.status(), ...iaCfg(), pronta: iaOn() });
   if (p === '/api/ia' && m === 'POST') {
