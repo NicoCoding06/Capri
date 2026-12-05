@@ -129,7 +129,7 @@ function onRealtime(pl){
   if(pl&&pl.eventType==='RELAY'){duoRecv(pl.m);return;}
   if(pl&&pl.eventType==='REMIND'){toast(`⏰ ${pl.title} · alle ${pl.time}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===pl.id);if(t)ticketModal(t);}});if(navigator.vibrate)navigator.vibrate([80,60,80]);return;}
   if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
-  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}dlJobs();dlCv();dlId();return;}
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}if(pl.generi){DL.gn=pl.generi;dlGn();}dlJobs();dlCv();dlId();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -2532,7 +2532,7 @@ async function muLoadLib(force){
   catch(e){MU.reach=false;MU.err=/fetch|network|load/i.test(errMsg(e))?'il dispositivo non risponde':errMsg(e);clearTimeout(MU.retryT);MU.retryT=setTimeout(()=>muLoadLib(true),8000);}
   MU.loading=false;if(S.view==='musica')renderMusic();mUI();
 }
-SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get('meta'))||{}).ids)||{}).length,st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),[...muLikes()].join(),Object.keys(muDeleted()).join(),fxk].join('|');
+SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get('meta'))||{}).ids)||{}).length,st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),[...muLikes()].join(),Object.keys(muDeleted()).join(),fxk,(((CACHE.music&&CACHE.music.get('generi'))||{}).at||0)].join('|');
   if(MU.stKey&&MU.stKey.split('|')[6]!==String(fxk)&&MU.raw)muSetLib({tracks:MU.raw,at:MU.libAt});
   if(st===MU.stKey){muStatus();return;}const hostChanged=!MU.stKey||MU.stKey.split('|')[1]!==String(h&&h.url);MU.stKey=st;
   if(hostChanged)MU.reach=null;muLoadLib();if(S.view==='musica')renderMusic();mUI();};
@@ -2590,6 +2590,7 @@ function dlRender(body){
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}Scarica tutte</button><button class="btn" id="dl-find" type="button">${ico('search')}Cerca e scegli</button><span class="mini" id="dl-msg"></span></div></div>
     <div class="dl-box" id="dl-cv"></div>
     <div class="dl-box" id="dl-nm"></div>
+    <div class="dl-box" id="dl-gn"></div>
     <div class="dl-box" id="dl-id"></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
@@ -2600,7 +2601,7 @@ function dlRender(body){
     try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
   $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
     try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'Tocca quella giusta per scaricarla':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
-  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlNm();dlNmLoad();dlId();dlIdLoad();
+  dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlNm();dlNmLoad();dlGn();dlGnLoad();dlId();dlIdLoad();
 }
 function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
   if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;el.innerHTML=`<h3>Riconosci i brani</h3><p class="mini">Ascolto e riconosco: ${c.done} di ${c.tot} · ${c.found} riconosciuti</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div><small>${esc(c.cur||'')}</small><div class="bar"><i style="width:${Math.max(3,pct)}%"></i></div></div><button class="btn sm" id="dl-id-stop" type="button">Ferma</button></div>`;}
@@ -2611,6 +2612,17 @@ function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
   const st=$('#dl-id-stop');if(st)st.onclick=()=>dlApi('POST','api/riconosci',{stop:true}).catch(e=>toast(errMsg(e),'err'));
   const go=$('#dl-id-go');if(go)go.onclick=async()=>{go.disabled=true;try{await dlApi('POST','api/riconosci',{});}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
   const al=$('#dl-id-all');if(al)al.onclick=async()=>{if(!await uiConfirm('Controllo tutta la libreria con MusicBrainz? Con molti brani ci vuole tempo (circa un secondo a brano).'))return;try{await dlApi('POST','api/riconosci',{tutti:true});}catch(e){toast(errMsg(e),'err');}};
+}
+/* generi: il tablet li riconosce da solo; qui si vede l'avanzamento e si può rifare tutto */
+async function dlGnLoad(){try{DL.gn=await dlApi('GET','api/generi');dlGn();}catch(e){}}
+function dlGn(){const el=$('#dl-gn');if(!el)return;const c=DL.gn||{},gs=muGenres(MU.lib),n=gs.reduce((a,g)=>a+g.tr.length,0);
+  if(c.run){const pct=c.tot?Math.round(c.done/c.tot*100):0;el.innerHTML=`<h3>Generi</h3><p class="mini">Riconosco il genere degli artisti: ${c.done} di ${c.tot}${c.cur?` · ora «${esc(c.cur)}»`:''}</p><div class="dlj" style="grid-template-columns:minmax(0,1fr) auto;background:none;border:0;padding:0"><div class="dlb"><i style="width:${pct}%"></i></div><button class="btn ghost sm" id="dl-gn-stop" type="button">Ferma</button></div>`;}
+  else el.innerHTML=`<h3>Generi</h3><p class="mini">${n?`<b>${n} di ${MU.lib.length} brani</b> hanno un genere, in ${gs.length} ${plural(gs.length,'genere','generi')}. `:''}Capri usa il genere scritto nel file; se manca chiede a MusicBrainz il genere dell'artista${c.iaOk?' e, se non lo trova, lo stima con l\'IA del tablet':''}. I brani nuovi vengono classificati da soli. Per correggere: pagina dell'artista → pulsante del genere, oppure ⋯ → Modifica info su un brano.</p>
+    ${c.fine?`<p class="mini">Ultimo giro: ${c.mb} da MusicBrainz, ${c.ia} stimati dall'IA, ${c.tag} dai tag${c.nulla?`, ${c.nulla} senza risposta`:''}.</p>`:''}
+    <div class="dl-row" style="margin-top:0"><button class="btn pri" id="dl-gn-go" type="button">${ico('search')}Classifica i nuovi</button><button class="btn ghost sm" id="dl-gn-all" type="button">Rifai tutto (tieni le mie scelte)</button></div>`;
+  const st=$('#dl-gn-stop');if(st)st.onclick=()=>dlApi('POST','api/generi',{stop:true}).catch(()=>{});
+  const go=$('#dl-gn-go');if(go)go.onclick=async()=>{go.disabled=true;try{DL.gn=await dlApi('POST','api/generi',{});dlGn();}catch(e){toast(errMsg(e),'err');go.disabled=false;}};
+  const al=$('#dl-gn-all');if(al)al.onclick=async()=>{if(!await uiConfirm('Ricontrollo il genere di tutti gli artisti? Con MusicBrainz ci vuole circa un secondo ad artista.'))return;try{DL.gn=await dlApi('POST','api/generi',{rifai:true});dlGn();}catch(e){toast(errMsg(e),'err');}};
 }
 /* pulizia dei nomi: propone, tu controlli e applichi (i file restano com'erano) */
 const nmUndo=c=>c.undo&&c.undo.n?`<button class="btn ghost sm" id="dl-nm-undo" type="button">Annulla l'ultima pulizia (${c.undo.n} ${plural(c.undo.n,'brano','brani')}, ${new Date(c.undo.at).toLocaleDateString('it-IT',{day:'numeric',month:'short'})})</button>`:'';
@@ -2703,11 +2715,18 @@ function renderMusic(){
     html=head(a.cv,'Album',a.al,`${esc(a.a)}${a.y?' · '+esc(a.y):''} · ${tot(a.tr)}`,a.tr.map(t=>t.i),a.al)+rows(a.tr,'sel',true);}
   else if(sel&&sel.k==='artist'){const ar=muArtists(MU.lib).find(x=>x.a===sel.id);if(!ar){MU.sel=null;return renderMusic();}
     const als=muAlbums(ar.tr);
-    html=head(ar.cv,'Artista',ar.a,`${tot(ar.tr)} · ${als.length} ${plural(als.length,'album','album')}`,ar.tr.map(t=>t.i),ar.a)+(als.length>1?`<div class="mu-grid" style="margin-bottom:18px">${als.map(a=>albumCard(a,A)).join('')}</div>`:'')+rows(ar.tr,'sel');}
+    const ag=((gDoc().art||{})[artMain(ar.a).toLowerCase()]||{}),gb=LOCAL?`<button class="btn ghost" data-ma="${A(()=>genrePick({artista:ar.a,title:ar.a,cur:ag.g}))}"><i class="gn-dot" style="--c:${esc(gFam(ag.g).c)}"></i>${ag.g?esc(gFam(ag.g).n):'Scegli il genere'}${ag.src==='ia'?' <small>(stimato)</small>':''}</button>`:'';
+    html=head(ar.cv,'Artista',ar.a,`${tot(ar.tr)} · ${als.length} ${plural(als.length,'album','album')}`,ar.tr.map(t=>t.i),ar.a,gb)+(als.length>1?`<div class="mu-grid" style="margin-bottom:18px">${als.map(a=>albumCard(a,A)).join('')}</div>`:'')+rows(ar.tr,'sel');}
   else if(sel&&sel.k==='trash'){const del=muDeleted(),ids=Object.keys(del).sort((a,b)=>(del[b].at||0)-(del[a].at||0));
     html=`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;renderMusic();})}">‹ Indietro</button><div class="mu-head"><div><p class="mini">Eliminati da Capri</p><h2>Cestino</h2><p>${ids.length} ${plural(ids.length,'brano','brani')} · dopo 30 giorni spariscono per sempre dai dispositivi</p></div></div>`+
       (ids.length?`<div class="mu-list">${ids.map(i=>{const x=del[i];const left=Math.max(0,30-Math.floor((Date.now()-(x.at||0))/864e5));return `<div class="mr" style="cursor:default">${mcv('')}<span class="mt"><b>${esc(x.t||'Brano')}</b><span>${esc(x.a||'')}${x.al?' · '+esc(x.al):''}</span></span><span class="mal">${left?`ancora ${left} ${plural(left,'giorno','giorni')}`:'in eliminazione'}</span><span class="md2"></span><button class="btn sm ghost" style="grid-column:span 2" data-ma="${A(()=>muRestore(i))}">Ripristina</button></div>`;}).join('')}</div>`:'<div class="mu-empty">Il cestino è vuoto.</div>');}
   else if(sel&&sel.k==='stats'){html=head('','Musica','Statistiche','Quanto ascolti, cosa e quando',[], '','')+muStatsHtml();}
+  else if(sel&&sel.k==='genre'){const g=muGenres(MU.lib).find(x=>x.k===sel.id);if(!g){MU.sel=null;return renderMusic();}
+    const p=mPlays().ids||{},tr=[...g.tr].sort((a,b)=>((p[b.i]||[0])[0]-(p[a.i]||[0])[0])||String(a.a).localeCompare(String(b.a),'it'));
+    const extra=`<button class="btn ghost" data-ma="${A(async()=>{const name=await uiPrompt('Nome della playlist',g.n);if(!name||!name.trim())return;await put('playlists/'+uid(),{name:name.trim(),ids:tr.map(t=>t.i),created:Date.now(),upd:Date.now()});toast('Playlist creata con '+tr.length+' brani','ok');})}">Salva come playlist</button>`;
+    const arts=muArtists(tr).slice(0,12);
+    html=head(cvId(tr),'Genere',g.n,tot(tr)+` · ${arts.length>=12?'tanti':arts.length} ${plural(arts.length,'artista','artisti')}`,tr.map(t=>t.i),'Genere: '+g.n,extra)+
+      `<p class="mini gn-arts">${arts.map(x=>`<button class="tag" type="button" data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${esc(x.a)}</button>`).join('')}</p>`+rows(tr,'sel');}
   else if(sel&&sel.k==='auto'){const a=MUAUTO[sel.id];if(!a){MU.sel=null;return renderMusic();}const tr=a.ids().map(i=>MU.by[i]).filter(Boolean);
     const extra=sel.id==='offline'&&tr.length?`<button class="btn ghost" data-ma="${A(async()=>{if(await uiConfirm('Togliere dal telefono tutti i brani salvati?'))OFF.remove(tr.map(t=>t.i));})}">Togli dal telefono</button>`:sel.id==='dups'&&tr.length?`<button class="btn ghost" data-ma="${A(()=>{mselToggleMode(true);muDups().forEach(g=>g.slice(1).forEach(i=>MSEL.ids.add(i)));renderMusic();mselBar();})}">${ico('check')}Seleziona le copie</button>`:'';
     const empty={added:'Nessun brano aggiunto negli ultimi 30 giorni.',top:'Ascolta un po\' di musica: qui compariranno le più suonate.',never:'Hai ascoltato tutto!',offline:'Nessun brano salvato. Apri «Mi piace» o una playlist e tocca «Salva sul telefono».',dups:'Nessun doppione trovato.'}[sel.id];
@@ -2717,9 +2736,9 @@ function renderMusic(){
     const offB=OFF.ok()&&tr.length?(()=>{const have=OFF.ids(),miss=tr.filter(t=>!have.has(t.i)).length;return miss?`<button class="btn ghost" data-ma="${A(()=>OFF.add(tr.map(t=>t.i)))}">${ico('down')}Salva sul telefono (${miss})</button>`:`<button class="btn ghost" data-ma="${A(()=>OFF.remove(tr.map(t=>t.i)))}">${ico('check')}Salvata sul telefono</button>`;})():'';
     const extra=offB+(pl.id!=='likes'&&pl.id!=='recent'?`${tr.length>1?`<button class="btn ghost" data-ma="${A(()=>plReorder(pl))}">Riordina</button>`:''}<button class="btn ghost" data-ma="${A(()=>plRename(pl))}">Rinomina</button><button class="btn ghost danger" data-ma="${A(()=>plDelete(pl))}">Elimina</button>`:'');
     html=head(tr.length?cvId(tr):'',pl.id==='likes'?'Raccolta':'Playlist',pl.name,tot(tr)+((pl.ids||[]).length>tr.length?` · ${(pl.ids||[]).length-tr.length} non più sul PC`:''),tr.map(t=>t.i),pl.name,extra)+(tr.length?rows(tr,'sel'):'<div class="mu-empty">Ancora vuota: tocca ⋯ su un brano per aggiungerlo.</div>');}
-  else if(MU.tab==='brani'){let list=muFilter(MU.lib);if(MU.sort==='recenti')list=[...list].sort((a,b)=>(+b.m||0)-(+a.m||0));else if(MU.sort==='titolo')list=[...list].sort((a,b)=>a.t.localeCompare(b.t,'it'));
+  else if(MU.tab==='brani'){let list=muFilter(MU.lib);const gens=muGenres(MU.lib);if(MU.gen&&!gens.some(g=>g.k===MU.gen))MU.gen='';if(MU.gen)list=list.filter(t=>muGenre(t.i)===MU.gen);if(MU.sort==='recenti')list=[...list].sort((a,b)=>(+b.m||0)-(+a.m||0));else if(MU.sort==='titolo')list=[...list].sort((a,b)=>a.t.localeCompare(b.t,'it'));
     const ch=(k,v,l)=>`<button class="mf-c${MU[k]===v?' on':''}" data-ma="${A(()=>{MU[k]=v;MU.limit=200;try{localStorage.setItem('capri-mu-'+k,v);}catch(e){}renderMusic();})}" type="button">${l}</button>`;
-    const bar=`<div class="mu-filts"><div class="mu-filt"><span class="mini">Ordina</span>${ch('sort','artista','Artista')}${ch('sort','recenti','Aggiunte di recente')}${ch('sort','titolo','Titolo')}</div><div class="mu-filt"><span class="mini">Aggiunte</span>${MUPER.map(([v,l])=>ch('per',v,l)).join('')}</div></div>`;
+    const bar=`<div class="mu-filts"><div class="mu-filt"><span class="mini">Ordina</span>${ch('sort','artista','Artista')}${ch('sort','recenti','Aggiunte di recente')}${ch('sort','titolo','Titolo')}</div><div class="mu-filt"><span class="mini">Aggiunte</span>${MUPER.map(([v,l])=>ch('per',v,l)).join('')}</div>${gens.length>1?`<div class="mu-filt"><span class="mini">Genere</span>${ch('gen','','Tutti')}${gens.map(g=>ch('gen',g.k,esc(g.n))).join('')}</div>`:''}</div>`;
     html=bar+(list.length?rows(list,'all'):`<div class="mu-empty">${MU.per!=='tutto'?'Nessun brano aggiunto in questo periodo'+(MU.q?` per “${esc(MU.q)}”`:'')+'.':`Nessun brano per “${esc(MU.q)}”.`}</div>`);}
   else if(MU.tab==='album'){const als=muAlbums(muFilter(MU.lib));html=als.length?`<div class="mu-grid">${als.slice(0,MU.limit).map(a=>albumCard(a,A)).join('')}</div>${als.length>MU.limit?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri</button>`:''}`:'<div class="mu-empty">Nessun album.</div>';}
   else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}
@@ -2729,6 +2748,7 @@ function renderMusic(){
       ${Object.entries(MUAUTO).map(([k,a])=>{const n=a.ids().length;if(!n&&(k==='dups'||k==='offline'))return'';return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'auto',id:k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-${k}">${ico({added:'plus',top:'star',never:'search',offline:'down',dups:'grid'}[k])}</span><b>${a.name}</b><span>${n} ${plural(n,'brano','brani')}</span></button>`;}).join('')}
       ${LOCAL?(()=>{const al=(CACHE.music&&CACHE.music.get('alarm'))||{};return `<button class="mu-card" data-ma="${A(alarmModal)}"><span class="mcv mu-auto mu-auto-alarm">${ico('bell')}</span><b>Sveglia</b><span>${al.on?'Alle '+esc(al.ora||'07:00'):'Spenta'}</span></button>`;})():''}
       <button class="mu-card" data-ma="${A(()=>{MU.sel={k:'stats'};renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-stats">${ico('chart')}</span><b>Statistiche</b><span>Cosa ascolti di più</span></button>
+      ${muGenres(MU.lib).filter(g=>g.tr.length>=2).map(g=>`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'genre',id:g.k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto gn-cv" style="--c:${esc(g.c)}"><b>${esc(g.n)}</b></span><b>${esc(g.n)}</b><span>${g.tr.length} ${plural(g.tr.length,'brano','brani')}</span></button>`).join('')}
       <button class="mu-card" data-ma="${A(()=>plNew())}"><span class="mcv" style="background:var(--p2)">${ico('plus')}</span><b>Nuova playlist</b><span>Crea una raccolta</span></button>
       ${Object.keys(muDeleted()).length?`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'trash'};renderMusic();scrollTo(0,0);})}"><span class="mcv" style="background:var(--p2)">${ico('trash')}</span><b>Cestino</b><span>${Object.keys(muDeleted()).length} eliminati</span></button>`:''}</div>`;}
   body.innerHTML=html;muCovers(body);
@@ -2836,9 +2856,12 @@ let mCountT=0,mCountQ={};
 function mCount(id){if(!id)return;mCountQ[id]=(mCountQ[id]||0)+1;clearTimeout(mCountT);mCountT=setTimeout(mCountFlush,4000);}
 async function mCountFlush(){const q=mCountQ;mCountQ={};if(!Object.keys(q).length)return;
   const p=mPlays(),ids={...(p.ids||{})},days={...(p.days||{})},art={...(p.art||{})},today=isoDay();
-  for(const[id,n]of Object.entries(q)){const o=ids[id]||[0,0];ids[id]=[o[0]+n,Date.now()];days[today]=(days[today]||0)+n;const t=MU.by[id];if(t){const a=(t.aa||t.a||'').trim()||'Artista sconosciuto';art[a]=(art[a]||0)+n;}}
+  const gm={...(p.gm||{})},mo=today.slice(0,7);gm[mo]={...(gm[mo]||{})};
+  for(const[id,n]of Object.entries(q)){const o=ids[id]||[0,0];ids[id]=[o[0]+n,Date.now()];days[today]=(days[today]||0)+n;const t=MU.by[id];if(t){const a=(t.aa||t.a||'').trim()||'Artista sconosciuto';art[a]=(art[a]||0)+n;}
+    const g=muGenre(id);if(g)gm[mo][g]=(gm[mo][g]||0)+n;}
   const keep=Object.keys(days).sort().slice(-800);const d2={};keep.forEach(k=>d2[k]=days[k]);
-  await put('music/plays',{ids,days:d2,art,upd:Date.now()});}
+  const gk=Object.keys(gm).sort().slice(-36),gm2={};gk.forEach(k=>gm2[k]=gm[k]);
+  await put('music/plays',{ids,days:d2,art,gm:gm2,upd:Date.now()});}
 /* ---------- brani salvati sul telefono (ascolto senza tablet) ---------- */
 const OFF={
   ok:()=>!!(window.caches&&window.isSecureContext),
@@ -2863,6 +2886,22 @@ const OFF={
   async remove(ids){const have=OFF.ids();try{const c=await caches.open('capri-offline');for(const id of ids){await c.delete(OFF.key(id));have.delete(id);if(OFF.urls[id]){URL.revokeObjectURL(OFF.urls[id]);delete OFF.urls[id];}}}catch(e){}OFF.save(have);renderMusic();}
 };
 /* ---------- playlist automatiche ---------- */
+/* ---------- generi (calcolati dal tablet: tag del file, MusicBrainz, IA locale; scelte a mano) ---------- */
+const GEN_DEF=[['trap','Trap e drill','#8b5cf6'],['hiphop','Hip hop e rap','#4d8dff'],['metal','Metal','#b0b0b8'],['punk','Punk','#ff7a2e'],['house','House e techno','#00e5b0'],['elettronica','Elettronica e dance','#22d3ee'],['lofi','Lo-fi e chill','#94a3b8'],['latin','Latin e reggaeton','#ffd23f'],['reggae','Reggae','#3dff9a'],['rnb','R&B e soul','#c084fc'],['jazz','Jazz e blues','#e0a458'],['classica','Classica','#f5f5f7'],['colonne','Colonne sonore','#7dd3fc'],['cantautori','Cantautori','#fb7185'],['folk','Folk e country','#a3e635'],['indie','Indie e alternative','#ffb547'],['rock','Rock','#ff2d55'],['pop','Pop','#ff4fd8']].map(([k,n,c])=>({k,n,c}));
+const gDoc=()=>((CACHE.music&&CACHE.music.get('generi'))||{});
+const gFams=()=>{const f=gDoc().fam;return Array.isArray(f)&&f.length?f:GEN_DEF;};
+const gFam=k=>gFams().find(f=>f.k===k)||{k,n:k||'Senza genere',c:'#55555c'};
+const muGenre=id=>(gDoc().ids||{})[id]||'';
+try{MU.gen=localStorage.getItem('capri-mu-gen')||'';}catch(e){MU.gen='';}
+/* brani per genere, dal più numeroso */
+function muGenres(list){const m=new Map();for(const t of list){const g=muGenre(t.i);if(!g)continue;if(!m.has(g))m.set(g,[]);m.get(g).push(t);}
+  return [...m].map(([k,tr])=>({...gFam(k),tr})).sort((a,b)=>b.tr.length-a.tr.length);}
+/* scegli il genere a mano per un artista o un brano (vuoto = torna automatico) */
+function genrePick({artista,id,title,cur}){
+  openModal(`<div class="mh"><h2>Genere</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin-top:0">${esc(title||'')}${artista?' · vale per tutti i suoi brani':''}</p>
+    <div class="gn-pick">${gFams().map(f=>`<button class="btn${f.k===cur?' on':''}" data-gk="${esc(f.k)}" type="button" style="--c:${esc(f.c)}"><i></i>${esc(f.n)}</button>`).join('')}</div>
+    <div class="mf"><button class="btn ghost" data-gk="" type="button">Torna automatico</button><span class="sp"></span><button class="btn pri" data-close type="button">Chiudi</button></div>`);
+  DLG.querySelectorAll('[data-gk]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST','api/generi',{artista,id,g:b.dataset.gk});closeModal();toast(b.dataset.gk?'Genere: '+gFam(b.dataset.gk).n:'Genere di nuovo automatico','ok');}catch(e){toast(errMsg(e),'err');b.disabled=false;}});}
 const MUAUTO={
   added:{name:'Aggiunte di recente',kick:'Ultimi 30 giorni',ids:()=>MU.lib.filter(t=>(+t.m||0)>=Date.now()/1000-30*86400).sort((a,b)=>(+b.m||0)-(+a.m||0)).map(t=>t.i)},
   top:{name:'Più ascoltate',kick:'Le tue preferite di sempre',ids:()=>{const p=mPlays().ids||{};return Object.keys(p).filter(i=>MU.by[i]).sort((a,b)=>p[b][0]-p[a][0]||p[b][1]-p[a][1]).slice(0,100);}},
@@ -2942,6 +2981,24 @@ async function partyModal(){let st={};try{st=await dlApi('GET','api/festa');}cat
 if(LOCAL)setTimeout(()=>fetch('api/festa',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on)Object.assign(PT,{on:true,code:j.code,host:j.host,url:j.url||''});}).catch(()=>{}),2500);
 AU.addEventListener('play',partyNow);AU.addEventListener('pause',partyNow);
 /* ---------- statistiche ---------- */
+/* I tuoi generi: quanto ascolti di ogni genere, cosa ascolti ultimamente, cosa c'è in libreria ma suona poco */
+function muGenreStats(){const p=mPlays(),ids=p.ids||{},gm=p.gm||{};const lib=muGenres(MU.lib);if(!lib.length)return'';
+  const all={},rec={},lim=Date.now()-30*864e5;let tot=0,rtot=0;
+  for(const[id,[n,last]]of Object.entries(ids)){const g=muGenre(id);if(!g)continue;all[g]=(all[g]||0)+n;tot+=n;if(last>=lim){rec[g]=(rec[g]||0)+n;rtot+=n;}}
+  const mo=isoDay().slice(0,7);if(gm[mo]){for(const k in rec)delete rec[k];rtot=0;for(const[g,n]of Object.entries(gm[mo])){rec[g]=n;rtot+=n;}} // il mese in corso, se registrato, è più preciso
+  if(!tot)return `<div class="ms-c"><h3>I tuoi generi</h3><p class="mini">Nella tua libreria: ${lib.slice(0,4).map(g=>`<b>${esc(g.n)}</b> (${g.tr.length})`).join(', ')}. Ascolta un po' e qui vedrai quali preferisci.</p></div>`;
+  const top=Object.entries(all).sort((a,b)=>b[1]-a[1]),mx=top[0][1],pct=n=>Math.round(n/tot*100);
+  const rTop=Object.entries(rec).sort((a,b)=>b[1]-a[1])[0];
+  const libN=MU.lib.length,neglect=lib.filter(g=>g.tr.length/libN>=.12&&(all[g.k]||0)/tot<.04)[0];
+  // in crescita: quota di questo mese rispetto ai mesi prima
+  const months=Object.keys(gm).sort(),prev={};let ptot=0;for(const m of months)if(m<mo)for(const[g,n]of Object.entries(gm[m])){prev[g]=(prev[g]||0)+n;ptot+=n;}
+  const up=rtot>=15&&ptot>=15?Object.entries(rec).map(([g,n])=>[g,n/rtot-(prev[g]||0)/ptot]).sort((a,b)=>b[1]-a[1])[0]:null;
+  return `<div class="ms-c gn-st"><h3>I tuoi generi</h3>
+    <p class="gn-love">Il genere che ascolti di più è <b style="color:${esc(gFam(top[0][0]).c)}">${esc(gFam(top[0][0]).n)}</b>: ${pct(top[0][1])}% dei tuoi ascolti.</p>
+    ${top.slice(0,8).map(([g,n])=>`<div class="ms-a"><span>${esc(gFam(g).n)}</span><i style="width:${n/mx*100}%;background:${esc(gFam(g).c)}"></i><b>${pct(n)}%</b></div>`).join('')}
+    <ul class="gn-notes">${rTop&&rTop[0]!==top[0][0]?`<li>Ultimamente però ascolti soprattutto <b>${esc(gFam(rTop[0]).n)}</b>.</li>`:''}
+      ${up&&up[1]>.08?`<li>In crescita questo mese: <b>${esc(gFam(up[0]).n)}</b> (+${Math.round(up[1]*100)} punti).</li>`:''}
+      ${neglect?`<li>Hai ${neglect.tr.length} brani di <b>${esc(neglect.n)}</b> ma li ascolti poco: <button class="tag" type="button" data-ma-gen="${esc(neglect.k)}">riascoltali</button></li>`:''}</ul></div>`;}
 function muStatsHtml(){const p=mPlays(),ids=p.ids||{},days=p.days||{},art=p.art||{};const tot=Object.values(days).reduce((a,b)=>a+b,0);
   const d0=new Date(),sum=n=>{let x=0;for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d.getDate()-i);x+=days[isoDay(d)]||0;}return x;};
   const yr=String(d0.getFullYear()),yTot=Object.entries(days).filter(([k])=>k.startsWith(yr)).reduce((a,[,v])=>a+v,0);
@@ -2954,6 +3011,7 @@ function muStatsHtml(){const p=mPlays(),ids=p.ids||{},days=p.days||{},art=p.art|
   return `<div class="ms">${d0.getMonth()===11?`<div class="ms-yr"><span class="mini">Il tuo ${yr} in musica</span><b>${yTot.toLocaleString('it-IT')} ascolti</b>${ta[0]?`<span>Artista dell'anno: <b>${esc(ta[0][0])}</b></span>`:''}${top[0]?`<span>Brano dell'anno: <b>${esc(MU.by[top[0]].t)}</b></span>`:''}</div>`:''}
     <div class="ms-ks">${box(sum(7),'ascolti in 7 giorni')}${box(sum(30),'in 30 giorni')}${box(yTot,'nel '+yr)}${box(Object.keys(ids).length,'brani diversi')}</div>
     <div class="ms-c"><h3>Ultime 4 settimane</h3><div class="ms-bars">${wk.map(([k,v])=>`<i style="height:${Math.max(3,v/maxD*100)}%" title="${k.split('-').reverse().join('/')}: ${v}"></i>`).join('')}</div>${bestDay?`<p class="mini">Giorno record: ${bestDay[0].split('-').reverse().join('/')} con ${bestDay[1]} ${plural(bestDay[1],'ascolto','ascolti')}.</p>`:''}</div>
+    ${muGenreStats()}
     <div class="ms-c"><h3>Artisti più ascoltati</h3>${ta.map(([a,v])=>`<div class="ms-a"><span>${esc(a)}</span><i style="width:${v/maxA*100}%"></i><b>${v}</b></div>`).join('')}</div>
     <div class="ms-c"><h3>Brani più ascoltati</h3><ol class="ms-t">${top.map(i=>`<li><b>${esc(MU.by[i].t)}</b> <span>${esc(MU.by[i].a)} · ${ids[i][0]} ${plural(ids[i][0],'volta','volte')}</span></li>`).join('')}</ol></div></div>`;}
 /* ---------- riproduzione ---------- */
@@ -3071,6 +3129,7 @@ $('#v-musica').addEventListener('click',e=>{
   if(Date.now()-SWJUST<450){e.stopPropagation();return;}
   const lk=e.target.closest('[data-like]');if(lk){e.stopPropagation();muLike(lk.dataset.like);return;}
   const mo=e.target.closest('[data-more]');if(mo){e.stopPropagation();muMore(mo.dataset.more);return;}
+  const gq=e.target.closest('[data-ma-gen]');if(gq){e.stopPropagation();MU.sel={k:'genre',id:gq.dataset.maGen};MU.limit=200;renderMusic();scrollTo(0,0);return;}
   const a=e.target.closest('[data-ma]');if(a){e.stopPropagation();const f=MACT[+a.dataset.ma];if(f)f();return;}
   const r=e.target.closest('[data-mr]');if(r){const ids=MU.lists[r.dataset.ctx]||[],i=+r.dataset.mr;
     if(MSEL.on){const id=ids[i];if(!id)return;MSEL.ids.has(id)?MSEL.ids.delete(id):MSEL.ids.add(id);r.classList.toggle('pk',MSEL.ids.has(id));mselBar();return;}
@@ -3147,11 +3206,14 @@ function plReorder(pl){const draw=()=>{const tr=(pl.ids||[]).map(i=>MU.by[i]).fi
 function muEdit(id){const t=MU.by[id];if(!t)return;
   openModal(`<div class="mh"><h2>Modifica info</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin-top:0">Cambia come Capri mostra il brano. Il file sul tablet non viene toccato.</p>
     <form class="form" id="me-f"><label class="f full"><span>Titolo</span><input name="t" value="${esc(t.t)}" maxlength="200" required autofocus></label><label class="f full"><span>Artista</span><input name="a" value="${esc(t.a||'')}" maxlength="200"></label>
-    <label class="f"><span>Album</span><input name="al" value="${esc(t.al||'')}" maxlength="200"></label><label class="f"><span>Anno</span><input name="y" value="${esc(t.y||'')}" inputmode="numeric" maxlength="4"></label></form>
+    <label class="f"><span>Album</span><input name="al" value="${esc(t.al||'')}" maxlength="200"></label><label class="f"><span>Anno</span><input name="y" value="${esc(t.y||'')}" inputmode="numeric" maxlength="4"></label>
+    ${LOCAL?(()=>{const man=(gDoc().man||{})[id]||'',g=muGenre(id);return `<label class="f full"><span>Genere</span><select name="g"><option value="">Automatico${g&&!man?' ('+esc(gFam(g).n)+')':''}</option>${gFams().map(f=>`<option value="${esc(f.k)}"${f.k===man?' selected':''}>${esc(f.n)}</option>`).join('')}</select></label>`;})():''}</form>
     <div class="mf">${t.fixed?'<button class="btn ghost" id="me-orig" type="button">Torna ai dati del file</button>':''}<span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="me-ok" type="button">Salva</button></div>`);
   const cur=()=>({...(((CACHE.music&&CACHE.music.get('meta'))||{}).ids||{})});
   $('#me-ok').onclick=async()=>{const f=new FormData($('#me-f')),x={t:String(f.get('t')||'').trim(),a:String(f.get('a')||'').trim(),al:String(f.get('al')||'').trim(),y:String(f.get('y')||'').trim()};if(!x.t){toast('Il titolo non può essere vuoto','err');return;}
-    const ids=cur();ids[id]={...(ids[id]||{}),...x,src:'manuale',at:Date.now()};await put('music/meta',{ids});closeModal();toast('Info aggiornate','ok');};
+    const ids=cur();ids[id]={...(ids[id]||{}),...x,src:'manuale',at:Date.now()};await put('music/meta',{ids});
+    const gs=$('#me-f').g;if(gs&&gs.value!==((gDoc().man||{})[id]||''))try{await dlApi('POST','api/generi',{id,g:gs.value});}catch(e){toast('Genere non salvato: '+errMsg(e),'err');}
+    closeModal();toast('Info aggiornate','ok');};
   const o=$('#me-orig');if(o)o.onclick=async()=>{const ids=cur();delete ids[id];await put('music/meta',{ids});closeModal();toast('Tornato ai dati del file','ok');};}
 /* salva la coda come playlist */
 async function queueToPl(){const ids=MU.queue.slice(Math.max(0,MU.qi));if(!ids.length)return;const name=await uiPrompt('Nome della playlist',`Coda del ${new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'}).format(new Date())}`);if(!name||!name.trim())return;

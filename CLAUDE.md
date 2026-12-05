@@ -66,6 +66,19 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   sessione `need2` → 401 finché manca il codice, codice non riusabile `totpLast`); senza 2FA attiva il login da internet è rifiutato.
   QR senza librerie in `server/qr.mjs`. `capri-local.js` implementa `auth.mfa.*`, così la schermata codice del sito è la stessa di Supabase.
   Prova: `CAPRI_HOMEIP=5.5.5.5` e intestazione `X-Forwarded-For`.
+- Stabilità: battito nel file `$DATI/vivo` ogni minuto; all'avvio `downCheck` registra gli spegnimenti in `DB.meta.downs` (causa: tablet riavviato
+  se `os.uptime()` < durata, altrimenti Termux/Capri fermati) → menu ⋯ → Stato del tablet e `capri diagnosi`. App **Capri Guardiano** (`guardiano/`,
+  Java, foreground service `specialUse`, boot receiver): ogni 60 s chiede `127.0.0.1:8080/config.js`, dopo 2 errori manda a Termux `RUN_COMMAND`
+  (`sh ~/.termux/boot/capri.sh`, permesso `com.termux.permission.RUN_COMMAND`, `allow-external-apps = true` scritto dall'installatore), backoff 3→30 min;
+  racconta gli interventi a `POST /api/guardiano` (solo origine `locale`, senza login) → `DB.meta.guardiano`, `guardianoVisto`. Build: `guardiano-app.yml`
+  → release `guardiano` (`releases/download/guardiano/capri-guardiano.apk`, NON «latest»: quella resta `thor-app`), firma `guardiano/app/capri-guardiano.keystore`.
+- Generi musicali: il programma musica legge il genere dai tag (`g`, ID3 TCON/numeri v1, Vorbis GENRE, MP4 ©gen/gnre; `gv` rilegge una volta le vecchie cache).
+  `server/generi.mjs`: famiglie fisse `FAM` (chiave, nome, colore, regex; copia in `GEN_DEF` di src/app.js), `family()`, `pickFamily()`, prompt IA.
+  `generiRun` per artista principale (`artMain`, uguale al sito): tag se ≥ metà dei brani, poi MusicBrainz `artistTags` (tag/generi dell'artista), poi IA locale;
+  doc `music/generi` {fam, art:{k:{a,g,src: tag|mb|ia|manuale|nessuno,raw,at}}, man:{id:g}, ids:{id:g}, at}. Parte da sola quando cambia la libreria
+  (`DB.meta.generiLib`). `/api/generi` GET stato, POST {} nuovi, {rifai}, {stop}, {artista,g} o {id,g} (g vuoto = automatico). Avanzamento nell'evento `YT.generi`.
+  Sito: schede per genere in Playlist, filtro Genere in Brani, pagina genere (salva come playlist), pulsante genere nella pagina artista, select in Modifica info,
+  «I tuoi generi» nelle statistiche (quote, ultimi tempi, in crescita da `music/plays.gm {'AAAA-MM':{g:n}}`, generi trascurati), box «Generi» in Scarica.
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
 - `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo

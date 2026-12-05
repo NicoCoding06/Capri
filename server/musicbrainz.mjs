@@ -82,3 +82,17 @@ export async function acoustid(key, fp) {
     al: g ? g.title : '', y: rel && rel.date && rel.date.year ? String(rel.date.year) : '', group: g ? g.id : '', release: rel ? rel.id : '',
   };
 }
+
+// generi di un artista: etichette (tags) e generi votati dagli utenti di MusicBrainz, una sola ricerca per artista
+export async function artistTags(name) {
+  const q = encodeURIComponent(`artist:"${lq(name)}"`);
+  const j = await get(`${MB}/artist?query=${q}&fmt=json&limit=5`);
+  const want = norm(name);
+  const a = (j.artists || []).filter((x) => (x.score || 0) >= 85 && (norm(x.name) === want || (x.aliases || []).some((y) => norm(y.name) === want)))[0];
+  if (!a) return null;
+  let tags = (a.tags || []).map((t) => ({ name: t.name, count: t.count || 1 }));
+  if (!tags.length && a.id) { // la ricerca non porta sempre le etichette: chiedo la scheda dell'artista
+    try { const d = await get(`${MB}/artist/${a.id}?inc=genres+tags&fmt=json`); tags = [...(d.genres || []), ...(d.tags || [])].map((t) => ({ name: t.name, count: t.count || 1 })); } catch (e) { /* niente */ }
+  }
+  return { mbid: a.id, name: a.name, country: a.country || '', tags };
+}

@@ -23,7 +23,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
 import { fetchUnread, testLogin } from './mail.mjs';
-import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
+import { findRecording, coverArt, fpcalc, acoustid, artistTags } from './musicbrainz.mjs';
+import { family, pickFamily, parseGenreIA, IA_GENRE, famList, artMain } from './generi.mjs';
 import { createAI, P as PROMPT } from './ai.mjs';
 import { parseQuick } from './quick.mjs';
 import { qrSvg } from './qr.mjs';
@@ -295,6 +296,9 @@ async function musicPing() {
     const quiet = (prev.info || {}).lib === j.at && prev.url === data.url && now() - (MUSIC.sentAt || 0) < 55e3;
     if (!quiet) MUSIC.sentAt = now();
     setDoc('music', 'host', data, quiet);
+    if (j.at && j.tracks && DB.meta.generiLib !== j.at && !GN.run && !GN.wait) { // libreria cambiata: tra un minuto classifico i brani nuovi
+      GN.wait = setTimeout(() => { GN.wait = null; DB.meta.generiLib = j.at; save(); generiRun('nuovi').catch((e) => log('Generi:', e.message)); }, DB.meta.generiLib ? 60e3 : 90e3);
+    }
     await musicDeletions();
   } catch (e) {
     if (MUSIC.ok) log('⚠ La musica non risponde');
@@ -422,7 +426,7 @@ async function ytPump() {
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
   ytPump();
 }
-function ytNotify() { let nomi = null; try { nomi = nomiState(); } catch (e) {} broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID, nomi }); }
+function ytNotify() { let nomi = null; try { nomi = nomiState(); } catch (e) {} broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID, nomi, generi: gnState() }); }
 
 // ------------------------------------------------------------------ IA locale (facoltativa)
 fsp.rm(path.join(DATA, 'podcast'), { recursive: true, force: true }).catch(() => {}); // podcast tolti: libera lo spazio
@@ -571,6 +575,75 @@ async function musicLib() {
   const r = await fetch(`http://127.0.0.1:${MUSIC_PORT}/library?${msig('library', musicKey())}`, { signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('la musica non risponde'); return (await r.json()).tracks || [];
 }
+// ------------------------------------------------------------------ generi musicali: tag del file → MusicBrainz (per artista) → IA locale
+const GN = { run: false, tot: 0, done: 0, cur: '', tag: 0, mb: 0, ia: 0, nulla: 0, at: 0, stop: false, wait: null, fine: 0 };
+const gnState = () => ({ run: GN.run, tot: GN.tot, done: GN.done, cur: GN.cur, tag: GN.tag, mb: GN.mb, ia: GN.ia, nulla: GN.nulla, at: GN.at, fine: GN.fine, iaOk: iaOn() });
+const mostCommon = (arr) => { const c = new Map(); for (const x of arr) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]; };
+function gnLib(raw) {
+  const meta = (getDoc('music', 'meta') || {}).ids || {};
+  return raw.map((t) => { const f = meta[t.i]; return f && f.t ? { ...t, t: f.t, a: f.a || t.a } : t; });
+}
+// genere di ogni brano: scelta a mano sul brano > tag del file > genere dell'artista
+function gnSave(lib, art, man) {
+  const ids = {};
+  for (const t of lib) { const g = man[t.i] || family(t.g) || ((art[artMain(t.a).toLowerCase()] || {}).g) || ''; if (g) ids[t.i] = g; }
+  setDoc('music', 'generi', { fam: famList(), art, man, ids, at: now() });
+}
+async function generiRun(mode = 'nuovi') {
+  if (GN.run) return;
+  const lib = gnLib(await musicLib()), doc = getDoc('music', 'generi') || {};
+  const art = { ...(doc.art || {}) }, man = { ...(doc.man || {}) };
+  const groups = new Map();
+  for (const t of lib) { const a = artMain(t.a), k = a.toLowerCase(); if (!groups.has(k)) groups.set(k, { a, tr: [] }); groups.get(k).tr.push(t); }
+  const todo = []; let tagN = 0;
+  for (const [k, g] of groups) {
+    const old = art[k];
+    if (old && old.src === 'manuale') continue;
+    const tagged = g.tr.map((t) => family(t.g)).filter(Boolean);
+    // se almeno metà dei brani ha il genere nei tag, basta quello (niente rete)
+    if (tagged.length && tagged.length >= g.tr.length / 2) { const [f] = mostCommon(tagged); art[k] = { a: g.a, g: f, src: 'tag', at: now() }; tagN++; continue; }
+    if (/^artista sconosciuto$/i.test(g.a)) continue;
+    if (mode !== 'rifai' && old && (old.g || now() - (old.at || 0) < 30 * 864e5)) continue; // già fatto (o cercato da poco senza risultato)
+    todo.push([k, g, tagged]);
+  }
+  const useIA = iaOn();
+  Object.assign(GN, { run: true, tot: todo.length, done: 0, cur: '', tag: tagN, mb: 0, ia: 0, nulla: 0, at: now(), stop: false });
+  gnSave(lib, art, man); ytNotify();
+  (async () => {
+    try {
+      for (const [k, g, tagged] of todo) {
+        if (GN.stop) break;
+        GN.cur = g.a; let f = '', src = '', raw = [];
+        try { const r = await artistTags(g.a); if (r && r.tags.length) { raw = r.tags.sort((a, b) => b.count - a.count).slice(0, 4).map((x) => x.name); f = pickFamily(r.tags); if (f) src = 'mb'; } }
+        catch (e) { if (!/MusicBrainz 4/.test(e.message)) log('Generi MusicBrainz:', e.message); }
+        if (!f && tagged.length) { f = mostCommon(tagged)[0]; src = 'tag'; }
+        if (!f && useIA) {
+          try { f = parseGenreIA(await AI.chat(IA_GENRE, `Artista: ${g.a}\nBrani: ${g.tr.slice(0, 6).map((t) => t.t).join('; ')}`, { max: 12, temp: 0 })); if (f) src = 'ia'; }
+          catch (e) { log('Generi IA:', e.message); }
+        }
+        art[k] = { a: g.a, g: f, src: src || 'nessuno', raw, at: now() };
+        if (src === 'mb') GN.mb++; else if (src === 'ia') GN.ia++; else if (src === 'tag') GN.tag++; else GN.nulla++;
+        GN.done++;
+        if (GN.done % 15 === 0) { gnSave(lib, art, man); ytNotify(); } else if (GN.done % 3 === 0) ytNotify();
+      }
+    } finally {
+      gnSave(lib, art, man);
+      Object.assign(GN, { run: false, cur: '', fine: now() }); ytNotify();
+      log(`🎧 Generi: ${GN.done} artisti (${GN.mb} da MusicBrainz, ${GN.ia} dall'IA, ${GN.tag} dai tag, ${GN.nulla} senza risposta)`);
+    }
+  })();
+}
+// scelta a mano: per un artista (vale per tutti i suoi brani) o per un singolo brano; g vuoto = torna automatico
+async function generiSet({ artista, id, g }) {
+  g = String(g || ''); if (g && !famList().some((f) => f.k === g)) throw Object.assign(new Error('genere sconosciuto'), { code: 400 });
+  const doc = getDoc('music', 'generi') || {}, art = { ...(doc.art || {}) }, man = { ...(doc.man || {}) };
+  if (artista) { const k = artMain(artista).toLowerCase(); if (g) art[k] = { a: artMain(artista), g, src: 'manuale', at: now() }; else if (art[k]) art[k] = { ...art[k], src: 'nessuno', at: 0 }; }
+  if (id) { if (g) man[id] = g; else delete man[id]; }
+  let lib = []; try { lib = gnLib(await musicLib()); } catch (e) { /* senza musica: aggiorno solo le scelte */ }
+  if (lib.length) gnSave(lib, art, man); else setDoc('music', 'generi', { ...doc, art, man, at: now() });
+  if (artista && !g) generiRun('nuovi').catch(() => {});
+}
+
 function ffmpegBin() { for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['ffmpeg', 'ffmpeg.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return f; } return null; }
 async function saveCover(id, img, crop) {
   const src = path.join(COVER_DIR, id + '.src.jpg'), dst = path.join(COVER_DIR, id + '.jpg');
@@ -1349,6 +1422,14 @@ async function api(req, res, u, ip) {
     try { const r = await fetch(`${GEO_URL}/v1/search?${new URLSearchParams({ name: q, count: '6', language: 'it', format: 'json' })}`, { signal: AbortSignal.timeout(12000) });
       const j = await r.json(); return send(res, 200, { results: (j.results || []).map((x) => ({ name: x.name, lat: x.latitude, lon: x.longitude, area: [x.admin1, x.country].filter(Boolean).join(', ') })) }); }
     catch (e) { return fail(res, 502, 'Ricerca non riuscita: ' + e.message); }
+  }
+  if (p === '/api/generi' && m === 'GET') return send(res, 200, gnState());
+  if (p === '/api/generi' && m === 'POST') {
+    const b = await readJson(req);
+    if (b.stop) { GN.stop = true; return send(res, 200, { ok: true }); }
+    if (b.artista || b.id) { await generiSet(b); return send(res, 200, { ok: true }); }
+    try { await generiRun(b.rifai ? 'rifai' : 'nuovi'); } catch (e) { return fail(res, 400, e.message); }
+    return send(res, 200, gnState());
   }
   if (p === '/api/nomi' && m === 'GET') return send(res, 200, nomiState());
   if (p === '/api/nomi' && m === 'POST') {
