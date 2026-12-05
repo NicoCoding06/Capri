@@ -79,6 +79,12 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (`DB.meta.generiLib`). `/api/generi` GET stato, POST {} nuovi, {rifai}, {stop}, {artista,g} o {id,g} (g vuoto = automatico). Avanzamento nell'evento `YT.generi`.
   Sito: schede per genere in Playlist, filtro Genere in Brani, pagina genere (salva come playlist), pulsante genere nella pagina artista, select in Modifica info,
   «I tuoi generi» nelle statistiche (quote, ultimi tempi, in crescita da `music/plays.gm {'AAAA-MM':{g:n}}`, generi trascurati), box «Generi» in Scarica.
+- `capri batteria` (`server/capri-batteria.sh`, eseguito UNA volta in automatico alla fine di `capri aggiorna`, segno in `$DATI/.batteria`):
+  installa `android-tools`, associa adb al debug wireless del tablet (porte da `adb mdns services`, codice chiesto a Nico), poi via `adb shell`:
+  `dumpsys deviceidle whitelist +pkg`, `cmd appops set pkg RUN_ANY_IN_BACKGROUND|RUN_IN_BACKGROUND allow`, `am set-standby-bucket pkg active`
+  (Termux, Termux:Boot, Termux:API, Capri Guardiano), `settings put global settings_enable_monitor_phantom_procs false` + `device_config` max_phantom_processes;
+  la lista Samsung «App mai in sospensione» si apre con l'intent `com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY` (activity_type 2) e serve un tocco.
+  Alla fine `adb_wifi_enabled 0`. Prova: `CAPRI_TTY=/dev/stdin` e finti `adb`/`am`/`pkg`.
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
 - `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo

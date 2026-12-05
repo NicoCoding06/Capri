@@ -194,6 +194,7 @@ case "\${1:-}" in
     echo "Capri ora si apre da QUALSIASI computer, anche senza Tailscale: $URL"; echo "Si richiude da solo tra \$ore ore. Per chiuderlo prima:  capri pubblico off" ;;
   remoto) [ "\${2:-}" = password ] && { passwd; exit; }; pgrep -x sshd >/dev/null 2>&1 || sshd 2>/dev/null; echo "Accesso da remoto (solo con Tailscale acceso sul telefono o sul PC):"; echo "  indirizzo: $DNS   porta: 2222   utente: capri (va bene qualsiasi nome)"; echo "  da PC:     ssh -p 2222 capri@$DNS"; echo "  da iPhone: app Termius → nuovo host con questi dati"; echo "  poi scrivi:  capri stato   oppure   capri riavvia"; echo "  cambia password:  capri remoto password" ;;
   ripristina) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --ripristina \${2:-} </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
+  batteria) DATI="$DATI" sh "$DIR/server/capri-batteria.sh" ;;
   diagnosi) echo "── Capri: diagnosi ──"
     pid=\$(pgrep -f 'server/capri-server.mjs' | head -1)
     if curl -fsS -m 5 http://127.0.0.1:8080/config.js >/dev/null 2>&1; then echo "Server: ✓ acceso da \$(ps -o etime= -p "\$pid" 2>/dev/null | tr -d ' ')"; else echo "Server: ✗ SPENTO (scrivi: capri riavvia)"; fi
@@ -206,15 +207,13 @@ case "\${1:-}" in
     echo "Ultimi interventi della guardia:"; tail -n 6 "$DATI/guardia.log" 2>/dev/null | sed 's/^/  /'
     echo "Ultimi errori del server:"; grep -a '⚠' "$DATI/server.log" 2>/dev/null | tail -n 5 | sed 's/^/  /'
     echo; echo "Se Capri si spegne da solo (\"Termux o Capri fermati\"), controlla sul tablet:"
-    echo "  1. Impostazioni → App → Termux → Batteria → Senza restrizioni (anche per Capri Guardiano)"
-    echo "  2. Impostazioni → Assistenza dispositivo → Batteria → Limiti uso in background → togli Termux da «App in sospensione» e mettilo in «App mai in sospensione»"
-    echo "  3. Opzioni sviluppatore → «Disattiva restrizioni processi figlio» (se c'è)"
-    echo "  4. Installa Capri Guardiano: https://github.com/NicoCoding06/Capri/releases/download/guardiano/capri-guardiano.apk" ;;
+    [ -f "$DATI/.batteria" ] && echo "  1. Impostazioni della batteria sistemate il \$(cat "$DATI/.batteria"): se servisse, rifallo con  capri batteria" || echo "  1. Scrivi  capri batteria  (Termux senza restrizioni, mai in sospensione, processi figlio liberi)"
+    echo "  2. Installa Capri Guardiano: https://github.com/NicoCoding06/Capri/releases/download/guardiano/capri-guardiano.apk" ;;
   stato) curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && echo "Server: acceso" || echo "Server: SPENTO (prova: capri riavvia)"; tailscale status >/dev/null 2>&1 && echo "Tailscale: acceso" || echo "Tailscale: SPENTO"; tail -n 5 "$DATI/guardia.log" 2>/dev/null ;;
   importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   pulisci) node "$DIR/server/capri-server.mjs" --dati "$DATI" --pulisci </dev/tty ;;
   password) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --password; sh "$HOME/.termux/boot/capri.sh" ;;
-  *) if [ -f "$DATI/ovunque" ]; then echo "Capri (casa e fuori, indirizzo unico): $URL"; else echo "Capri fuori casa (Tailscale): $URL"; fi; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri diagnosi   perché si è spento? (spegnimenti, guardiano, errori, consigli)"; echo "  capri remoto     come entrare nel tablet dal telefono per riavviare Capri"; echo "  capri ovunque    un solo indirizzo per casa e fuori, sempre acceso (capri ovunque off lo spegne)"; echo "  capri pubblico [ore]  apre Capri da internet solo per qualche ora"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
+  *) if [ -f "$DATI/ovunque" ]; then echo "Capri (casa e fuori, indirizzo unico): $URL"; else echo "Capri fuori casa (Tailscale): $URL"; fi; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri diagnosi   perché si è spento? (spegnimenti, guardiano, errori, consigli)"; echo "  capri batteria   impedisce ad Android di fermare Termux (batteria, sospensione, processi figlio)"; echo "  capri remoto     come entrare nel tablet dal telefono per riavviare Capri"; echo "  capri ovunque    un solo indirizzo per casa e fuori, sempre acceso (capri ovunque off lo spegne)"; echo "  capri pubblico [ore]  apre Capri da internet solo per qualche ora"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
 esac
 EOF
 chmod 755 "$PREFIX/bin/capri.nuovo" && mv -f "$PREFIX/bin/capri.nuovo" "$PREFIX/bin/capri"  # sostituzione in un colpo: non disturba un «capri» già in esecuzione
@@ -227,6 +226,11 @@ if curl -fsS "http://127.0.0.1:$PORTA/config.js" >/dev/null 2>&1; then
   [ -n "$CASA" ] && echo "  A casa, senza VPN (stessa rete Wi-Fi del tablet): $CASA"
   echo "  Comandi utili: scrivi  capri  in Termux."
   echo "  Per l'avvio automatico dopo un riavvio serve l'app Termux:Boot (F-Droid), aperta almeno una volta."
+  # una volta sola (al primo aggiornamento che la contiene): sistemo batteria e processi in background
+  if [ ! -f "$DATI/.batteria" ] && [ -e "$TTY" ]; then
+    DATI="$DATI" sh "$DIR/server/capri-batteria.sh" <"$TTY" || true
+    [ -f "$DATI/.batteria" ] || date '+%d/%m/%Y %H:%M (non completato)' > "$DATI/.batteria"
+  fi
 else
   warn "Il server non risponde ancora. Guarda il registro con:  capri log"
 fi
