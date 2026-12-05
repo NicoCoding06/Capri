@@ -47,27 +47,35 @@
       };
     },
   };
-  let user = null;
+  let user = null, lv = { need2: false, aal2: false, tfa: false };
   const subs = [];
   const auth = {
     async getSession() {
       const r = await call('GET', 'api/session');
       if (r.error) return r.error.status === 401 ? { data: { session: null }, error: null } : { data: { session: null }, error: r.error };
-      user = r.data.user; return { data: { session: { user } }, error: null };
+      user = r.data.user; lv = { need2: !!r.data.need2, aal2: !!r.data.aal2, tfa: !!r.data.tfa }; return { data: { session: { user } }, error: null };
     },
     async signInWithPassword({ email, password }) {
       const r = await call('POST', 'api/login', { email, password });
       if (r.error) return r;
-      user = r.data.user; return { data: { session: { user }, user }, error: null };
+      user = r.data.user; lv = { need2: !!r.data.need2, aal2: false, tfa: !!r.data.need2 }; return { data: { session: { user }, user }, error: null };
     },
     async signOut(o) { await call('POST', 'api/logout', { all: !!(o && o.scope === 'global') }); user = null; return { error: null }; },
     async updateUser({ password }) { return call('POST', 'api/password', { password }); },
+    // verifica in due passaggi: la chiede solo chi entra da internet (né casa né Tailscale)
     mfa: {
-      async getAuthenticatorAssuranceLevel() { return { data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null }; },
-      async listFactors() { return { data: { all: [], totp: [] }, error: null }; },
-      async enroll() { return { data: null, error: { message: 'non serve in locale: entrano solo i tuoi dispositivi collegati a Tailscale' } }; },
-      async challengeAndVerify() { return { data: null, error: { message: 'non disponibile' } }; },
-      async unenroll() { return { data: null, error: null }; },
+      async getAuthenticatorAssuranceLevel() {
+        await auth.getSession();
+        return { data: { currentLevel: lv.aal2 ? 'aal2' : 'aal1', nextLevel: lv.need2 || lv.aal2 ? 'aal2' : 'aal1' }, error: null };
+      },
+      async listFactors() {
+        const r = await call('GET', 'api/2fa'); if (r.error) return r;
+        const f = r.data.on ? [{ id: 'capri-totp', factor_type: 'totp', status: 'verified', friendly_name: 'Capri' }] : [];
+        return { data: { all: f, totp: f }, error: null };
+      },
+      async enroll() { return call('POST', 'api/2fa/inizia', {}); },
+      async challengeAndVerify({ code }) { const r = await call('POST', 'api/2fa/codice', { code }); if (!r.error) lv.aal2 = true; return r; },
+      async unenroll() { return call('POST', 'api/2fa/spegni', {}); },
     },
     async signInWithPasskey() { return { data: null, error: { message: 'Face ID non disponibile in locale' } }; },
     async registerPasskey() { return { data: null, error: { message: 'Face ID non disponibile in locale' } }; },

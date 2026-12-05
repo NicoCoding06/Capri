@@ -2347,19 +2347,20 @@ function notifModal(){
 S.diary=[];S.df={cat:'',q:'',tag:''};
 const dcatCol=n=>(cfg().dcats.find(c=>c.n===n)||{}).c||'#9a9aa3';
 function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');}
+const DEV_CAT='Sviluppo Capri'; // categoria del Diary con le spiegazioni passo passo delle modifiche (docs/diario/)
 function md(t){
   return String(t||'').split('```').map((b,i)=>{
     if(i%2)return`<pre><code>${esc(b.replace(/^[\w-]*\n/,'').replace(/\n$/,''))}</code></pre>`;
-    let out='',list=false;
+    let out='',list='';
     for(const l of esc(b).split('\n')){
-      const m=l.match(/^\s*[-*•]\s+(.*)$/);
-      if(m){if(!list){out+='<ul>';list=true;}out+='<li>'+inl(m[1])+'</li>';continue;}
-      if(list){out+='</ul>';list=false;}
+      const m=l.match(/^\s*[-*•]\s+(.*)$/),o=!m&&l.match(/^\s*\d{1,3}[.)]\s+(.*)$/);
+      if(m||o){const t=m?'ul':'ol';if(list!==t){if(list)out+=`</${list}>`;out+=`<${t}>`;list=t;}out+='<li>'+inl((m||o)[1])+'</li>';continue;}
+      if(list){out+=`</${list}>`;list='';}
       const h=l.match(/^#{1,3}\s+(.*)$/);
       if(h){out+='<h4>'+inl(h[1])+'</h4>';continue;}
       if(l.trim())out+='<p>'+inl(l)+'</p>';
     }
-    if(list)out+='</ul>';return out;
+    if(list)out+=`</${list}>`;return out;
   }).join('');
 }
 const dTags=x=>(x.tags||[]).filter(Boolean);
@@ -2446,6 +2447,8 @@ function diaryModal(x){
     const cur=$('#dm-tags').value.split(',').map(x=>x.trim()).filter(Boolean);$('#dm-tags').value=[...new Set(cur.concat(j.tag))].join(', ');toast('Tag suggeriti: '+j.tag.join(', '),'ok');};
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
     if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
+  $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!(d.cat===DEV_CAT&&$('#dm-body').hidden)));
+  if(!isNew&&d.cat===DEV_CAT)DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
   const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,'Appunto eliminato');};
 }
@@ -3416,10 +3419,14 @@ async function reviewDone(x,ok){
 /* ================= SICUREZZA DELL'ACCOUNT ================= */
 async function securityModal(){
   const at=await loginAt();const until=at?new Date(at+LOGIN_TTL):null;
-  let f=null,mfaErr='';if(!LOCAL)try{f=await totpFactor();}catch(e){mfaErr=errMsg(e);}
+  let f=null,mfaErr='',org=null;try{f=await totpFactor();}catch(e){mfaErr=errMsg(e);}
+  if(LOCAL)try{const r=await fetch('api/2fa',{credentials:'same-origin',cache:'no-store'});if(r.ok)org=await r.json();}catch(e){}
   openModal(`<div class="mh"><h2>Sicurezza</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="sec">
-    ${LOCAL?`<div class="sec-row"><div><b>Accesso solo dai tuoi dispositivi</b><p class="mini">Capri è sul tuo dispositivo e si raggiunge soltanto dalla tua rete privata Tailscale: un estraneo non vede nemmeno la pagina di accesso. In più serve la tua password.</p></div></div>`:`    <div class="sec-row"><div><b>Verifica in due passaggi</b><p class="mini">${f?'✅ Attiva: per entrare servono password e codice dell\'app di autenticazione.':'Oltre alla password, chiede un codice di 6 cifre da un\'app come Google Authenticator, Authy o Password di iPhone.'}${mfaErr?' ('+esc(mfaErr)+')':''}</p></div>
+    ${LOCAL?`<div class="sec-row"><div><b>Chi può entrare</b><p class="mini">Capri è sul tablet. Dal Wi-Fi di casa e dai dispositivi con Tailscale basta la password; ${org&&org.funnel?'con l\'indirizzo unico, da qualsiasi altra rete servono anche il codice a 6 cifre (e senza la verifica in due passaggi da lì non si entra affatto)':'da altre reti si entra solo se accendi l\'indirizzo unico (comando <code>capri ovunque</code>) e la verifica in due passaggi'}.</p></div></div>
+    <div class="sec-row"><div><b>Verifica in due passaggi (da internet)</b><p class="mini">${f?'✅ Attiva: da casa e con Tailscale basta la password; da qualsiasi altra rete servono password e codice di 6 cifre.':'Serve per aprire Capri da qualsiasi rete con lo stesso indirizzo, anche senza Tailscale: oltre alla password chiede un codice di 6 cifre da un\'app come Google Authenticator, Authy o Password di iPhone.'}${org?` <br>Adesso sei collegato da: <b>${esc({lan:'Wi-Fi di casa',tailnet:'Tailscale',casa:'rete di casa',internet:'internet',locale:'tablet'}[org.origine]||org.origine)}</b>.`:''}${mfaErr?' ('+esc(mfaErr)+')':''}</p></div>
+      ${f?'<button class="btn sm danger" id="sc-mfa-off" type="button">Disattiva</button>':'<button class="btn sm pri" id="sc-mfa-on" type="button">Attiva</button>'}</div>
+    <div id="sc-enroll"></div>`:`    <div class="sec-row"><div><b>Verifica in due passaggi</b><p class="mini">${f?'✅ Attiva: per entrare servono password e codice dell\'app di autenticazione.':'Oltre alla password, chiede un codice di 6 cifre da un\'app come Google Authenticator, Authy o Password di iPhone.'}${mfaErr?' ('+esc(mfaErr)+')':''}</p></div>
       ${f?'<button class="btn sm danger" id="sc-mfa-off" type="button">Disattiva</button>':'<button class="btn sm pri" id="sc-mfa-on" type="button">Attiva</button>'}</div>
     <div id="sc-enroll"></div>
     ${f?`<div class="sec-row"><div><b>Rendila obbligatoria anche per il database</b><p class="mini">Senza il codice, il database rifiuta ogni richiesta, anche fuori dal sito. Copia il codice, incollalo nel <a href="${SUPA_SQL()}" target="_blank" rel="noopener">SQL Editor di Supabase</a> e premi Run. Widget, Siri e notifiche continuano a funzionare.</p></div><button class="btn sm" data-sqlcp type="button">Copia SQL</button></div>`:''}
@@ -3459,7 +3466,7 @@ async function securityModal(){
         catch(e){toast('Codice non valido: riprova con quello nuovo','err');}};
     }catch(e){toast('Non riesco ad attivarla: '+errMsg(e),'err');on.disabled=false;}};
   const off=$('#sc-mfa-off');
-  if(off)off.onclick=async()=>{if(!await uiConfirm('Disattivare la verifica in due passaggi? Per entrare basterà di nuovo la sola password.'))return;
+  if(off)off.onclick=async()=>{if(!await uiConfirm(LOCAL?'Disattivare la verifica in due passaggi? Da internet senza Tailscale non si potrà più entrare.':'Disattivare la verifica in due passaggi? Per entrare basterà di nuovo la sola password.'))return;
     try{const{error}=await SB.auth.mfa.unenroll({factorId:f.id});if(error)throw error;toast('Verifica in due passaggi disattivata','ok');securityModal();}catch(e){toast('Non riuscito: '+errMsg(e),'err');}};
   const cp=DLG.querySelector('[data-sqlcp]');
   if(cp)cp.onclick=async()=>{try{const r=await fetch('sicurezza.sql',{cache:'no-store'});if(!r.ok)throw new Error('file non trovato');if(await copyText(await r.text()))toast('Copiato: incollalo nel SQL Editor','ok');else toast('Copia non riuscita','err');}catch(e){toast('Errore: '+errMsg(e),'err');}};

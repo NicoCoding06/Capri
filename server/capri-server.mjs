@@ -26,6 +26,7 @@ import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid } from './musicbrainz.mjs';
 import { createAI, P as PROMPT } from './ai.mjs';
 import { parseQuick } from './quick.mjs';
+import { qrSvg } from './qr.mjs';
 import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 
@@ -112,6 +113,49 @@ function session(req) {
   if (s.exp < now()) { delete DB.sessions[sha(t)]; save(); return null; }
   return { key: sha(t), ...s };
 }
+// ------------------------------------------------------------------ da dove arriva la richiesta (un solo indirizzo per tutto)
+// lan = Wi-Fi di casa sulla porta 8081 · tailnet = dispositivo con Tailscale (intestazione aggiunta da «tailscale serve», non falsificabile)
+// casa = da internet ma dallo stesso IP pubblico del tablet · internet = da fuori senza Tailscale (Funnel): serve anche il codice a 6 cifre
+let HOMEIP = { ip: '', at: 0 };
+async function homeIpRefresh() {
+  try { const r = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(10000) }); const j = await r.json(); if (j && j.ip) HOMEIP = { ...HOMEIP, ip: String(j.ip), at: now() }; }
+  catch (e) { /* senza rete: resta l'ultimo noto */ }
+  // con IPv6 ogni dispositivo di casa ha un indirizzo diverso ma lo stesso prefisso /64
+  try { const r = await fetch('https://api6.ipify.org?format=json', { signal: AbortSignal.timeout(10000) }); const j = await r.json(); if (j && /:/.test(j.ip || '')) HOMEIP = { ...HOMEIP, v6: v6net(j.ip) }; }
+  catch (e) { /* niente IPv6: va bene così */ }
+}
+const v6net = (ip) => String(ip).toLowerCase().split(':').slice(0, 4).join(':');
+function origin(req) {
+  if (req.lan) return 'lan';
+  if (req.headers['tailscale-user-login']) return 'tailnet';
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (!xff) return req.headers['x-forwarded-host'] || req.headers['x-forwarded-proto'] ? 'internet' : 'locale'; // senza proxy = dal tablet stesso
+  const ipx = xff.replace(/^::ffff:/, '');
+  if ((HOMEIP.ip && ipx === HOMEIP.ip) || (HOMEIP.v6 && ipx.includes(':') && v6net(ipx) === HOMEIP.v6)) return 'casa';
+  return 'internet';
+}
+const trusted = (req) => origin(req) !== 'internet';
+
+// ------------------------------------------------------------------ verifica in due passaggi (TOTP, RFC 6238) per chi entra da internet
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32enc = (buf) => { let bits = '', out = ''; for (const b of buf) bits += b.toString(2).padStart(8, '0'); for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)]; return out; };
+const b32dec = (str) => { let bits = ''; for (const c of String(str).replace(/=+$/, '').toUpperCase()) { const v = B32.indexOf(c); if (v >= 0) bits += v.toString(2).padStart(5, '0'); } const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
+function totpAt(secret, counter) {
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(counter));
+  const h = createHmac('sha1', b32dec(secret)).update(msg).digest(), o = h[h.length - 1] & 15;
+  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0');
+}
+function totpCheck(secret, code, lastKey) {
+  code = String(code || '').replace(/\s/g, ''); if (!/^\d{6}$/.test(code) || !secret) return false;
+  const c = Math.floor(now() / 30000);
+  for (const d of [0, -1, 1]) if (totpAt(secret, c + d) === code) {
+    if (lastKey) { const last = DB.meta[lastKey] || 0; if (c + d <= last) return false; DB.meta[lastKey] = c + d; save(); } // stesso codice non due volte
+    return true;
+  }
+  return false;
+}
+const tfa = () => DB.meta.totp || {};
+
 const tries = new Map();
 function tooMany(ip) {
   const t = (tries.get(ip) || []).filter((x) => x > now() - 10 * 60e3);
@@ -1064,7 +1108,7 @@ async function lanAddress() {
 const handler = async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
-  const ip = (!req.lan && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '';
+  const ip = (!req.lan && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
   try {
     if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
@@ -1099,14 +1143,44 @@ async function api(req, res, u, ip) {
     const b = await readJson(req);
     if (!DB.user || !DB.user.hash) return fail(res, 400, 'Password non ancora impostata: esegui capri-server con --password o --importa');
     const okMail = !b.email || !DB.user.email || String(b.email).trim().toLowerCase() === DB.user.email.toLowerCase();
+    const from = origin(req);
+    if (from === 'internet' && !tfa().on) return fail(res, 403, 'Da internet si entra solo con la verifica in due passaggi. Attivala una volta da casa o con Tailscale: menu ⋯ → Sicurezza.');
     if (!okMail || !checkPw(b.password || '')) { tries.get(ip).push(now()); return fail(res, 400, 'Invalid login credentials'); }
     const tok = newSession(req);
-    return send(res, 200, { user: { id: DB.user.id, email: DB.user.email } }, undefined,
+    if (from === 'internet') { DB.sessions[sha(tok)].need2 = true; save(); }
+    return send(res, 200, { user: { id: DB.user.id, email: DB.user.email }, need2: from === 'internet' }, undefined,
       { 'Set-Cookie': `capri_s=${tok}; HttpOnly;${req.lan ? '' : ' Secure;'} SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}` });
   }
   const s = session(req);
   if (!s) return fail(res, 401, 'Non hai fatto l’accesso');
-  if (p === '/api/session') return send(res, 200, { user: { id: DB.user.id, email: DB.user.email }, server: VERSION, url: DB.meta.url || '' });
+  const need2 = !!(s.need2 && !s.aal2);
+  if (p === '/api/session') return send(res, 200, { user: { id: DB.user.id, email: DB.user.email }, server: VERSION, url: DB.meta.url || '', need2, aal2: !!s.aal2, origine: origin(req), tfa: !!tfa().on });
+  // verifica in due passaggi
+  if (p === '/api/2fa' && m === 'GET') return send(res, 200, { on: !!tfa().on, origine: origin(req), funnel: fs.existsSync(path.join(DATA, 'ovunque')) });
+  if (p === '/api/2fa/codice' && m === 'POST') {
+    if (tooMany('2fa' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto');
+    const b = await readJson(req), t = tfa();
+    if (t.pending && !need2) { // conferma dell'attivazione
+      if (!totpCheck(t.pending, b.code)) { (tries.get('2fa' + ip) || tries.set('2fa' + ip, []).get('2fa' + ip)).push(now()); return fail(res, 400, 'Codice non valido'); }
+      DB.meta.totp = { on: true, secret: t.pending, at: now() }; DB.sessions[s.key].aal2 = true; save(); log('🔐 Verifica in due passaggi attivata');
+      return send(res, 200, { ok: true });
+    }
+    if (!t.on || !totpCheck(t.secret, b.code, 'totpLast')) { (tries.get('2fa' + ip) || tries.set('2fa' + ip, []).get('2fa' + ip)).push(now()); return fail(res, 400, 'Codice non valido'); }
+    DB.sessions[s.key].aal2 = true; save(); return send(res, 200, { ok: true });
+  }
+  if (p === '/api/logout' && m === 'POST' && need2) { delete DB.sessions[s.key]; save(); return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': 'capri_s=; Path=/; Max-Age=0' }); }
+  if (need2) return fail(res, 401, 'Serve il codice a 6 cifre della verifica in due passaggi');
+  if (p === '/api/2fa/inizia' && m === 'POST') {
+    if (!trusted(req)) return fail(res, 403, 'Attivala da casa o con Tailscale acceso');
+    const secret = b32enc(randomBytes(20)); DB.meta.totp = { ...tfa(), pending: secret }; save();
+    const label = encodeURIComponent('Capri:' + (DB.user.email || 'Nico')), uri = `otpauth://totp/${label}?secret=${secret}&issuer=Capri&algorithm=SHA1&digits=6&period=30`;
+    return send(res, 200, { id: 'capri-totp', totp: { secret, uri, qr_code: 'data:image/svg+xml;utf-8,' + encodeURIComponent(qrSvg(uri)) } });
+  }
+  if (p === '/api/2fa/spegni' && m === 'POST') {
+    if (!trusted(req) && !s.aal2) return fail(res, 403, 'Spegnila da casa o con Tailscale acceso');
+    DB.meta.totp = {}; for (const [k, v] of Object.entries(DB.sessions)) if (v.need2) delete DB.sessions[k]; save(); log('🔓 Verifica in due passaggi disattivata');
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/logout' && m === 'POST') {
     const b = await readJson(req);
     if (b.all) DB.sessions = {}; else delete DB.sessions[s.key];
@@ -1545,6 +1619,39 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
+// ------------------------------------------------------------------ diario dello sviluppo
+// Ogni modifica fatta da Claude ha una spiegazione passo passo in docs/diario/*.md: all'avvio diventano appunti del Diary
+// (categoria «Sviluppo Capri»). Un appunto che Nico ha modificato o cancellato non viene più toccato.
+function devDiary() {
+  const dir = path.join(SITE, 'docs', 'diario'); let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => /^[\w.-]+\.md$/.test(f)).sort(); } catch (e) { return; }
+  const seen = DB.meta.devDiary || (DB.meta.devDiary = {}); let n = 0;
+  for (const f of files) {
+    let raw; try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { continue; }
+    const hash = sha(raw).slice(0, 16), slug = f.replace(/\.md$/, ''), id = 'dev-' + slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 80);
+    const prev = seen[slug], cur = getDoc('diary', id);
+    if (prev && prev.hash === hash) continue;
+    if (prev && (!cur || (cur.upd || 0) > prev.at)) continue; // cancellato o modificato da Nico: resta com'è
+    const fm = {}; let body = raw.replace(/\r/g, '');
+    const m = body.match(/^---\n([\s\S]*?)\n---\n/);
+    if (m) { body = body.slice(m[0].length); for (const l of m[1].split('\n')) { const i = l.indexOf(':'); if (i > 0) fm[l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
+    const h1 = body.match(/^#\s+(.+)\n+/); let title = fm.titolo || slug;
+    if (h1) { title = fm.titolo || h1[1].trim(); body = body.slice(h1[0].length); }
+    const at = now(), date = /^\d{4}-\d{2}-\d{2}$/.test(fm.data || '') ? fm.data : (slug.match(/^\d{4}-\d{2}-\d{2}/) || [new Date().toISOString().slice(0, 10)])[0];
+    const tags = String(fm.tag || '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean).slice(0, 12);
+    setDoc('diary', id, { ...(cur || {}), title: title.slice(0, 160), body: body.trim(), cat: 'Sviluppo Capri', tags: [...new Set(['sviluppo', ...tags])], date, pin: !!(cur && cur.pin), created: (cur && cur.created) || at, dev: slug });
+    seen[slug] = { hash, at: now() + 1 }; n++;
+  }
+  if (n) {
+    const conf = getDoc('config', 'main');
+    if (conf && Array.isArray(conf.dcats) && !conf.dcats.some((c) => c.n === 'Sviluppo Capri')) setDoc('config', 'main', { ...conf, dcats: [...conf.dcats, { n: 'Sviluppo Capri', c: '#3dff9a' }] });
+    save(); log(`📘 Diario dello sviluppo: ${n} ${n === 1 ? 'spiegazione nuova' : 'spiegazioni nuove'} nel Diary`);
+  }
+}
+setTimeout(devDiary, 3000);
+
+// IP pubblico di casa: chi arriva da qui tramite l'indirizzo unico (Funnel) non deve mettere il codice a 6 cifre
+if (process.env.CAPRI_HOMEIP) HOMEIP = { ip: process.env.CAPRI_HOMEIP, at: now() }; else { setTimeout(homeIpRefresh, 2000); setInterval(homeIpRefresh, 15 * 60e3); }
 setTimeout(async function nomiAuto(tries = 0) { if ((DB.meta.nomiAuto || 0) >= 2) return;
   try { await musicLib(); } catch (e) { if (tries < 20) setTimeout(() => nomiAuto(tries + 1), 60000); return; }
   DB.meta.nomiAuto = 2; save(); nomiRun(true).catch((e) => log('Pulizia automatica:', e.message)); }, 45000);

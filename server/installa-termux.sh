@@ -140,6 +140,7 @@ else tailscale status >/dev/null 2>&1; fi
 pkill -f 'server/capri-server.mjs' 2>/dev/null
 pkill -f 'capri-guardia.sh' 2>/dev/null
 command -v sshd >/dev/null 2>&1 && { pgrep -x sshd >/dev/null 2>&1 || sshd 2>/dev/null; }
+[ -f "$DATI/ovunque" ] && { tailscale funnel status 2>/dev/null | grep -q 'Funnel on' || tailscale funnel --bg $PORTA >/dev/null 2>&1; }
 cd "$DIR" && nohup sh -c 'while true; do
   [ -f "$DATI/server.log" ] && [ \$(wc -c < "$DATI/server.log") -gt 5000000 ] && mv "$DATI/server.log" "$DATI/server.log.1"
   node server/capri-server.mjs --dati "$DATI" >> "$DATI/server.log" 2>&1
@@ -158,6 +159,9 @@ while true; do
     if command -v tailscaled-start >/dev/null 2>&1; then tailscaled-start >/dev/null 2>&1; else tailscale status >/dev/null 2>&1; fi
   fi
   command -v sshd >/dev/null 2>&1 && { pgrep -x sshd >/dev/null 2>&1 || { echo "\$(date '+%d/%m %H:%M') Accesso remoto fermo: lo riavvio" >> "$DATI/guardia.log"; sshd 2>/dev/null; }; }
+  if [ -f "$DATI/ovunque" ] && tailscale status >/dev/null 2>&1 && ! tailscale funnel status 2>/dev/null | grep -q 'Funnel on'; then
+    echo "\$(date '+%d/%m %H:%M') Indirizzo unico spento: lo riaccendo" >> "$DATI/guardia.log"; tailscale funnel --bg $PORTA >/dev/null 2>&1
+  fi
   if curl -fsS -m 10 http://127.0.0.1:8080/config.js >/dev/null 2>&1; then ko=0; else ko=\$((ko+1)); fi
   if [ \$ko -ge 2 ]; then echo "\$(date '+%d/%m %H:%M') Server bloccato: lo riavvio" >> "$DATI/guardia.log"; pkill -f server/capri-server.mjs; ko=0; fi
   sleep 120
@@ -171,7 +175,14 @@ case "\${1:-}" in
   aggiorna) curl -fsSL https://nicocoding06.github.io/Capri/server/installa-termux.sh -o "$HOME/capri-installa.sh" && exec bash "$HOME/capri-installa.sh" ;;
   riavvia) sh "$HOME/.termux/boot/capri.sh"; echo "Capri riavviato." ;;
   log) tail -n 60 "$DATI/server.log" ;;
-  pubblico) pf="$HOME/.capri-pubblico.pid"; [ -f "\$pf" ] && kill "\$(cat "\$pf")" 2>/dev/null; rm -f "\$pf"
+  ovunque) if [ "\${2:-}" = off ]; then rm -f "$DATI/ovunque"; tailscale funnel --https=443 off >/dev/null 2>&1; tailscale serve --bg $PORTA >/dev/null 2>&1; echo "Indirizzo unico spento: da fuori casa di nuovo solo con Tailscale."; exit 0; fi
+    echo "Indirizzo unico: $URL funziona a casa, fuori e con Tailscale, sempre uguale."
+    echo "Da internet (senza Tailscale e fuori da casa) servono password E codice a 6 cifre: attiva la verifica in due passaggi dal menu ⋯ → Sicurezza."
+    pf="$HOME/.capri-pubblico.pid"; [ -f "\$pf" ] && kill "\$(cat "\$pf")" 2>/dev/null; rm -f "\$pf"
+    tailscale funnel --bg $PORTA || { echo "Non riuscito: se compare un link, aprilo, abilita Funnel e rilancia  capri ovunque"; exit 1; }
+    touch "$DATI/ovunque"; echo "Fatto. Resta acceso anche dopo i riavvii (spegni con:  capri ovunque off)." ;;
+  pubblico) [ -f "$DATI/ovunque" ] && { echo "L'indirizzo unico è già acceso (capri ovunque): Capri si apre da ovunque con la verifica in due passaggi."; exit 0; }
+    pf="$HOME/.capri-pubblico.pid"; [ -f "\$pf" ] && kill "\$(cat "\$pf")" 2>/dev/null; rm -f "\$pf"
     if [ "\${2:-}" = off ]; then tailscale funnel --https=443 off >/dev/null 2>&1; tailscale serve --bg $PORTA >/dev/null 2>&1; echo "Capri non è più raggiungibile da internet (solo dai tuoi dispositivi con Tailscale)."; exit 0; fi
     ore="\${2:-2}"; case "\$ore" in *[!0-9]*|'') ore=2 ;; esac
     tailscale funnel --bg $PORTA || { echo "Non riuscito: se compare un link, aprilo, abilita Funnel e riprova."; exit 1; }
@@ -184,7 +195,7 @@ case "\${1:-}" in
   importa) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --importa </dev/tty; sh "$HOME/.termux/boot/capri.sh" ;;
   pulisci) node "$DIR/server/capri-server.mjs" --dati "$DATI" --pulisci </dev/tty ;;
   password) pkill -f 'server/capri-server.mjs'; node "$DIR/server/capri-server.mjs" --dati "$DATI" --password; sh "$HOME/.termux/boot/capri.sh" ;;
-  *) echo "Capri fuori casa (Tailscale): $URL"; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri remoto     come entrare nel tablet dal telefono per riavviare Capri"; echo "  capri pubblico [ore]  apre Capri da internet per qualche ora (poi si richiude); capri pubblico off lo chiude"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
+  *) if [ -f "$DATI/ovunque" ]; then echo "Capri (casa e fuori, indirizzo unico): $URL"; else echo "Capri fuori casa (Tailscale): $URL"; fi; c=\$(curl -fsS http://127.0.0.1:8080/config.js >/dev/null 2>&1 && node -e "try{const d=require('$DATI/capri.json');process.stdout.write(d.meta.lan||'')}catch(e){}"); [ -n "\$c" ] && echo "Capri a casa, senza VPN: \$c"; echo "  capri aggiorna   scarica l'ultima versione"; echo "  capri riavvia    riavvia il server"; echo "  capri log        ultime righe del registro"; echo "  capri password   cambia la password"; echo "  capri pulisci    cancella i dati rimasti su Supabase (solo se sono tutti qui)"; echo "  capri stato      server e Tailscale accesi?"; echo "  capri remoto     come entrare nel tablet dal telefono per riavviare Capri"; echo "  capri ovunque    un solo indirizzo per casa e fuori, sempre acceso (capri ovunque off lo spegne)"; echo "  capri pubblico [ore]  apre Capri da internet solo per qualche ora"; echo "  capri ripristina rimette i dati da una copia di sicurezza" ;;
 esac
 EOF
 chmod 755 "$PREFIX/bin/capri.nuovo" && mv -f "$PREFIX/bin/capri.nuovo" "$PREFIX/bin/capri"  # sostituzione in un colpo: non disturba un «capri» già in esecuzione

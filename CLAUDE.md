@@ -60,6 +60,12 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   Il programma musica (avviato con `--copertine <cartella>`) la serve da `c/<id>` con `pic:3`; i file musicali non vengono toccati.
   All'avvio il programma musica risponde subito con la libreria salvata (`load_cache`) e rilegge le cartelle in sottofondo.
   yt-dlp e ffmpeg li installa `installa-termux.sh` (si aggiorna con `capri aggiorna`).
+- Indirizzo unico (`capri ovunque`, file `$DATI/ovunque`, Funnel rimesso da boot e guardiano): `origin(req)` = lan | tailnet (intestazione
+  `Tailscale-User-Login`) | casa (X-Forwarded-For = IP pubblico del tablet, `homeIpRefresh` con ipify, anche prefisso IPv6 /64) | internet | locale.
+  Da internet serve la verifica in due passaggi locale (TOTP RFC 6238 in `DB.meta.totp`, `/api/2fa`, `/api/2fa/inizia|codice|spegni`,
+  sessione `need2` → 401 finché manca il codice, codice non riusabile `totpLast`); senza 2FA attiva il login da internet è rifiutato.
+  QR senza librerie in `server/qr.mjs`. `capri-local.js` implementa `auth.mfa.*`, così la schermata codice del sito è la stessa di Supabase.
+  Prova: `CAPRI_HOMEIP=5.5.5.5` e intestazione `X-Forwarded-For`.
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
 - `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo
@@ -199,7 +205,13 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Per provare il player in locale: `CAPRI_DEV_ORIGIN=http://127.0.0.1:47123 python3 build.py` (poi ricostruire senza prima del push).
 - Accesso: email e password, oppure Face ID (passkey Supabase, da attivare in Authentication → Passkeys), verifica in due passaggi facoltativa (TOTP, menu ⋯ → Sicurezza dell'account), sessione di 48 ore.
 
+## Diario dello sviluppo (OBBLIGATORIO a ogni modifica)
+Nico vuole imparare da ciò che viene fatto: per OGNI modifica scrivi `docs/diario/AAAA-MM-GG-NN-slug.md` (front matter `data:` e `tag:`,
+poi `# Titolo`), in italiano semplice: problema, idea, codice passo passo (frammenti veri e spiegati riga per riga), come è stato provato,
+cosa si impara. Il server (`devDiary`) li importa nel Diary (categoria «Sviluppo Capri», id `dev-<slug>`, ricordati in `DB.meta.devDiary`
+con impronta; non tocca gli appunti modificati o cancellati da Nico). Markdown del Diary: titoli `#`, elenchi `-` e `1.`, `codice`, blocchi ```.
+
 ## Come pubblicare una modifica
-1. Modifica `src/…` (o `digest.js`, `sw.js`).
+1. Modifica `src/…` (o `digest.js`, `sw.js`) e scrivi la spiegazione in `docs/diario/`.
 2. `python3 build.py` (controlla anche la sintassi).
 3. Commit e push su `main`: GitHub Pages pubblica in circa un minuto.
