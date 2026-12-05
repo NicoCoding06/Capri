@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-qcw06EPaIbB0V6RT81TdNx1sRsMvzLCigGtxeq3F0v0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-+oBbOwD3rPDIrKTHjUEck9Bc6AbKMU9xsAsf/PhJShA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -5660,8 +5660,12 @@ async function tabletModal(){
       ${row('Dati',`${j.dati.elementi.toLocaleString('it-IT')} elementi · ${fmtB(j.dati.peso)} + allegati ${fmtB(j.dati.allegati)}`)}
       ${row('Ultima copia',j.backup.ultimo?j.backup.ultimo.split('-').reverse().join('/'):'mai','')}
       ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto':'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'#ff2e93')}
-      ${row('Versione',`server ${esc(j.server)}${j.build?' · aggiornato il '+esc(j.build):''}`)}</div>
-      <p class="mini" style="margin-top:12px">Se qualcosa si ferma, il tablet lo riavvia da solo entro due minuti. In Termux: <code>capri stato</code>.</p>`;}
+      ${row('Versione',`server ${esc(j.server)}${j.build?' · aggiornato il '+esc(j.build):''}`)}
+      ${j.guardiano?row('Capri Guardiano',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'✓ veglia sul server':'✗ non installato o fermo',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'#3dff9a':'#ffb547'):''}
+      ${j.ovunque!=null?row('Indirizzo unico',j.ovunque?'✓ acceso (casa e fuori)':'spento (fuori casa solo con Tailscale)'):''}</div>
+      ${(j.spegnimenti||[]).length?`<h4 style="margin:16px 0 6px">Spento di recente</h4><div class="tb">${j.spegnimenti.slice(0,6).map(d=>row(new Date(d.da).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),`${d.min<120?d.min+' min':Math.round(d.min/60)+' ore'} · ${esc(d.causa)}`)).join('')}</div>`:''}
+      ${(j.guardiano&&j.guardiano.eventi||[]).length?`<h4 style="margin:16px 0 6px">Interventi del Guardiano</h4><div class="tb">${j.guardiano.eventi.slice(0,5).map(e=>row(new Date(e.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),esc(e.t))).join('')}</div>`:''}
+      <p class="mini" style="margin-top:12px">Se qualcosa si ferma, il tablet lo riavvia da solo entro due minuti. In Termux: <code>capri diagnosi</code>.</p>`;}
   catch(e){const el=$('#tb-st');if(el)el.innerHTML=`<p>Il tablet non risponde: ${esc(errMsg(e))}</p>`;}
 }
 function bkDownloadModal(){

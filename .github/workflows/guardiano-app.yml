@@ -1,0 +1,53 @@
+name: App Capri Guardiano (tablet)
+
+# Costruisce l'APK (cartella guardiano/) e lo pubblica nella release «guardiano»:
+# https://github.com/NicoCoding06/Capri/releases/download/guardiano/capri-guardiano.apk
+on:
+  push:
+    branches: [main]
+    paths: ['guardiano/**', '.github/workflows/guardiano-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guardiano
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Costruisci l'APK
+        working-directory: guardiano
+        run: |
+          set -o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          gradle --no-daemon assembleRelease 2>&1 | tee build.log
+          cp app/build/outputs/apk/release/app-release.apk ../capri-guardiano.apk
+      - name: Pubblica nella release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view guardiano >/dev/null 2>&1 || gh release create guardiano --title "App Capri Guardiano (tablet)" --notes "Installa capri-guardiano.apk sul tablet dove gira Capri (Termux). Si ricostruisce a ogni modifica della cartella guardiano/." 
+          gh release upload guardiano capri-guardiano.apk --clobber
+          gh release edit guardiano  --notes "Ultima build: ${GITHUB_SHA::7} ($(date -u +'%d/%m/%Y %H:%M') UTC). Installa capri-guardiano.apk sul tablet di Capri."
+      # se qualcosa va storto, il registro finisce nel ramo ci-log (così si legge anche senza accesso ad Actions)
+      - name: Registro degli errori
+        if: failure()
+        run: |
+          git config user.name "capri-ci"; git config user.email "ci@capri.invalid"
+          tail -c 60000 guardiano/build.log > /tmp/build.log 2>/dev/null || echo "nessun registro" > /tmp/build.log
+          git checkout --orphan ci-log
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/build.log build.log
+          git add build.log && git commit -m "Registro build APK ${GITHUB_SHA::7}" && git push -f origin ci-log

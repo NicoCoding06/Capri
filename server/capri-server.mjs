@@ -996,6 +996,8 @@ async function tabletStatus() {
     dati: { elementi: files, peso: (await fsp.stat(DB_FILE).catch(() => ({ size: 0 }))).size, allegati: await dirSize(path.join(DATA, 'allegati')) },
     backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, musica: { ok: MUSIC.ok, brani: ((getDoc('music', 'host') || {}).info || {}).tracks || 0, cartella: musicFolder() },
     yt: !!ytBin(), ffmpeg: !!ffmpegBin(), indirizzi: { fuori: DB.meta.url || '', casa: DB.meta.lan || '' },
+    spegnimenti: (DB.meta.downs || []).slice(0, 10), guardiano: { visto: DB.meta.guardianoVisto || 0, eventi: (DB.meta.guardiano || []).slice(0, 10) },
+    ovunque: fs.existsSync(path.join(DATA, 'ovunque')), riavvioTablet: now() - os.uptime() * 1000,
   };
 }
 
@@ -1138,6 +1140,12 @@ const lanServer = http.createServer((req, res) => {
 async function api(req, res, u, ip) {
   const p = u.pathname, m = req.method;
   if (m !== 'GET' && req.headers['x-capri'] !== '1') return fail(res, 403, 'richiesta non valida');
+  if (p === '/api/guardiano' && m === 'POST' && !req.lan && origin(req) === 'locale') { // l'app Capri Guardiano sullo stesso tablet
+    const b = await readJson(req); const e = { at: now(), t: String(b.evento || '').slice(0, 200) };
+    if (e.t) { DB.meta.guardiano = [e, ...(DB.meta.guardiano || [])].slice(0, 40); DB.meta.guardianoVisto = now(); save(); }
+    else { DB.meta.guardianoVisto = now(); } // solo «ci sono»
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/login' && m === 'POST') {
     if (tooMany(ip)) return fail(res, 429, 'Troppi tentativi: riprova tra qualche minuto');
     const b = await readJson(req);
@@ -1649,6 +1657,23 @@ function devDiary() {
   }
 }
 setTimeout(devDiary, 3000);
+
+// ------------------------------------------------------------------ battito: ogni minuto scrive l'ora in «vivo»; all'avvio capisce quanto è rimasto spento
+const VIVO = path.join(DATA, 'vivo');
+function downCheck() {
+  let last = 0; try { last = +fs.readFileSync(VIVO, 'utf8') || 0; } catch (e) { /* primo avvio */ }
+  const gap = now() - last;
+  if (last && gap > 3 * 60e3) {
+    const d = { da: last, a: now(), min: Math.round(gap / 60e3), up: Math.round(os.uptime() / 60) };
+    // se il tablet si è acceso da meno tempo di quanto Capri è rimasto spento, il tablet si era spento o riavviato
+    d.causa = d.up < d.min ? 'tablet riavviato o spento' : 'Termux o Capri fermati (dal sistema o da un errore)';
+    DB.meta.downs = [d, ...(DB.meta.downs || [])].slice(0, 30); save();
+    log(`⏸ Capri era spento da ${new Date(last).toLocaleString('it-IT')} (${d.min} min): ${d.causa}`);
+  }
+  const beat = () => fs.writeFile(VIVO, String(now()), () => {});
+  beat(); setInterval(beat, 60e3);
+}
+downCheck();
 
 // IP pubblico di casa: chi arriva da qui tramite l'indirizzo unico (Funnel) non deve mettere il codice a 6 cifre
 if (process.env.CAPRI_HOMEIP) HOMEIP = { ip: process.env.CAPRI_HOMEIP, at: now() }; else { setTimeout(homeIpRefresh, 2000); setInterval(homeIpRefresh, 15 * 60e3); }
