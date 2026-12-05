@@ -17,7 +17,9 @@ const PORT = 8092;
 
 export function createVoce({ dir, log, script }) {
   fs.mkdirSync(dir, { recursive: true });
-  const S = { proc: null, ready: false, idle: null, dl: null, build: null, queue: Promise.resolve(), busy: 0, mod: 'small', last: 0 }; // small: in italiano sbaglia molto meno di base
+  const S = { proc: null, ready: false, idle: null, dl: null, build: null, queue: Promise.resolve(), busy: 0, mod: 'small', last: 0, thr: 0, cal: null, procThr: 0 }; // small: in italiano sbaglia molto meno di base
+  const CFG = path.join(dir, 'config.json');
+  try { const c = JSON.parse(fs.readFileSync(CFG, 'utf8')); S.thr = +c.thr || 0; S.calMod = c.mod || ''; } catch (e) { /* non ancora misurato */ }
   try { const k = fs.readFileSync(path.join(dir, 'modello.txt'), 'utf8').trim(); if (MODELS[k]) S.mod = k; } catch (e) { /* predefinito: small */ }
   const file = () => path.join(dir, MODELS[S.mod].file);
   const own = path.join(dir, 'whisper.cpp', 'build', 'bin', 'whisper-server');
@@ -71,9 +73,11 @@ export function createVoce({ dir, log, script }) {
     const b = bin(); if (!b) throw new Error('whisper.cpp non è ancora installato: attiva la voce da Capri');
     if (!hasModel()) throw new Error('il modello della voce non è ancora scaricato');
     if (!S.proc) {
-      const threads = String(Math.max(2, Math.min(6, os.cpus().length - 1)));
-      // -bs 5: ricerca a fascio (prova 5 strade e tiene la migliore) · -sns: niente «[musica]» e simili · -ac 768: finestra di 15 s invece di 30 (i comandi sono brevi: il doppio più veloce)
-      S.proc = spawn(b, ['-m', file(), '--host', '127.0.0.1', '--port', String(PORT), '-t', threads, '-l', 'it', '--no-timestamps', '-bs', '5', '-bo', '5', '-sns', '-ac', '768'], { stdio: ['ignore', 'ignore', 'pipe'] });
+      const threads = String(S.forceThr || S.thr || Math.max(2, Math.min(6, os.cpus().length - 1)));
+      S.procThr = +threads;
+      // -bs 3: ricerca a fascio (tiene 3 ipotesi e sceglie la frase migliore) · -nf: niente secondi tentativi lenti · -sns: niente «[musica]» e simili
+      // -ac 512: Whisper guarda 10 s invece di 30 (i comandi sono brevi): l'ascolto costa un terzo
+      S.proc = spawn(b, ['-m', file(), '--host', '127.0.0.1', '--port', String(PORT), '-t', threads, '-l', 'it', '--no-timestamps', '-bs', '3', '-bo', '3', '-nf', '-sns', '-ac', '512'], { stdio: ['ignore', 'ignore', 'pipe'] });
       S.proc.stderr.on('data', () => {});
       S.proc.on('exit', () => { S.proc = null; S.ready = false; });
       log('🎙 Whisper acceso');
@@ -86,7 +90,35 @@ export function createVoce({ dir, log, script }) {
     throw new Error('whisper.cpp non è partito in tempo');
   }
   function stop() { try { S.proc && S.proc.kill(); } catch (e) { /* già fermo */ } S.proc = null; S.ready = false; }
-  function idle() { clearTimeout(S.idle); S.idle = setTimeout(() => { if (!S.busy) { stop(); log('🎙 Whisper spento (riposo)'); } }, 10 * 60000); }
+  function idle() { clearTimeout(S.idle); S.idle = setTimeout(() => { if (!S.busy) { stop(); log('🎙 Whisper spento (riposo)'); } }, 30 * 60000); }
+  // «scalda»: quando apri la mascotte accendo Whisper subito, così la prima frase non aspetta il caricamento del modello
+  function warm() { if (!bin() || !hasModel() || S.proc || S.busy) { if (!S.thr || S.calMod !== S.mod) calibrate(); return; } S.queue = S.queue.then(() => start().then(idle)).catch(() => {}); if (!S.thr || S.calMod !== S.mod) calibrate(); }
+  // misura una volta quanti «thread» (processori in parallelo) rendono più veloce questo tablet: ogni telefono è diverso
+  function calibrate() {
+    if (S.cal || !bin() || !hasModel()) return;
+    const n = os.cpus().length || 4, tries = [...new Set([2, 4, Math.min(6, n), Math.min(8, n)])].filter((t) => t <= n);
+    const sample = wavFromFloat(Float32Array.from({ length: 16000 * 3 }, (_, i) => 0.2 * Math.sin(i / 7) * Math.sin(i / 4000)));
+    S.cal = { run: true, res: {} };
+    S.queue = S.queue.then(async () => {
+      for (const t of tries) {
+        try { S.forceThr = t; stop(); await start(); const t0 = Date.now(); await once(sample, ''); S.cal.res[t] = Date.now() - t0; } catch (e) { /* questo valore non va */ }
+      }
+      S.forceThr = 0;
+      const best = Object.entries(S.cal.res).sort((a, b) => a[1] - b[1])[0];
+      if (best) { S.thr = +best[0]; S.calMod = S.mod; fs.writeFileSync(CFG, JSON.stringify({ thr: S.thr, mod: S.mod, ms: S.cal.res })); log(`🎙 Whisper: ${S.thr} thread sono i più veloci (${JSON.stringify(S.cal.res)} ms)`); }
+      S.cal = { run: false, res: S.cal.res }; stop(); await start().catch(() => {}); idle();
+    }).catch(() => { S.cal = { run: false }; });
+  }
+  async function once(wav, prompt) {
+    const fd = new FormData();
+    fd.append('file', new Blob([wav], { type: 'audio/wav' }), 'voce.wav');
+    fd.append('language', 'it'); fd.append('temperature', '0'); fd.append('response_format', 'json');
+    if (prompt) fd.append('prompt', prompt.slice(0, 300));
+    const r = await fetch(`http://127.0.0.1:${PORT}/inference`, { method: 'POST', body: fd, signal: AbortSignal.timeout(90000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || 'errore ' + r.status);
+    return j;
+  }
 
   /** wav = Buffer di un WAV 16 kHz mono; prompt = parole da riconoscere meglio (nomi di artisti, sezioni…). Una alla volta. */
   function transcribe(wav, prompt = '') {
@@ -94,13 +126,7 @@ export function createVoce({ dir, log, script }) {
       S.busy++; const t0 = Date.now();
       try {
         await start();
-        const fd = new FormData();
-        fd.append('file', new Blob([wav], { type: 'audio/wav' }), 'voce.wav');
-        fd.append('language', 'it'); fd.append('temperature', '0'); fd.append('response_format', 'json');
-        if (prompt) fd.append('prompt', prompt.slice(0, 300));
-        const r = await fetch(`http://127.0.0.1:${PORT}/inference`, { method: 'POST', body: fd, signal: AbortSignal.timeout(90000) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) throw new Error(j.error || 'errore ' + r.status);
+        const j = await once(wav, prompt);
         S.last = Date.now() - t0;
         return { testo: clean(j.text), ms: S.last };
       } finally { S.busy--; idle(); }
@@ -111,16 +137,16 @@ export function createVoce({ dir, log, script }) {
   // Whisper a volte scrive i suoni o inventa frasi sul silenzio: li tolgo
   const clean = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ').replace(/\b(sottotitoli|amara\.org|grazie per la visione)[^.]*\.?/gi, ' ').replace(/\s+/g, ' ').trim();
 
-  function setModel(k) { if (!MODELS[k] || k === S.mod) return; stop(); S.mod = k; fs.writeFileSync(path.join(dir, 'modello.txt'), k); }
+  function setModel(k) { if (!MODELS[k] || k === S.mod) return; stop(); S.mod = k; S.cal = null; fs.writeFileSync(path.join(dir, 'modello.txt'), k); }
   async function remove() { stop(); for (const m of Object.values(MODELS)) { await fsp.unlink(path.join(dir, m.file)).catch(() => {}); await fsp.unlink(path.join(dir, m.file + '.part')).catch(() => {}); } }
   const status = () => ({
     whisper: !!bin(), modello: hasModel(), mod: S.mod, nome: MODELS[S.mod].name, peso: MODELS[S.mod].size, accesa: !!(S.proc && S.ready), lavora: S.busy > 0, ultimo: S.last,
-    pronta: !!bin() && hasModel(),
+    pronta: !!bin() && hasModel(), thread: S.thr || null, misura: S.cal && S.cal.run ? true : false,
     scarico: S.dl && S.dl.run ? { pct: Math.round(S.dl.got / (S.dl.tot || 1) * 100), mb: Math.round(S.dl.got / 1048576) } : null,
     installo: S.build && S.build.run ? { step: S.build.step } : null,
     err: (S.dl && S.dl.err) || (S.build && S.build.err) || '',
   });
-  return { transcribe, download, install, remove, setModel, status, stop, start };
+  return { transcribe, download, install, remove, setModel, status, stop, start, warm };
 }
 
 /** Converte Float32 [-1,1] in WAV PCM 16 bit (serve solo alle prove: il sito manda già il WAV). */

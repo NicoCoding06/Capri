@@ -325,7 +325,7 @@ function proxyMusic(req, res, rest) {
     res.writeHead(r.statusCode, out); r.pipe(res);
   });
   up.on('error', (e) => { log('⚠ Musica non raggiungibile:', e.code || e.message, rest.split('?')[0]); if (!res.headersSent) fail(res, 502, 'la musica non risponde'); else res.destroy(); });
-  req.on('close', () => up.destroy());
+  res.on('close', () => { if (!res.writableFinished) up.destroy(); }); // chiudo il file sul tablet solo se il telefono ha smesso di ascoltare
   up.end();
 }
 
@@ -1367,6 +1367,7 @@ async function api(req, res, u, ip) {
     if (b.modello) VOCE.setModel(String(b.modello));
     if (b.elimina) await VOCE.remove();
     if (b.attiva || b.modello) { VOCE.install(); if (!VOCE.status().modello) VOCE.download(); }
+    if (b.scalda) VOCE.warm();
     return send(res, 200, VOCE.status());
   }
   if (p === '/api/voce/ascolta' && m === 'POST') {
