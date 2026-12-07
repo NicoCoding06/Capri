@@ -174,6 +174,13 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.mp4': 'video/mp4',
   '.py': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8', '.bat': 'text/plain; charset=utf-8', '.ics': 'text/calendar; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.zip': 'application/zip' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
+// errori di rete spiegati in italiano: «fetch failed» o «ENOTFOUND» non dicono niente a chi usa Capri
+function netMsg(e) {
+  const m = String((e && (e.cause && e.cause.code)) || (e && e.name) || '') + ' ' + String((e && e.message) || '');
+  if (/TimeoutError|AbortError|timed? ?out/i.test(m)) return 'il servizio ci mette troppo a rispondere, riprova tra poco';
+  if (/fetch failed|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH/i.test(m)) return 'il tablet non riesce a raggiungere internet (o il servizio è fermo)';
+  return (e && e.message) || 'errore sconosciuto';
+}
 function send(res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
   const b = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
   res.writeHead(code, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(b), 'Cache-Control': 'no-store', ...SEC, ...extra });
@@ -1589,14 +1596,14 @@ async function api(req, res, u, ip) {
     const id = decodeURIComponent(p.slice(11)); if (!/^[\w-]{4,64}$/.test(id)) return fail(res, 400, 'brano non valido');
     if (u.searchParams.get('rifai') === '1') await fsp.rm(path.join(LRC_DIR, id + '.json'), { force: true });
     try { return send(res, 200, await lyrics(id, { t: u.searchParams.get('t'), a: u.searchParams.get('a'), al: u.searchParams.get('al'), d: u.searchParams.get('d') })); }
-    catch (e) { return fail(res, 502, e.message); }
+    catch (e) { return fail(res, 502, e.code ? e.message : netMsg(e)); }
   }
-  if (p === '/api/meteo' && m === 'GET') { try { return send(res, 200, { data: await meteo(u.searchParams.get('forza') === '1') }); } catch (e) { return fail(res, 502, 'Meteo non raggiungibile: ' + e.message); } }
+  if (p === '/api/meteo' && m === 'GET') { try { return send(res, 200, { data: await meteo(u.searchParams.get('forza') === '1') }); } catch (e) { return fail(res, 502, 'Meteo non raggiungibile: ' + netMsg(e)); } }
   if (p === '/api/meteo/cerca' && m === 'GET') {
     const q = String(u.searchParams.get('q') || '').trim().slice(0, 80); if (q.length < 2) return send(res, 200, { results: [] });
     try { const r = await fetch(`${GEO_URL}/v1/search?${new URLSearchParams({ name: q, count: '6', language: 'it', format: 'json' })}`, { signal: AbortSignal.timeout(12000) });
       const j = await r.json(); return send(res, 200, { results: (j.results || []).map((x) => ({ name: x.name, lat: x.latitude, lon: x.longitude, area: [x.admin1, x.country].filter(Boolean).join(', ') })) }); }
-    catch (e) { return fail(res, 502, 'Ricerca non riuscita: ' + e.message); }
+    catch (e) { return fail(res, 502, 'Ricerca non riuscita: ' + netMsg(e)); }
   }
   if (p === '/api/generi' && m === 'GET') return send(res, 200, gnState());
   if (p === '/api/generi' && m === 'POST') {
