@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-t4EQ9cvRBRQqeiUlNd7EA8Wg2nGKaaaxD2aDEPDcy4k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-fQn7VCaKWTpO6cm4mds6FyMUXKP14bIHNCrcIVI7sCo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1769,9 +1769,7 @@ body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="capri-local.js"></script>
-<script src="vendor/readability.js"></script>
 <script src="digest.js"></script>
-<script src="vendor/supabase.js"></script>
 <script>
 const FX=(()=>{
 const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;};
@@ -3408,7 +3406,8 @@ function ltClean(html){const tpl=document.createElement('template');tpl.innerHTM
       if(c.tagName==='A'){c.setAttribute('target','_blank');c.setAttribute('rel','noopener noreferrer');}walk(c);}else if(c.nodeType!==3)c.remove();}};
   walk(tpl.content);return tpl.innerHTML.replace(/(<(div|span|section|article)>\s*<\/\2>)/g,'');}
 let ltBusy=false;
-async function ltExtract(){if(!LOCAL||ltBusy||!window.Readability)return;const todo=LT().filter(x=>x.status==='da-estrarre');if(!todo.length)return;ltBusy=true;
+async function ltExtract(){if(!LOCAL||ltBusy)return;const todo=LT().filter(x=>x.status==='da-estrarre');if(!todo.length)return;
+  if(!window.Readability){try{await loadJs('vendor/readability.js');}catch(e){return;}if(ltBusy)return;}ltBusy=true;
   for(const x of todo){try{const r=await fetch('api/letture/raw/'+x.id,{cache:'no-store'});if(!r.ok)throw new Error('pagina non trovata');const html=await r.text();
       const doc=new DOMParser().parseFromString(html,'text/html');const base=doc.createElement('base');base.href=x.final||x.url;doc.head.prepend(base);
       const art=new Readability(doc,{charThreshold:300}).parse();if(!art||!art.content)throw new Error('non sono riuscito a trovare il testo dell\'articolo');
@@ -6206,11 +6205,14 @@ const authStorage={
 };
 const LOGIN_TTL=48*3600e3;
 async function loginAt(){const v=await authStorage.getItem('capri-login-at');return v?+v:0;}
+/* carica uno script solo quando serve (Supabase solo per la versione su GitHub Pages, Readability solo per «Da leggere») */
+const JSL={};function loadJs(src){return JSL[src]||(JSL[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete JSL[src];ko(new Error('script non caricato'));};document.head.append(e);}));}
 async function boot(){
   const C=getCfg();
   if(!C){gateShow('setup','');return;}
   if(LOCAL)SB=window.CapriLocal.createClient();
-  else{if(!window.supabase||!window.supabase.createClient){gateShow('',"Non riesco a caricare i componenti di Capri: controlla la connessione e ricarica la pagina.");return;}
+  else{if(!window.supabase)await loadJs('vendor/supabase.js').catch(()=>{});
+    if(!window.supabase||!window.supabase.createClient){gateShow('',"Non riesco a caricare i componenti di Capri: controlla la connessione e ricarica la pagina.");return;}
   SB=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'capri-auth',storage:authStorage,experimental:{passkey:true}}});}
   let session=null;
   for(let i=0;i<3&&!session;i++){try{const{data,error}=await SB.auth.getSession();session=data&&data.session;if(!session&&!error)break;}catch(e){}if(!session)await sleep(1200);}

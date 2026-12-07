@@ -1353,7 +1353,8 @@ function ltClean(html){const tpl=document.createElement('template');tpl.innerHTM
       if(c.tagName==='A'){c.setAttribute('target','_blank');c.setAttribute('rel','noopener noreferrer');}walk(c);}else if(c.nodeType!==3)c.remove();}};
   walk(tpl.content);return tpl.innerHTML.replace(/(<(div|span|section|article)>\s*<\/\2>)/g,'');}
 let ltBusy=false;
-async function ltExtract(){if(!LOCAL||ltBusy||!window.Readability)return;const todo=LT().filter(x=>x.status==='da-estrarre');if(!todo.length)return;ltBusy=true;
+async function ltExtract(){if(!LOCAL||ltBusy)return;const todo=LT().filter(x=>x.status==='da-estrarre');if(!todo.length)return;
+  if(!window.Readability){try{await loadJs('vendor/readability.js');}catch(e){return;}if(ltBusy)return;}ltBusy=true;
   for(const x of todo){try{const r=await fetch('api/letture/raw/'+x.id,{cache:'no-store'});if(!r.ok)throw new Error('pagina non trovata');const html=await r.text();
       const doc=new DOMParser().parseFromString(html,'text/html');const base=doc.createElement('base');base.href=x.final||x.url;doc.head.prepend(base);
       const art=new Readability(doc,{charThreshold:300}).parse();if(!art||!art.content)throw new Error('non sono riuscito a trovare il testo dell\'articolo');
@@ -4151,11 +4152,14 @@ const authStorage={
 };
 const LOGIN_TTL=48*3600e3;
 async function loginAt(){const v=await authStorage.getItem('capri-login-at');return v?+v:0;}
+/* carica uno script solo quando serve (Supabase solo per la versione su GitHub Pages, Readability solo per «Da leggere») */
+const JSL={};function loadJs(src){return JSL[src]||(JSL[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete JSL[src];ko(new Error('script non caricato'));};document.head.append(e);}));}
 async function boot(){
   const C=getCfg();
   if(!C){gateShow('setup','');return;}
   if(LOCAL)SB=window.CapriLocal.createClient();
-  else{if(!window.supabase||!window.supabase.createClient){gateShow('',"Non riesco a caricare i componenti di Capri: controlla la connessione e ricarica la pagina.");return;}
+  else{if(!window.supabase)await loadJs('vendor/supabase.js').catch(()=>{});
+    if(!window.supabase||!window.supabase.createClient){gateShow('',"Non riesco a caricare i componenti di Capri: controlla la connessione e ricarica la pagina.");return;}
   SB=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'capri-auth',storage:authStorage,experimental:{passkey:true}}});}
   let session=null;
   for(let i=0;i<3&&!session;i++){try{const{data,error}=await SB.auth.getSession();session=data&&data.session;if(!session&&!error)break;}catch(e){}if(!session)await sleep(1200);}
