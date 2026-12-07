@@ -267,6 +267,13 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   nel browser Screen Orientation API (solo app installata a schermo intero). Pulsanti ghost/secondari più contrastati e riserva senza `color-mix`.
 
 ## Telefono
+- Fluidità misurata (8 dic, `FX` in src/app.js): registro degli scatti (rAF solo 1,6 s dopo tocco/scorrimento/tasto/hash; >50 ms = fotogramma perso,
+  >150 ms = scatto con sezione e azione; su Chrome `long-animation-frame` dà la funzione colpevole) in localStorage `capri-fx` {days,ev,auto};
+  ogni 5 min `POST /api/perf` → `$DATI/fluidita.json` (fuori da DB e copie, max 8 dispositivi, id `capri-dev`). Menu ⋯ → Fluidità (`fxModal`):
+  modalità leggera `capri-lite` auto|on|off → classe `html.lite` (niente ombre/sfocature/animazioni continue, niente transizioni); auto = saveData,
+  deviceMemory ≤ 2, ≤ 4 core su touch non iOS, oppure >12% fotogrammi persi. «Copia rapporto» per incollarlo a Claude.
+  Transizioni tra sezioni: `route()` → `swap` dentro `document.startViewTransition` (`fxVT()`), `.top/.nav/#mp` con view-transition-name fissi
+  (old nascosto), `html[data-vtd=f|b]` verso; senza VT resta la vecchia entrata `.view.enter`.
 - Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,

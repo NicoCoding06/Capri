@@ -1528,6 +1528,26 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 @media (hover:none){.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(8,8,10,.96)!important}
   .nav,.filters,.toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.nav{background:rgba(16,16,20,.97)!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-iteration-count:1!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* ---- transizioni tra le sezioni (8 dic): View Transitions native. Barra in alto, barra delle sezioni e mini lettore restano fermi,
+   il contenuto scivola di pochi pixel nella direzione giusta (avanti = da destra, indietro = da sinistra). Solo transform/opacity. ---- */
+.top{view-transition-name:cp-top}.nav{view-transition-name:cp-nav}#mp{view-transition-name:cp-mp}
+::view-transition-group(cp-top),::view-transition-group(cp-nav),::view-transition-group(cp-mp){animation:none}
+::view-transition-new(cp-top),::view-transition-new(cp-nav),::view-transition-new(cp-mp){animation:none}
+::view-transition-old(cp-top),::view-transition-old(cp-nav),::view-transition-old(cp-mp){display:none} /* solo la versione nuova: niente doppia barra */
+::view-transition-old(root){animation:vtOut .14s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vtIn .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vtOut{to{opacity:0;transform:translateX(calc(var(--vtx,1) * -18px))}}
+@keyframes vtIn{from{opacity:0;transform:translateX(calc(var(--vtx,1) * 26px))}}
+html[data-vtd=b]{--vtx:-1}
+/* ---- modalità leggera (8 dic): per i dispositivi che faticano. Via bagliori, ombre, sfocature e animazioni continue;
+   le entrate durano un attimo e partono tutte insieme. Si sceglie da menu ⋯ → Fluidità (anche automatica). ---- */
+html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .amb,html.lite .mc-bg,html.lite .mc-floor{display:none!important}
+html.lite :is(.brand svg,.mc-svg,.cp-bot .b,.cp-bot .r,.cp-bot .g,.mu-go-b){filter:none!important}
+html.lite :is(.brand svg,.gcard .logo svg,.alert .dot,.cp-bot .b,.cp-bot .r,.cp-bot .g,.cp-bot .cpb-eyes,.mu-st.on i,.mc-orbit,.mc-svg,.mc-eye,.hero h1,.nav a svg,.nav [data-nav] svg){animation:none!important}
+html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before{animation:none!important}
+html.lite .view.enter *,html.lite .dlg{animation-duration:.16s!important;animation-delay:0s!important}
+html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!important}html.lite .toast{background:#16161b!important}
 </style>
 </head>
 <body data-v="oggi">

@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-mBlgdFQMh2uF5iT5F96XiAOe9TGBKBI+bjHazHNKg4s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-uy4ga0QV9HhQnEpCxWN3cc9YM8JT94etLBYIqNGdpc4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1528,6 +1528,26 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 @media (hover:none){.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(8,8,10,.96)!important}
   .nav,.filters,.toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.nav{background:rgba(16,16,20,.97)!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-iteration-count:1!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* ---- transizioni tra le sezioni (8 dic): View Transitions native. Barra in alto, barra delle sezioni e mini lettore restano fermi,
+   il contenuto scivola di pochi pixel nella direzione giusta (avanti = da destra, indietro = da sinistra). Solo transform/opacity. ---- */
+.top{view-transition-name:cp-top}.nav{view-transition-name:cp-nav}#mp{view-transition-name:cp-mp}
+::view-transition-group(cp-top),::view-transition-group(cp-nav),::view-transition-group(cp-mp){animation:none}
+::view-transition-new(cp-top),::view-transition-new(cp-nav),::view-transition-new(cp-mp){animation:none}
+::view-transition-old(cp-top),::view-transition-old(cp-nav),::view-transition-old(cp-mp){display:none} /* solo la versione nuova: niente doppia barra */
+::view-transition-old(root){animation:vtOut .14s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vtIn .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vtOut{to{opacity:0;transform:translateX(calc(var(--vtx,1) * -18px))}}
+@keyframes vtIn{from{opacity:0;transform:translateX(calc(var(--vtx,1) * 26px))}}
+html[data-vtd=b]{--vtx:-1}
+/* ---- modalità leggera (8 dic): per i dispositivi che faticano. Via bagliori, ombre, sfocature e animazioni continue;
+   le entrate durano un attimo e partono tutte insieme. Si sceglie da menu ⋯ → Fluidità (anche automatica). ---- */
+html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .amb,html.lite .mc-bg,html.lite .mc-floor{display:none!important}
+html.lite :is(.brand svg,.mc-svg,.cp-bot .b,.cp-bot .r,.cp-bot .g,.mu-go-b){filter:none!important}
+html.lite :is(.brand svg,.gcard .logo svg,.alert .dot,.cp-bot .b,.cp-bot .r,.cp-bot .g,.cp-bot .cpb-eyes,.mu-st.on i,.mc-orbit,.mc-svg,.mc-eye,.hero h1,.nav a svg,.nav [data-nav] svg){animation:none!important}
+html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before{animation:none!important}
+html.lite .view.enter *,html.lite .dlg{animation-duration:.16s!important;animation-delay:0s!important}
+html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!important}html.lite .toast{background:#16161b!important}
 </style>
 </head>
 <body data-v="oggi">
@@ -6049,6 +6069,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
+    <button class="btn" id="m-fx" type="button">${ico('chart')}Fluidità: ${FX.lite?'modalità leggera':'completa'}${FX.mode==='auto'?' (automatica)':''}</button>
     ${NATIVE?'':`<button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
@@ -6069,6 +6090,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
   {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};const mr=$('#m-rot');if(mr)mr.onclick=()=>{closeModal();rotModal();};}
+  $('#m-fx').onclick=()=>{closeModal();fxModal();};
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});
@@ -6096,6 +6118,84 @@ $('#menu-btn').onclick=()=>{
   $('#m-out').onclick=async()=>{await SB.auth.signOut();await authStorage.removeItem('capri-login-at');location.reload();};
 };
 
+/* ================= FLUIDITÀ (8 dic): modalità leggera, transizioni tra sezioni, registro degli scatti =================
+   FX.lite = niente ombre luminose, sfocature e animazioni continue (classe «lite» su <html>).
+   Il registro misura i fotogrammi solo mentre tocchi/scorri (1,6 s dopo ogni gesto): a riposo non costa niente. */
+const FX={mode:'auto',lite:false,why:'',f:0,s:0,j:0,ev:[],act:'avvio',until:0,raf:0,lastT:0,sentAt:0,loaf:false};
+try{FX.mode=localStorage.getItem('capri-lite')||'auto';}catch(e){}
+const fxRead=()=>{try{return JSON.parse(localStorage.getItem('capri-fx')||'{}')||{};}catch(e){return{};}};
+const fxWrite=o=>{try{localStorage.setItem('capri-fx',JSON.stringify(o));}catch(e){}};
+function fxDev(){let d='';try{d=localStorage.getItem('capri-dev')||'';if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('capri-dev',d);}}catch(e){d='x';}return d;}
+function fxDevName(){const u=navigator.userAgent;return /CapriThor\//.test(u)?'AYN Thor (app)':/iphone/i.test(u)?'iPhone':/ipad/i.test(u)?'iPad':/android/i.test(u)?(/mobile/i.test(u)?'Telefono Android':'Tablet Android'):/mac/i.test(u)?'Mac':/windows/i.test(u)?'PC Windows':'Browser';}
+/* indizi di un dispositivo poco potente: prima quelli che il browser dichiara, poi quanto misurato nei giorni scorsi */
+function fxWeak(){const n=navigator,ios=/iphone|ipad|ipod/i.test(n.userAgent);
+  if(n.connection&&n.connection.saveData)return 'risparmio dati attivo';
+  if(n.deviceMemory&&n.deviceMemory<=2)return 'poca memoria ('+n.deviceMemory+' GB)';
+  if(!ios&&n.hardwareConcurrency&&n.hardwareConcurrency<=4&&matchMedia('(pointer:coarse)').matches)return 'processore con '+n.hardwareConcurrency+' core';
+  return fxRead().auto||'';}
+function fxApply(){const w=FX.mode==='auto'?fxWeak():'';FX.lite=FX.mode==='on'||(FX.mode==='auto'&&!!w);
+  FX.why=FX.mode==='on'?'scelta da te':FX.mode==='off'?'':w;document.documentElement.classList.toggle('lite',FX.lite);}
+fxApply();
+/* transizioni native tra le sezioni (View Transitions: Chrome 111+, Safari 18+); spente in modalità leggera e con «riduci movimento» */
+const fxVT=()=>!!document.startViewTransition&&!FX.lite&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---- registro degli scatti ---- */
+function fxWhat(t){if(!t||!t.closest)return '';const n=t.closest('[id],[data-nav],[data-act],button,a,.mr,.tk,.nt,.dy,.card');if(!n)return '';
+  if(n.dataset.nav)return 'menu '+n.dataset.nav;if(n.id)return '#'+n.id;const c=(n.className&&typeof n.className==='string'?n.className.split(' ')[0]:'')||n.tagName.toLowerCase();
+  const tx=(n.getAttribute('aria-label')||n.textContent||'').trim().replace(/\s+/g,' ').slice(0,18);return c+(tx?' «'+tx+'»':'');}
+function fxKick(a){if(a)FX.act=a;const t=performance.now();FX.until=t+1600;if(!FX.raf){FX.lastT=t;FX.raf=requestAnimationFrame(fxFrame);}}
+function fxFrame(t){FX.raf=0;if(document.hidden){FX.lastT=0;return;}
+  if(FX.lastT){const d=t-FX.lastT;if(d>0){FX.f++;if(d>50)FX.s++;if(d>150&&!FX.loaf)fxJank(d,'');}}
+  FX.lastT=t;if(t<FX.until)FX.raf=requestAnimationFrame(fxFrame);}
+function fxJank(ms,fn){FX.j++;const e={at:Date.now(),ms:Math.round(ms),v:S.view||'',a:FX.act+(OV.hidden?'':' (finestra)'),fn:fn||'',l:FX.lite?1:0};
+  FX.ev.push(e);if(FX.ev.length>40)FX.ev.shift();}
+addEventListener('pointerdown',e=>fxKick('tocco '+fxWhat(e.target)),{capture:true,passive:true});
+addEventListener('keydown',e=>fxKick('tasto '+e.key),{capture:true,passive:true});
+addEventListener('scroll',()=>fxKick(FX.until>performance.now()&&/^scorri/.test(FX.act)?'':'scorri '+(OV.hidden?(S.view||''):'finestra')),{capture:true,passive:true});
+addEventListener('hashchange',()=>fxKick('sezione '+location.hash.slice(1)));
+/* Chrome sa dire anche QUALE funzione ha bloccato il fotogramma (Long Animation Frames) */
+try{if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){FX.loaf=true;
+  new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.duration<150||document.hidden)continue;
+    const sc=[...(e.scripts||[])].sort((a,b)=>b.duration-a.duration)[0];
+    fxJank(e.duration,sc?((sc.sourceFunctionName||'')+(sc.invoker?' ← '+sc.invoker:'')).slice(0,60):'');}}).observe({type:'long-animation-frame'});}}catch(e){FX.loaf=false;}
+/* ogni minuto (e quando esci dall'app) le misure finiscono nel telefono; ogni 5 minuti anche sul tablet */
+function fxFlush(force){if(!FX.f&&!FX.ev.length)return;const o=fxRead(),d=new Date(),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  o.days=(o.days||[]).filter(x=>x.d);let row=o.days.find(x=>x.d===k&&!!x.l===FX.lite);if(!row){row={d:k,f:0,s:0,j:0,l:FX.lite?1:0};o.days.push(row);}
+  row.f+=FX.f;row.s+=FX.s;row.j+=FX.j;FX.f=FX.s=FX.j=0;o.days=o.days.slice(-20);
+  o.ev=(o.ev||[]).concat(FX.ev).slice(-80);FX.ev=[];
+  /* decisione automatica: negli ultimi giorni SENZA modalità leggera, più del 12% di fotogrammi persi o tanti scatti evidenti */
+  if(!o.auto){const nl=o.days.filter(x=>!x.l).slice(-4),f=nl.reduce((a,x)=>a+x.f,0),s=nl.reduce((a,x)=>a+x.s,0),j=nl.reduce((a,x)=>a+x.j,0);
+    if(f>=900&&(s/f>.12||j/f>.012)){o.auto='scatti misurati ('+Math.round(s/f*100)+'% di fotogrammi persi)';
+      if(FX.mode==='auto'&&!FX.lite){fxWrite(o);fxApply();toast('Modalità leggera attivata: questo dispositivo perdeva molti fotogrammi. Menu ⋯ → Fluidità per cambiarla','ok');}}}
+  fxWrite(o);
+  if(LOCAL&&S.ready&&(force||Date.now()-FX.sentAt>5*60e3)){FX.sentAt=Date.now();
+    fetch('api/perf',{method:'POST',keepalive:true,headers:{'X-Capri':'1','Content-Type':'application/json'},
+      body:JSON.stringify({dev:fxDev(),nome:fxDevName(),ua:navigator.userAgent,lite:FX.lite,mode:FX.mode,scr:innerWidth+'×'+innerHeight,days:o.days,ev:o.ev})}).catch(()=>{});}}
+setInterval(()=>{if(!document.hidden)fxFlush(false);},60e3);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)fxFlush(true);});
+function fxSum(days){const f=days.reduce((a,x)=>a+x.f,0),s=days.reduce((a,x)=>a+x.s,0),j=days.reduce((a,x)=>a+x.j,0);return{f,s,j,p:String(f?Math.round(s/f*1000)/10:0).replace('.',',')};}
+function fxTop(ev){const g={};for(const e of ev){const k=e.v+' · '+(e.a||'?').replace(/ «.*»/,'');const x=g[k]||(g[k]={k,n:0,max:0,fn:''});x.n++;if(e.ms>x.max){x.max=e.ms;x.fn=e.fn||x.fn;}}
+  return Object.values(g).sort((a,b)=>b.n-a.n||b.max-a.max).slice(0,6);}
+function fxReport(name,o){const sm=fxSum((o.days||[]).slice(-7));const t=fxTop(o.ev||[]);
+  return `${name}${o.scr?' ('+o.scr+')':''}: ${sm.f} fotogrammi misurati, ${sm.p}% persi, ${sm.j} scatti evidenti`+(t.length?'\n'+t.map(x=>`- ${x.k}: ${x.n}× (fino a ${x.max} ms)${x.fn?' · '+x.fn:''}`).join('\n'):'');}
+const FX_L={auto:'Automatica',on:'Sempre leggera',off:'Sempre completa'};
+async function fxModal(){fxFlush(true);const o=fxRead(),sm=fxSum((o.days||[]).slice(-7)),top=fxTop(o.ev||[]);
+  openModal(`<div class="mh"><h2>Fluidità</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <p class="mini" style="margin-top:0">La <b>modalità leggera</b> toglie bagliori, ombre, sfocature e animazioni continue e cambia sezione all'istante. ${FX.lite?`Ora è <b style="color:#3dff9a">attiva</b>${FX.why?' ('+esc(FX.why)+')':''}.`:'Ora è spenta: transizioni morbide tra le sezioni.'}</p>
+    <div class="rot-l" id="fx-m">${Object.entries(FX_L).map(([k,l])=>`<button class="rowi${k===FX.mode?' on':''}" data-fm="${k}" type="button"><span class="t">${l}</span>${k===FX.mode?'<span class="s">✓</span>':''}</button>`).join('')}</div>
+    <div class="note-box" style="margin-top:12px"><b>Questo dispositivo (${esc(fxDevName())}), ultimi 7 giorni</b><br>
+      <span class="mini">${sm.f?`${sm.f} fotogrammi misurati mentre lo usavi · <b>${sm.p}%</b> persi · <b>${sm.j}</b> ${sm.j===1?'scatto evidente':'scatti evidenti'} (oltre 0,15 s)`:'Ancora nessuna misura: usa Capri normalmente, il registro lavora da solo.'}</span>
+      ${top.length?`<div class="mini" style="margin-top:8px">Dove si inceppa di più:</div><ul class="mini fx-top">${top.map(x=>`<li>${esc(x.k)} · ${x.n}× · fino a ${x.max} ms</li>`).join('')}</ul>`:''}</div>
+    <div id="fx-oth"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" id="fx-cp" type="button">Copia rapporto</button><button class="btn sm ghost" id="fx-rs" type="button">Azzera le misure</button></div>
+    <p class="mini">Le misure restano sul telefono${LOCAL?' e sul tablet (file a parte, fuori dalle copie)':''}. Incolla il rapporto a Claude per sapere cosa sistemare.</p>`);
+  DLG.querySelector('#fx-m').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;FX.mode=b.dataset.fm;try{localStorage.setItem('capri-lite',FX.mode);}catch(e){}fxApply();closeModal();fxModal();});
+  let others=[];
+  $('#fx-cp').onclick=async()=>{const txt=['Rapporto fluidità Capri '+new Date().toLocaleString('it-IT'),fxReport(fxDevName()+(FX.lite?' [leggera]':''),{...o,scr:innerWidth+'×'+innerHeight}),...others.map(([,x])=>fxReport(x.nome+(x.lite?' [leggera]':''),x))].join('\n\n');
+    try{await navigator.clipboard.writeText(txt);toast('Rapporto copiato','ok');}catch(e){uiPrompt('Copia da qui',txt);}};
+  $('#fx-rs').onclick=async()=>{if(!await uiConfirm('Azzero le misure di questo dispositivo? Anche la scelta automatica della modalità leggera ripartirà da capo.'))return;fxWrite({});FX.ev=[];FX.f=FX.s=FX.j=0;fxApply();closeModal();toast('Misure azzerate','ok');};
+  if(LOCAL){try{const all=await dlApi('GET','api/perf');const me=fxDev();others=Object.entries(all||{}).filter(([k])=>k!==me);const el=$('#fx-oth');
+    if(el&&others.length)el.innerHTML=`<div class="note-box" style="margin-top:10px"><b>Gli altri dispositivi</b>${others.map(([,x])=>{const s=fxSum((x.days||[]).slice(-7));return `<div class="mini" style="margin-top:6px">${esc(x.nome||'?')}${x.lite?' · leggera':''}: ${s.f?`${s.p}% persi, ${s.j} scatti`:'nessuna misura'} <span class="mut">(${esc(new Date(x.at).toLocaleDateString('it-IT'))})</span></div>`;}).join('')}</div>`;}catch(e){}}}
+
 /* ================= ROUTER + BOOT ================= */
 const VIEWS=['capri','oggi','ticket','diary','note','libri','musica','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
@@ -6115,17 +6215,21 @@ function route(){
   if(!VIEWS.includes(v))v=LOCAL&&mcAuto()?'capri':'oggi';
   if(S.view==='capri'&&v!=='capri'&&MC.rec)mcStop(true);
   if(S.ed&&!(v==='finanze'&&S.fsub==='fogli'))commitEdit(0,0,true);
+  const prevV=document.body.dataset.pv,vt=!!prevV&&prevV!==v&&S.ready&&fxVT();
   S.view=v;document.body.dataset.v=v;
+  const swap=()=>{
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;});
   $$('[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===v);if(a.dataset.nav===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  const prevV=document.body.dataset.pv;document.body.dataset.pv=v;if(prevV!==v){const el=$('#v-'+v);el.classList.add('enter'); /* la sezione era nascosta: l'animazione d'ingresso riparte da sola, senza forzare un'impaginazione (void offsetWidth costava ~10 ms) */clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
+  document.body.dataset.pv=v;if(prevV!==v&&!vt){const el=$('#v-'+v);el.classList.add('enter'); /* la sezione era nascosta: l'animazione d'ingresso riparte da sola, senza forzare un'impaginazione (void offsetWidth costava ~10 ms) */clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   if(v==='capri')mcEnter();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
   if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
-  scrollTo(0,0);
+  scrollTo(0,0);};
+  /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
+  if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
 }
 addEventListener('hashchange',route);
 /* le sezioni nascoste non si ridisegnano a ogni modifica: si segnano «da rifare» e si aggiornano quando le apri (meno lavoro = niente scatti) */

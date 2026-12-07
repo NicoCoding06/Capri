@@ -194,6 +194,7 @@ function readBody(req, limit = 2e6) {
     req.on('end', () => ok(Buffer.concat(parts))); req.on('error', ko);
   });
 }
+function perfRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'fluidita.json'), 'utf8')) || {}; } catch (e) { return {}; } }
 async function readJson(req) { const b = await readBody(req); try { return b.length ? JSON.parse(b) : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
@@ -1471,6 +1472,19 @@ async function api(req, res, u, ip) {
     return send(res, 200, { ok: true, path: fp });
   }
   if (p === '/api/libri' || p.startsWith('/api/libri/')) return libriApi(req, res, u, p, m);
+  // fluidità (8 dic): ogni dispositivo manda le sue misure (fotogrammi persi e «scatti» con sezione e azione); file a parte, fuori da DB e copie
+  if (p === '/api/perf' && m === 'GET') return send(res, 200, perfRead());
+  if (p === '/api/perf' && m === 'POST') {
+    const b = await readJson(req); const dev = String(b.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+    if (!dev) return fail(res, 400, 'dispositivo mancante');
+    const all = perfRead(); const clip = (x, n) => String(x == null ? '' : x).slice(0, n);
+    all[dev] = { at: now(), ua: clip(b.ua, 160), nome: clip(b.nome, 40), lite: !!b.lite, mode: clip(b.mode, 4), scr: clip(b.scr, 20),
+      days: (Array.isArray(b.days) ? b.days : []).slice(-14).map(d => ({ d: clip(d.d, 10), f: +d.f || 0, s: +d.s || 0, j: +d.j || 0, l: d.l ? 1 : 0 })),
+      ev: (Array.isArray(b.ev) ? b.ev : []).slice(-80).map(e => ({ at: +e.at || 0, ms: +e.ms || 0, v: clip(e.v, 16), a: clip(e.a, 48), fn: clip(e.fn, 60), l: e.l ? 1 : 0 })) };
+    const keep = Object.entries(all).sort((x, y) => y[1].at - x[1].at).slice(0, 8);
+    await fsp.writeFile(path.join(DATA, 'fluidita.json'), JSON.stringify(Object.fromEntries(keep)), { mode: 0o600 });
+    return send(res, 200, { ok: true });
+  }
   // doppio schermo (AYN Thor): i messaggi tra la finestra di sopra e quella di sotto passano dal server (anche tra app diverse)
   if (p === '/api/relay' && m === 'POST') { const b = await readJson(req); if (!b || typeof b.m !== 'object') return fail(res, 400, 'messaggio non valido'); broadcast({ eventType: 'RELAY', m: b.m }); return send(res, 200, { ok: true }); }
   if (p === '/api/files/delete' && m === 'POST') {
