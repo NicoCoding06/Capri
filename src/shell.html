@@ -1462,6 +1462,8 @@ body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
 @media (prefers-reduced-motion:reduce){.mc-svg,.mc-eye,.mc-orbit,.mc-bg i,.mc-floor,.mc[data-st=think] .mc-ring{animation:none!important}}
 
 .mc-b.cl{align-self:flex-start;font-size:12px;font-style:italic;opacity:.75;background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;color:#d9a7ff}
+/* con una finestra aperta, sul telefono gli avvisi vanno in alto: in basso coprirebbero i pulsanti «Salva»/«Crea» */
+@media (max-width:700px){body.lock .toasts{top:calc(10px + var(--sat));bottom:auto;left:12px;right:12px;max-width:none}}
 /* ---- fluidità (7 dic): le animazioni continue usano solo transform/opacity, che il browser fa girare sulla scheda grafica
    senza ridisegnare la pagina; le luci di sfondo sono ferme e senza filtro sfocato (blur da 90 px = il costo più alto) ---- */
 .amb i{filter:none!important;animation:none!important;transform:scale(1.6);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent)}

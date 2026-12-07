@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-uKhWcvN+b5JJ/Y+ShhTipyPiHjZGHy44YGRQRmYzjHc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-t4EQ9cvRBRQqeiUlNd7EA8Wg2nGKaaaxD2aDEPDcy4k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1462,6 +1462,8 @@ body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
 @media (prefers-reduced-motion:reduce){.mc-svg,.mc-eye,.mc-orbit,.mc-bg i,.mc-floor,.mc[data-st=think] .mc-ring{animation:none!important}}
 
 .mc-b.cl{align-self:flex-start;font-size:12px;font-style:italic;opacity:.75;background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;color:#d9a7ff}
+/* con una finestra aperta, sul telefono gli avvisi vanno in alto: in basso coprirebbero i pulsanti «Salva»/«Crea» */
+@media (max-width:700px){body.lock .toasts{top:calc(10px + var(--sat));bottom:auto;left:12px;right:12px;max-width:none}}
 /* ---- fluidità (7 dic): le animazioni continue usano solo transform/opacity, che il browser fa girare sulla scheda grafica
    senza ridisegnare la pagina; le luci di sfondo sono ferme e senza filtro sfocato (blur da 90 px = il costo più alto) ---- */
 .amb i{filter:none!important;animation:none!important;transform:scale(1.6);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent)}
@@ -2377,7 +2379,8 @@ function swipeRows(root,sel,acts){let S2=null;
 /* suggerimenti che compaiono una sola volta, per far scoprire i gesti */
 function hintOnce(k,msg){const v=S.view;try{if(localStorage.getItem('capri-hint-'+k))return;}catch(e){return;}
   // il suggerimento compare solo se sei ancora nella sezione a cui si riferisce (altrimenti riprova la prossima volta)
-  setTimeout(()=>{if(S.view!==v)return;try{localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');},900);}
+  // …e non sopra una finestra aperta (copriva i campi del nuovo ticket)
+  setTimeout(()=>{if(S.view!==v||!OV.hidden)return;try{localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');},900);}
 /* rimanda un ticket: scelte rapide */
 function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat=((6-wd+7)%7)||7;
   const opts=[[1,'Domani'],[2,'Dopodomani'],[sat,'Sabato'],[mon,'Lunedì prossimo'],[7,'Tra una settimana'],[30,'Tra un mese']];
