@@ -4172,6 +4172,26 @@ addEventListener('hashchange',route);
 /* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
    Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
 const SCR={};
+/* telefono (giro 8): scorri col dito di lato sul contenuto per passare alla sezione vicina (stesso ordine della barra in basso).
+   Non parte da: bordi dello schermo (gesto «indietro» del telefono), elenchi che scorrono di lato, ticket e brani (hanno i loro gesti),
+   campi di testo, finestre e lettore aperti. Il contenuto segue un po' il dito, poi la transizione fa il resto. */
+{let g=null;const mq=matchMedia('(max-width:699px) and (pointer:coarse)');
+  const hsc=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+2){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true;}}return false;};
+  const order=()=>$$('.nav [data-nav]').filter(a=>a.offsetParent).map(a=>a.dataset.nav);
+  addEventListener('touchstart',e=>{g=null;if(!mq.matches||e.touches.length!==1||!OV.hidden||!$('#mpf').hidden||document.body.classList.contains('lock')||RD.el||DUO.el||BC.el)return;
+    const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24)return;const tg=e.target;
+    if(!tg.closest||!tg.closest('main')||tg.closest('.tk,.mr,[data-mr],.kbw,input,textarea,select,[contenteditable],[data-noswipe],.mc-dock')||hsc(tg))return;
+    g={x:t.clientX,y:t.clientY,t:performance.now(),on:false,v:$('#v-'+S.view)};},{passive:true});
+  addEventListener('touchmove',e=>{if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(!g.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){g=null;return;}if(Math.abs(dx)>16&&Math.abs(dx)>Math.abs(dy)*2)g.on=true;else return;}
+    g.dx=dx;if(g.v&&!FX.lite){g.v.style.transform=`translateX(${dx*.3}px)`;g.v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/700));}},{passive:true});
+  const back=v=>{if(!v)return;v.style.transition='transform .2s,opacity .2s';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition='';},220);};
+  const end=()=>{if(!g)return;const k=g;g=null;if(!k.on)return;const v=k.v;
+    const dx=k.dx||0,vel=Math.abs(dx)/Math.max(1,performance.now()-k.t),o=order(),i=o.indexOf(S.view),j=i+(dx<0?1:-1);
+    if(!(Math.abs(dx)>80||(Math.abs(dx)>45&&vel>.45))||i<0||j<0||j>=o.length)return back(v);
+    /* la transizione fotografa la sezione ancora spostata dal dito e la fa uscire da lì; poi tolgo lo spostamento (ormai è nascosta) */
+    location.hash='#'+o[j];setTimeout(()=>{if(v){v.style.transform='';v.style.opacity='';}},60);};
+  addEventListener('touchend',end,{passive:true});addEventListener('touchcancel',()=>{if(g&&g.v){g.v.style.transform='';g.v.style.opacity='';}g=null;},{passive:true});}
 /* telefono: la barra in alto si nasconde mentre scorri in giù e torna appena scorri un po' in su (più spazio per i contenuti) */
 const TOPH={skip:0};
 {let y0=scrollY,acc=0,tk=0;const mq=matchMedia('(max-width:699px)');
