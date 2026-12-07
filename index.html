@@ -1599,6 +1599,20 @@ body.mbuf #mp-prog i{opacity:.5}
 #mpf.closing .mpf-in{transform:translateY(45%)!important;transition:transform .24s cubic-bezier(.4,0,1,1)!important}
 #mp-open{touch-action:none} /* i gesti sul mini lettore (lato = cambia brano, su = apre) li gestisce Capri */
 html.lite #mpf,html.lite #mpf .mpf-in{animation:none!important}
+/* ---- telefono (giro 13): intestazioni delle sezioni più basse (Ticket passava da 400 px), testo del riepilogo al massimo 3 righe ---- */
+@media (max-width:699px){
+  .hero{padding:14px 14px 12px}
+  .hero-top{margin-bottom:10px}
+  .hero .kicker{margin-bottom:4px;padding:2px 8px;font-size:11.5px}
+  .hero h1{font-size:27px;line-height:1.08}
+  .hero .sum{font-size:14.5px;line-height:1.42;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .hero .right{gap:6px}
+  .hero .right .btn{min-height:40px;font-size:14px;border-radius:12px}
+  .hero .right .btn.pri{min-height:44px;font-size:15px}
+  .hero .stats{margin-top:2px}
+  .stat{padding:8px 11px;min-width:96px}.stat b{font-size:19px}.stat span{font-size:11.5px}
+  .hero-art{width:96px}
+}
 </style>
 </head>
 <body data-v="oggi">
