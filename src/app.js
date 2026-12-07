@@ -3321,6 +3321,7 @@ function mToggle(){if(MU.qi<0||!MU.queue.length){const ids=muFilter(MU.lib).map(
   if(AU.paused){const p=AU.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')muTapToPlay();else mLoad(true,AU.currentTime);});}else AU.pause();}
 function mNext(auto){if(!MU.queue.length)return;
   if(auto&&MU.repeat==='one'){AU.currentTime=0;AU.play().catch(()=>{});return;}
+  if(auto&&MU.bad&&MU.bad.size){let j=MU.qi+1;while(j<MU.queue.length&&MU.bad.has(MU.queue[j]))j++;if(j<MU.queue.length&&j>MU.qi+1){MU.qi=j-1;}}
   if(MU.qi<MU.queue.length-1)MU.qi++;else if(MU.repeat==='all'||!auto){MU.qi=0;MU.uqEnd=-1;}else{AU.pause();AU.currentTime=0;mUI();return;}
   mLoad(true);}
 function mPrev(){if(AU.currentTime>3){AU.currentTime=0;return;}if(MU.qi>0)MU.qi--;else if(MU.repeat==='all')MU.qi=MU.queue.length-1;mLoad(true);}
@@ -3403,10 +3404,15 @@ AU.addEventListener('error',async()=>{if(!AU.src||AU.src===location.href||AU.src
   const id=MU.loadedId,pos=MU.lastPos||AU.currentTime||0;if(!id)return;
   // prima domanda: il tablet risponde? Se no, non è colpa del brano: aspetto la rete
   if(!navigator.onLine||!(await tabletOk())){recStart(id,pos);return;}
-  if(MU.retryId!==id){MU.retryId=id;MU.reach=null;setTimeout(()=>mLoad(true,pos),300);return;} // link scaduto: riprovo con uno nuovo
-  MU.errs++;
-  if(MU.errs>=3){toast('Non riesco a riprodurre questi brani: controlla la cartella musica del tablet','err');mUI();return;}
-  toast('Brano non riproducibile, passo al successivo','err');setTimeout(()=>mNext(true),900);});
+  // il tablet c'è: chiedo 2 byte del brano per capire se il link è scaduto (403) o se il file stesso è rovinato (risponde, ma non si legge)
+  let st=0;try{st=(await fetch(AU.src,{headers:{Range:'bytes=0-1'},cache:'no-store',signal:AbortSignal.timeout(5000)})).status;}catch(e){}
+  if(MU.loadedId!==id)return; // nel frattempo hai scelto un altro brano
+  if(!(st===200||st===206)&&MU.retryId!==id){MU.retryId=id;MU.reach=null;mLoad(true,pos);return;} // link scaduto: riprovo subito con uno nuovo
+  MU.bad.add(id);MU.errs++;
+  if(MU.errs>=4){toast('Non riesco a riprodurre questi brani: controlla la cartella musica del tablet','err');mUI();return;}
+  const t=MU.by[id];toast(`«${(t&&t.t)||'Brano'}» non si riesce a leggere: passo al successivo`,'err');mNext(true);});
+/* brani rovinati (il file c'è ma il browser non lo legge): in questa sessione li salto senza riprovarli */
+MU.bad=new Set();
 function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.slice(MU.qi+1,MU.qi+101),mine=up.slice(0,n),rest=up.slice(n);
   el.innerHTML=`<h3>In riproduzione</h3>${qRow(MU.queue[MU.qi],MU.qi,true)}<h3 class="q-h"><span>${n?'In coda':'Prossimi'+(MU.from?' · '+esc(MU.from):'')}</span>${up.length?`<span><button class="btn ghost sm" id="q-save" type="button">Salva come playlist</button><button class="btn ghost sm" id="q-clear" type="button">Svuota</button></span>`:''}</h3>
   <div id="q-up">${mine.map((id,j)=>qRow(id,MU.qi+1+j)).join('')}${n?`<h3 class="q-sep" data-sep>Prossimi${MU.from?' da: '+esc(MU.from):''}</h3>`:''}${rest.map((id,j)=>qRow(id,MU.qi+1+n+j)).join('')}${up.length?'':'<p class="mini" style="padding:0 6px">Fine della coda. Trascina un brano a sinistra o usa «Aggiungi in coda» per metterlo qui.</p>'}</div>`;
