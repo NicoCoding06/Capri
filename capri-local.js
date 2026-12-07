@@ -86,12 +86,23 @@
       on(type, filter, cb) { subs.push(cb); return ch; },
       subscribe() {
         if (g.__capriES) return ch;
+        // collegamento in tempo reale con il tablet. Se resta zitto più di 50 s (il server manda un battito ogni 20 s) o la pagina torna
+        // in primo piano dopo un po', lo riapro e chiedo al sito di ricaricare i dati persi nel frattempo (evento RESYNC).
+        let last = Date.now(), dropped = false, retry = null;
+        const emit = (ev) => subs.forEach((f) => { try { f(ev); } catch (e) {} });
         const open = () => {
+          clearTimeout(retry);
+          try { if (g.__capriES && g.__capriES.close) g.__capriES.close(); } catch (e) {}
           const es = new EventSource('api/events');
-          g.__capriES = es;
-          es.onmessage = (m) => { let ev; try { ev = JSON.parse(m.data); } catch (e) { return; } subs.forEach((f) => { try { f(ev); } catch (e) {} }); };
-          es.onerror = () => { if (es.readyState === 2) setTimeout(open, 5000); };
+          g.__capriES = es; last = Date.now();
+          es.onopen = () => { last = Date.now(); if (dropped) { dropped = false; emit({ eventType: 'RESYNC' }); } };
+          es.onmessage = (m) => { last = Date.now(); let ev; try { ev = JSON.parse(m.data); } catch (e) { return; } if (ev && ev.eventType === 'PING') return; emit(ev); };
+          es.onerror = () => { dropped = true; if (es.readyState === 2) retry = setTimeout(open, 3000); };
         };
+        const check = (force) => { if (document.hidden) return; if (force || Date.now() - last > 50000) { dropped = true; open(); } };
+        setInterval(() => check(false), 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 25000) check(true); });
+        g.addEventListener('online', () => check(true));
         open(); return ch;
       },
     };

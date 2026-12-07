@@ -93,7 +93,8 @@ function delDoc(c, id) {
   delete DB.docs[c][id]; save();
   broadcast({ eventType: 'DELETE', new: {}, old: { coll: c, id } });
 }
-setInterval(() => { for (const c of clients) { try { c.write(': ok\n\n'); } catch (e) { clients.delete(c); } } }, 25000);
+// battito ogni 20 s come messaggio vero: il telefono così si accorge se il collegamento è morto in silenzio (succede dopo lo standby)
+setInterval(() => { for (const c of clients) { try { c.write('data: {"eventType":"PING"}\n\n'); } catch (e) { clients.delete(c); } } }, 20000);
 
 // ------------------------------------------------------------------ accesso
 function hashPw(pw, salt = randomBytes(16).toString('hex')) { return { salt, hash: scryptSync(pw, salt, 64).toString('hex') }; }
@@ -327,6 +328,54 @@ function proxyMusic(req, res, rest) {
   up.on('error', (e) => { log('⚠ Musica non raggiungibile:', e.code || e.message, rest.split('?')[0]); if (!res.headersSent) fail(res, 502, 'la musica non risponde'); else res.destroy(); });
   res.on('close', () => { if (!res.writableFinished) up.destroy(); }); // chiudo il file sul tablet solo se il telefono ha smesso di ascoltare
   up.end();
+}
+
+// ------------------------------------------------------------------ copertine leggere (miniature)
+// Le copertine dentro i file musicali possono pesare diversi MB: mandarle al telefono così intasava il collegamento proprio mentre partiva
+// il brano. Ora il tablet ne fa una miniatura JPEG (160 o 480 px, 15-60 KB) una volta sola, la tiene in ~/capri-dati/miniature e la
+// manda con una cache lunga: la seconda volta il telefono non la chiede nemmeno.
+const THUMB_DIR = path.join(DATA, 'miniature'); fs.mkdirSync(THUMB_DIR, { recursive: true });
+const TH = { q: [], n: 0, busy: new Map() };
+const thumbDrop = (id) => { for (const w of [160, 480]) fs.unlink(path.join(THUMB_DIR, `${id}-${w}.jpg`), () => {}); fs.unlink(path.join(THUMB_DIR, id + '.none'), () => {}); };
+function thumbSigOk(id, q) {
+  const e = +q.get('e') || 0, s = q.get('s') || '', t = now() / 1000;
+  if (e < t - 60 || e > t + 3 * 86400) return false;
+  const want = createHmac('sha256', musicKey()).update(`c.${id}.${e}`).digest('base64url').slice(0, 32);
+  return s.length === want.length && timingSafeEqual(Buffer.from(s), Buffer.from(want));
+}
+function thumbJob(fn) { return new Promise((ok, ko) => { TH.q.push(() => fn().then(ok, ko)); thumbPump(); }); }
+function thumbPump() { while (TH.n < 2 && TH.q.length) { const f = TH.q.shift(); TH.n++; f().finally(() => { TH.n--; thumbPump(); }); } }
+async function thumbMake(id, w, q) {
+  const dst = path.join(THUMB_DIR, `${id}-${w}.jpg`);
+  const r = await fetch(`http://127.0.0.1:${MUSIC_PORT}/c/${id}?e=${q.get('e')}&s=${encodeURIComponent(q.get('s'))}`, { signal: AbortSignal.timeout(20000) });
+  if (r.status === 404) { fs.writeFile(path.join(THUMB_DIR, id + '.none'), String(now()), () => {}); return null; }
+  if (!r.ok) throw new Error('copertina ' + r.status);
+  const img = Buffer.from(await r.arrayBuffer()), ff = ffmpegBin();
+  if (!ff) { await fsp.writeFile(dst, img); return dst; } // senza ffmpeg: almeno non la rileggo dal file musicale ogni volta
+  const src = dst + '.src';
+  await fsp.writeFile(src, img);
+  try { await run(ff, ['-y', '-loglevel', 'error', '-i', src, '-vf', `scale='min(${w},iw)':-2`, '-frames:v', '1', '-q:v', w > 200 ? '4' : '5', dst]); }
+  catch (e) { await fsp.copyFile(src, dst); }
+  finally { await fsp.unlink(src).catch(() => {}); }
+  return dst;
+}
+async function coverThumb(req, res, id, q) {
+  if (!/^[0-9a-f]{16}$/.test(id) || !thumbSigOk(id, q)) return fail(res, 403, 'firma non valida');
+  const w = +q.get('w') >= 300 ? 480 : 160, dst = path.join(THUMB_DIR, `${id}-${w}.jpg`), tag = `"${id}-${w}"`;
+  const head = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=2592000, immutable', ETag: tag, ...SEC };
+  if (req.headers['if-none-match'] === tag && fs.existsSync(dst)) { res.writeHead(304, head); return res.end(); }
+  try {
+    if (!fs.existsSync(dst)) {
+      const none = path.join(THUMB_DIR, id + '.none');
+      try { if (now() - fs.statSync(none).mtimeMs < 864e5) return fail(res, 404, 'nessuna copertina'); } catch (e) { /* mai cercata */ }
+      const key = id + '-' + w; // due richieste uguali insieme = un solo lavoro
+      if (!TH.busy.has(key)) TH.busy.set(key, thumbJob(() => thumbMake(id, w, q)).finally(() => TH.busy.delete(key)));
+      if (!(await TH.busy.get(key))) return fail(res, 404, 'nessuna copertina');
+    }
+    const st = await fsp.stat(dst);
+    res.writeHead(200, { ...head, 'Content-Length': st.size });
+    fs.createReadStream(dst).pipe(res);
+  } catch (e) { if (!res.headersSent) fail(res, 502, 'copertina non disponibile'); }
 }
 
 // ------------------------------------------------------------------ cerca e scarica canzoni (yt-dlp)
@@ -661,7 +710,7 @@ async function saveCover(id, img, crop) {
   try {
     if (ff) await run(ff, ['-y', '-loglevel', 'error', '-i', src, '-vf', crop ? "crop='if(gte(iw/ih,1.7),ih,iw*9/16)':'if(gte(iw/ih,1.7),ih,iw*9/16)',scale=500:500" : "crop='min(iw,ih)':'min(iw,ih)',scale=500:500", '-q:v', '3', dst], { timeout: 30000 });
     else await fsp.copyFile(src, dst);
-  } finally { await fsp.unlink(src).catch(() => {}); }
+  } finally { await fsp.unlink(src).catch(() => {}); thumbDrop(id); }
 }
 // 1) copertina ufficiale da MusicBrainz / Cover Art Archive, 2) se non c'è, anteprima del video su YouTube
 async function coverFor(t) {
@@ -1195,6 +1244,7 @@ const handler = async (req, res) => {
   const ip = (!req.lan && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
   try {
     if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
+    if (p.startsWith('/musica-api/c/')) return coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
     if (p.startsWith('/cal/') && /^\/cal\/[\w-]{32,80}\.ics$/.test(p)) {
       const f = getDoc('calfeed', 'main') || {}, want = '/cal/' + f.token + '.ics';

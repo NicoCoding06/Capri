@@ -111,6 +111,11 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   `/api/stato/tablet` (batteria via `termux-battery-status`, spazio, dati, copia, versione da `server/versione.txt`); `/api/backup/scarica` = copia
   cifrata AES-256-GCM con chiave scrypt (`CAPRIBK1`+salt+iv+tag), ripristino con `capri ripristina [file]` (anche le copie notturne .json).
   Il widget Scriptable notifica se Capri non risponde da più di 20 minuti (stato in `capri-stato.json` di Scriptable).
+- Musica veloce (7 dic): `/musica-api/c/<id>` passa da `coverThumb` (firma HMAC verificata in Node con `musicKey()`, `w=160|480`, ffmpeg, max 2 lavori,
+  cache `~/capri-dati/miniature/<id>-<w>.jpg`, `<id>.none` = senza copertina per 1 giorno, `immutable` 30 giorni; `saveCover` → `thumbDrop`).
+  Nel sito `muCvUrl(id,w)` e coda `CVQ`/`cvPump` (4 alla volta, 1 mentre l'audio carica: `MU.aLoading` da `loadstart` a `canplay`).
+  SSE: battito `{eventType:'PING'}` ogni 20 s; `capri-local.js` riapre il canale se zitto da 50 s o al ritorno in primo piano e manda `RESYNC` → `loadAll()`.
+  Whisper: `{scalda}` al tocco del microfono (non all'ingresso), spento dopo 10 min, `calibrate` automatico 90 s dopo l'avvio/download.
 - Musica in più: ascolti in `music/plays` {ids:{id:[n,ultimo]}, days, art} (contato dopo 30 s), playlist automatiche `MUAUTO`
   (aggiunte di recente, più ascoltate, mai ascoltate, sul telefono, doppioni `muDups`), statistiche, radio (`muRadio`), spegnimento programmato,
   ascolto senza tablet (Cache Storage `capri-offline`, elenco in localStorage `capri-offline`, solo HTTPS), sveglia `music/alarm`

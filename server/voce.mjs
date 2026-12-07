@@ -44,7 +44,7 @@ export function createVoce({ dir, log, script }) {
         r.on('data', (c) => { S.dl.got += c.length; });
         r.pipe(out);
         r.on('error', (e) => { out.destroy(); S.dl = { run: false, err: e.message }; });
-        out.on('finish', async () => { try { await fsp.rename(tmp, dest); S.dl = { run: false, done: true }; log('🎙 Modello Whisper scaricato'); } catch (e) { S.dl = { run: false, err: e.message }; } });
+        out.on('finish', async () => { try { await fsp.rename(tmp, dest); S.dl = { run: false, done: true }; log('🎙 Modello Whisper scaricato'); setTimeout(autoCal, 1000); } catch (e) { S.dl = { run: false, err: e.message }; } });
       });
       rq.on('timeout', () => rq.destroy(new Error('il sito del modello non risponde')));
       rq.on('error', (e) => { S.dl = { run: false, err: e.message }; });
@@ -63,7 +63,7 @@ export function createVoce({ dir, log, script }) {
     p.stdout.on('data', onLine); p.stderr.on('data', (b) => out.write(b));
     p.on('exit', (code) => {
       out.end();
-      if (bin()) { S.build = { run: false, done: true }; log('🎙 whisper.cpp pronto'); }
+      if (bin()) { S.build = { run: false, done: true }; log('🎙 whisper.cpp pronto'); setTimeout(autoCal, 1000); }
       else S.build = { run: false, err: `installazione non riuscita (codice ${code}): guarda ${logf}` };
     });
   }
@@ -90,9 +90,13 @@ export function createVoce({ dir, log, script }) {
     throw new Error('whisper.cpp non è partito in tempo');
   }
   function stop() { try { S.proc && S.proc.kill(); } catch (e) { /* già fermo */ } S.proc = null; S.ready = false; }
-  function idle() { clearTimeout(S.idle); S.idle = setTimeout(() => { if (!S.busy) { stop(); log('🎙 Whisper spento (riposo)'); } }, 30 * 60000); }
+  // 10 minuti senza frasi: spengo Whisper per liberare memoria (sul tablet servono ~500 MB e Android, se manca memoria, chiude Termux)
+  function idle() { clearTimeout(S.idle); S.idle = setTimeout(() => { if (!S.busy) { stop(); log('🎙 Whisper spento (riposo)'); } }, 10 * 60000); }
   // «scalda»: quando apri la mascotte accendo Whisper subito, così la prima frase non aspetta il caricamento del modello
-  function warm() { if (!bin() || !hasModel() || S.proc || S.busy) { if (!S.thr || S.calMod !== S.mod) calibrate(); return; } S.queue = S.queue.then(() => start().then(idle)).catch(() => {}); if (!S.thr || S.calMod !== S.mod) calibrate(); }
+  function warm() { if (!bin() || !hasModel() || S.proc || S.busy || (S.cal && S.cal.run)) return; S.queue = S.queue.then(() => start().then(idle)).catch(() => {}); }
+  // la misura dei thread si fa da sola, appena la voce è pronta (dopo il download o all'avvio del server), non quando parli
+  const autoCal = () => { if (bin() && hasModel() && (!S.thr || S.calMod !== S.mod) && !(S.cal && S.cal.run)) calibrate(); };
+  setTimeout(autoCal, 90e3);
   // misura una volta quanti «thread» (processori in parallelo) rendono più veloce questo tablet: ogni telefono è diverso
   function calibrate() {
     if (S.cal || !bin() || !hasModel()) return;
