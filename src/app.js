@@ -2862,6 +2862,13 @@ function muFillCover(el){const id=el.dataset.cv;if(!id||el.dataset.cvd)return;el
 function cvPump(){const max=MU.aLoading?1:4;
   while(CVQ.n<max&&CVQ.q.length){const el=CVQ.q.shift();if(!el.isConnected)continue;const w=(el.offsetWidth||48)*(devicePixelRatio||1)>220?480:160,u=muCvUrl(el.dataset.cv,w);if(!u)continue;
     CVQ.n++;const im=new Image();im.decoding='async';im.alt='';const done=()=>{CVQ.n--;cvPump();};im.onload=()=>{el.textContent='';el.append(im);done();};im.onerror=done;im.src=u;}}
+/* «sto caricando»: se il brano non parte entro 0,25 s un anello gira attorno al pulsante play (mini lettore e lettore grande),
+   così il tocco ha sempre una risposta anche con la rete lenta; sparisce appena il suono parte o metti in pausa */
+{let bt=0;const on=()=>{clearTimeout(bt);bt=setTimeout(()=>{if(!AU.paused||MU.wantPlay)document.body.classList.add('mbuf');},250);};
+  const off=()=>{clearTimeout(bt);document.body.classList.remove('mbuf');};
+  AU.addEventListener('waiting',on);AU.addEventListener('loadstart',()=>{if(MU.wantPlay)on();});
+  ['playing','pause','error','emptied','ended'].forEach(e=>AU.addEventListener(e,off));
+  const P=AU.play.bind(AU);AU.play=function(){MU.wantPlay=true;const r=P();if(r&&r.then)r.then(()=>{MU.wantPlay=false;},()=>{MU.wantPlay=false;off();});else MU.wantPlay=false;if(AU.readyState<3)on();return r;};}
 AU.addEventListener('loadstart',()=>{MU.aLoading=true;clearTimeout(MU.aLT);MU.aLT=setTimeout(()=>{MU.aLoading=false;cvPump();},6000);});
 ['canplay','playing','error','abort'].forEach(ev=>AU.addEventListener(ev,()=>{if(MU.aLoading){MU.aLoading=false;clearTimeout(MU.aLT);cvPump();}}));
 function muCovers(root){root.querySelectorAll('[data-cv]:not([data-cvd])').forEach(el=>muIO?muIO.observe(el):muFillCover(el));}

@@ -1580,6 +1580,11 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
   #mu-acts .mu-acts>*{flex:0 0 auto;width:auto;white-space:nowrap}
   #mu-acts .mu-acts>.pri{padding:0 22px}
 }
+/* ---- musica (giro 4): anello «sto caricando» attorno al play; solo transform (gira sulla scheda grafica) ---- */
+.mp-play{position:relative}
+.mp-play::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--mu);border-right-color:color-mix(in srgb,var(--mu) 40%,transparent);opacity:0;transition:opacity .2s;pointer-events:none}
+body.mbuf .mp-play::after{opacity:1;animation:spinlogo .8s linear infinite}
+body.mbuf #mp-prog i{opacity:.5}
 </style>
 </head>
 <body data-v="oggi">

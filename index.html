@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-csiAGhq9+PsqC5AVbGVfvkuN5fE9Reg64f2bmNDSMzU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-i3fP6pDdgN5/GEKv9Sdf6jQGabgly9KAV2XCORtbUyk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1580,6 +1580,11 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
   #mu-acts .mu-acts>*{flex:0 0 auto;width:auto;white-space:nowrap}
   #mu-acts .mu-acts>.pri{padding:0 22px}
 }
+/* ---- musica (giro 4): anello «sto caricando» attorno al play; solo transform (gira sulla scheda grafica) ---- */
+.mp-play{position:relative}
+.mp-play::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--mu);border-right-color:color-mix(in srgb,var(--mu) 40%,transparent);opacity:0;transition:opacity .2s;pointer-events:none}
+body.mbuf .mp-play::after{opacity:1;animation:spinlogo .8s linear infinite}
+body.mbuf #mp-prog i{opacity:.5}
 </style>
 </head>
 <body data-v="oggi">
@@ -4991,6 +4996,13 @@ function muFillCover(el){const id=el.dataset.cv;if(!id||el.dataset.cvd)return;el
 function cvPump(){const max=MU.aLoading?1:4;
   while(CVQ.n<max&&CVQ.q.length){const el=CVQ.q.shift();if(!el.isConnected)continue;const w=(el.offsetWidth||48)*(devicePixelRatio||1)>220?480:160,u=muCvUrl(el.dataset.cv,w);if(!u)continue;
     CVQ.n++;const im=new Image();im.decoding='async';im.alt='';const done=()=>{CVQ.n--;cvPump();};im.onload=()=>{el.textContent='';el.append(im);done();};im.onerror=done;im.src=u;}}
+/* «sto caricando»: se il brano non parte entro 0,25 s un anello gira attorno al pulsante play (mini lettore e lettore grande),
+   così il tocco ha sempre una risposta anche con la rete lenta; sparisce appena il suono parte o metti in pausa */
+{let bt=0;const on=()=>{clearTimeout(bt);bt=setTimeout(()=>{if(!AU.paused||MU.wantPlay)document.body.classList.add('mbuf');},250);};
+  const off=()=>{clearTimeout(bt);document.body.classList.remove('mbuf');};
+  AU.addEventListener('waiting',on);AU.addEventListener('loadstart',()=>{if(MU.wantPlay)on();});
+  ['playing','pause','error','emptied','ended'].forEach(e=>AU.addEventListener(e,off));
+  const P=AU.play.bind(AU);AU.play=function(){MU.wantPlay=true;const r=P();if(r&&r.then)r.then(()=>{MU.wantPlay=false;},()=>{MU.wantPlay=false;off();});else MU.wantPlay=false;if(AU.readyState<3)on();return r;};}
 AU.addEventListener('loadstart',()=>{MU.aLoading=true;clearTimeout(MU.aLT);MU.aLT=setTimeout(()=>{MU.aLoading=false;cvPump();},6000);});
 ['canplay','playing','error','abort'].forEach(ev=>AU.addEventListener(ev,()=>{if(MU.aLoading){MU.aLoading=false;clearTimeout(MU.aLT);cvPump();}}));
 function muCovers(root){root.querySelectorAll('[data-cv]:not([data-cvd])').forEach(el=>muIO?muIO.observe(el):muFillCover(el));}
