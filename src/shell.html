@@ -1215,7 +1215,8 @@ button,a,.btn,.ibtn{touch-action:manipulation}
   .ov:not([hidden]) .dlg{animation:sheetUp .38s var(--spring)}
   .ov-ghost .dlg{animation:sheetDown .26s var(--ease) forwards!important}
   .dlg{transition:transform .28s var(--ease)}
-  .dlg>.mf{margin:16px -16px calc(-20px - var(--sab));padding:12px 16px calc(12px + var(--sab))}
+  /* bottom negativo = quanto il padding della finestra: la barra «Fatto» tocca il bordo dello schermo e il testo non le passa più sotto */
+  .dlg>.mf{background:#0e0e11;bottom:calc(-20px - var(--sab));margin:16px -16px calc(-20px - var(--sab));padding:12px 16px calc(12px + var(--sab))}
 }
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes sheetDown{to{transform:translateY(100%)}}
