@@ -39,7 +39,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view thor-app >/dev/null 2>&1 || gh release create thor-app --title "App Capri per AYN Thor" --notes "Scarica capri-thor.apk sul Thor e installalo. Si aggiorna da solo a ogni modifica della cartella android/." --latest
-          gh release upload thor-app capri-thor.apk --clobber
+          echo "{\"code\": ${GITHUB_RUN_NUMBER}, \"sha\": \"${GITHUB_SHA::7}\"}" > capri-thor.json
+          gh release upload thor-app capri-thor.apk capri-thor.json --clobber
           gh release edit thor-app --latest --notes "Ultima build: ${GITHUB_SHA::7} ($(date -u +'%d/%m/%Y %H:%M') UTC). Scarica capri-thor.apk sul Thor e installalo."
       # se qualcosa va storto, il registro finisce nel ramo ci-log (così si legge anche senza accesso ad Actions)
       - name: Registro degli errori

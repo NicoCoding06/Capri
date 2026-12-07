@@ -243,6 +243,7 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Sito: `MG` (Libreria/Cerca/Scaricati, scheda serie), coll `manga/<id>` {title, cover, lib, at, read:{ch:1}, last:{ch,n,t,p,at}}. Lettore `MR`/`mrOpen`
   (classe `.mgr`, NON `.mr` che è della musica): versi rtl|ltr|vert (`capri-mr-mode`), due pagine affiancate se largo ≥ 900 e > 1,25×altezza,
   gamepad/`capriPad` (GP_MAP, Select = verso), `capriBack`, tocchi ai lati, swipe, pre-carica 3 pagine, capitolo successivo automatico.
+  Schermo di sotto: `mrState()` {manga:true,…} via `duoSend` (120 ms), pannello in `duoDraw` (tasti invertiti in rtl), comandi sopra → `mrAct`.
 - Doppio schermo AYN Thor (`DUO`): sopra il lettore, sotto `#sotto` (Lettura con pagina ‹ ›, Libreria, Indice, Aspetto, Focus col Pomodoro).
   Messaggi {t:hello|ping|state|pos|cmd, k} via BroadcastChannel `capri-duo` e `/api/relay` (evento SSE `RELAY`); parlano solo le finestre con la
   stessa chiave `capri-duo` (localStorage, mostrata come #codice). Con lo schermo di sotto collegato il lettore sopra resta senza pulsanti.
@@ -264,6 +265,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Indietro → `window.capriBack()`; con l'app (`NATIVE`, user agent «CapriThor/») il sito non usa il Gamepad API. Schermo sempre acceso,
   scelta file, download. Build: workflow `thor-app.yml` → release `thor-app` (`releases/latest/download/capri-thor.apk`), firma con
   `android/app/capri-thor.keystore` (password nel build.gradle); se fallisce il registro va nel ramo `ci-log`.
+  Aggiornamento forzato (7 dic): il workflow pubblica anche `capri-thor.json` {code = GITHUB_RUN_NUMBER}; `Updater.check` a ogni `onResume` lo confronta con
+  la versionCode installata → finestra non chiudibile «Aggiorna ora», download in cache/aggiornamenti, installazione via `ApkProvider` (content://it.capri.thor.apk/,
+  solo *.apk, sola lettura) + `REQUEST_INSTALL_PACKAGES` (la prima volta apre le impostazioni «installa app sconosciute»); offline si apre normalmente.
+  Sito: con `NATIVE` e `HELLO` diverso ricarica subito se non stai leggendo, altrimenti alla chiusura del lettore o al ritorno sull'app.
 - Blocco rotazione (`rotSet`/`rotGet`, pulsante `data-rot` nel lettore, sotto e in modalità focus; menu ⋯ → Rotazione schermo: Automatica, Bloccata così,
   Sempre orizzontale/verticale). Nell'app `window.CapriApp.setRotation/getRotation` (Android `setRequestedOrientation`, una scelta per schermo);
   nel browser Screen Orientation API (solo app installata a schermo intero). Pulsanti ghost/secondari più contrastati e riserva senza `color-mix`.

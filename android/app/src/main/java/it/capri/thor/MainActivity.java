@@ -184,6 +184,7 @@ public class MainActivity extends CapriWeb {
     @Override
     protected void onResume() {
         super.onResume();
+        Updater.check(this); // aggiornamento obbligatorio dell'app, se su GitHub c'è una build nuova
         if (web != null && bottomStarted && !BottomActivity.alive) { bottomStarted = false; ui.postDelayed(this::startBottom, 600); }
     }
 }

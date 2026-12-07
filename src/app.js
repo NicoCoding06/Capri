@@ -126,6 +126,8 @@ async function loadAll(){
 }
 function onRealtime(pl){
   if(pl&&pl.eventType==='HELLO'){if(!S.siteVer)S.siteVer=pl.v;else if(pl.v&&pl.v!==S.siteVer&&!S.newVer){S.newVer=true;
+    // app del Thor: aggiornamento forzato, si ricarica subito (se non stai leggendo; altrimenti appena chiudi il lettore o torni sull'app)
+    if(NATIVE&&!RD.el&&!MR.el&&OV.hidden){location.reload();return;}
     toast('Capri è stato aggiornato','ok',{label:'Ricarica',fn:()=>location.reload()});}return;}
   if(pl&&pl.eventType==='RESYNC'){clearTimeout(S.rsT);S.rsT=setTimeout(()=>{loadAll().then(()=>{if(MU.reach===false)MU.reach=null;}).catch(()=>{});},300);return;}
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
@@ -2157,7 +2159,8 @@ function mrShow(){if(MR.mode==='vert'){const im=MR.el.querySelector(`[data-p="${
   const pgs=two?[p,p+1]:[p];st.innerHTML=`<div class="mr-pg${two?' two':''}">${(MR.mode==='rtl'?pgs.slice().reverse():pgs).map(k=>`<img src="${mrSrc(k)}" alt="Pagina ${k}" decoding="async">`).join('')}</div>`;
   for(let k=1;k<=3;k++)if(p+k<=MR.n){const im=new Image();im.src=mrSrc(p+k);} // pre-carico le prossime
   mrInfo();mrSaveSoon();}
-function mrInfo(){const sl=$('#mr-sl');if(sl){sl.value=MR.p;sl.style.direction=MR.mode==='rtl'?'rtl':'ltr';}const pn=$('#mr-pn');if(pn)pn.textContent=`${MR.p}${MR.dbl&&MR.mode!=='vert'&&MR.p>1&&MR.p<MR.n?'-'+(MR.p+1):''} / ${MR.n}`;}
+const mrState=()=>MR.el&&MR.s?{manga:true,id:MR.m,title:MR.s.title,cover:MR.s.cover||'',ch:mgChName(MR.s.chapters[MR.i]),p:MR.p,n:MR.n,mode:MR.mode,ci:MR.i,cn:MR.s.chapters.length}:null;
+function mrInfo(){clearTimeout(MR.duT);MR.duT=setTimeout(()=>duoSend({t:'state',s:mrState()}),120);const sl=$('#mr-sl');if(sl){sl.value=MR.p;sl.style.direction=MR.mode==='rtl'?'rtl':'ltr';}const pn=$('#mr-pn');if(pn)pn.textContent=`${MR.p}${MR.dbl&&MR.mode!=='vert'&&MR.p>1&&MR.p<MR.n?'-'+(MR.p+1):''} / ${MR.n}`;}
 function mrStep(){return MR.dbl&&MR.p>1&&MR.p<MR.n?2:1;}
 function mrAct(a){if(!MR.el||MR.busy&&a!=='back')return;
   if(a==='back'){mrClose();return;}if(a==='ui'||a==='toc'||a==='aa'){MR.el.classList.toggle('ui');return;}if(a==='retry'){mrLoadChapter();return;}
@@ -2179,7 +2182,7 @@ function mrSaveSoon(){clearTimeout(MR.saveT);MR.saveT=setTimeout(mrSaveNow,1200)
 function mrSaveNow(){clearTimeout(MR.saveT);if(!MR.s)return;const c=MR.s.chapters[MR.i];if(!c)return;const d=mgDoc(MR.m)||{};
   const read=MR.p>=MR.n?{...(d.read||{}),[c.id]:1}:d.read||{};
   mgSave(MR.m,{title:MR.s.title,cover:MR.s.cover,read,last:{ch:c.id,n:c.n,t:c.t,p:MR.p,at:Date.now()}});}
-function mrClose(silent){if(!MR.el)return;mrSaveNow();removeEventListener('keydown',mrKey);MR.el.remove();MR.el=null;document.body.classList.remove('rd-open');
+function mrClose(silent){if(!MR.el)return;if(NATIVE&&S.newVer)setTimeout(()=>location.reload(),300);mrSaveNow();removeEventListener('keydown',mrKey);clearTimeout(MR.duT);MR.el.remove();MR.el=null;duoSend({t:'state',s:null});document.body.classList.remove('rd-open');
   if(!silent&&history.state&&history.state.mr)history.back();if(S.view==='libri')mgRender();}
 addEventListener('popstate',()=>{if(MR.el&&!(history.state&&history.state.mr))mrClose(true);});
 addEventListener('resize',()=>{if(MR.el&&MR.mode!=='vert'){const was=MR.dbl;MR.dbl=innerWidth>=900&&innerWidth>innerHeight*1.25;if(was!==MR.dbl)mrShow();}});
@@ -2207,7 +2210,7 @@ async function rdOpen(id,at){
   rdWire();gpStart();duoSend({t:'state',s:rdState(true)});
   try{if(!localStorage.getItem('capri-bk-hint')){localStorage.setItem('capri-bk-hint','1');toast('Tocca a destra o a sinistra per girare pagina, al centro per il menu','ok');}}catch(e){}
 }
-function rdClose(silent){if(!RD.el)return;rdSaveNow();try{RD.pdf&&RD.pdf.destroy();}catch(e){}RD.pdf=null;RD.el.remove();RD.el=null;document.body.classList.remove('lock');try{RD.wl&&RD.wl.release();}catch(e){}RD.wl=null;
+function rdClose(silent){if(!RD.el)return;if(NATIVE&&S.newVer)setTimeout(()=>location.reload(),300);rdSaveNow();try{RD.pdf&&RD.pdf.destroy();}catch(e){}RD.pdf=null;RD.el.remove();RD.el=null;document.body.classList.remove('lock');try{RD.wl&&RD.wl.release();}catch(e){}RD.wl=null;
   if(!silent&&history.state&&history.state.rd){try{CMBACK=true;history.back();}catch(e){}}
   duoSend({t:'state',s:null});if(S.view==='libri')renderLibri();gpCheck();}
 addEventListener('popstate',()=>{if(RD.el&&!(history.state&&history.state.rd)&&OV.hidden)rdClose(true);});
@@ -2426,7 +2429,7 @@ const DUO={el:null,st:null,seen:0,peerAt:0,me:Math.random().toString(36).slice(2
 const duoKey=()=>{try{let k=localStorage.getItem('capri-duo');if(!k){k=String(Math.floor(1000+Math.random()*9000));localStorage.setItem('capri-duo',k);}return k;}catch(e){return '0000';}};
 const duoPeer=()=>Date.now()-DUO.peerAt<45000;
 try{DUO.bc=new BroadcastChannel('capri-duo');DUO.bc.onmessage=e=>duoRecv(e.data);}catch(e){}
-function duoSend(m){if(!DUO.el&&!RD.el)return;if(!DUO.el&&!duoPeer()&&m.t!=='state')return;
+function duoSend(m){if(!DUO.el&&!RD.el&&!MR.el&&!(m.t==='state'&&m.s===null))return;if(!DUO.el&&!duoPeer()&&m.t!=='state')return;
   m={...m,k:duoKey(),from:DUO.me,mid:Math.random().toString(36).slice(2)};DUO.mids.add(m.mid);
   try{DUO.bc&&DUO.bc.postMessage(m);}catch(e){}
   if(LOCAL)fetch('api/relay',{method:'POST',headers:{'X-Capri':'1','Content-Type':'application/json'},body:JSON.stringify({m})}).catch(()=>{});}
@@ -2435,7 +2438,10 @@ function duoRecv(m){if(!m||m.from===DUO.me||m.k!==duoKey()||DUO.mids.has(m.mid))
     if(m.t==='state'||DUO.tab==='leggi'||DUO.tab==='aspetto'||(DUO.st&&DUO.st.id)!==was)duoDraw();else{const d=DUO.el.querySelector('.du-dot');if(d)d.classList.add('on');}}return;}
   /* finestra di sopra */
   DUO.peerAt=Date.now();if(RD.el)RD.el.classList.add('duo-on');
-  if(m.t==='hello'){duoSend({t:'state',s:rdState(true)});return;}
+  if(m.t==='hello'){duoSend({t:'state',s:mrState()||rdState(true)});return;}
+  if(MR.el&&m.t==='cmd'){const a=m.a; // lettore manga aperto sopra: i comandi dello schermo di sotto vanno a lui
+    if(a==='goto'){MR.p=Math.min(Math.max(1,+m.v||1),MR.n);mrShow();return;}
+    const map={next:'next',prev:'prev',chNext:'chNext',chPrev:'chPrev',theme:'mode',mode:'mode',close:'back',ui:'ui'};if(map[a])mrAct(map[a]);return;}
   if(m.t==='ping')return;
   if(m.t==='cmd'){const a=m.a;
     if(a==='open'){rdOpen(m.v);return;}
@@ -2466,7 +2472,12 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
   const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-bat" id="du-bat">${DUO.bat||''}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span>${rotBtn('du-x du-rot')}<button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
   const nav=`<div class="du-tabs">${tabs.map(([k,l])=>`<button class="${DUO.tab===k?'on':''}" data-dc="tab" data-v="${k}" type="button">${l}</button>`).join('')}</div>`;
   let body='';
-  if(DUO.tab==='leggi'){
+  if(DUO.tab==='leggi'&&live&&s.manga){const rtl=s.mode==='rtl';
+    body=`<div class="du-book"><img class="du-cv" src="api/manga/copertina/${s.id}/${encodeURIComponent(s.cover||'x.jpg')}" alt=""><div class="du-bt"><b>${esc(s.title)}</b><small>${esc(s.ch||'')}</small>
+      <div class="du-prog"><span class="lb-bar"><i style="width:${Math.round(s.p/Math.max(1,s.n)*100)}%"></i></span><em>pag. ${s.p}/${s.n} · capitolo ${s.ci+1} di ${s.cn}</em>${s.n-s.p>0?`<em class="du-left"><i>${s.n-s.p}</i> ${plural(s.n-s.p,'pagina','pagine')} alla fine del capitolo</em>`:''}</div></div></div>
+      <div class="du-pad">${rtl?`<button class="du-big pri" data-dc="next" type="button">‹ Avanti</button><button class="du-big" data-dc="prev" type="button">Indietro ›</button>`:`<button class="du-big" data-dc="prev" type="button">‹ Indietro</button><button class="du-big pri" data-dc="next" type="button">Avanti ›</button>`}</div>
+      <div class="du-row"><button data-dc="chPrev" type="button">« Cap.</button><button data-dc="mode" type="button">${{rtl:'⇐ Manga',ltr:'⇒ Fumetto',vert:'⇓ Webtoon'}[s.mode]||'Verso'}</button><button data-dc="close" type="button">Esci</button><button data-dc="chNext" type="button">Cap. »</button></div>`;}
+  else if(DUO.tab==='leggi'){
     body=live?`<div class="du-book">${s.cover?`<img class="du-cv" src="api/libri/${s.id}/copertina" alt="">`:'<div class="du-cv lb-gen" style="--h:300"><b>📖</b></div>'}<div class="du-bt"><b>${esc(s.title)}</b><small>${esc(s.ch||'')}</small>
       <div class="du-prog"><span class="lb-bar"><i style="width:${Math.round((s.tot||0)*100)}%"></i></span><em>${Math.round((s.tot||0)*100)}% · ${s.pdf?`pag. ${s.cap+1}/${s.n}`:`pag. ${s.page+1}/${s.pages} · cap. ${s.cap+1}/${s.n}`}</em>${!s.pdf&&s.pages-s.page>1?`<em class="du-left"><i>${s.pages-s.page-1}</i> ${plural(s.pages-s.page-1,'pagina','pagine')} alla fine del capitolo</em>`:''}</div></div></div>
       <div class="du-pad"><button class="du-big" data-dc="prev" type="button" aria-label="Pagina precedente">‹</button><button class="du-big pri" data-dc="next" type="button" aria-label="Pagina successiva">›</button></div>
@@ -4298,7 +4309,7 @@ async function start(session){
   try{SB.channel('docs-'+UID).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+UID},onRealtime).subscribe();}catch(e){}
   let lastLoad=Date.now();
   // versione nuova sul tablet: quando torni sulla pagina, se non suona musica e non c'è una finestra aperta, ricarico da solo
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.newVer&&AU.paused&&!document.querySelector('.ov:not([hidden]),.uia'))location.reload();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.newVer&&(NATIVE?!MR.el&&!RD.el:AU.paused&&!document.querySelector('.ov:not([hidden]),.uia')))location.reload();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20000&&!pendN&&!dirty.size&&!S.ed){lastLoad=Date.now();loadAll().catch(()=>{});}});
   setTimeout(()=>{if(!autoRan){autoRan=true;autoPrices(false);}},1200);
 }
