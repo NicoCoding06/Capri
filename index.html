@@ -1464,6 +1464,19 @@ body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
 .mc-b.cl{align-self:flex-start;font-size:12px;font-style:italic;opacity:.75;background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;color:#d9a7ff}
 /* con una finestra aperta, sul telefono gli avvisi vanno in alto: in basso coprirebbero i pulsanti «Salva»/«Crea» */
 @media (max-width:700px){body.lock .toasts{top:calc(10px + var(--sat));bottom:auto;left:12px;right:12px;max-width:none}}
+/* assistente su schermi bassi e larghi (telefono in orizzontale, schermo di sopra del Thor): mascotte a sinistra, conversazione a destra,
+   così il saluto, le schede e la barra per scrivere stanno tutti nello schermo senza scorrere */
+@media (orientation:landscape) and (max-height:500px){
+  .mc{display:grid;grid-template-columns:minmax(180px,34%) minmax(0,1fr);grid-template-areas:"clock chat" "stage chat" "stage cards" "status chips" "foot dock";
+    align-items:start;justify-items:stretch;gap:6px 22px;min-height:0;padding:0 0 8px;text-align:left}
+  .mc-clock{grid-area:clock;align-items:center}.mc-clock b{font-size:28px}
+  .mc-stage{grid-area:stage;justify-self:center;width:min(42vh,170px);margin:0}
+  .mc-status{grid-area:status;text-align:center;margin:0}
+  .mc-chat{grid-area:chat;max-width:none;max-height:38vh;padding-top:4px}
+  .mc-cards{grid-area:cards;justify-content:flex-start}.mc-chips{grid-area:chips;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
+  .mc-dock{grid-area:dock;position:static;max-width:none;margin:0}
+  .mc-foot{grid-area:foot;align-self:center;justify-content:center}
+}
 /* ---- fluidità (7 dic): le animazioni continue usano solo transform/opacity, che il browser fa girare sulla scheda grafica
    senza ridisegnare la pagina; le luci di sfondo sono ferme e senza filtro sfocato (blur da 90 px = il costo più alto) ---- */
 .amb i{filter:none!important;animation:none!important;transform:scale(1.6);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent)}
