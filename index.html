@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-s+KPMZi8fkIeBWUC41wDHpmrenLGus80iRxyJOajZ7g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-WeOGslXhBfRsTrRyfC91L/zsrMbIc32f/UIVqbd5fYE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -4896,12 +4896,23 @@ function renderDiary(){
   if(!S.ready)return;
   const list=dFiltered();const g=$('#dy-list');
   if(!list.length){g.innerHTML=all.length?`<div class="empty">${ico('search')}<b>Nessun appunto trovato</b>Cambia categoria o ricerca.</div>`:`<div class="empty">${ico('book')}<b>Il diario è vuoto</b>Premi “Nuovo appunto” e scrivi la prima cosa che hai imparato oggi.</div>`;return;}
-  let html='',cur='';
+  let cur='';const parts=[];
   const pins=list.filter(x=>x.pin),rest=list.filter(x=>!x.pin);
-  if(pins.length)html+=`<h2 class="dy-m">Fissati</h2>`+pins.map(dyCard).join('');
-  for(const x of rest){const m=String(x.date||'').slice(0,7);if(m&&m!==cur){cur=m;html+=`<h2 class="dy-m">${esc(monthLabel(m))}</h2>`;}html+=dyCard(x);}
-  g.innerHTML=html;
+  pins.forEach((x,i)=>parts.push((i?'':`<h2 class="dy-m">Fissati</h2>`)+dyCard(x)));
+  for(const x of rest){const m=String(x.date||'').slice(0,7);let h='';if(m&&m!==cur){cur=m;h=`<h2 class="dy-m">${esc(monthLabel(m))}</h2>`;}parts.push(h+dyCard(x));}
+  /* giro 17: si disegnano i primi 12 appunti, gli altri arrivano a blocchi di 12 quando ti avvicini alla fine (1500 px prima):
+     aprire il Diary non costruisce più decine di appunti lunghi che non vedi */
+  DYL.parts=parts;DYL.i=Math.min(parts.length,12);g.innerHTML=parts.slice(0,DYL.i).join('');dySent();
 }
+const DYL={parts:[],i:0,io:null};
+function dyMore(n){if(DYL.i>=DYL.parts.length)return false;const e=Math.min(DYL.parts.length,DYL.i+n),s=$('#dy-more');const h=DYL.parts.slice(DYL.i,e).join('');DYL.i=e;
+  if(s)s.insertAdjacentHTML('beforebegin',h);else $('#dy-list').insertAdjacentHTML('beforeend',h);dySent();return true;}
+/* per tornare a un punto lontano (scorrimento ricordato): aggiunge blocchi finché la pagina è abbastanza lunga */
+function dyFill(y){let k=0;while(k++<40&&document.documentElement.scrollHeight<y+innerHeight*2&&dyMore(12));}
+function dySent(){const g=$('#dy-list');let s=$('#dy-more');if(DYL.i>=DYL.parts.length){if(s)s.remove();return;}
+  if(!s){s=document.createElement('div');s.id='dy-more';s.className='dy-more';s.setAttribute('aria-hidden','true');}g.append(s);
+  if(!('IntersectionObserver' in window)){dyMore(DYL.parts.length);return;}
+  if(!DYL.io)DYL.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))dyMore(12);},{rootMargin:'1500px 0px'});DYL.io.disconnect();DYL.io.observe(s);}
 $('#dy-cats').addEventListener('click',e=>{if(e.target.closest('#dy-cm')){catManager('dcats');return;}const b=e.target.closest('[data-dc]');if(!b)return;S.df.cat=b.dataset.dc;renderDiary();});
 $('#dy-q').addEventListener('input',e=>{S.df.q=e.target.value.trim();renderDiary();});
 $('#dy-tagf').addEventListener('click',e=>{if(e.target.closest('[data-untag]')){S.df.tag='';renderDiary();}});
@@ -6366,7 +6377,7 @@ function route(){
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
   if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
-  const sp=SCR[v];TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');scrollTo(0,sp&&Date.now()-sp.at<15*60e3?sp.y:0);};
+  const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='diary'&&sy)dyFill(sy);scrollTo(0,sy);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
   if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
 }
