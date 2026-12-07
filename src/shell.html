@@ -1549,6 +1549,20 @@ html.lite :is(.brand svg,.gcard .logo svg,.alert .dot,.cp-bot .b,.cp-bot .r,.cp-
 html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before{animation:none!important}
 html.lite .view.enter *,html.lite .dlg{animation-duration:.16s!important;animation-delay:0s!important}
 html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!important}html.lite .toast{background:#16161b!important}
+/* ---- telefono (8 dic, giro 2): i filtri meno usati stanno dietro «Filtri» (col numero di quelli attivi); restano stato e ricerca ---- */
+.f-more{display:none}
+@media (max-width:699px){
+  .filters.fold .f-more{display:inline-flex;align-items:center;flex:0 0 auto;min-height:42px;padding:0 12px;gap:6px}
+  .filters.fold .f-more svg{width:18px;height:18px}
+  .filters.fold .f-more.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+  .filters.fold .srch{flex:1 1 0;min-width:0}
+  .filters.fold>.seg:not(.f-x){flex:1 1 100%}
+  .filters.fold:not(.open) .f-x{display:none!important}
+  .filters.fold .f-x{order:5}.filters.fold .seg.f-x{flex:1 1 100%}
+  .filters.fold.open .f-x{animation:rise .22s cubic-bezier(.2,.8,.2,1) both}
+  .f-more i{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#000;font-size:11px;display:grid;place-items:center;font-weight:800}
+  .f-more i:empty{display:none}
+}
 </style>
 </head>
 <body data-v="oggi">
@@ -1561,6 +1575,7 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
   <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></g></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-filt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></g></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17.2a1.7 1.7 0 0 1-2.4-2.4L14.5 7"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>

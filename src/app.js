@@ -259,7 +259,7 @@ function tCard(t){
     <div class="tk-f"><button class="btn sm ghost" data-act="open">Apri</button>${!done&&n!==null&&n<=0?'<button class="btn sm ghost" data-act="snooze" title="Sposta la scadenza">Rimanda</button>':''}${done?'':'<button class="btn sm ghost" data-act="focus" title="Lavoraci adesso, senza distrazioni">Focus</button>'}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?'Riapri':'✓ Completa'}</button></div>
   </article>`;
 }
-function renderTickets(){if(S.view==='ticket'&&matchMedia('(pointer:coarse)').matches&&S.tickets.some(t=>t.status!=='fatto'))hintOnce('tkswipe','Scorri un ticket a destra per completarlo, a sinistra per rimandarlo');
+function renderTickets(){try{tFoldUpd();}catch(e){}if(S.view==='ticket'&&matchMedia('(pointer:coarse)').matches&&S.tickets.some(t=>t.status!=='fatto'))hintOnce('tkswipe','Scorri un ticket a destra per completarlo, a sinistra per rimandarlo');
   const sel=$('#t-cat');const cv=S.tf.cat;
   sel.innerHTML='<option value="">Tutte le categorie</option>'+cfg().tcats.map(c=>`<option ${c.n===cv?'selected':''}>${esc(c.n)}</option>`).join('');
   const act=S.tickets.filter(t=>t.status!=='fatto');
@@ -314,6 +314,15 @@ $('#t-status').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#t-q').addEventListener('input',e=>{S.tf.q=e.target.value.trim();renderTickets();});
 $('#t-cat').addEventListener('change',e=>{S.tf.cat=e.target.value;renderTickets();});
 $('#t-urg').addEventListener('change',e=>{S.tf.urg=+e.target.value;renderTickets();});
+/* telefono: i filtri meno usati dietro un pulsante «Filtri» con il numero di quelli attivi (su schermi grandi resta tutto visibile) */
+function filtFold(box,hide,active){if(!box)return()=>{};const b=document.createElement('button');b.type='button';b.className='btn ghost f-more';b.setAttribute('aria-expanded','false');
+  b.innerHTML='<svg><use href="#i-filt"/></svg><span>Filtri</span><i></i>';box.classList.add('fold');
+  hide.forEach(s=>{const e=box.querySelector(s);if(e)e.classList.add('f-x');});
+  const srch=box.querySelector('.srch');if(srch)srch.after(b);else box.append(b);
+  const upd=()=>{const n=active();b.querySelector('i').textContent=n?String(n):'';b.classList.toggle('on',n>0);};
+  b.onclick=()=>{const o=box.classList.toggle('open');b.setAttribute('aria-expanded',String(o));};
+  box.addEventListener('change',upd);box.addEventListener('click',()=>setTimeout(upd,0));upd();return upd;}
+const tFoldUpd=filtFold($('#v-ticket .filters'),['#t-view','#t-cat','#t-urg','#t-sort'],()=>(S.tf.cat?1:0)+(+S.tf.urg?1:0)+(S.tf.sort!=='due'?1:0)+(S.tf.view==='col'?1:0));
 $('#t-sort').addEventListener('change',e=>{S.tf.sort=e.target.value;try{localStorage.setItem('capri-tsort',S.tf.sort);}catch(err){}renderTickets();});
 try{const v=localStorage.getItem('capri-tsort');if(v){S.tf.sort=v;$('#t-sort').value=v;}}catch(e){}
 $('#t-new').onclick=()=>ticketModal(null);
@@ -4130,6 +4139,7 @@ function route(){
   if(S.view==='capri'&&v!=='capri'&&MC.rec)mcStop(true);
   if(S.ed&&!(v==='finanze'&&S.fsub==='fogli'))commitEdit(0,0,true);
   const prevV=document.body.dataset.pv,vt=!!prevV&&prevV!==v&&S.ready&&fxVT();
+  if(prevV&&prevV!==v)for(const k in HINTS){const t=HINTS[k];if(t&&t.isConnected)t.remove();} /* i suggerimenti valgono per la sezione che lasci */
   S.view=v;document.body.dataset.v=v;
   const swap=()=>{
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;});
