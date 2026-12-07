@@ -2006,7 +2006,7 @@ function pmHtml(big){const st=pmGet(),left=pmLeft(st),dur=pmDur(st),p=Math.min(1
       ${big?'':`<button class="pm-b" data-pm="set" type="button" title="Impostazioni" aria-label="Impostazioni">${ico('gear')}</button>`}
     </div>
     <p class="pm-foot"><span>🍅 <b>${today}</b> ${plural(today,'pomodoro','pomodori')} oggi</span>${big?'':`<button class="pm-fo" data-pm="focus" type="button">Modalità focus →</button>`}</p></div>`;}
-function pmCard(card){return `<div class="card pm-card" style="--c:var(--cpp)"><h2>${ico('timer')}Pomodoro<span class="pm-cfg">${pmGet().set.w}/${pmGet().set.s}</span></h2>${pmHtml(false)}</div>`;}
+function pmCard(card){const sh=oShut().has('pomodoro');return `<div class="card pm-card${sh?' shut':''}" style="--c:var(--cpp)" data-ok="pomodoro"><h2>${ico('timer')}Pomodoro<span class="pm-cfg">${pmGet().set.w}/${pmGet().set.s}</span><button class="o-fold" type="button" aria-label="Chiudi o apri la scheda" aria-expanded="${!sh}"></button></h2>${pmHtml(false)}</div>`;}
 function pmSettings(){const st=pmGet(),s=st.set;
   const num=(k,lab,min,max)=>`<label class="f"><span>${lab}</span><input type="number" inputmode="numeric" name="${k}" min="${min}" max="${max}" value="${s[k]}" required></label>`;
   openModal(`<div class="mh"><h2>${ico('timer')} Pomodoro</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
@@ -2432,7 +2432,8 @@ function renderOggi(){
   if(due7.length)parts.push(`<b>${due7.length} ${plural(due7.length,'scadenza','scadenze')}</b> nei prossimi 7 giorni`);
   $('#o-sum').innerHTML=cap(parts.slice(0,-1).join(', ')+(parts.length>1?' e ':'')+parts[parts.length-1])+'.';
   const todo=act.slice().sort((a,b)=>(a.due?Date.parse(a.due):9e15)-(b.due?Date.parse(b.due):9e15)||String(a.time||'99').localeCompare(String(b.time||'99'))||(b.urg||2)-(a.urg||2)).slice(0,6);
-  const card=(cl,icon,title,link,inner)=>`<div class="card" style="--c:${cl}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}</h2>${inner}</div>`;
+  /* giro 14: ogni scheda di Oggi si chiude toccando il titolo (resta solo la riga del titolo); la scelta è ricordata su questo dispositivo */
+  const shut=oShut(),card=(cl,icon,title,link,inner)=>{const k=icon+':'+String(title).replace(/<[^>]+>/g,'').trim().split(/\s+/)[0];return `<div class="card${shut.has(k)?' shut':''}" style="--c:${cl}" data-ok="${esc(k)}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}<button class="o-fold" type="button" aria-label="Chiudi o apri la scheda" aria-expanded="${!shut.has(k)}"></button></h2>${inner}</div>`;};
   const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${URG[t.urg||2].c}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${URG[t.urg||2].c}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}${esc(t.title)}</span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
   const pct=bud?Math.min(100,mTot/bud*100):0;
   const cMoney=card('var(--fn)','wallet','Spese di '+monthName(thisMonth()),['#spese','Dettagli'],`<div class="big">${eur(mTot)}</div>${bud?`<div class="prog"><i class="${mTot>bud?'over':''}" style="width:${pct.toFixed(1)}%"></i></div><p class="mini">${mTot>bud?`Oltre il budget di ${eur(mTot-bud)}`:`Restano ${eur(bud-mTot)} su ${eur(bud)}`}</p>`:`<p class="mini">${mList.length} ${plural(mList.length,'spesa','spese')} registrate · imposta un budget da Categorie e budget</p>`}<div class="rows" style="margin-top:12px">${cbarsHtml(mList,4)}</div><button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>spesaModal())}">${ico('plus')}Aggiungi spesa</button>`);
@@ -4198,6 +4199,10 @@ addEventListener('hashchange',route);
 /* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
    Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
 const SCR={};
+const oShut=()=>{try{return new Set(JSON.parse(localStorage.getItem('capri-oggi-chiuse')||'[]'));}catch(e){return new Set();}};
+document.addEventListener('click',e=>{const h=e.target.closest('#o-dash .card>h2');if(!h||e.target.closest('a,button:not(.o-fold),input,select'))return;
+  const c=h.parentElement,k=c.dataset.ok;if(!k)return;const s=oShut(),on=!c.classList.toggle('shut');if(on)s.delete(k);else s.add(k);
+  const b=h.querySelector('.o-fold');if(b)b.setAttribute('aria-expanded',String(on));try{localStorage.setItem('capri-oggi-chiuse',JSON.stringify([...s]));}catch(_){}});
 /* telefono (giro 8): scorri col dito di lato sul contenuto per passare alla sezione vicina (stesso ordine della barra in basso).
    Non parte da: bordi dello schermo (gesto «indietro» del telefono), elenchi che scorrono di lato, ticket e brani (hanno i loro gesti),
    campi di testo, finestre e lettore aperti. Il contenuto segue un po' il dito, poi la transizione fa il resto. */
