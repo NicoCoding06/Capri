@@ -18,7 +18,7 @@ export function parseQuick(text,cats,base){
   // ripetizione
   cut(/\s(?:ogni|tutti i|tutte le)\s+(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)/i,m=>{rep={giorno:'g1',giorni:'g1',settimana:'s1',settimane:'s1',mese:'m1',mesi:'m1',anno:'a1',anni:'a1'}[m[1].toLowerCase()];});
   // ora
-  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.](\d{2}))?(?=\s)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
+  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.](\d{2}))?(?=[\s,;!]|$)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
     ||cut(/\s(\d{1,2})[:.](\d{2})(?=\s)/,m=>{const h=+m[1],mi=+m[2];if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;});
   cut(/\s(?:a |di )?(mattina|stamattina|pomeriggio|stasera|sera)(?=\s)/i,m=>{if(time)return false;time={mattina:'09:00',stamattina:'09:00',pomeriggio:'15:00',stasera:'20:00',sera:'20:00'}[m[1].toLowerCase()];if(/sta/.test(m[1]))due=due||iso(now);});
   // giorno

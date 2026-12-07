@@ -103,6 +103,16 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   ticket (`parseQuick`), note, meteo, riepilogo (`morningText`), sezioni, musica (`mcPick`: generi `MC_GEN`, playlist, artisti, album, brani con `mcSim`).
   Risposte a voce con speechSynthesis (it-IT); `mcUnlock` sblocca audio e voce dentro il tocco (iPhone). Microfono solo in HTTPS.
   Prove: finto `whisper-server` (legge `/tmp/fakevoce.txt`), `CAPRI_VOCE_PROVA=1`, Chrome con `--use-file-for-fake-audio-capture`.
+- Claude (7 dic, menu ⋯ → «Claude (connettore e mascotte)», `claudeModal`):
+  connettore MCP `server/mcp.mjs` su `POST /mcp/<token>` (fuori da `api()`: niente cookie/X-Capri, il token è la chiave; serve Funnel/`capri ovunque`),
+  JSON-RPC `initialize|ping|tools/list|tools/call`, notifiche → 202, GET → 405, `Origin` diversa da claude.ai/claude.com → 403, 60 richieste/min.
+  `DB.meta.mcp` {on, h = sha256 del token (il token si mostra una volta), scrivi, aree [ticket,diary,note,letture], log senza contenuti}; `/api/mcp` GET/POST
+  {nuovo|spegni|scrivi|aree}. Strumenti `capri_cerca|recenti|ticket_aperti|aggiungi_ticket|aggiungi_nota` (gli ultimi due solo con `scrivi`);
+  le aggiunte usano `capriAdd` (stessa funzione di Siri, nota «Creato da Claude»). Mascotte: se `mcRun` non capisce e `DB.meta.claude.on`,
+  `POST /api/claude` {testo, ctx: generi/playlist/artisti} → `claudeAsk` (API Anthropic, `claude-haiku-5-5`, chiave in `DB.meta.keys.anthropic`,
+  max 150/giorno, `CAPRI_CLAUDE_URL` per le prove) → {comando} rieseguito con `mcRun(c,1)` oppure {risposta}.
+- Aiutanti di Claude Code in `.claude/agents/`: `tester`, `revisore-sicurezza` (solo lettura), `redattore-diario`. Attività programmata
+  «Capri controllo settimanale» (lunedì 6:32 ora di Roma, nel cloud): errori di GitHub Actions, novità di yt-dlp e whisper.cpp → issue o PR da approvare.
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
 - `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo

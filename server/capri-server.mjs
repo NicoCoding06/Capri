@@ -31,6 +31,7 @@ import { qrSvg } from './qr.mjs';
 import { createVoce } from './voce.mjs';
 import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
+import { createMcp } from './mcp.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -237,6 +238,11 @@ async function capriApi(b) {
     };
   }
   if (b.p_action !== 'aggiungi') throw Object.assign(new Error('azione non valida'), { code: 400 });
+  return capriAdd(b);
+}
+// aggiunge ticket, note, appunti e link: lo usano Siri/widget (capriApi) e il connettore Claude (server/mcp.mjs)
+async function capriAdd(b) {
+  const today = romeToday(), ms = now();
   const testo = String(b.p_testo || '').trim(), id = 'ip' + randomBytes(7).toString('hex');
   let c, data, num;
   if (b.p_tipo === 'spesa') {
@@ -248,7 +254,7 @@ async function capriApi(b) {
     // anche da Siri si può dire «pagare il bollo venerdì alle 15, urgente»: giorno, ora, urgenza e #categoria vengono capiti
     const qp = parseQuick(testo, ((getDoc('config', 'main') || {}).tcats) || []);
     c = 'tickets'; data = { title: qp.title || testo, cat: String(b.p_categoria || '').trim() || qp.cat || '', urg: Math.min(4, Math.max(1, Math.round(+b.p_importo || qp.urg || 2))), status: 'aperto',
-      due: /^\d{4}-\d{2}-\d{2}$/.test(b.p_extra || '') ? b.p_extra : qp.due || '', desc: '', att: [], notes: [{ t: ms, x: "Creato dall'iPhone" }], created: ms, upd: ms, num };
+      due: /^\d{4}-\d{2}-\d{2}$/.test(b.p_extra || '') ? b.p_extra : qp.due || '', desc: '', att: [], notes: [{ t: ms, x: b.p_src === 'claude' ? 'Creato da Claude (connettore)' : "Creato dall'iPhone" }], created: ms, upd: ms, num };
     if (qp.time) data.time = qp.time; if (qp.rep) data.rep = qp.rep;
   } else if (b.p_tipo === 'nota') {
     if (!testo) throw Object.assign(new Error('testo mancante'), { code: 400 });
@@ -262,6 +268,47 @@ async function capriApi(b) {
   } else throw Object.assign(new Error('tipo non valido'), { code: 400 });
   setDoc(c, id, data);
   return { ok: true, tipo: b.p_tipo, id, num: num ?? null };
+}
+
+// ------------------------------------------------------------------ Capri come connettore per Claude (MCP)
+const MCP = createMcp({ docs: () => DB.docs, meta: () => DB.meta, add: capriAdd, today: romeToday, log, save });
+
+// ------------------------------------------------------------------ mascotte con Claude (solo se Nico la accende)
+// Il motore della mascotte gira nel sito, senza internet. Solo le frasi che non capisce, e solo se «Chiedi a Claude» è acceso,
+// arrivano qui: le giro all'API di Anthropic con la chiave salvata sul tablet (mai mandata al sito) e un contesto minimo
+// (data, generi, playlist, artisti più ascoltati). Claude risponde con una frase che il motore capisce, oppure con una risposta breve.
+const CLAUDE_URL = process.env.CAPRI_CLAUDE_URL || 'https://api.anthropic.com/v1/messages';
+const CL = { day: '', n: 0 };
+const clCfg = () => (DB.meta.claude = DB.meta.claude || { on: false });
+const CLAUDE_SYS = `Sei il «cervello di riserva» della mascotte di Capri, l'app personale di Nico. Il motore locale della mascotte non ha capito una frase: il tuo compito è tradurla.
+Il motore capisce SOLO frasi come queste:
+- metti <genere, artista, playlist, album o titolo>   (es. «metti la trap», «metti Sfera Ebbasta», «metti la playlist Palestra»)
+- pausa | riprendi | prossima | precedente | che canzone
+- nuovo ticket <cosa fare, con giorno/ora/urgenza in italiano>   (es. «nuovo ticket chiamare Andrea giovedì alle 10, urgente»)
+- nuova nota <testo>
+- meteo | riepilogo
+- pomodoro | ferma pomodoro | azzera pomodoro
+- apri <oggi | ticket | diary | note | libri | musica | calendario | focus | cestino> | statistiche musica
+Rispondi SOLO con un oggetto JSON, senza altro testo:
+{"comando": "<una frase dell'elenco, in italiano>", "risposta": ""}  se la richiesta corrisponde a un'azione;
+{"comando": "", "risposta": "<massimo 2 frasi, in italiano, tono amichevole>"}  se è una domanda o una chiacchiera.
+Non inventare dati personali di Nico: non vedi i suoi ticket, appunti o note.`;
+async function claudeAsk(testo, ctx) {
+  const key = keys().anthropic; if (!key) throw Object.assign(new Error('Manca la chiave API di Anthropic'), { code: 400 });
+  const d = romeToday(); if (CL.day !== d) { CL.day = d; CL.n = 0; }
+  if (++CL.n > 150) throw Object.assign(new Error('Oggi hai già usato Claude 150 volte: riprova domani'), { code: 429 });
+  const c = ctx || {}, L = (a, n) => (Array.isArray(a) ? a : []).map((x) => String(x).slice(0, 60)).slice(0, n).join(', ');
+  const info = `Oggi è ${d}. Generi della libreria: ${L(c.generi, 14) || '—'}. Playlist: ${L(c.playlist, 20) || '—'}. Artisti più ascoltati: ${L(c.artisti, 10) || '—'}.`;
+  const r = await fetch(CLAUDE_URL, { method: 'POST', signal: AbortSignal.timeout(20000),
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 300, temperature: 0.2, system: CLAUDE_SYS, messages: [{ role: 'user', content: `${info}\n\nFrase di Nico: «${testo}»` }] }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(r.status === 401 ? 'Chiave API non valida' : 'Claude non ha risposto (' + r.status + ')'), { code: 502 });
+  const txt = ((j.content || []).find((x) => x.type === 'text') || {}).text || '';
+  let o = {}; try { o = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]); } catch (e) { o = { risposta: txt.trim() }; }
+  const comando = String(o.comando || '').replace(/\s+/g, ' ').trim().slice(0, 300), risposta = String(o.risposta || '').trim().slice(0, 400);
+  clCfg().n = (clCfg().n || 0) + 1; save(5000);
+  return { comando, risposta: comando ? '' : (risposta || 'Non saprei, scusa.') };
 }
 
 // ------------------------------------------------------------------ musica (programma Python sullo stesso dispositivo)
@@ -1255,6 +1302,7 @@ const handler = async (req, res) => {
       if (req.method === 'OPTIONS') return send(res, 204, '');
       return send(res, 200, await capriApi(await readJson(req)));
     }
+    if (p.startsWith('/mcp/')) return MCP.handle(req, res, p.slice(5), readJson, send);
     if (p.startsWith('/api/')) return api(req, res, u, ip);
     if (req.method === 'GET' || req.method === 'HEAD') { if (await serveStatic(req, res, p)) return; }
     fail(res, 404, 'non trovato');
@@ -1519,10 +1567,19 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/riconosci' && m === 'GET') { let senza = null; try { senza = (await musicLib()).filter((t) => !t.tg || /artista sconosciuto/i.test(t.a || '')).length; } catch (e) {} return send(res, 200, { ...ID, senza, fpcalc: !!fpcalcBin(), key: !!keys().acoustid }); }
   if (p === '/api/riconosci' && m === 'POST') { const b = await readJson(req); if (b.stop) { ID.stop = true; return send(res, 200, { ok: true }); } await identifyRun(!!b.tutti); return send(res, 200, { ok: true }); }
-  if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid, }); }
+  if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid, anthropic: !!k.anthropic }); }
   if (p === '/api/chiavi' && m === 'POST') { const b = await readJson(req), k = { ...keys() };
-    for (const [f, n] of [['acoustid', 'acoustid']]) if (typeof b[f] === 'string') { const v = b[f].trim(); if (v === '-') delete k[n]; else if (v) k[n] = v.slice(0, 200); }
+    for (const [f, n] of [['acoustid', 'acoustid'], ['anthropic', 'anthropic']]) if (typeof b[f] === 'string') { const v = b[f].trim(); if (v === '-') delete k[n]; else if (v) k[n] = v.slice(0, 200); }
     DB.meta.keys = k; save(); return send(res, 200, { ok: true }); }
+  if (p === '/api/mcp' && m === 'GET') return send(res, 200, { ...MCP.status(), url: DB.meta.url || '', funnel: fs.existsSync(path.join(DATA, 'ovunque')) });
+  if (p === '/api/mcp' && m === 'POST') { const b = await readJson(req); const st = MCP.setup(b, () => randomBytes(32).toString('base64url'));
+    return send(res, 200, { ...st, url: DB.meta.url || '', funnel: fs.existsSync(path.join(DATA, 'ovunque')) }); }
+  if (p === '/api/claude' && m === 'GET') return send(res, 200, { on: !!clCfg().on, chiave: !!keys().anthropic, oggi: CL.day === romeToday() ? CL.n : 0, tot: clCfg().n || 0 });
+  if (p === '/api/claude' && m === 'POST') { const b = await readJson(req);
+    if ('on' in b) { clCfg().on = !!b.on; save(); return send(res, 200, { on: clCfg().on, chiave: !!keys().anthropic }); }
+    if (!clCfg().on) return fail(res, 403, '«Chiedi a Claude» è spento');
+    const testo = String(b.testo || '').trim().slice(0, 500); if (testo.length < 2) return fail(res, 400, 'frase vuota');
+    return send(res, 200, await claudeAsk(testo, b.ctx)); }
   if (p === '/api/covers' && m === 'GET') { let missing = null; try { missing = (await musicLib()).filter((t) => !t.pic).length; } catch (e) {} return send(res, 200, { ...CV, missing }); }
   if (p === '/api/covers' && m === 'POST') { const b = await readJson(req); if (b.stop) { CV.run = false; return send(res, 200, { ok: true }); } await coversRun(!!b.rifai); return send(res, 200, { ok: true }); }
   if (p === '/api/yt/retry' && m === 'POST') {

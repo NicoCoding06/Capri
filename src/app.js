@@ -403,7 +403,7 @@ function parseQuick(text,cats,base){
   // ripetizione
   cut(/\s(?:ogni|tutti i|tutte le)\s+(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)/i,m=>{rep={giorno:'g1',giorni:'g1',settimana:'s1',settimane:'s1',mese:'m1',mesi:'m1',anno:'a1',anni:'a1'}[m[1].toLowerCase()];});
   // ora
-  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.](\d{2}))?(?=\s)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
+  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.](\d{2}))?(?=[\s,;!]|$)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
     ||cut(/\s(\d{1,2})[:.](\d{2})(?=\s)/,m=>{const h=+m[1],mi=+m[2];if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;});
   cut(/\s(?:a |di )?(mattina|stamattina|pomeriggio|stasera|sera)(?=\s)/i,m=>{if(time)return false;time={mattina:'09:00',stamattina:'09:00',pomeriggio:'15:00',stasera:'20:00',sera:'20:00'}[m[1].toLowerCase()];if(/sta/.test(m[1]))due=due||iso(now);});
   // giorno
@@ -1591,6 +1591,7 @@ function mcMount(){if(MC.el)return;const host=$('#v-capri');if(!host)return;cons
 /* entrare nella schermata dell'assistente */
 function mcEnter(){mcMount();if(!MC.el)return;mcState(MC.rec?'listen':'idle');mcClock();mcCards();clearInterval(MC.tick);MC.tick=setInterval(()=>{if(S.view!=='capri'){clearInterval(MC.tick);return;}mcClock();mcCards();},15000);
   mcVoce().then(()=>mcSetup());
+  dlApi('GET','api/claude').then(r=>{MC.cl=r;}).catch(()=>{});
   if(MC.pending){MC.pending=false;setTimeout(mcTap,60);}}
 function mascOpen(listen){if(!LOCAL)return;if(S.view==='capri'&&MC.el){if(listen)mcTap();return;}MC.pending=!!listen;location.hash='#capri';}
 function mascClose(){mcStop(true);clearTimeout(MC.poll);try{speechSynthesis.cancel();}catch(e){}mcState('idle');}
@@ -1656,7 +1657,7 @@ const MC_GEN={trap:'trap',drill:'trap',rap:'hiphop','hip hop':'hiphop',hiphop:'h
 function mcSim(a,b){a=mcN(a);b=mcN(b);if(!a||!b)return 0;if(a===b)return 1;const A=a.replace(/ /g,''),B=b.replace(/ /g,'');if(A===B)return .97;
   if(B.length>=4&&(A.includes(B)||B.includes(A)))return .85*Math.min(A.length,B.length)/Math.max(A.length,B.length)+.1;
   const bg=s=>{const m=new Map();for(let i=0;i<s.length-1;i++){const k=s.slice(i,i+2);m.set(k,(m.get(k)||0)+1);}return m;};const x=bg(A),y=bg(B);let c=0;for(const[k,n]of x)c+=Math.min(n,y.get(k)||0);return 2*c/Math.max(1,A.length-1+B.length-1);}
-async function mcRun(raw){const t=mcN(raw);if(!t)return{say:'Non ho sentito niente.'};
+async function mcRun(raw,depth=0){const t=mcN(raw);if(!t)return{say:'Non ho sentito niente.'};
   if(/^(ciao|ehi|hey|salve|buongiorno|buonasera)( capri)?$/.test(t))return{say:mcGreet()};
   if(/^(grazie|grazie mille|perfetto|ok grazie)/.test(t))return{say:'Di niente!',close:1200};
   if(/^(niente|nulla|annulla|lascia stare|chiudi|esci)$/.test(t))return{say:'Va bene.',close:600};
@@ -1692,7 +1693,16 @@ async function mcRun(raw){const t=mcN(raw);if(!t)return{say:'Non ho sentito nien
       return{say:{oggi:'Ecco la tua giornata.',ticket:'Ecco i tuoi ticket.',diary:'Ecco il Diary.',note:'Ecco le note.',libri:'Ecco i tuoi libri.',musica:'Ecco la musica.',calendario:'Ecco il calendario.'}[k],close:900};}}
   // «la trap», «sfera ebbasta»: se somiglia a musica, la suono
   const guess=mcPick(t);if(guess&&guess.score>=.8)return await mcMusic(t);
+  // il motore locale non ha capito: se Nico ha acceso «Chiedi a Claude», giro SOLO questa frase a Claude, che la traduce in un comando
+  if(!depth&&MC.cl&&MC.cl.on&&MC.cl.chiave){mcHint('Chiedo a Claude…');
+    try{const r=await dlApi('POST','api/claude',{testo:raw.trim(),ctx:mcClaudeCtx()});
+      if(r.comando){mcLog('cl','→ '+r.comando);const x=await mcRun(r.comando,1);if(!/^Non ho capito/.test(x.say||''))return x;}
+      if(r.risposta)return{say:r.risposta};}
+    catch(e){return{say:'Claude non risponde: '+errMsg(e)};}}
   return{say:`Non ho capito «${raw.trim()}». Prova con «metti la trap» o «vai ai ticket».`};}
+/* contesto minimo per Claude: solo nomi di generi, playlist e artisti più ascoltati (niente ticket, appunti o note) */
+function mcClaudeCtx(){const art=mPlays().art||{};
+  return{generi:gFams().map(g=>g.n||g.name||g.k).filter(Boolean),playlist:muPls().map(p=>p.name).filter(Boolean),artisti:Object.entries(art).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0])};}
 async function mcTicket(text){const p=parseQuick(text.trim(),cfg().tcats);const now=Date.now(),id=uid(),num=Math.max(0,...S.tickets.map(x=>+x.num||0))+1;
   const title=p.title||text.trim();
   await put('tickets/'+id,{title,cat:p.cat||'',urg:p.urg||2,status:'aperto',due:p.due||'',time:p.time||undefined,desc:'',att:[],rep:p.rep||undefined,sub:[],notes:[{t:now,x:'Creato a voce con la mascotte.'}],created:now,upd:now,num});
@@ -1737,6 +1747,42 @@ function habitHeat(){const hs=hList().filter(h=>!h.archived);if(!hs.length)retur
     cells.push(`<i class="${r>=1?'l3':r>=.5?'l2':r>0?'l1':''}" title="${k.split('-').reverse().join('/')}: ${dn}/${on.length}"></i>`);}
   return `<div class="hm" aria-label="Abitudini nelle ultime 17 settimane">${cells.join('')}</div>`;}
 /* ---------- email → ticket (il tablet legge una casella dedicata) ---------- */
+/* ---------- Claude: connettore (Capri dentro l'app Claude) e mascotte con Claude ---------- */
+async function claudeModal(){let m={},c={};try{[m,c]=await Promise.all([dlApi('GET','api/mcp'),dlApi('GET','api/claude')]);}catch(e){toast(errMsg(e),'err');return;}
+  const A={ticket:'Ticket',diary:'Diary',note:'Note',letture:'Da leggere'};
+  const logH=l=>(l||[]).length?`<ul class="mini" style="margin:6px 0 0;padding-left:18px">${l.slice(0,8).map(x=>`<li>${esc(fmtTime(x.at))} · ${esc(String(x.tool).replace('capri_','').replace('_',' '))}${x.n!=null?` (${x.n} risultati)`:''}</li>`).join('')}</ul>`:'<p class="mini" style="margin:6px 0 0">Claude non l\'ha ancora usato.</p>';
+  openModal(`<div class="mh"><h2>Claude</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <div class="note-box"><b>1 · Capri dentro l'app Claude (connettore)</b>
+    <p class="mini" style="margin:6px 0 10px">Dall'app Claude potrai dire «mettimi un ticket per giovedì», «cosa ho scritto nel Diary sui turni?», «riassumimi le note della settimana».
+    <b>Attenzione:</b> ciò che Claude legge (i risultati di una ricerca, le note della settimana…) esce dal tablet e passa dai server di Anthropic, come ogni messaggio che scrivi a Claude. Scegli tu le sezioni.</p>
+    <div id="cl-mcp"></div></div>
+  <div class="note-box" style="margin-top:12px"><b>2 · Mascotte con Claude</b>
+    <p class="mini" style="margin:6px 0 10px">Quando la mascotte non capisce una frase, la manda a Claude, che la trasforma in un comando (per esempio «metti qualcosa per studiare» → «metti la playlist Studio»).
+    Parte solo la frase non capita, più i nomi di generi, playlist e artisti più ascoltati: niente ticket, appunti o note. Serve una chiave API di Anthropic (a pagamento, si crea su console.anthropic.com): resta sul tablet e non torna più al sito.</p>
+    <label class="f row"><input type="checkbox" id="cl-on" ${c.on?'checked':''}><span>Chiedi a Claude le frasi che la mascotte non capisce</span></label>
+    <label class="f full" style="margin-top:8px"><span>Chiave API ${c.chiave?'(già salvata: lascia vuoto per tenerla, scrivi «-» per toglierla)':''}</span><input id="cl-key" type="password" autocomplete="new-password" placeholder="${c.chiave?'••••••••':'sk-ant-…'}"></label>
+    <p class="mini" id="cl-st" style="margin:8px 0 0">${c.tot?`Frasi girate a Claude finora: ${c.tot}${c.oggi?` (oggi ${c.oggi})`:''}.`:''}</p>
+    <div class="mf"><span class="sp"></span><button class="btn pri" id="cl-save" type="button">Salva</button></div></div>`,{wide:true});
+  const draw=(st,tok)=>{const el=$('#cl-mcp');if(!el)return;const url=st.url?`${st.url.replace(/\/$/,'')}/mcp/${tok||'…'}`:'';
+    el.innerHTML=!st.attivo?`<button class="btn pri" id="cl-new" type="button">${ico('plus')}Crea il collegamento</button>`
+    :`${tok?`<p class="mini" style="margin:0 0 6px"><b>Copia ora questo indirizzo:</b> per sicurezza non lo potrai più rivedere (se lo perdi, creane uno nuovo).</p>
+      <div style="display:flex;gap:8px"><input readonly id="cl-url" value="${esc(url||'(prima attiva «capri ovunque» sul tablet)')}" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn" id="cl-copy" type="button">Copia</button></div>
+      <p class="mini" style="margin:8px 0 0">Poi nell'app Claude: <b>Impostazioni → Connettori → Aggiungi connettore personalizzato</b>, nome «Capri», incolla l'indirizzo.${st.funnel?'':' <span style="color:#ff2e93">Claude lo raggiunge da internet: sul tablet scrivi <code>capri ovunque</code>.</span>'}</p>`
+      :`<p class="mini" style="margin:0">Collegamento attivo${st.last?` · ultimo uso ${esc(fmtTime(st.last))}`:''}.</p>`}
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">${Object.entries(A).map(([k,n])=>`<label class="f row" style="margin:0"><input type="checkbox" data-area="${k}" ${st.aree.includes(k)?'checked':''}><span>${n}</span></label>`).join('')}</div>
+      <label class="f row"><input type="checkbox" id="cl-w" ${st.scrivi?'checked':''}><span>Claude può aggiungere ticket e note</span></label>
+      <b class="mini" style="display:block;margin-top:10px">Ultimi usi</b>${logH(st.log)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="cl-off" type="button">Scollega</button><button class="btn ghost" id="cl-new" type="button">Nuovo indirizzo</button></div>`;
+    const nw=$('#cl-new');if(nw)nw.onclick=async()=>{if(st.attivo&&!await uiConfirm('Il vecchio indirizzo smetterà di funzionare: dovrai incollare quello nuovo in Claude.'))return;try{const r=await dlApi('POST','api/mcp',{nuovo:true});draw(r,r.token);}catch(e){toast(errMsg(e),'err');}};
+    const off=$('#cl-off');if(off)off.onclick=async()=>{if(!await uiConfirm('Scollego Claude? L\'indirizzo smetterà di funzionare subito.'))return;try{draw(await dlApi('POST','api/mcp',{spegni:true}));}catch(e){toast(errMsg(e),'err');}};
+    const cp=$('#cl-copy');if(cp)cp.onclick=()=>{const i=$('#cl-url');i.select();navigator.clipboard?.writeText(i.value).then(()=>toast('Copiato','ok'),()=>document.execCommand('copy'));};
+    const upd=async()=>{try{const r=await dlApi('POST','api/mcp',{scrivi:$('#cl-w').checked,aree:[...el.querySelectorAll('[data-area]')].filter(x=>x.checked).map(x=>x.dataset.area)});st.aree=r.aree;st.scrivi=r.scrivi;}catch(e){toast(errMsg(e),'err');}};
+    el.querySelectorAll('[data-area]').forEach(x=>x.onchange=upd);const w=$('#cl-w');if(w)w.onchange=upd;};
+  draw(m);
+  $('#cl-save').onclick=async()=>{const st=$('#cl-st');try{const k=$('#cl-key').value.trim();if(k)await dlApi('POST','api/chiavi',{anthropic:k});
+    const r=await dlApi('POST','api/claude',{on:$('#cl-on').checked});MC.cl=r;
+    if(r.on&&!r.chiave){st.innerHTML='<span style="color:#ff2e93">Manca la chiave API: senza, la mascotte non può chiedere a Claude.</span>';return;}
+    closeModal();toast(r.on?'Mascotte collegata a Claude':'Salvato','ok');}catch(e){st.innerHTML=`<span style="color:#ff2e93">${esc(errMsg(e))}</span>`;}};}
 async function mailModal(){let c={};try{c=await dlApi('GET','api/mail');}catch(e){toast(errMsg(e),'err');return;}
   openModal(`<div class="mh"><h2>Email → ticket</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="mini" style="margin:-6px 0 12px">Crea una <b>casella email nuova solo per Capri</b> (per esempio un Gmail gratuito). Quando inoltri un'email a quell'indirizzo, il tablet la trasforma in un ticket con gli allegati. Valgono solo le email che arrivano dai tuoi indirizzi qui sotto: le altre vengono ignorate.</p>
@@ -3845,7 +3891,7 @@ $('#menu-btn').onclick=()=>{
     ${NATIVE?'':`<button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
-    ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-ia" type="button">✦ IA locale (sul tablet)</button><button class="btn" id="m-mail" type="button">${ico('ticket')}Email → ticket</button><button class="btn" id="m-claude" type="button">✳ Claude (connettore e mascotte)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -3871,6 +3917,7 @@ $('#menu-btn').onclick=()=>{
   else $('#m-beat').onclick=async()=>{const b=$('#m-beat');b.disabled=true;try{await beat();$('#m-beat-t').textContent=beatText();toast('Segnale inviato: Supabase resta attivo','ok');}catch(e){toast('Non riuscito: '+errMsg(e),'err');}b.disabled=false;};
   $('#m-bc').onclick=()=>{closeModal();bachecaOpen();};
   if($('#m-mail'))$('#m-mail').onclick=()=>{closeModal();mailModal();};
+  if($('#m-claude'))$('#m-claude').onclick=()=>{closeModal();claudeModal();};
   if($('#m-keys'))$('#m-keys').onclick=()=>{closeModal();keysModal();};
   if($('#m-ia'))$('#m-ia').onclick=()=>{closeModal();iaModal();};
   $('#m-wake').onclick=async()=>{
