@@ -125,6 +125,8 @@ async function loadAll(){
   for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
+  if(pl&&pl.eventType==='HELLO'){if(!S.siteVer)S.siteVer=pl.v;else if(pl.v&&pl.v!==S.siteVer&&!S.newVer){S.newVer=true;
+    toast('Capri è stato aggiornato','ok',{label:'Ricarica',fn:()=>location.reload()});}return;}
   if(pl&&pl.eventType==='RESYNC'){clearTimeout(S.rsT);S.rsT=setTimeout(()=>{loadAll().then(()=>{if(MU.reach===false)MU.reach=null;}).catch(()=>{});},300);return;}
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
   if(pl&&pl.eventType==='RELAY'){duoRecv(pl.m);return;}
@@ -4075,6 +4077,8 @@ async function start(session){
   movedBanner();
   try{SB.channel('docs-'+UID).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+UID},onRealtime).subscribe();}catch(e){}
   let lastLoad=Date.now();
+  // versione nuova sul tablet: quando torni sulla pagina, se non suona musica e non c'è una finestra aperta, ricarico da solo
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.newVer&&AU.paused&&!document.querySelector('.ov:not([hidden]),.uia'))location.reload();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20000&&!pendN&&!dirty.size&&!S.ed){lastLoad=Date.now();loadAll().catch(()=>{});}});
   setTimeout(()=>{if(!autoRan){autoRan=true;autoPrices(false);}},1200);
 }
@@ -4093,10 +4097,17 @@ async function tabletModal(){
       ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto':'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'#ff2e93')}
       ${row('Versione',`server ${esc(j.server)}${j.build?' · aggiornato il '+esc(j.build):''}`)}
       ${j.guardiano?row('Capri Guardiano',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'✓ veglia sul server':'✗ non installato o fermo',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'#3dff9a':'#ffb547'):''}
+      ${j.aggiornamento?row('Aggiornamento automatico',`${j.aggiornamento.on?'✓ acceso':'spento'}${j.aggiornamento.inCorso?' · in corso…':j.aggiornamento.nuova?` · nuova versione ${esc(j.aggiornamento.nuova)}${j.aggiornamento.attesa?' (aspetto: '+esc(j.aggiornamento.attesa)+')':''}`:''}`,j.aggiornamento.on?'#3dff9a':''):''}
+      ${j.aggiornamento&&j.aggiornamento.ultimo?row('Ultimo aggiornamento',`${new Date(j.aggiornamento.ultimo.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(j.aggiornamento.ultimo.msg)}`,j.aggiornamento.ultimo.ok?'':'#ff2e93'):''}
       ${j.ovunque!=null?row('Indirizzo unico',j.ovunque?'✓ acceso (casa e fuori)':'spento (fuori casa solo con Tailscale)'):''}</div>
       ${(j.spegnimenti||[]).length?`<h4 style="margin:16px 0 6px">Spento di recente</h4><div class="tb">${j.spegnimenti.slice(0,6).map(d=>row(new Date(d.da).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),`${d.min<120?d.min+' min':Math.round(d.min/60)+' ore'} · ${esc(d.causa)}`)).join('')}</div>`:''}
       ${(j.guardiano&&j.guardiano.eventi||[]).length?`<h4 style="margin:16px 0 6px">Interventi del Guardiano</h4><div class="tb">${j.guardiano.eventi.slice(0,5).map(e=>row(new Date(e.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),esc(e.t))).join('')}</div>`:''}
-      <p class="mini" style="margin-top:12px">Se qualcosa si ferma, il tablet lo riavvia da solo entro due minuti. In Termux: <code>capri diagnosi</code>.</p>`;}
+      ${j.aggiornamento?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="tb-upon" type="button">${j.aggiornamento.on?'Spegni':'Accendi'} l'aggiornamento automatico</button><button class="btn ghost" id="tb-upnow" type="button">Cerca aggiornamenti ora</button></div>
+      <p class="mini" style="margin-top:6px">Ogni ora (dalle 8 alle 23) il tablet controlla se c'è una versione nuova e si aggiorna da solo quando non ascolti musica. Se la versione nuova non parte, rimette quella di prima.</p>`:''}
+      <p class="mini" style="margin-top:12px">Se qualcosa si ferma, il tablet lo riavvia da solo entro due minuti. In Termux: <code>capri diagnosi</code>.</p>`;
+    const uo=$('#tb-upon');if(uo)uo.onclick=async()=>{try{await dlApi('POST','api/aggiornamento',{on:!j.aggiornamento.on});closeModal();tabletModal();}catch(e){toast(errMsg(e),'err');}};
+    const un=$('#tb-upnow');if(un)un.onclick=async()=>{un.disabled=true;un.textContent='Controllo…';try{const r=await dlApi('POST','api/aggiornamento',{ora:true});
+      toast(r.inCorso?'Aggiornamento partito: Capri si riavvia tra poco':r.nuova?'Nuova versione trovata':'Hai già l\'ultima versione','ok');closeModal();}catch(e){toast(errMsg(e),'err');un.disabled=false;}};}
   catch(e){const el=$('#tb-st');if(el)el.innerHTML=`<p>Il tablet non risponde: ${esc(errMsg(e))}</p>`;}
 }
 function bkDownloadModal(){

@@ -113,6 +113,13 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   max 150/giorno, `CAPRI_CLAUDE_URL` per le prove) → {comando} rieseguito con `mcRun(c,1)` oppure {risposta}.
 - Aiutanti di Claude Code in `.claude/agents/`: `tester`, `revisore-sicurezza` (solo lettura), `redattore-diario`. Attività programmata
   «Capri controllo settimanale» (lunedì 6:32 ora di Roma, nel cloud): errori di GitHub Actions, novità di yt-dlp e whisper.cpp → issue o PR da approvare.
+- Aggiornamento automatico (7 dic, al posto di `capri aggiorna`): `updCheck` ogni ora 8-23 (e 5 min dopo l'avvio) chiede `commits/main`
+  (`Accept: application/vnd.github.sha`); se nuovo e libero (`updWhyWait`: musica in ascolto negli ultimi 3 min via `UPD.audio` in `proxyMusic`, download,
+  copertine/generi/riconosci/nomi) copia `server/aggiorna-auto.sh` in `$DATI` e lo lancia `detached`: scarica il tar del commit, `node --check` di server/*.mjs,
+  `capri`→`capri.prev`, nuova→`capri`, `sh ~/.termux/boot/capri.sh`, 2 min di prova su `config.js`, altrimenti rollback (`capri.bad`); esito in
+  `$DATI/aggiornamento.json` → `DB.meta.autoUp` {on, sha, bad, latest, last, wait} (`updReadResult` a ogni controllo). `/api/aggiornamento` {on}|{ora};
+  riga e pulsanti in Stato del tablet. SSE `HELLO {v: sha1 di index.html}` → la pagina propone «Ricarica» (e ricarica da sola tornando visibile se la musica è ferma).
+  Solo con `TERMUX` (prove: `CAPRI_UPD_PROVA=1 CAPRI_UPD_API CAPRI_UPD_TAR CAPRI_BOOT`, sandbox `/tmp/updt`).
 - Accesso da remoto: `openssh` in Termux, `sshd` solo su 127.0.0.1:8022 (password Termux, `~/.termux_authinfo`), esposto solo in Tailscale con
   `tailscale serve --tcp=2222`; avviato da boot e guardiano; `capri remoto` mostra come collegarsi (`capri remoto password` la cambia).
 - `capri pubblico [ore]` (predefinito 2): Tailscale Funnel su 443 → Capri raggiungibile da internet senza Tailscale; si richiude da solo

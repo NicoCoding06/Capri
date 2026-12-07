@@ -48,6 +48,8 @@ const LAN_ON = !has('--senza-casa');
 const SUPA = { url: process.env.CAPRI_SUPABASE_URL || 'https://vwprxhnprbbjfwgkrciy.supabase.co', key: 'sb_publishable_cccF3AAYDzOD7IdZgmlt6g_PWwMdBAu' };
 const VERSION = '1.1';
 const STARTED = Date.now();
+// impronta della versione del sito: se cambia mentre una pagina è aperta, la pagina propone di ricaricarsi
+const SITE_VER = (() => { try { return createHash('sha1').update(fs.readFileSync(path.join(SITE, 'index.html'))).digest('hex').slice(0, 12); } catch (e) { return ''; } })();
 const BUILD = (() => { try { return fs.readFileSync(path.join(SITE, 'server', 'versione.txt'), 'utf8').trim(); } catch (e) { return ''; } })();
 
 await import(pathToFileURL(path.join(SITE, 'digest.js')).href);
@@ -311,6 +313,55 @@ async function claudeAsk(testo, ctx) {
   return { comando, risposta: comando ? '' : (risposta || 'Non saprei, scusa.') };
 }
 
+// ------------------------------------------------------------------ aggiornamento automatico (al posto di «capri aggiorna»)
+// Ogni ora (dalle 8 alle 23) il tablet chiede a GitHub qual è l'ultima versione di Capri. Se è nuova e nessuno sta ascoltando musica
+// o scaricando, lancia server/aggiorna-auto.sh staccato dal server (che verrà riavviato): scarica, controlla, scambia le cartelle,
+// riavvia e, se la versione nuova non risponde, rimette quella di prima. Il risultato torna in aggiornamento.json.
+const UPD = { busy: false, audio: 0, timer: null };
+const UPD_API = process.env.CAPRI_UPD_API || 'https://api.github.com/repos/NicoCoding06/Capri/commits/main';
+const UPD_TAR = process.env.CAPRI_UPD_TAR || 'https://codeload.github.com/NicoCoding06/Capri/tar.gz/';
+const updCfg = () => (DB.meta.autoUp = DB.meta.autoUp || { on: true });
+function updReadResult() { // esito dell'ultimo aggiornamento (scritto dallo script, letto al riavvio)
+  try {
+    const r = JSON.parse(fs.readFileSync(path.join(DATA, 'aggiornamento.json'), 'utf8')), c = updCfg();
+    if (!r || !r.at || r.at <= (c.lastAt || 0)) return;
+    c.lastAt = r.at; c.last = { at: r.at, ok: !!r.ok, msg: String(r.msg || '').slice(0, 200), sha: r.sha };
+    if (r.ok) { c.sha = r.sha; delete c.bad; } else c.bad = r.sha; // una versione che non parte non si riprova (aspetta la successiva)
+    save();
+  } catch (e) { /* nessun aggiornamento automatico ancora */ }
+}
+function updWhyWait() {
+  if (now() - UPD.audio < 3 * 60e3) return 'stai ascoltando musica';
+  if (YT.jobs.some((j) => !['fatto', 'errore'].includes(j.st))) return 'sta scaricando musica';
+  if (CV.run || GN.run || ID.run || NM.run) return 'sta sistemando la libreria musicale';
+  return '';
+}
+async function updCheck(force) {
+  updReadResult(); // il server nuovo parte prima che lo script scriva l'esito: lo rileggo a ogni controllo
+  const c = updCfg();
+  if ((!c.on && !force) || UPD.busy) return c;
+  if (!TERMUX && !process.env.CAPRI_UPD_PROVA) return c; // solo sul tablet (sul PC di prova non si tocca niente)
+  const h = rome(new Date()).hour;
+  if (!force && (h < 8 || h > 23)) return c;
+  let sha = '';
+  try { sha = (await (await fetch(UPD_API, { headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'Capri' }, signal: AbortSignal.timeout(15000) })).text()).trim(); } catch (e) { c.err = 'GitHub non risponde'; return c; }
+  c.checked = now(); c.latest = sha; delete c.err;
+  if (!/^[0-9a-f]{40}$/.test(sha) || sha === c.sha || sha === c.bad) { delete c.wait; save(); return c; }
+  const why = force ? '' : updWhyWait();
+  if (why) { c.wait = why; save(); return c; }
+  delete c.wait; UPD.busy = true; save(0);
+  const script = path.join(DATA, 'aggiorna-auto.sh');
+  fs.copyFileSync(path.join(HERE, 'aggiorna-auto.sh'), script); // copia fuori dalla cartella che verrà sostituita
+  log('⬆ Aggiornamento automatico alla versione', sha.slice(0, 7));
+  const ch = spawn('sh', [script, SITE, DATA, UPD_TAR + sha, sha], { detached: true, stdio: 'ignore', env: { ...process.env, CAPRI_PORTA: String(PORT) } });
+  ch.unref();
+  ch.on('exit', () => { UPD.busy = false; updReadResult(); }); // in prova il server non viene riavviato: leggo subito l'esito
+  return c;
+}
+updReadResult(); setTimeout(updReadResult, 150e3);
+setTimeout(() => updCheck().catch(() => {}), 5 * 60e3);
+setInterval(() => updCheck().catch(() => {}), 60 * 60e3);
+
 // ------------------------------------------------------------------ musica (programma Python sullo stesso dispositivo)
 const COVER_DIR = path.join(DATA, 'copertine'); fs.mkdirSync(COVER_DIR, { recursive: true });
 const MUSIC = { proc: null, ok: false, info: null, stop: has('--senza-musica') };
@@ -365,6 +416,7 @@ async function musicDeletions() {
   DB.meta.musicDel = want; save();
 }
 function proxyMusic(req, res, rest) {
+  if (rest.startsWith('/a/')) UPD.audio = now(); // qualcuno sta ascoltando: l'aggiornamento automatico aspetta
   const h = {};
   for (const k of ['range', 'if-range', 'if-none-match', 'if-modified-since']) if (req.headers[k]) h[k] = req.headers[k];
   const up = http.request({ host: '127.0.0.1', port: MUSIC_PORT, path: rest, method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: h }, (r) => {
@@ -1176,6 +1228,7 @@ async function tabletStatus() {
     yt: !!ytBin(), ffmpeg: !!ffmpegBin(), indirizzi: { fuori: DB.meta.url || '', casa: DB.meta.lan || '' },
     spegnimenti: (DB.meta.downs || []).slice(0, 10), guardiano: { visto: DB.meta.guardianoVisto || 0, eventi: (DB.meta.guardiano || []).slice(0, 10) },
     ovunque: fs.existsSync(path.join(DATA, 'ovunque')), riavvioTablet: now() - os.uptime() * 1000,
+    aggiornamento: (() => { updReadResult(); const c = updCfg(); return { on: !!c.on, versione: (c.sha || '').slice(0, 7), nuova: c.latest && c.latest !== c.sha && c.latest !== c.bad ? c.latest.slice(0, 7) : '', controllato: c.checked || 0, attesa: c.wait || '', ultimo: c.last || null, err: c.err || '', inCorso: UPD.busy }; })(),
   };
 }
 
@@ -1383,7 +1436,7 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...SEC });
-    res.write('retry: 3000\n\n'); clients.add(res);
+    res.write('retry: 3000\n\n'); res.write(`data: ${JSON.stringify({ eventType: 'HELLO', v: SITE_VER })}\n\n`); clients.add(res);
     req.on('close', () => clients.delete(res)); return;
   }
   if (p === '/api/docs' && m === 'GET') {
@@ -1642,6 +1695,10 @@ async function api(req, res, u, ip) {
     return fail(res, 400, 'richiesta non valida');
   }
   if (p === '/api/sveglia' && m === 'GET') return send(res, 200, { run: ALARM.run, cur: ALARM.cur });
+  if (p === '/api/aggiornamento' && m === 'POST') { const b = await readJson(req), c = updCfg();
+    if ('on' in b) { c.on = !!b.on; save(); }
+    if (b.ora) { delete c.bad; await updCheck(true); }
+    return send(res, 200, (await tabletStatus()).aggiornamento); }
   if (p === '/api/stato/tablet') return send(res, 200, await tabletStatus());
   if (p === '/api/stato') return send(res, 200, { casa: DB.meta.lan || '', server: VERSION, musica: MUSIC.ok, cartellaMusica: musicFolder(), backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, url: DB.meta.url || '' });
   fail(res, 404, 'non trovato');
