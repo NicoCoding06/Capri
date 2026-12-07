@@ -333,7 +333,9 @@ function swipeRows(root,sel,acts){let S2=null;
   root.addEventListener('click',e=>{if(Date.now()-SWIPED<450){e.stopPropagation();e.preventDefault();}},true);
 }
 /* suggerimenti che compaiono una sola volta, per far scoprire i gesti */
-function hintOnce(k,msg){try{if(localStorage.getItem('capri-hint-'+k))return;localStorage.setItem('capri-hint-'+k,'1');}catch(e){return;}setTimeout(()=>toast('💡 '+msg,''),900);}
+function hintOnce(k,msg){const v=S.view;try{if(localStorage.getItem('capri-hint-'+k))return;}catch(e){return;}
+  // il suggerimento compare solo se sei ancora nella sezione a cui si riferisce (altrimenti riprova la prossima volta)
+  setTimeout(()=>{if(S.view!==v)return;try{localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');},900);}
 /* rimanda un ticket: scelte rapide */
 function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat=((6-wd+7)%7)||7;
   const opts=[[1,'Domani'],[2,'Dopodomani'],[sat,'Sabato'],[mon,'Lunedì prossimo'],[7,'Tra una settimana'],[30,'Tra un mese']];
@@ -1590,6 +1592,7 @@ function mcMount(){if(MC.el)return;const host=$('#v-capri');if(!host)return;cons
   mcSay(mcGreet(),false);}
 /* entrare nella schermata dell'assistente */
 function mcEnter(){mcMount();if(!MC.el)return;mcState(MC.rec?'listen':'idle');mcClock();mcCards();clearInterval(MC.tick);MC.tick=setInterval(()=>{if(S.view!=='capri'){clearInterval(MC.tick);return;}mcClock();mcCards();},15000);
+  if(!UID)return; // prima del login: niente richieste (risponderebbero 401); mcEnter viene richiamata dopo l'accesso
   mcVoce().then(()=>mcSetup());
   dlApi('GET','api/claude').then(r=>{MC.cl=r;}).catch(()=>{});
   if(MC.pending){MC.pending=false;setTimeout(mcTap,60);}}
