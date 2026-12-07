@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-QRn1p0aTKIyBzQGD4dw2Bj9lijsHmLVQMrGDdzhoIrs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-s+KPMZi8fkIeBWUC41wDHpmrenLGus80iRxyJOajZ7g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -5633,8 +5633,13 @@ AU.addEventListener('timeupdate',()=>{mTime();if(Math.floor(AU.currentTime)%10==
 AU.addEventListener('play',mUI);AU.addEventListener('pause',()=>{mUI();mSave();});AU.addEventListener('loadedmetadata',mTime);
 AU.addEventListener('playing',()=>{MU.errs=0;MU.retryId=null;MU.reach=true;const g=$('#mu-go');if(g)g.hidden=true;});
 /* il brano dopo parte subito: mentre suona quello attuale chiedo al tablet l'inizio del prossimo (il file resta «caldo») */
-AU.addEventListener('playing',()=>{clearTimeout(MU.pfT);MU.pfT=setTimeout(()=>{const nx=MU.queue[MU.qi+1];if(!nx||MU.pfId===nx||!muOnline()||OFF.ids().has(nx))return;MU.pfId=nx;const u=muUrl('a',nx);
-  if(u)fetch(u,{headers:{Range:'bytes=0-262143'},credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{});},5000);}); /* senza no-store: l'inizio del brano resta nella cache del browser */
+/* giro 16: l'inizio di un brano si chiede in anticipo (resta nella cache del browser, vedi giro 15):
+   il successivo in coda 1,5 s dopo che quello attuale è partito (prima 5 s: chi salta subito non ne approfittava).
+   Niente anticipo al tocco di una riga: la richiesta vera partirebbe insieme e i due download si intralcerebbero. */
+function mPrefetch(id){if(!id||MU.pf.has(id)||!muOnline()||OFF.ids().has(id))return;MU.pf.add(id);if(MU.pf.size>40)MU.pf.delete(MU.pf.values().next().value);
+  const u=muUrl('a',id);if(u)fetch(u,{headers:{Range:'bytes=0-262143'},credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{MU.pf.delete(id);});}
+MU.pf=new Set();
+AU.addEventListener('playing',()=>{clearTimeout(MU.pfT);MU.pfT=setTimeout(()=>mPrefetch(MU.queue[MU.qi+1]),1500);}); /* senza no-store: l'inizio del brano resta nella cache del browser */
 AU.addEventListener('ended',()=>{if(MU.loadedId&&MU.countSrc!==AU.src&&AU.duration<=30){MU.countSrc=AU.src;mCount(MU.loadedId);}if(SLEEP.eot){SLEEP.eot=false;mUI();return;}mNext(true);});
 /* ---------- musica che non si ferma: ripresa dopo un buco di rete ----------
    Prima: dopo ~30 s senza rete il browser dava errore, Capri riprovava UNA volta e poi saltava brani o si fermava a 0:00
