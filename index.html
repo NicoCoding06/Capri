@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-TMBRALSdKbOEA2QP+ijc2AXSniAOHAWbEdlVybZwY+I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-GcpypG80igjTmbFa1pOMzPl6DqAGd3pcJAcq4rOYccQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -2427,12 +2427,24 @@ function renderTickets(){try{tFoldUpd();}catch(e){}if(S.view==='ticket'&&matchMe
   const g=$('#t-grid');const list=tFiltered();
   if(!list.length){
     g.innerHTML=S.tickets.length?`<div class="empty">${ico('search')}<b>Nessun ticket con questi filtri</b>Cambia i filtri qui sopra per vedere gli altri.</div>`:`<div class="empty">${ico('ticket')}<b>Nessun ticket, per ora</b>Premi “Nuovo ticket” per aprire il primo: titolo, macrocategoria, urgenza, scadenza, descrizione e allegati.</div>`;
-    return;
+    g.dataset.mk='';return;
   }
-  if(S.tf.view==='col'){g.classList.add('kbw');g.innerHTML=kanbanHtml();return;}
+  if(S.tf.view==='col'){g.classList.add('kbw');g.innerHTML=kanbanHtml();g.dataset.mk='';return;}
   g.classList.remove('kbw');
-  g.innerHTML=list.map(tCard).join('');
+  morphList(g,list.map(t=>({k:t.id,h:tCard(t)})));
 }
+/* aggiornamento «a chiave» (giro 11): invece di ricostruire tutto l'elenco a ogni modifica, tiene le schede uguali a prima,
+   sostituisce solo quelle cambiate e sposta quelle che hanno cambiato posto. Niente salti, niente animazioni ripartite,
+   e il browser ridisegna solo ciò che è davvero diverso. Ogni elemento ricorda l'HTML da cui è nato (_h) per il confronto. */
+function morphList(g,items){
+  if(g.dataset.mk!=='1'){g.innerHTML=items.map(x=>x.h).join('');[...g.children].forEach((el,i)=>{if(items[i])el._h=items[i].h;});g.dataset.mk='1';return;}
+  const old=new Map();for(const el of [...g.children]){const k=el.dataset.id||el.dataset.nid;if(k&&!old.has(k))old.set(k,el);else el.remove();}
+  const tpl=document.createElement('template');let prev=null;
+  for(const x of items){let el=old.get(x.k);
+    if(el&&el._h===x.h)old.delete(x.k);
+    else{tpl.innerHTML=x.h;const n=tpl.content.firstElementChild;if(!n)continue;n._h=x.h;if(el){el.replaceWith(n);old.delete(x.k);}el=n;}
+    const want=prev?prev.nextElementSibling:g.firstElementChild;if(want!==el)g.insertBefore(el,want);prev=el;}
+  old.forEach(el=>el.remove());}
 const KBC=[['aperto','Aperto'],['corso','In corso'],['attesa','In attesa'],['fatto','Fatto']];
 function kanbanHtml(){const f=S.tf,q=norm(f.q||'');
   const ok=t=>(!f.cat||t.cat===f.cat)&&(!+f.urg||(t.urg||2)===+f.urg)&&(!q||norm(t.title+' '+(t.desc||'')).includes(q));
@@ -3463,10 +3475,11 @@ function nCard(n,mini){
   <small>${fmtTime(n.upd||n.created)}${lista&&items.length?` · ${done}/${items.length} fatte`:''}</small></div>`;
 }
 function renderNotes(){
-  const g=$('#n-grid');if(S.nf.f==='leggi'&&LOCAL){g.classList.add('ltw');return renderLetture(g);}g.classList.remove('ltw');const list=nFiltered();
+  const g=$('#n-grid');if(S.nf.f==='leggi'&&LOCAL){g.classList.add('ltw');g.dataset.mk='';return renderLetture(g);}g.classList.remove('ltw');const list=nFiltered();
   $('#n-sum').innerHTML=S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${S.notes.some(n=>n.pin)?`, ${S.notes.filter(n=>n.pin).length} fissate in alto e nella pagina Oggi`:''}. Si salvano da sole mentre scrivi.`:'Appunti, idee e liste (anche quella della spesa). Si salvano da sole.';
   if(!S.ready)return;
-  g.innerHTML=list.length?list.map(n=>nCard(n)).join(''):(S.notes.length?`<div class="empty">${ico('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${ico('note')}<b>Nessuna nota</b>Premi “Nuova nota” per scrivere un appunto o una lista.</div>`);
+  if(list.length)return morphList(g,list.map(n=>({k:n.id,h:nCard(n)})));g.dataset.mk='';
+  g.innerHTML=(S.notes.length?`<div class="empty">${ico('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${ico('note')}<b>Nessuna nota</b>Premi “Nuova nota” per scrivere un appunto o una lista.</div>`);
 }
 /* ---------- intelligenza artificiale locale (llama.cpp sul tablet): stato ---------- */
 const AI={ok:false,stato:null};
