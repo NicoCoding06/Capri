@@ -330,15 +330,18 @@ function swipeRows(root,sel,acts){let S2=null;
     const ok=Math.abs(S2.dx)>90;if(ok!==S2.ok){S2.ok=ok;S2.r.classList.toggle('swr-ok',ok);if(ok&&navigator.vibrate)navigator.vibrate(10);}});
   const end=e=>{if(!S2||e.pointerId!==S2.id)return;const s=S2;S2=null;if(!s.on)return;SWIPED=Date.now();
     s.r.classList.add('swr-back');s.r.style.transform='';setTimeout(()=>{s.r.classList.remove('swr','swr-ok','swr-back');delete s.r.dataset.sw;},280);
-    if(Math.abs(s.dx)>90){const a=s.dx>0?acts.right:acts.left;if(a)a.fn(s.r);}};
+    if(Math.abs(s.dx)>90){const a=s.dx>0?acts.right:acts.left;if(a){hintDone('tkswipe');a.fn(s.r);}}};
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
   root.addEventListener('click',e=>{if(Date.now()-SWIPED<450){e.stopPropagation();e.preventDefault();}},true);
 }
 /* suggerimenti che compaiono una sola volta, per far scoprire i gesti */
+/* hai già usato il gesto: il suggerimento non serve più (lo segno come visto e tolgo quello sullo schermo) */
+function hintDone(k){try{localStorage.setItem('capri-hint-'+k,'1');}catch(e){}const t=HINTS[k];if(t&&t.isConnected){t.classList.add('out');setTimeout(()=>t.remove(),260);}}
+const HINTS={};
 function hintOnce(k,msg){const v=S.view;try{if(localStorage.getItem('capri-hint-'+k))return;}catch(e){return;}
   // il suggerimento compare solo se sei ancora nella sezione a cui si riferisce (altrimenti riprova la prossima volta)
   // …e non sopra una finestra aperta (copriva i campi del nuovo ticket)
-  setTimeout(()=>{if(S.view!==v||!OV.hidden)return;try{localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');},900);}
+  setTimeout(()=>{if(S.view!==v||!OV.hidden)return;try{if(localStorage.getItem('capri-hint-'+k))return;localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');HINTS[k]=$('#toasts').lastElementChild;},900);}
 /* rimanda un ticket: scelte rapide */
 function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat=((6-wd+7)%7)||7;
   const opts=[[1,'Domani'],[2,'Dopodomani'],[sat,'Sabato'],[mon,'Lunedì prossimo'],[7,'Tra una settimana'],[30,'Tra un mese']];
