@@ -203,6 +203,9 @@ const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webm
 const ZC = new Map();
 function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }
 function zip(buf, e) { return e === 'br' ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : zlib.gzipSync(buf, { level: 6 }); }
+// file statici (giro 9): la prima risposta usa la compressione veloce, intanto in sottofondo si prepara quella massima
+// (brotli 11: index.html da ~210 a ~186 KB) che sostituisce la copia in cache ZC: chi apre Capri da fuori casa scarica meno
+function zipBest(key, c, raw) { zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, (err, z) => { const cur = ZC.get(key); if (!err && cur && cur.tag === c.tag && z.length < cur.body.length) cur.body = z; }); }
 function sendZ(req, res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
   const b = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)), e = enc(req);
   if (!e || b.length < 2048) return send(res, code, b, type, extra);
@@ -218,7 +221,7 @@ async function serveStatic(req, res, p) {
     const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}${e ? '-' + e : ''}"`;
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, { ETag: tag, 'Cache-Control': 'no-cache', ...SEC }); res.end(); return true; }
     let c = ZC.get(f + e);
-    if (!c || c.tag !== tag) { const raw = await fsp.readFile(f); c = { tag, body: e && raw.length > 1024 ? zip(raw, e) : raw, z: e && raw.length > 1024 }; ZC.set(f + e, c); }
+    if (!c || c.tag !== tag) { const raw = await fsp.readFile(f); c = { tag, body: e && raw.length > 1024 ? zip(raw, e) : raw, z: e && raw.length > 1024 }; ZC.set(f + e, c); if (c.z && e === 'br' && raw.length > 32768) zipBest(f + e, c, raw); }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': c.body.length, 'Cache-Control': 'no-cache', ETag: tag, ...(c.z ? { 'Content-Encoding': e, Vary: 'Accept-Encoding' } : {}), ...SEC });
     res.end(req.method === 'HEAD' ? undefined : c.body);
   } catch (e) { fail(res, 404, 'non trovato'); }
