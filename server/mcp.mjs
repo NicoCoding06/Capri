@@ -147,6 +147,7 @@ export function createMcp({ docs, meta, add, today, log, save }) {
     if (hits.length >= 60) { send(res, 429, { error: 'troppe richieste, riprova tra un minuto' }); return; }
     hits.push(t);
     let body; try { body = await readJson(req); } catch (e) { send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON non valido' } }); return; }
+    if (Array.isArray(body)) for (let i = 1; i < Math.min(body.length, 20); i++) hits.push(t); // un pacchetto di N richieste conta N
     if (Array.isArray(body)) {
       const out = (await Promise.all(body.slice(0, 20).map(rpc))).filter(Boolean);
       if (!out.length) { res.writeHead(202); res.end(); return; }
