@@ -1559,8 +1559,10 @@ async function mcVoce(){if(!LOCAL)return null;try{MC.voce=await dlApi('GET','api
 function mcSetup(){const box=MC.el&&MC.el.querySelector('.mc-setup');if(!box)return;const v=MC.voce;clearTimeout(MC.poll);
   if(!LOCAL){box.innerHTML='<p class="mini">La voce funziona con Capri sul tablet. Qui puoi scrivere i comandi.</p>';return;}
   if(!v){box.innerHTML='';return;}
-  if(v.pronta){box.innerHTML=`<div class="seg mc-mod" role="group" aria-label="Precisione della voce"><button type="button" data-mod="base" class="${v.mod==='base'?'on':''}">Veloce</button><button type="button" data-mod="small" class="${v.mod==='small'?'on':''}">Precisa</button></div><span class="mini mc-ms">${v.misura?'Misuro la velocità del tablet (una volta sola)…':v.ultimo>=100?`ultima frase in ${(v.ultimo/1000).toFixed(1)} s`:''}</span>`+(window.isSecureContext?'':'<p class="mini">🔒 Il microfono funziona solo con l\'indirizzo con il lucchetto (https://…ts.net). Qui puoi scrivere i comandi.</p>');
-    box.querySelectorAll('[data-mod]').forEach(b=>b.onclick=async()=>{if(b.classList.contains('on'))return;try{MC.voce=await dlApi('POST','api/voce',{modello:b.dataset.mod});}catch(e){toast(errMsg(e),'err');}mcSetup();});
+  if(v.pronta){box.innerHTML=`<div class="seg mc-mod" role="group" aria-label="Precisione della voce"><button type="button" data-mod="base" class="${v.mod==='base'?'on':''}">Veloce</button><button type="button" data-mod="small" class="${v.mod==='small'?'on':''}">Precisa</button><button type="button" data-mod="turbo" class="${v.mod==='turbo'?'on':''}">Massima</button></div><span class="mini mc-ms">${v.misura?'Misuro la velocità del tablet (una volta sola)…':v.ultimo>=100?`ultima frase in ${(v.ultimo/1000).toFixed(1)} s`:''}</span>`+(window.isSecureContext?'':'<p class="mini">🔒 Il microfono funziona solo con l\'indirizzo con il lucchetto (https://…ts.net). Qui puoi scrivere i comandi.</p>');
+    box.querySelectorAll('[data-mod]').forEach(b=>b.onclick=async()=>{if(b.classList.contains('on'))return;
+      if(b.dataset.mod==='turbo'&&!await uiConfirm('«Massima» usa Whisper large-v3-turbo: capisce l\'italiano molto meglio, ma è un download di 550 MB, usa circa 1 GB di memoria del tablet ed è circa 3 volte più lento di «Precisa». Lo provo?'))return;
+      try{MC.voce=await dlApi('POST','api/voce',{modello:b.dataset.mod});}catch(e){toast(errMsg(e),'err');}mcSetup();});
     if(v.misura)MC.poll=setTimeout(async()=>{await mcVoce();mcSetup();},4000);return;}
   if(v.installo||v.scarico){box.innerHTML=`<p class="mini">Preparo la voce sul tablet${v.installo?`: ${esc(v.installo.step)}…`:''}${v.scarico?` · modello ${v.scarico.pct}% (${v.scarico.mb} MB)`:''}</p><div class="dlb"><i style="width:${v.scarico?v.scarico.pct:12}%"></i></div><p class="mini">La prima volta può servire qualche minuto: intanto puoi usare Capri, continua da solo.</p>`;
     MC.poll=setTimeout(async()=>{await mcVoce();mcSetup();if(MC.voce&&MC.voce.pronta)dlApi('POST','api/voce',{scalda:true}).catch(()=>{});},2500);return;}
@@ -1618,7 +1620,7 @@ function mcTap(){if(!MC.el)return;if(MC.busy)return;if(MC.rec){mcStop(false);ret
   mcListen();}
 /* registrazione: Web Audio, si ferma da sola quando smetti di parlare */
 async function mcListen(){let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:false,autoGainControl:false}});}
   catch(e){mcHint(e&&e.name==='NotAllowedError'?'Non ho il permesso del microfono: consentilo nelle impostazioni del browser.':'Non riesco ad aprire il microfono.');return;}
   const C=window.AudioContext||window.webkitAudioContext,ac=new C();try{await ac.resume();}catch(e){}
   // pezzi da 2048 campioni (~45 ms): il rumore di fondo è il pezzo più silenzioso visto finora, la voce è almeno 3 volte tanto.
@@ -1636,9 +1638,16 @@ function mcStop(cancel){const r=MC.rec;if(!r)return;MC.rec=null;try{r.pr.disconn
   if(!r.speech()){mcState('idle');mcHint('Non ti ho sentito: tocca e riprova.');return;}
   // tengo da ~0,3 s prima della voce alla fine (meno silenzio = meno frasi inventate da Whisper) e porto il volume a un livello pieno
   const from=Math.max(0,r.first()-Math.ceil(.3*r.rate/2048)),parts=r.bufs.slice(from);let n=0;for(const b of parts)n+=b.length;const all=new Float32Array(n);let o=0;for(const b of parts){all.set(b,o);o+=b.length;}
-  let pk=0;for(let i=0;i<all.length;i++){const v=Math.abs(all[i]);if(v>pk)pk=v;}if(pk>0&&pk<.7){const g=Math.min(8,.85/pk);for(let i=0;i<all.length;i++)all[i]*=g;}
-  const pad=new Float32Array(Math.round(.25*16000)),x=mcDown(all,r.rate,16000),out=new Float32Array(x.length+pad.length*2);out.set(x,pad.length);
-  mcSend(mcWav(out,16000));}
+  // volume: porto la voce a un livello medio costante (RMS ≈ -20 dB) senza far tagliare i picchi; un colpo secco non abbassa più tutta la frase
+  let pk=0,sq=0;for(let i=0;i<all.length;i++){const v=Math.abs(all[i]);if(v>pk)pk=v;sq+=v*v;}const rms=Math.sqrt(sq/Math.max(1,all.length));
+  if(pk>0){const g=Math.max(.5,Math.min(10,.1/Math.max(rms,1e-4),.95/pk));for(let i=0;i<all.length;i++)all[i]*=g;}
+  mcState('think');
+  mcResample(all,r.rate).then(x=>{const pad=new Float32Array(Math.round(.25*16000)),out=new Float32Array(x.length+pad.length*2);out.set(x,pad.length);mcSend(mcWav(out,16000));});}
+/* da 48 kHz a 16 kHz con il ricampionatore del browser (filtro anti-aliasing vero) e un passa-alto a 80 Hz che toglie rimbombo e vibrazioni.
+   Prima: media mobile + un campione ogni 3, che lasciava «ripiegare» i suoni acuti dentro la voce e ammorbidiva s, z, t (importanti in italiano). */
+async function mcResample(x,from){try{const n=Math.ceil(x.length*16000/from),oc=new OfflineAudioContext(1,n,16000),b=oc.createBuffer(1,x.length,from);b.copyToChannel(x,0);
+  const s=oc.createBufferSource();s.buffer=b;const hp=oc.createBiquadFilter();hp.type='highpass';hp.frequency.value=80;hp.Q.value=.7;s.connect(hp);hp.connect(oc.destination);s.start();
+  return (await oc.startRendering()).getChannelData(0);}catch(e){return mcDown(x,from,16000);}}
 /* da 48 kHz a 16 kHz: filtro passa-basso semplice (media mobile) e poi un campione ogni 3, con interpolazione se il rapporto non è intero */
 function mcDown(x,from,to){if(from===to)return x;const k=from/to,n=Math.floor(x.length/k),y=new Float32Array(n),w=Math.max(1,Math.round(k));
   const sm=new Float32Array(x.length);let acc=0;for(let i=0;i<x.length;i++){acc+=x[i];if(i>=w)acc-=x[i-w];sm[i]=acc/Math.min(i+1,w);}
@@ -1651,8 +1660,28 @@ async function mcSend(wav){MC.busy=true;mcState('think');const t0=Date.now();
     if(!r.ok)throw new Error(j.message||j.error||'Il tablet non ha capito ('+r.status+')');
     MC.busy=false;if(MC.voce)MC.voce.ultimo=j.ms||Date.now()-t0;const ms=MC.el&&MC.el.querySelector('.mc-ms');if(ms)ms.textContent=`ultima frase in ${((j.ms||Date.now()-t0)/1000).toFixed(1)} s`;
     if(!j.testo){mcState('idle');mcHint('Non ho capito le parole: riprova un po\' più vicino.');return;}
-    await mcDo(j.testo);}
+    await mcDo(mcFix(j.testo));}
   catch(e){MC.busy=false;mcState('err');mcSay(errMsg(e),false);setTimeout(()=>{if(MC.st==='err')mcState('idle');},2500);}}
+/* Whisper scrive i nomi come li sente («sfera e basta», «tiket»): li riporto alla grafia giusta confrontandoli con le parole che Capri conosce
+   (artisti, playlist, album, generi, sezioni e comandi). Solo se sono molto simili (≥ 80%) e lunghi almeno 5 lettere. */
+const mcNorm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+function mcLev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
+function mcVocab(){if(MC.vocab&&MC.vocab.n===MU.lib.length+muPls().length)return MC.vocab.m;const m=new Map(),add=w=>{w=String(w||'').trim();const k=mcNorm(w);if(k.length>=4&&!m.has(k))m.set(k,w);};
+  for(const t of MU.lib){add(artMain(t.a));add(t.al);}muPls().forEach(p=>add(p.name));gFams().forEach(g=>add(g.n||g.name));
+  MC.vocab={n:MU.lib.length+muPls().length,m};return m;}
+function mcFix(text){
+  // solo nei comandi per la musica («metti …», «suona …»): un ticket o una nota dettati restano parola per parola come li hai detti
+  const mm=String(text||'').match(/^(\s*(?:metti(?:mi)?|suona(?:mi)?|riproduci|fammi (?:sentire|ascoltare)|voglio (?:sentire|ascoltare)|ascolt\w*|play|fai partire|vorrei (?:sentire|ascoltare))\b\s*)(.*)$/i);
+  if(!mm||!MU.lib||!MU.lib.length)return text;return mm[1]+mcFixWords(mm[2]);}
+function mcFixWords(text){const words=String(text||'').trim().split(/\s+/).filter(Boolean);if(!words.length)return text;const V=mcVocab(),out=[];
+  for(let i=0;i<words.length;){let best=null;
+    for(let n=Math.min(4,words.length-i);n>=1;n--){const span=words.slice(i,i+n).join(' '),k=mcNorm(span);if(k.length<5)continue;
+      if(V.has(k)){best={n,w:V.get(k)};break;}
+      for(const[vk,vw]of V){if(Math.abs(vk.length-k.length)>2)continue;const sim=1-mcLev(k,vk)/Math.max(k.length,vk.length);if(sim>=.8&&(!best||sim>best.sim))best={n,w:vw,sim};}
+      if(best)break;}
+    if(best){const tail=(words[i+best.n-1].match(/[.,!?;:]+$/)||[''])[0];out.push(best.w+tail);i+=best.n;}else{out.push(words[i]);i++;}}
+  return out.join(' ');}
 async function mcDo(text){mcLog('me',text.trim());MC.busy=true;mcState('think');
   let r;try{r=await mcRun(text);}catch(e){r={say:'Qualcosa è andato storto: '+errMsg(e)};}
   MC.busy=false;mcState('idle');mcCards();await mcSay(r.say,true);}

@@ -11,6 +11,8 @@ import { spawn } from 'node:child_process';
 export const MODELS = {
   base: { name: 'Whisper base (multilingue, q5_1)', file: 'ggml-base-q5_1.bin', size: 59.7e6 },
   small: { name: 'Whisper small (più preciso, più lento, q5_1)', file: 'ggml-small-q5_1.bin', size: 190e6 },
+  // il migliore per l'italiano tra quelli che un tablet può far girare: encoder grande, decoder a 4 strati (circa 3 volte più lento di small)
+  turbo: { name: 'Whisper large-v3-turbo (il più preciso, q5_0)', file: 'ggml-large-v3-turbo-q5_0.bin', size: 574e6 },
 };
 const HF = process.env.CAPRI_VOCE_MODEL_URL || 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/';
 const PORT = 8092;

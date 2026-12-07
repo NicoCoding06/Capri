@@ -102,6 +102,9 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   normalizza il volume e aggiunge 0,25 s di silenzio ai lati; soglia = 3,2 × il pezzo più silenzioso, stop dopo 1,3 s di silenzio. Comandi senza IA in `mcRun`: Pomodoro, lettore (pausa/salta/indietro),
   ticket (`parseQuick`), note, meteo, riepilogo (`morningText`), sezioni, musica (`mcPick`: generi `MC_GEN`, playlist, artisti, album, brani con `mcSim`).
   Risposte a voce con speechSynthesis (it-IT); `mcUnlock` sblocca audio e voce dentro il tocco (iPhone). Microfono solo in HTTPS.
+  Voce più pulita (7 dic): microfono senza noiseSuppression/autoGainControl (echoCancellation sì), volume a RMS ≈ 0,1 con limite sui picchi,
+  `mcResample` (OfflineAudioContext a 16 kHz + passa-alto 80 Hz; `mcDown` solo di riserva), `mcFix` (solo dopo «metti/suona/riproduci…»: n-grammi fino a 4
+  parole confrontati con artisti/album/playlist/generi via `mcNorm`+`mcLev`, somiglianza ≥ 0,8, ≥ 5 lettere). Modello `turbo` = large-v3-turbo q5_0 (pulsante «Massima», chiede conferma).
   Prove: finto `whisper-server` (legge `/tmp/fakevoce.txt`), `CAPRI_VOCE_PROVA=1`, Chrome con `--use-file-for-fake-audio-capture`.
 - Claude (7 dic, menu ⋯ → «Claude (connettore e mascotte)», `claudeModal`):
   connettore MCP `server/mcp.mjs` su `POST /mcp/<token>` (fuori da `api()`: niente cookie/X-Capri, il token è la chiave; serve Funnel/`capri ovunque`),
