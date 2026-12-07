@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, musica, fluidità]
+tag: giri, musica, fluidità
 ---
 # Giro 1: lo sfondo del lettore grande senza sfocatura costosa
 

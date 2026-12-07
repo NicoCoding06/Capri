@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, musica, rete, cache]
+tag: giri, musica, rete, cache
 ---
 # Giro 15: il brano dopo parte in 0,02 secondi
 

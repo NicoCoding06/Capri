@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, telefono, gesti, navigazione]
+tag: giri, telefono, gesti, navigazione
 ---
 # Giro 8: scorri di lato per cambiare sezione
 

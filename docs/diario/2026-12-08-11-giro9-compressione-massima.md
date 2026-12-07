@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, server, avvio, rete]
+tag: giri, server, avvio, rete
 ---
 # Giro 9: Capri pesa meno quando la apri da fuori casa
 

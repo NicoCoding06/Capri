@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, musica, reattività]
+tag: giri, musica, reattività
 ---
 # Giro 4: un anello che gira mentre il brano si carica
 

@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, telefono, grafica]
+tag: giri, telefono, grafica
 ---
 # Giro 13: intestazioni delle sezioni più compatte
 

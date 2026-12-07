@@ -1943,7 +1943,7 @@ function devDiary() {
     const h1 = body.match(/^#\s+(.+)\n+/); let title = fm.titolo || slug;
     if (h1) { title = fm.titolo || h1[1].trim(); body = body.slice(h1[0].length); }
     const at = now(), date = /^\d{4}-\d{2}-\d{2}$/.test(fm.data || '') ? fm.data : (slug.match(/^\d{4}-\d{2}-\d{2}/) || [new Date().toISOString().slice(0, 10)])[0];
-    const tags = String(fm.tag || '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean).slice(0, 12);
+    const tags = String(fm.tag || '').replace(/^\s*\[|\]\s*$/g, '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '').replace(/^["']|["']$/g, '')).filter(Boolean).slice(0, 12); // accetta anche «tag: [a, b]» (lista YAML)
     setDoc('diary', id, { ...(cur || {}), title: title.slice(0, 160), body: body.trim(), cat: 'Sviluppo Capri', tags: [...new Set(['sviluppo', ...tags])], date, pin: !!(cur && cur.pin), created: (cur && cur.created) || at, dev: slug });
     seen[slug] = { hash, at: now() + 1 }; n++;
   }

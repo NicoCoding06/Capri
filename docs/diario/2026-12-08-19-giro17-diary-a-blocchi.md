@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, diary, fluidità]
+tag: giri, diary, fluidità
 ---
 # Giro 17: il Diary si costruisce a blocchi
 

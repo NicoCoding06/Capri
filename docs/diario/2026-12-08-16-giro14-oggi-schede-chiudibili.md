@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, oggi, comodità]
+tag: giri, oggi, comodità
 ---
 # Giro 14: le schede di Oggi si chiudono
 

@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, musica, gesti, animazioni]
+tag: giri, musica, gesti, animazioni
 ---
 # Giro 7: il lettore grande sale e scende
 

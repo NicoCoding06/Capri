@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, musica, reattività]
+tag: giri, musica, reattività
 ---
 # Giro 12: «Mi piace» senza ridisegnare la musica
 

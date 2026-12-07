@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, comodità, navigazione]
+tag: giri, comodità, navigazione
 ---
 # Giro 5: Capri ricorda dove eri arrivato
 

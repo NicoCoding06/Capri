@@ -274,6 +274,16 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   deviceMemory ≤ 2, ≤ 4 core su touch non iOS, oppure >12% fotogrammi persi. «Copia rapporto» per incollarlo a Claude.
   Transizioni tra sezioni: `route()` → `swap` dentro `document.startViewTransition` (`fxVT()`), `.top/.nav/#mp` con view-transition-name fissi
   (old nascosto), `html[data-vtd=f|b]` verso; senza VT resta la vecchia entrata `.view.enter`.
+- 18 giri (8 dic): sfondo lettore grande = copertina 8×8 in canvas (`mBg`, niente blur); telefono: filtri Ticket dietro «Filtri» (`filtFold`, classe `f-x`),
+  Musica con azioni in una riga e filtri dietro `.mu-ftog` (`MU.fopen`); anello di caricamento `body.mbuf` (wrapper di `AU.play`, `MU.wantPlay`);
+  scorrimento ricordato per sezione `SCR` (15 min) + tocco sulla sezione attiva = in cima; barra in alto che si nasconde `body.top-hide`
+  (ATTENZIONE: `.nav` sta dentro `.top`, quindi niente transform su `.top`: si usa `top` negativo); lettore grande che sale/scende (`#mpf.closing`)
+  e colpo in su sul mini lettore; scorri di lato tra le sezioni (touch, non da bordi/ticket/brani/elenchi orizzontali); brotli 11 in sottofondo
+  per i file statici (`zipBest`); copertine già viste `CVOK` rimesse subito; `morphList` (Ticket e Note aggiornati a chiave, `_h` = HTML d'origine,
+  `dataset.mk`); «mi piace» aggiorna i cuori senza ridisegnare (`MU.lkKey`); intestazioni compatte; schede di Oggi chiudibili (`data-ok`,
+  localStorage `capri-oggi-chiuse`); programma musica con `ETag`/`Last-Modified` sull'audio + anticipo del successivo senza no-store (`mPrefetch`,
+  1,5 s dopo `playing`) → brano dopo in ~0,02 s; Diary a blocchi di 12 (`DYL`, sentinella `#dy-more`, `dyFill` per lo scorrimento ricordato).
+  Front matter del diario: `tag: a, b` (il server accetta anche `[a, b]`).
 - Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,

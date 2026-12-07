@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, telefono, musica, interfaccia]
+tag: giri, telefono, musica, interfaccia
 ---
 # Giro 3: Musica più compatta sul telefono
 

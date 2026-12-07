@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, fluidità, ticket, note]
+tag: giri, fluidità, ticket, note
 ---
 # Giro 11: gli elenchi cambiano solo dove serve
 

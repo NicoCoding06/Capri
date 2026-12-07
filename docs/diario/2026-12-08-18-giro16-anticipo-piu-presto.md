@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, musica]
+tag: giri, musica
 ---
 # Giro 16: salti un brano e il prossimo è già pronto
 

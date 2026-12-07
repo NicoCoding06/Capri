@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, telefono, ticket, interfaccia]
+tag: giri, telefono, ticket, interfaccia
 ---
 # Giro 2: i filtri dei ticket dietro un pulsante «Filtri»
 

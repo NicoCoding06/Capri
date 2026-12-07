@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [fluidità, telefono, css, misure]
+tag: fluidità, telefono, css, misure
 ---
 # Fluidità sul telefono: registro degli scatti, modalità leggera e transizioni native
 

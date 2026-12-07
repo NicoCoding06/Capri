@@ -1,6 +1,6 @@
 ---
 data: 2026-12-08
-tag: [giri, telefono, interfaccia, bug]
+tag: giri, telefono, interfaccia, bug
 ---
 # Giro 6: la barra in alto si nasconde mentre scorri
 
