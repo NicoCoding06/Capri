@@ -1543,7 +1543,7 @@ html[data-vtd=b]{--vtx:-1}
 /* ---- modalità leggera (8 dic): per i dispositivi che faticano. Via bagliori, ombre, sfocature e animazioni continue;
    le entrate durano un attimo e partono tutte insieme. Si sceglie da menu ⋯ → Fluidità (anche automatica). ---- */
 html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.lite .amb,html.lite .mc-bg,html.lite .mc-floor{display:none!important}
+html.lite .amb,html.lite .mc-bg,html.lite .mc-floor,html.lite body::after{display:none!important} /* anche le righe «scanline» a tutto schermo */
 html.lite :is(.brand svg,.mc-svg,.cp-bot .b,.cp-bot .r,.cp-bot .g,.mu-go-b){filter:none!important}
 html.lite :is(.brand svg,.gcard .logo svg,.alert .dot,.cp-bot .b,.cp-bot .r,.cp-bot .g,.cp-bot .cpb-eyes,.mu-st.on i,.mc-orbit,.mc-svg,.mc-eye,.hero h1,.nav a svg,.nav [data-nav] svg){animation:none!important}
 html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before{animation:none!important}
@@ -1585,6 +1585,11 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
 .mp-play::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--mu);border-right-color:color-mix(in srgb,var(--mu) 40%,transparent);opacity:0;transition:opacity .2s;pointer-events:none}
 body.mbuf .mp-play::after{opacity:1;animation:spinlogo .8s linear infinite}
 body.mbuf #mp-prog i{opacity:.5}
+/* ---- telefono (giro 6): barra in alto che si nasconde scorrendo in giù ---- */
+/* attenzione: la barra delle sezioni (.nav, fissa in basso) sta DENTRO .top: un transform su .top la sgancerebbe dallo schermo.
+   Per questo si sposta «top» della barra appiccicosa, non transform */
+@media (max-width:699px){.top{transition:top .26s cubic-bezier(.2,.8,.2,1)}body.top-hide .top{top:calc(-70px - var(--sat,0px))}
+  html::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sat,0px);background:#08080a;z-index:19;pointer-events:none} /* sotto l'ora e la batteria dell'iPhone resta una fascia scura */}
 </style>
 </head>
 <body data-v="oggi">

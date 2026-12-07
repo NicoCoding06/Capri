@@ -4161,7 +4161,7 @@ function route(){
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
   if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
-  const sp=SCR[v];scrollTo(0,sp&&Date.now()-sp.at<15*60e3?sp.y:0);};
+  const sp=SCR[v];TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');scrollTo(0,sp&&Date.now()-sp.at<15*60e3?sp.y:0);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
   if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
 }
@@ -4169,6 +4169,13 @@ addEventListener('hashchange',route);
 /* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
    Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
 const SCR={};
+/* telefono: la barra in alto si nasconde mentre scorri in giù e torna appena scorri un po' in su (più spazio per i contenuti) */
+const TOPH={skip:0};
+{let y0=scrollY,acc=0,tk=0;const mq=matchMedia('(max-width:699px)');
+  addEventListener('scroll',()=>{if(tk)return;tk=requestAnimationFrame(()=>{tk=0;const y=scrollY,d=y-y0;y0=y;
+    if(!mq.matches||y<80||!OV.hidden||performance.now()<TOPH.skip){if(y<80||!mq.matches)document.body.classList.remove('top-hide');acc=0;return;}
+    acc=(d*acc>0?acc:0)+d;
+    if(acc>28)document.body.classList.add('top-hide');else if(acc<-14)document.body.classList.remove('top-hide');});},{passive:true});}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a||a.dataset.nav!==S.view||e.ctrlKey||e.metaKey)return;e.preventDefault();
   if(scrollY>8){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;}
   if(S.view==='musica'&&MU.sel){MU.sel=null;MU.limit=200;renderMusic();}});

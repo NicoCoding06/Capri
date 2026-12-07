@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-DgS7iGLjAled5G3nMllTIC2b2WDkTWpO9DrLwLqvcgw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-iUOH8OAOwcIfInVKKms1fE963pNtb8qi/683295tKhU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1543,7 +1543,7 @@ html[data-vtd=b]{--vtx:-1}
 /* ---- modalità leggera (8 dic): per i dispositivi che faticano. Via bagliori, ombre, sfocature e animazioni continue;
    le entrate durano un attimo e partono tutte insieme. Si sceglie da menu ⋯ → Fluidità (anche automatica). ---- */
 html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.lite .amb,html.lite .mc-bg,html.lite .mc-floor{display:none!important}
+html.lite .amb,html.lite .mc-bg,html.lite .mc-floor,html.lite body::after{display:none!important} /* anche le righe «scanline» a tutto schermo */
 html.lite :is(.brand svg,.mc-svg,.cp-bot .b,.cp-bot .r,.cp-bot .g,.mu-go-b){filter:none!important}
 html.lite :is(.brand svg,.gcard .logo svg,.alert .dot,.cp-bot .b,.cp-bot .r,.cp-bot .g,.cp-bot .cpb-eyes,.mu-st.on i,.mc-orbit,.mc-svg,.mc-eye,.hero h1,.nav a svg,.nav [data-nav] svg){animation:none!important}
 html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before{animation:none!important}
@@ -1585,6 +1585,11 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
 .mp-play::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--mu);border-right-color:color-mix(in srgb,var(--mu) 40%,transparent);opacity:0;transition:opacity .2s;pointer-events:none}
 body.mbuf .mp-play::after{opacity:1;animation:spinlogo .8s linear infinite}
 body.mbuf #mp-prog i{opacity:.5}
+/* ---- telefono (giro 6): barra in alto che si nasconde scorrendo in giù ---- */
+/* attenzione: la barra delle sezioni (.nav, fissa in basso) sta DENTRO .top: un transform su .top la sgancerebbe dallo schermo.
+   Per questo si sposta «top» della barra appiccicosa, non transform */
+@media (max-width:699px){.top{transition:top .26s cubic-bezier(.2,.8,.2,1)}body.top-hide .top{top:calc(-70px - var(--sat,0px))}
+  html::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sat,0px);background:#08080a;z-index:19;pointer-events:none} /* sotto l'ora e la batteria dell'iPhone resta una fascia scura */}
 </style>
 </head>
 <body data-v="oggi">
@@ -6295,7 +6300,7 @@ function route(){
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
   if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
-  const sp=SCR[v];scrollTo(0,sp&&Date.now()-sp.at<15*60e3?sp.y:0);};
+  const sp=SCR[v];TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');scrollTo(0,sp&&Date.now()-sp.at<15*60e3?sp.y:0);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
   if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
 }
@@ -6303,6 +6308,13 @@ addEventListener('hashchange',route);
 /* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
    Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
 const SCR={};
+/* telefono: la barra in alto si nasconde mentre scorri in giù e torna appena scorri un po' in su (più spazio per i contenuti) */
+const TOPH={skip:0};
+{let y0=scrollY,acc=0,tk=0;const mq=matchMedia('(max-width:699px)');
+  addEventListener('scroll',()=>{if(tk)return;tk=requestAnimationFrame(()=>{tk=0;const y=scrollY,d=y-y0;y0=y;
+    if(!mq.matches||y<80||!OV.hidden||performance.now()<TOPH.skip){if(y<80||!mq.matches)document.body.classList.remove('top-hide');acc=0;return;}
+    acc=(d*acc>0?acc:0)+d;
+    if(acc>28)document.body.classList.add('top-hide');else if(acc<-14)document.body.classList.remove('top-hide');});},{passive:true});}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a||a.dataset.nav!==S.view||e.ctrlKey||e.metaKey)return;e.preventDefault();
   if(scrollY>8){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;}
   if(S.view==='musica'&&MU.sel){MU.sel=null;MU.limit=200;renderMusic();}});
