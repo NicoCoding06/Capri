@@ -2765,6 +2765,7 @@ function sha256(bytes){
 function hmac256(key,msg){const enc=new TextEncoder();let k=enc.encode(key);if(k.length>64)k=sha256(k);const kb=new Uint8Array(64);kb.set(k);
   const ip=kb.map(x=>x^0x36),op=kb.map(x=>x^0x5c),m=enc.encode(msg),a=new Uint8Array(64+m.length);a.set(ip);a.set(m,64);const ih=sha256(a),b=new Uint8Array(96);b.set(op);b.set(ih,64);return sha256(b);}
 
+const REC={on:false,id:null,pos:0,n:0,t:null,toast:false};
 const MU={sort:(()=>{try{return localStorage.getItem('capri-mu-sort')||'artista'}catch(e){return 'artista'}})(),per:(()=>{try{return localStorage.getItem('capri-mu-per')||'tutto'}catch(e){return 'tutto'}})(),tab:'brani',q:'',sel:null,lib:[],by:{},libAt:0,libHost:'',limit:200,queue:[],orig:[],qi:-1,shuffle:false,repeat:'off',from:'',errs:0,sigs:new Map(),lists:{},reach:null,err:'',seeking:false,stKey:''};
 const AU=new Audio();AU.preload='metadata';
 let MACT=[];
@@ -3303,6 +3304,7 @@ function mPlayList(ids,start,from){
 }
 async function mLoad(play,pos){
   const id=MU.queue[MU.qi],t=MU.by[id];if(!t){mUI();return;}
+  if(REC.on&&REC.id!==id)recStop();if(id!==MU.loadedId)MU.lastPos=0;
   let u=null;
   if(OFF.ids().has(id)&&(!muOnline()||OFF.prefer)){u=await OFF.url(id);}
   if(!u)u=muUrl('a',id);
@@ -3314,7 +3316,8 @@ async function mLoad(play,pos){
   mPushRecent(id);mSession(t);mUI();mSave();
 }
 function mToggle(){if(MU.qi<0||!MU.queue.length){const ids=muFilter(MU.lib).map(t=>t.i);if(ids.length)mPlayList(ids,0,'Tutti i brani');return;}
-  if(!AU.src||AU.error||(AU.paused&&Date.now()-(MU.loadedAt||0)>4*3600e3)){mLoad(true,AU.src&&!AU.error?AU.currentTime:(MU.restorePos||0));MU.restorePos=0;return;}
+  if(REC.on){REC.n=Math.min(REC.n,2);recTry();return;} // in attesa della rete: il tocco su ▶ riprova subito
+  if(!AU.src||AU.error||(AU.paused&&Date.now()-(MU.loadedAt||0)>4*3600e3)){mLoad(true,AU.src&&!AU.error?AU.currentTime:(MU.lastPos||MU.restorePos||0));MU.restorePos=0;return;}
   if(AU.paused){const p=AU.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')muTapToPlay();else mLoad(true,AU.currentTime);});}else AU.pause();}
 function mNext(auto){if(!MU.queue.length)return;
   if(auto&&MU.repeat==='one'){AU.currentTime=0;AU.play().catch(()=>{});return;}
@@ -3373,10 +3376,36 @@ AU.addEventListener('playing',()=>{MU.errs=0;MU.retryId=null;MU.reach=true;const
 AU.addEventListener('playing',()=>{clearTimeout(MU.pfT);MU.pfT=setTimeout(()=>{const nx=MU.queue[MU.qi+1];if(!nx||MU.pfId===nx||!muOnline()||OFF.ids().has(nx))return;MU.pfId=nx;const u=muUrl('a',nx);
   if(u)fetch(u,{headers:{Range:'bytes=0-262143'},credentials:'same-origin',cache:'no-store'}).then(r=>r.arrayBuffer()).catch(()=>{});},5000);});
 AU.addEventListener('ended',()=>{if(MU.loadedId&&MU.countSrc!==AU.src&&AU.duration<=30){MU.countSrc=AU.src;mCount(MU.loadedId);}if(SLEEP.eot){SLEEP.eot=false;mUI();return;}mNext(true);});
-AU.addEventListener('error',()=>{if(!AU.src||AU.src===location.href||AU.src.startsWith('blob:'))return;
-  if(MU.loadedId&&MU.retryId!==MU.loadedId){MU.retryId=MU.loadedId;MU.reach=null;const pos=AU.currentTime||0;setTimeout(()=>mLoad(true,pos),400);return;} // link scaduto o rete persa un attimo: riprovo
+/* ---------- musica che non si ferma: ripresa dopo un buco di rete ----------
+   Prima: dopo ~30 s senza rete il browser dava errore, Capri riprovava UNA volta e poi saltava brani o si fermava a 0:00
+   (bisognava ricaricare la pagina). Ora distinguo «manca la rete/il tablet» da «questo file non va»: nel primo caso aspetto
+   la rete e riparto dallo stesso punto, senza saltare niente. */
+const tabletOk=()=>fetch('config.js',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok).catch(()=>false);
+function recStop(){REC.on=false;clearTimeout(REC.t);REC.n=0;}
+function recStart(id,pos){if(!REC.on){REC.on=true;REC.id=id;REC.pos=pos;REC.n=0;REC.toast=false;MU.reach=false;muStatus();mUI();}
+  if(!REC.toast){REC.toast=true;toast('Collegamento con il tablet perso: riprendo da solo appena torna','');}recLater();}
+function recLater(){clearTimeout(REC.t);const d=[2,3,5,8,12,20,30][Math.min(REC.n,6)]*1000;REC.t=setTimeout(recTry,d);}
+async function recTry(){if(!REC.on)return;REC.n++;
+  if(REC.n>40){recStop();toast('Il tablet non risponde da molto: tocca ▶ quando torna','err');mUI();return;} // ~20 minuti
+  if(MU.queue[MU.qi]!==REC.id){recStop();return;}
+  if(!(await tabletOk())){recLater();return;}
+  MU.reach=null;const pos=REC.pos;REC.on=false;clearTimeout(REC.t);mLoad(true,pos);}
+['online','focus'].forEach(ev=>addEventListener(ev,()=>{if(REC.on){REC.n=Math.min(REC.n,2);recTry();}}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&REC.on){REC.n=Math.min(REC.n,2);recTry();}});
+AU.addEventListener('timeupdate',()=>{if(AU.currentTime>0&&MU.loadedId===MU.queue[MU.qi])MU.lastPos=AU.currentTime;});
+AU.addEventListener('playing',()=>{if(REC.on)recStop();REC.toast=false;});
+/* buffering bloccato da più di 12 s (rete cambiata, collegamento «zombie»): non aspetto il timeout del browser (~30 s) */
+const stallKick=()=>{clearTimeout(MU.stT);if(AU.paused)return;MU.stT=setTimeout(async()=>{if(AU.paused||AU.readyState>=3||REC.on)return;
+  const id=MU.loadedId,pos=MU.lastPos||AU.currentTime||0;if(await tabletOk()){if(MU.loadedId===id&&!AU.paused&&AU.readyState<3)mLoad(true,pos);}else recStart(id,pos);},12000);};
+AU.addEventListener('waiting',stallKick);AU.addEventListener('stalled',stallKick);
+['playing','pause','canplay','seeked','emptied'].forEach(ev=>AU.addEventListener(ev,()=>clearTimeout(MU.stT)));
+AU.addEventListener('error',async()=>{if(!AU.src||AU.src===location.href||AU.src.startsWith('blob:'))return;
+  const id=MU.loadedId,pos=MU.lastPos||AU.currentTime||0;if(!id)return;
+  // prima domanda: il tablet risponde? Se no, non è colpa del brano: aspetto la rete
+  if(!navigator.onLine||!(await tabletOk())){recStart(id,pos);return;}
+  if(MU.retryId!==id){MU.retryId=id;MU.reach=null;setTimeout(()=>mLoad(true,pos),300);return;} // link scaduto: riprovo con uno nuovo
   MU.errs++;
-  if(!muOnline()||MU.errs>=3){toast('Non riesco a riprodurre: il PC è acceso e collegato?','err');MU.reach=false;muStatus();mUI();return;}
+  if(MU.errs>=3){toast('Non riesco a riprodurre questi brani: controlla la cartella musica del tablet','err');mUI();return;}
   toast('Brano non riproducibile, passo al successivo','err');setTimeout(()=>mNext(true),900);});
 function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.slice(MU.qi+1,MU.qi+101),mine=up.slice(0,n),rest=up.slice(n);
   el.innerHTML=`<h3>In riproduzione</h3>${qRow(MU.queue[MU.qi],MU.qi,true)}<h3 class="q-h"><span>${n?'In coda':'Prossimi'+(MU.from?' · '+esc(MU.from):'')}</span>${up.length?`<span><button class="btn ghost sm" id="q-save" type="button">Salva come playlist</button><button class="btn ghost sm" id="q-clear" type="button">Svuota</button></span>`:''}</h3>

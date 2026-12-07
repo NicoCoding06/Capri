@@ -135,6 +135,9 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   Nel sito `muCvUrl(id,w)` e coda `CVQ`/`cvPump` (4 alla volta, 1 mentre l'audio carica: `MU.aLoading` da `loadstart` a `canplay`).
   SSE: battito `{eventType:'PING'}` ogni 20 s; `capri-local.js` riapre il canale se zitto da 50 s o al ritorno in primo piano e manda `RESYNC` → `loadAll()`.
   Whisper: `{scalda}` al tocco del microfono (non all'ingresso), spento dopo 10 min, `calibrate` automatico 90 s dopo l'avvio/download.
+  Ripresa dopo i buchi di rete (`REC`, `recStart/recTry/recStop`, `tabletOk` = fetch `config.js`): su `error` se il tablet non risponde niente salti,
+  riprova (2…30 s, ~20 min, subito su online/focus/visibile/▶) e riparte da `MU.lastPos`; guardiano `stallKick` (waiting/stalled > 12 s → ricarica o ripresa).
+  Banco di prova: `/tmp/ctest/slowproxy.mjs` (8098 → 8099, `__rate?r=`, `__cut?s=` su 8097) e `blip4.py taglio <s>`.
 - Musica in più: ascolti in `music/plays` {ids:{id:[n,ultimo]}, days, art} (contato dopo 30 s), playlist automatiche `MUAUTO`
   (aggiunte di recente, più ascoltate, mai ascoltate, sul telefono, doppioni `muDups`), statistiche, radio (`muRadio`), spegnimento programmato,
   ascolto senza tablet (Cache Storage `capri-offline`, elenco in localStorage `capri-offline`, solo HTTPS), sveglia `music/alarm`
