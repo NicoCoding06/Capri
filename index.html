@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-tIO20eowSfRuSqAwdsygQMUAxXNYpKwZSeZ0E9ny2LU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-csiAGhq9+PsqC5AVbGVfvkuN5fE9Reg64f2bmNDSMzU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -1562,6 +1562,23 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
   .filters.fold.open .f-x{animation:rise .22s cubic-bezier(.2,.8,.2,1) both}
   .f-more i{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#000;font-size:11px;display:grid;place-items:center;font-weight:800}
   .f-more i:empty{display:none}
+}
+/* ---- Musica (giro 3): sul telefono le righe Ordina/Aggiunte/Genere stanno dietro «Filtri» (che mostra quelli attivi) ---- */
+.mu-ftog{display:none}
+@media (max-width:699px){
+  .mu-ftog{display:inline-flex;align-items:center;gap:6px;justify-self:start;max-width:100%;overflow:hidden}
+  .mu-ftog svg{width:16px;height:16px;flex:0 0 auto}
+  .mu-ftog em{font-style:normal;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .mu-ftog.act{border-color:color-mix(in srgb,var(--mu) 55%,transparent)}
+  .mu-filts:not(.open) .mu-filt{display:none!important}
+  .mu-filts.open .mu-filt{animation:rise .22s cubic-bezier(.2,.8,.2,1) both}
+}
+@media (max-width:699px){
+  /* azioni della Musica in una sola riga che scorre (prima erano tre righe di pulsanti) */
+  #mu-acts .mu-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  #mu-acts .mu-acts::-webkit-scrollbar{display:none}
+  #mu-acts .mu-acts>*{flex:0 0 auto;width:auto;white-space:nowrap}
+  #mu-acts .mu-acts>.pri{padding:0 22px}
 }
 </style>
 </head>
@@ -5172,7 +5189,9 @@ function renderMusic(){
     html=head(tr.length?cvId(tr):'',pl.id==='likes'?'Raccolta':'Playlist',pl.name,tot(tr)+((pl.ids||[]).length>tr.length?` · ${(pl.ids||[]).length-tr.length} non più sul PC`:''),tr.map(t=>t.i),pl.name,extra)+(tr.length?rows(tr,'sel'):'<div class="mu-empty">Ancora vuota: tocca ⋯ su un brano per aggiungerlo.</div>');}
   else if(MU.tab==='brani'){let list=muFilter(MU.lib);const gens=muGenres(MU.lib);if(MU.gen&&!gens.some(g=>g.k===MU.gen))MU.gen='';if(MU.gen)list=list.filter(t=>muGenre(t.i)===MU.gen);if(MU.sort==='recenti')list=[...list].sort((a,b)=>(+b.m||0)-(+a.m||0));else if(MU.sort==='titolo')list=[...list].sort((a,b)=>a.t.localeCompare(b.t,'it'));
     const ch=(k,v,l)=>`<button class="mf-c${MU[k]===v?' on':''}" data-ma="${A(()=>{MU[k]=v;MU.limit=200;try{localStorage.setItem('capri-mu-'+k,v);}catch(e){}renderMusic();})}" type="button">${l}</button>`;
-    const bar=`<div class="mu-filts"><div class="mu-filt"><span class="mini">Ordina</span>${ch('sort','artista','Artista')}${ch('sort','recenti','Aggiunte di recente')}${ch('sort','titolo','Titolo')}</div><div class="mu-filt"><span class="mini">Aggiunte</span>${MUPER.map(([v,l])=>ch('per',v,l)).join('')}</div>${gens.length>1?`<div class="mu-filt"><span class="mini">Genere</span>${ch('gen','','Tutti')}${gens.map(g=>ch('gen',g.k,esc(g.n))).join('')}</div>`:''}</div>`;
+    const act=[MU.sort!=='artista'?{recenti:'Aggiunte di recente',titolo:'Titolo'}[MU.sort]:'',MU.per!=='tutto'?(MUPER.find(x=>x[0]===MU.per)||[,''])[1]:'',MU.gen?((gens.find(g=>g.k===MU.gen)||{}).n||''):''].filter(Boolean);
+    /* telefono: le tre righe di filtri si aprono dal pulsante «Filtri», che riassume quelli attivi */
+    const bar=`<div class="mu-filts${MU.fopen?' open':''}"><button class="mf-c mu-ftog${act.length?' act':''}" type="button" aria-expanded="${!!MU.fopen}" data-ma="${A(()=>{MU.fopen=!MU.fopen;const f=$('#mu-body .mu-filts');if(f){f.classList.toggle('open',MU.fopen);f.querySelector('.mu-ftog').setAttribute('aria-expanded',String(MU.fopen));}})}"><svg><use href="#i-filt"/></svg>Filtri${act.length?`<em>${esc(act.join(' · '))}</em>`:''}</button><div class="mu-filt"><span class="mini">Ordina</span>${ch('sort','artista','Artista')}${ch('sort','recenti','Aggiunte di recente')}${ch('sort','titolo','Titolo')}</div><div class="mu-filt"><span class="mini">Aggiunte</span>${MUPER.map(([v,l])=>ch('per',v,l)).join('')}</div>${gens.length>1?`<div class="mu-filt"><span class="mini">Genere</span>${ch('gen','','Tutti')}${gens.map(g=>ch('gen',g.k,esc(g.n))).join('')}</div>`:''}</div>`;
     html=bar+(list.length?rows(list,'all'):`<div class="mu-empty">${MU.per!=='tutto'?'Nessun brano aggiunto in questo periodo'+(MU.q?` per “${esc(MU.q)}”`:'')+'.':`Nessun brano per “${esc(MU.q)}”.`}</div>`);}
   else if(MU.tab==='album'){const als=muAlbums(muFilter(MU.lib));html=als.length?`<div class="mu-grid">${als.slice(0,MU.limit).map(a=>albumCard(a,A)).join('')}</div>${als.length>MU.limit?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri</button>`:''}`:'<div class="mu-empty">Nessun album.</div>';}
   else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}

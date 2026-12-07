@@ -1563,6 +1563,23 @@ html.lite .top{background:#08080a!important}html.lite .nav{background:#101014!im
   .f-more i{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#000;font-size:11px;display:grid;place-items:center;font-weight:800}
   .f-more i:empty{display:none}
 }
+/* ---- Musica (giro 3): sul telefono le righe Ordina/Aggiunte/Genere stanno dietro «Filtri» (che mostra quelli attivi) ---- */
+.mu-ftog{display:none}
+@media (max-width:699px){
+  .mu-ftog{display:inline-flex;align-items:center;gap:6px;justify-self:start;max-width:100%;overflow:hidden}
+  .mu-ftog svg{width:16px;height:16px;flex:0 0 auto}
+  .mu-ftog em{font-style:normal;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .mu-ftog.act{border-color:color-mix(in srgb,var(--mu) 55%,transparent)}
+  .mu-filts:not(.open) .mu-filt{display:none!important}
+  .mu-filts.open .mu-filt{animation:rise .22s cubic-bezier(.2,.8,.2,1) both}
+}
+@media (max-width:699px){
+  /* azioni della Musica in una sola riga che scorre (prima erano tre righe di pulsanti) */
+  #mu-acts .mu-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  #mu-acts .mu-acts::-webkit-scrollbar{display:none}
+  #mu-acts .mu-acts>*{flex:0 0 auto;width:auto;white-space:nowrap}
+  #mu-acts .mu-acts>.pri{padding:0 22px}
+}
 </style>
 </head>
 <body data-v="oggi">
