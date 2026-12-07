@@ -3380,12 +3380,22 @@ const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute
 $('#mpf-sleep').onclick=()=>sleepModal();
 window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
+/* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
+   (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
+let MBG=0;
+function mBg(cv){const bg=$('#mpf-bg'),k=++MBG;if(!cv){bg.style.backgroundImage='none';return;}
+  const u=muCvUrl(cv,160),im=new Image();im.decoding='async';
+  im.onload=()=>{if(k!==MBG)return;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext("2d");x.drawImage(im,0,0,8,8);
+    const d=x.getImageData(0,0,8,8),p=d.data;for(let i=0;i<p.length;i+=4){const m=(p[i]+p[i+1]+p[i+2])/3;for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,(m+(p[i+j]-m)*1.5)*.5));}
+    x.putImageData(d,0,0);bg.classList.add('cnv');bg.style.backgroundImage=`url(${c.toDataURL()})`;}
+    catch(e){bg.classList.remove('cnv');bg.style.backgroundImage=`url("${u}")`;}};
+  im.onerror=()=>{if(k===MBG)bg.style.backgroundImage='none';};im.src=u;}
 function mUI(){
   const id=MU.queue[MU.qi],t=MU.by[id],mp=$('#mp');const show=!!t;mp.hidden=!show;document.body.classList.toggle('has-mp',show);if(!t)return;
   const L=muLikes(),playing=!AU.paused&&!AU.ended;
   if(mp.dataset.id!==id){mp.dataset.id=id;
     for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-cv','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
-    const bg=$('#mpf-bg');bg.style.backgroundImage=t.cv?`url("${muCvUrl(t.cv,480)}")`:'none';
+    mBg(t.cv);
     document.title=`${t.t} · ${t.a} — Capri`;}
   for(const b of ['#mp-play','#mpf-play']){icoUse($(b),playing?'i-mpause':'i-mplay');$(b).setAttribute('aria-label',playing?'Pausa':'Riproduci');}
   for(const b of ['#mp-like','#mpf-like'])$(b).classList.toggle('liked',L.has(id));
