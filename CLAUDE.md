@@ -235,6 +235,14 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Mozilla, Apache 2.0, caricato solo all'apertura di un PDF). Avanzamento in coll `libri/<id>` {cap, pct, tot, at, t, a, fin}; aspetto per dispositivo
   in localStorage `capri-rd`. Comandi: tocchi ai lati, swipe, frecce, rotella, Gamepad API (`GP_MAP`: A/R1 avanti, L1 indietro, L2/R2 capitolo,
   X indice, Y aspetto, B esci, Select tema, levetta sinistra pagine, destra grandezza testo; solo la finestra con il focus legge il joystick).
+- Manga (Libri → interruttore «Libri | Manga», `mgMode` in localStorage `capri-lbm`): fonte MangaDex con l'API ufficiale (NON MangaWorld: copie senza licenza),
+  `server/manga.mjs` (`CAPRI_MANGA_API`/`CAPRI_MANGA_UP` per le prove, finto in `/tmp/mdx/mock.mjs`), contenuti `safe|suggestive`, ≤ 4 richieste/s,
+  User-Agent Capri. API `/api/manga/cerca?q&lang=it|en|tutte`, `serie/<id>` (capitoli dedup: italiano poi più recente), `pagine/<m>/<c>`, `pag/<m>/<c>/<n>`
+  (dal disco se scaricato, altrimenti at-home in linea), `copertina/<m>/<file>` (cache `manga/_copertine`), `scaricati`, POST `scarica` {manga, capitoli, serie},
+  `elimina` {manga, capitolo?}. Download in `~/capri-dati/manga/<m>/<c>/NNN.ext` via cartella `.part` + rename, evento SSE `MANGA {jobs}`.
+  Sito: `MG` (Libreria/Cerca/Scaricati, scheda serie), coll `manga/<id>` {title, cover, lib, at, read:{ch:1}, last:{ch,n,t,p,at}}. Lettore `MR`/`mrOpen`
+  (classe `.mgr`, NON `.mr` che è della musica): versi rtl|ltr|vert (`capri-mr-mode`), due pagine affiancate se largo ≥ 900 e > 1,25×altezza,
+  gamepad/`capriPad` (GP_MAP, Select = verso), `capriBack`, tocchi ai lati, swipe, pre-carica 3 pagine, capitolo successivo automatico.
 - Doppio schermo AYN Thor (`DUO`): sopra il lettore, sotto `#sotto` (Lettura con pagina ‹ ›, Libreria, Indice, Aspetto, Focus col Pomodoro).
   Messaggi {t:hello|ping|state|pos|cmd, k} via BroadcastChannel `capri-duo` e `/api/relay` (evento SSE `RELAY`); parlano solo le finestre con la
   stessa chiave `capri-duo` (localStorage, mostrata come #codice). Con lo schermo di sotto collegato il lettore sopra resta senza pulsanti.
