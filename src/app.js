@@ -2859,8 +2859,13 @@ async function muLoadLib(force){
   catch(e){MU.reach=false;MU.err=/fetch|network|load/i.test(errMsg(e))?'il dispositivo non risponde':errMsg(e);clearTimeout(MU.retryT);MU.retryT=setTimeout(()=>muLoadLib(true),8000);}
   MU.loading=false;if(S.view==='musica')renderMusic();mUI();
 }
-SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get('meta'))||{}).ids)||{}).length,st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),[...muLikes()].join(),Object.keys(muDeleted()).join(),fxk,(((CACHE.music&&CACHE.music.get('generi'))||{}).at||0)].join('|');
+SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get('meta'))||{}).ids)||{}).length,lk=[...muLikes()].join(),st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),'',Object.keys(muDeleted()).join(),fxk,(((CACHE.music&&CACHE.music.get('generi'))||{}).at||0)].join('|');
   if(MU.stKey&&MU.stKey.split('|')[6]!==String(fxk)&&MU.raw)muSetLib({tracks:MU.raw,at:MU.libAt});
+  /* solo i «mi piace» sono cambiati (giro 12): aggiorno i cuori al loro posto invece di ridisegnare l'elenco intero;
+     ridisegno solo se stai guardando proprio «Mi piace» o la pagina delle playlist (dove c'è il conteggio) */
+  if(st===MU.stKey&&lk!==MU.lkKey){MU.lkKey=lk;const L=muLikes();$$('[data-like]').forEach(b=>b.classList.toggle('liked',L.has(b.dataset.like)));
+    if(S.view==='musica'&&((MU.sel&&MU.sel.k==='pl'&&MU.sel.id==='likes')||(!MU.sel&&MU.tab==='playlist')))renderMusic();mUI();return;}
+  MU.lkKey=lk;
   if(st===MU.stKey){muStatus();return;}const hostChanged=!MU.stKey||MU.stKey.split('|')[1]!==String(h&&h.url);MU.stKey=st;
   if(hostChanged)MU.reach=null;muLoadLib();if(S.view==='musica')renderMusic();mUI();};
 SUBS.playlists=()=>{if(S.view==='musica')renderMusic();};
