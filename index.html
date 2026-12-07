@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-zIV0eRis2iT31G1zfl4RxQ4wbDfzfEdF62BeukQuKjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-D9RyHq2bwuM0VTan5EgIPrkNZXVefIHgAPy59bLxa1Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -864,7 +864,7 @@ body:has(.bk,.bc,.duo,.focus) .ov{z-index:140}body:has(.bk,.bc,.duo,.focus) .toa
 .pm-dial circle{fill:none}
 .pm-tr{stroke:rgba(255,255,255,.06);stroke-width:7}
 .pm-tk{stroke:rgba(255,255,255,.2);stroke-width:3;stroke-dasharray:1 5.23}
-.pm-rg{stroke:var(--pc);stroke-width:7;stroke-linecap:butt;transition:stroke-dashoffset .95s linear,stroke .4s;filter:drop-shadow(0 0 6px var(--pc)) drop-shadow(0 0 14px color-mix(in srgb,var(--pc) 60%,transparent))}
+.pm-rg{stroke:var(--pc);stroke-width:7;stroke-linecap:butt;transition:stroke .4s;filter:drop-shadow(0 0 6px var(--pc)) drop-shadow(0 0 14px color-mix(in srgb,var(--pc) 60%,transparent))}
 .pm-mid{position:relative;display:grid;justify-items:center;gap:6px;text-align:center}
 .pm-ph{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--pc);padding:2px 8px;border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);border-radius:3px;box-shadow:0 0 10px -3px var(--pc)}
 .pm-clock{font:800 clamp(44px,13vw,58px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:-1px 0 color-mix(in srgb,#ff2e93 60%,transparent),1px 0 color-mix(in srgb,#3dff9a 50%,transparent),0 0 24px color-mix(in srgb,var(--pc) 45%,transparent)}
@@ -4672,12 +4672,17 @@ function dFiltered(){
   if(f.q){const q=f.q.toLowerCase();a=a.filter(x=>[x.title,x.body,x.cat,...dTags(x)].join(' ').toLowerCase().includes(q));}
   return a.sort((x,y)=>(!!y.pin-!!x.pin)||String(y.date||'').localeCompare(String(x.date||''))||(y.created||0)-(x.created||0));
 }
+/* anteprima della card: la card mostra al massimo 240 px, quindi preparo solo l'inizio del testo (le pagine lunghe del diario
+   dello sviluppo facevano costruire e impaginare decine di migliaia di caratteri invisibili) */
+function dyPrev(b){b=String(b||'');if(b.length<=900)return b;const L=b.split('\n'),out=[];let n=0;
+  for(const l of L){out.push(l);n+=l.length+1;if(n>900)break;}
+  if(out.filter(l=>/^\s*```/.test(l)).length%2)out.push('```');return out.join('\n');}
 function dyCard(x){
   const c=dcatCol(x.cat),tags=dTags(x);
   return`<article class="dy" style="--c:${esc(c)}" data-did="${esc(x.id)}" tabindex="0">
     <div class="dy-h">${x.cat?`<span class="chip" style="--c:${esc(c)}">${esc(x.cat)}</span>`:''}<time>${fmtDate(x.date)}</time>${x.pin?'<span class="pin" title="Fissato">●</span>':''}</div>
     <h3>${esc(x.title||'Senza titolo')}</h3>
-    ${x.body?`<div class="dy-body md">${md(x.body)}</div>`:''}
+    ${x.body?`<div class="dy-body md">${md(dyPrev(x.body))}</div>`:''}
     ${tags.length?`<div class="dy-tags">${tags.map(t=>`<button class="tag" type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
   </article>`;
 }

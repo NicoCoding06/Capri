@@ -2634,12 +2634,17 @@ function dFiltered(){
   if(f.q){const q=f.q.toLowerCase();a=a.filter(x=>[x.title,x.body,x.cat,...dTags(x)].join(' ').toLowerCase().includes(q));}
   return a.sort((x,y)=>(!!y.pin-!!x.pin)||String(y.date||'').localeCompare(String(x.date||''))||(y.created||0)-(x.created||0));
 }
+/* anteprima della card: la card mostra al massimo 240 px, quindi preparo solo l'inizio del testo (le pagine lunghe del diario
+   dello sviluppo facevano costruire e impaginare decine di migliaia di caratteri invisibili) */
+function dyPrev(b){b=String(b||'');if(b.length<=900)return b;const L=b.split('\n'),out=[];let n=0;
+  for(const l of L){out.push(l);n+=l.length+1;if(n>900)break;}
+  if(out.filter(l=>/^\s*```/.test(l)).length%2)out.push('```');return out.join('\n');}
 function dyCard(x){
   const c=dcatCol(x.cat),tags=dTags(x);
   return`<article class="dy" style="--c:${esc(c)}" data-did="${esc(x.id)}" tabindex="0">
     <div class="dy-h">${x.cat?`<span class="chip" style="--c:${esc(c)}">${esc(x.cat)}</span>`:''}<time>${fmtDate(x.date)}</time>${x.pin?'<span class="pin" title="Fissato">●</span>':''}</div>
     <h3>${esc(x.title||'Senza titolo')}</h3>
-    ${x.body?`<div class="dy-body md">${md(x.body)}</div>`:''}
+    ${x.body?`<div class="dy-body md">${md(dyPrev(x.body))}</div>`:''}
     ${tags.length?`<div class="dy-tags">${tags.map(t=>`<button class="tag" type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
   </article>`;
 }
