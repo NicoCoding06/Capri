@@ -32,7 +32,6 @@ import { createVoce } from './voce.mjs';
 import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 import { createMcp } from './mcp.mjs';
-import { createManga } from './manga.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -280,31 +279,9 @@ async function capriAdd(b) {
   return { ok: true, tipo: b.p_tipo, id, num: num ?? null };
 }
 
-// ------------------------------------------------------------------ manga (MangaDex, vedi server/manga.mjs)
-const MANGA = createManga({ dataDir: DATA, log, notify: () => { clearTimeout(MANGA_T); MANGA_T = setTimeout(() => broadcast({ eventType: 'MANGA', ...MANGA.state() }), 250); } });
-let MANGA_T = null;
-async function mangaApi(req, res, u, p, m) {
-  const q = u.searchParams, lang = ['it', 'en', 'tutte'].includes(q.get('lang')) ? q.get('lang') : 'tutte';
-  try {
-    if (p === '/api/manga/cerca' && m === 'GET') return send(res, 200, { list: await MANGA.search(String(q.get('q') || '').trim(), lang) });
-    let r;
-    if ((r = p.match(/^\/api\/manga\/serie\/([0-9a-f-]{36})$/)) && m === 'GET') return send(res, 200, await MANGA.serie(r[1], lang));
-    if ((r = p.match(/^\/api\/manga\/pagine\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/)) && m === 'GET') return send(res, 200, await MANGA.pages(r[1], r[2]));
-    if ((r = p.match(/^\/api\/manga\/pag\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/(\d{1,4})$/)) && m === 'GET') {
-      const pg = await MANGA.page(r[1], r[2], +r[3], q.get('leggera') === '1');
-      const head = { 'Cache-Control': 'private, max-age=604800', ...SEC };
-      if (pg.file) { const st = await fsp.stat(pg.file); res.writeHead(200, { ...head, 'Content-Type': MIME[path.extname(pg.file)] || 'image/jpeg', 'Content-Length': st.size }); return fs.createReadStream(pg.file).pipe(res); }
-      res.writeHead(200, { ...head, 'Content-Type': MIME[String(pg.ext).toLowerCase()] || 'image/jpeg', 'Content-Length': pg.buf.length }); return res.end(pg.buf);
-    }
-    if ((r = p.match(/^\/api\/manga\/copertina\/([0-9a-f-]{36})\/([\w.-]+)$/)) && m === 'GET') {
-      const buf = await MANGA.cover(r[1], r[2]); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=2592000, immutable', ...SEC }); return res.end(buf);
-    }
-    if (p === '/api/manga/scaricati' && m === 'GET') return send(res, 200, { ...MANGA.downAll(), ...MANGA.state() });
-    if (p === '/api/manga/scarica' && m === 'POST') { const b = await readJson(req); return send(res, 200, { aggiunti: MANGA.queue(String(b.manga || ''), b.capitoli, b.serie), ...MANGA.state() }); }
-    if (p === '/api/manga/elimina' && m === 'POST') { const b = await readJson(req); await MANGA.remove(String(b.manga || ''), b.capitolo ? String(b.capitolo) : ''); return send(res, 200, MANGA.downAll()); }
-    return fail(res, 404, 'non trovato');
-  } catch (e) { return fail(res, e.code && e.code < 600 ? e.code : 502, e.code ? e.message : netMsg(e)); }
-}
+// sezione Manga tolta su richiesta (8 dic): cancello i capitoli eventualmente scaricati
+fs.rm(path.join(DATA, 'manga'), { recursive: true, force: true }, () => {});
+if (DB.docs && DB.docs.manga) { delete DB.docs.manga; save(); } // e la cronologia di lettura
 
 // ------------------------------------------------------------------ Capri come connettore per Claude (MCP)
 const MCP = createMcp({ docs: () => DB.docs, meta: () => DB.meta, add: capriAdd, today: romeToday, log, save });
@@ -1494,7 +1471,6 @@ async function api(req, res, u, ip) {
     return send(res, 200, { ok: true, path: fp });
   }
   if (p === '/api/libri' || p.startsWith('/api/libri/')) return libriApi(req, res, u, p, m);
-  if (p.startsWith('/api/manga/')) return mangaApi(req, res, u, p, m);
   // doppio schermo (AYN Thor): i messaggi tra la finestra di sopra e quella di sotto passano dal server (anche tra app diverse)
   if (p === '/api/relay' && m === 'POST') { const b = await readJson(req); if (!b || typeof b.m !== 'object') return fail(res, 400, 'messaggio non valido'); broadcast({ eventType: 'RELAY', m: b.m }); return send(res, 200, { ok: true }); }
   if (p === '/api/files/delete' && m === 'POST') {

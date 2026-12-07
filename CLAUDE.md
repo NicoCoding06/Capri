@@ -180,6 +180,8 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   `/api/ia/settimana` (riepilogo in `ia/settimana`, card «La tua settimana» in Oggi il lunedì). Email lunghe → titolo e «In breve» dall'IA.
   Prove: `CAPRI_IA_MODEL_URL` e un finto `llama-server`.
 - Un errore imprevisto non ferma più il server (`uncaughtException` registrato nel log); i download grandi usano http/https a flusso.
+- Sezione Manga TOLTA (8 dic, su richiesta; MangaDex è bloccato in Italia da AGCOM, delibera 237/21/CSP): niente `server/manga.mjs`; all'avvio il server
+  cancella `$DATI/manga` e la collezione `manga`. Non riproporre fonti di manga non autorizzate né modi per aggirare blocchi.
 - Sezioni tolte su richiesta: Finanze, Wishlist, Podcast e Abitudini (`HABITS_OFF`, notifica «abitudini» spenta in digest.js), (server/podcast.mjs eliminato, cartella puntate liberata all'avvio) (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
@@ -235,15 +237,6 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Mozilla, Apache 2.0, caricato solo all'apertura di un PDF). Avanzamento in coll `libri/<id>` {cap, pct, tot, at, t, a, fin}; aspetto per dispositivo
   in localStorage `capri-rd`. Comandi: tocchi ai lati, swipe, frecce, rotella, Gamepad API (`GP_MAP`: A/R1 avanti, L1 indietro, L2/R2 capitolo,
   X indice, Y aspetto, B esci, Select tema, levetta sinistra pagine, destra grandezza testo; solo la finestra con il focus legge il joystick).
-- Manga (Libri → interruttore «Libri | Manga», `mgMode` in localStorage `capri-lbm`): fonte MangaDex con l'API ufficiale (NON MangaWorld: copie senza licenza),
-  `server/manga.mjs` (`CAPRI_MANGA_API`/`CAPRI_MANGA_UP` per le prove, finto in `/tmp/mdx/mock.mjs`), contenuti `safe|suggestive`, ≤ 4 richieste/s,
-  User-Agent Capri. API `/api/manga/cerca?q&lang=it|en|tutte`, `serie/<id>` (capitoli dedup: italiano poi più recente), `pagine/<m>/<c>`, `pag/<m>/<c>/<n>`
-  (dal disco se scaricato, altrimenti at-home in linea), `copertina/<m>/<file>` (cache `manga/_copertine`), `scaricati`, POST `scarica` {manga, capitoli, serie},
-  `elimina` {manga, capitolo?}. Download in `~/capri-dati/manga/<m>/<c>/NNN.ext` via cartella `.part` + rename, evento SSE `MANGA {jobs}`.
-  Sito: `MG` (Libreria/Cerca/Scaricati, scheda serie), coll `manga/<id>` {title, cover, lib, at, read:{ch:1}, last:{ch,n,t,p,at}}. Lettore `MR`/`mrOpen`
-  (classe `.mgr`, NON `.mr` che è della musica): versi rtl|ltr|vert (`capri-mr-mode`), due pagine affiancate se largo ≥ 900 e > 1,25×altezza,
-  gamepad/`capriPad` (GP_MAP, Select = verso), `capriBack`, tocchi ai lati, swipe, pre-carica 3 pagine, capitolo successivo automatico.
-  Schermo di sotto: `mrState()` {manga:true,…} via `duoSend` (120 ms), pannello in `duoDraw` (tasti invertiti in rtl), comandi sopra → `mrAct`.
 - Doppio schermo AYN Thor (`DUO`): sopra il lettore, sotto `#sotto` (Lettura con pagina ‹ ›, Libreria, Indice, Aspetto, Focus col Pomodoro).
   Messaggi {t:hello|ping|state|pos|cmd, k} via BroadcastChannel `capri-duo` e `/api/relay` (evento SSE `RELAY`); parlano solo le finestre con la
   stessa chiave `capri-duo` (localStorage, mostrata come #codice). Con lo schermo di sotto collegato il lettore sopra resta senza pulsanti.

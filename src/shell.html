@@ -1500,32 +1500,6 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 /* barra in basso: l'icona della sezione attiva «salta» appena, così si vede subito dove sei */
 .nav [data-nav].on svg{animation:navPop .32s cubic-bezier(.3,1.6,.5,1)}
 @keyframes navPop{0%{transform:scale(.8)}100%{transform:scale(1)}}
-/* ---- Manga (Libri → Manga) ---- */
-#v-libri.mg-on #lb-scan,#v-libri.mg-on #lb-add{display:none}
-.mg-sw{margin:0 0 16px}.mg-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.mg-bar select{min-height:40px;border-radius:10px;background:var(--p2);color:#fff;border:1px solid var(--line);padding:0 10px;font:inherit}
-.mg-dl{color:var(--cpg);margin:0 0 12px}.mg .lb-tools{display:flex;gap:8px}.mg .lb-tools input{flex:1}
-.mg-dlist{display:grid;gap:10px}.mg-drow{display:flex;align-items:center;gap:12px;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:10px}
-.mg-dopen{flex:1;display:flex;gap:12px;align-items:center;background:none;border:0;color:#fff;text-align:left;font:inherit;cursor:pointer;min-width:0}.mg-dopen .lb-cv{width:52px;aspect-ratio:2/3;margin:0}.mg-dopen small{display:block;color:var(--mut)}
-.mg-serie .mg-top{display:grid;grid-template-columns:132px 1fr;gap:18px;margin:12px 0 10px}.mg-serie .mg-top>.lb-cv{margin:0;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}.mg-serie h2{margin:0 0 4px;font-size:22px}
-.mg-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mg-tags span{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--mut)}
-.mg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.mg-desc{margin:6px 0 14px;color:var(--mut)}.mg-desc summary{cursor:pointer;color:#fff;font-weight:700}
-.mg-chh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0 8px;flex-wrap:wrap}
-.mg-chs{display:grid;gap:6px}.mg-ch{display:flex;align-items:center;gap:8px;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 4px}
-.mg-ch.read .mg-cht{opacity:.5}.mg-ch.cur{border-color:var(--cpg)}.mg-cht{flex:1;min-width:0;text-align:left;background:none;border:0;color:#fff;font:inherit;padding:8px;cursor:pointer}
-.mg-cht b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-cht small{color:var(--mut);font-size:12px}.mg-st{font-size:12px;color:var(--cpg);padding:0 8px;white-space:nowrap}.mg-del{color:var(--cpg)}
-@media (max-width:520px){.mg-serie .mg-top{grid-template-columns:96px 1fr;gap:12px}.mg-serie h2{font-size:18px}}
-/* lettore */
-.mgr{position:fixed;inset:0;z-index:60;background:#000;color:#fff;user-select:none;-webkit-user-select:none}
-.mr-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.mgr[data-mode=vert] .mr-stage{display:block;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.mr-pg{display:flex;height:100%;width:100%;align-items:center;justify-content:center}.mr-pg img{max-height:100%;max-width:100%;object-fit:contain}
-.mr-pg.two img{max-width:50%}.mr-v{display:block;width:min(100%,900px);margin:0 auto;min-height:40vh}
-.mr-wait{text-align:center;color:var(--mut);padding:40px 20px}.mr-next{display:block;margin:24px auto 60px;min-height:52px;padding:0 22px;border-radius:14px;border:1px solid var(--cpg);background:rgba(61,255,154,.08);color:#fff;font:inherit;font-weight:700}
-.mr-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s}.mgr.ui .mr-ui{opacity:1}.mgr.ui .mr-top,.mgr.ui .mr-bot{pointer-events:auto}
-.mr-top,.mr-bot{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(10,10,12,.92)}
-.mr-top{top:0;padding-top:calc(10px + var(--sat))}.mr-bot{bottom:0;padding-bottom:calc(10px + var(--sab))}
-.mr-t{flex:1;min-width:0}.mr-t b,.mr-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mr-t small{color:var(--mut)}
-.mr-bot input[type=range]{flex:1;accent-color:var(--cpg)}#mr-pn{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}#mr-mode{width:auto;padding:0 10px;font-size:13px;font-weight:700}
 /* ---- fluidità (7 dic): le animazioni continue usano solo transform/opacity, che il browser fa girare sulla scheda grafica
    senza ridisegnare la pagina; le luci di sfondo sono ferme e senza filtro sfocato (blur da 90 px = il costo più alto) ---- */
 .amb i{filter:none!important;animation:none!important;transform:scale(1.6);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent)}
