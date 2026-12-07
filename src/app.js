@@ -1495,6 +1495,8 @@ function findModal(){
   <input class="fs-in" id="fs-q" type="search" placeholder="Ticket, diary, note, canzoni…" autocomplete="off" autofocus aria-label="Cerca">
   ${AI.ok?'<button class="btn sm ghost ia-b" id="fs-ask" type="button" style="margin-top:10px">✦ Chiedi a Bit invece di cercare</button>':''}
   <div id="fs-res"><p class="mini" style="margin-top:12px">Scrivi almeno due lettere.</p></div>`,{wide:true});
+  // anche sul telefono: chi apre la ricerca vuole scrivere. Il focus va dato subito, dentro il tocco, altrimenti iPhone non apre la tastiera
+  try{$('#fs-q').focus({preventScroll:true});}catch(e){}
   const fa=$('#fs-ask');if(fa)fa.onclick=()=>{const v=$('#fs-q').value.trim();closeModal();askModal(v);};
   const q=$('#fs-q');let T=0,ACT=[];
   const hl=(s,w)=>{s=String(s||'');const i=norm(s).indexOf(w);if(i<0)return esc(s.slice(0,140));const a=Math.max(0,i-40);return (a?'…':'')+esc(s.slice(a,i))+'<mark>'+esc(s.slice(i,i+w.length))+'</mark>'+esc(s.slice(i+w.length,i+w.length+90));};
