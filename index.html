@@ -1478,6 +1478,28 @@ body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
   .mc-dock{grid-area:dock;position:static;max-width:none;margin:0}
   .mc-foot{grid-area:foot;align-self:center;justify-content:center}
 }
+/* ---- interfaccia più reattiva (7 dic, sera): ogni tocco ha una risposta immediata, le entrate sono più brevi e decise ---- */
+html{-webkit-tap-highlight-color:transparent}
+button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
+/* tocco: il pulsante «affonda» subito (80 ms) e torna morbido; solo transform, quindi lavora la scheda grafica */
+:is(.btn,.ibtn,.tag,.chip,.mc-card,.mu-card,.seg>button,.nav a,.nav button,[data-mr],.tk,.dy,.nt,.rowi):active{transform:scale(.97);transition:transform 80ms ease-out}
+:is(.btn,.ibtn,.tag,.chip,.mc-card,.mu-card,.seg>button,.nav a,.nav button,[data-mr],.tk,.dy,.nt,.rowi){transition-property:border-color,background,color,box-shadow,opacity;transition-duration:.18s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+/* (niente transizione su transform fuori dal tocco: i gesti di trascinamento, che spostano le righe con transform, restano incollati al dito) */
+.swr,.swr:active{transform-origin:center;transition:none!important}
+/* entrate: più corte (0,5 s → 0,28 s) e con meno strada da fare: la pagina sembra già lì */
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes rise2{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.view.enter>*{animation-duration:.28s!important;animation-timing-function:cubic-bezier(.2,.8,.2,1)!important}
+.view.enter .hero{animation-duration:.3s!important}
+/* elenchi: comparsa a cascata breve (max 6 elementi ritardati, poi tutti insieme) */
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
+/* barra in basso: l'icona della sezione attiva «salta» appena, così si vede subito dove sei */
+.nav [data-nav].on svg{animation:navPop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes navPop{0%{transform:scale(.8)}100%{transform:scale(1)}}
 /* ---- fluidità (7 dic): le animazioni continue usano solo transform/opacity, che il browser fa girare sulla scheda grafica
    senza ridisegnare la pagina; le luci di sfondo sono ferme e senza filtro sfocato (blur da 90 px = il costo più alto) ---- */
 .amb i{filter:none!important;animation:none!important;transform:scale(1.6);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent)}

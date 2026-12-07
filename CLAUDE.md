@@ -265,6 +265,8 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,
   `content-visibility:auto` su `.dy,.tk,.wi,[data-mr]`, `prefers-reduced-motion`. Misura: `/tmp/ctest/perf.py` (CPU ×4, `Performance.getMetrics`).
+  Reattività (7 dic sera): niente tap-highlight, `touch-action:manipulation`, `:active` scale .97 in 80 ms (niente transizione su transform fuori dal tocco:
+  i trascinamenti restano incollati al dito), entrate `rise/rise2` 0,28 s / 6-8 px, cascata 25 ms sulle prime 5 card, `navPop` sull'icona attiva.
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
 - Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,
   schede e filtri che scorrono senza andare a capo, campi a 16 px (niente zoom su iPhone), finestre con intestazione e pulsanti fissi, `overflow-x:clip`.
