@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-2IHpYlPnfNnAQpJO02riiZSd76Q1mRz23GOrrG8Jz4E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-TMBRALSdKbOEA2QP+ijc2AXSniAOHAWbEdlVybZwY+I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -5006,10 +5006,15 @@ const muIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(co
    così l'audio ha sempre la precedenza sul collegamento */
 const muCvUrl=(id,w)=>{const u=muUrl('c',id);return u?u+'&w='+w:'';};
 const CVQ={q:[],n:0};
+/* copertine già viste (giro 10): quando un elenco si ridisegna (un «mi piace», un aggiornamento dal tablet) quelle già caricate
+   tornano SUBITO, prese dalla memoria del browser, invece di ripassare dalla coda: niente più lampeggio icona → copertina */
+const CVOK=new Map();
+const cvW=el=>(el.offsetWidth||48)*(devicePixelRatio||1)>220?480:160;
+function cvPut(el,u){const im=new Image();im.decoding='async';im.alt='';im.src=u;el.textContent='';el.append(im);}
 function muFillCover(el){const id=el.dataset.cv;if(!id||el.dataset.cvd)return;el.dataset.cvd=1;CVQ.q.push(el);cvPump();}
 function cvPump(){const max=MU.aLoading?1:4;
-  while(CVQ.n<max&&CVQ.q.length){const el=CVQ.q.shift();if(!el.isConnected)continue;const w=(el.offsetWidth||48)*(devicePixelRatio||1)>220?480:160,u=muCvUrl(el.dataset.cv,w);if(!u)continue;
-    CVQ.n++;const im=new Image();im.decoding='async';im.alt='';const done=()=>{CVQ.n--;cvPump();};im.onload=()=>{el.textContent='';el.append(im);done();};im.onerror=done;im.src=u;}}
+  while(CVQ.n<max&&CVQ.q.length){const el=CVQ.q.shift();if(!el.isConnected)continue;const w=cvW(el),u=muCvUrl(el.dataset.cv,w);if(!u)continue;
+    CVQ.n++;const im=new Image();im.decoding='async';im.alt='';const done=()=>{CVQ.n--;cvPump();};im.onload=()=>{el.textContent='';el.append(im);CVOK.set(el.dataset.cv+'|'+w,u);if(CVOK.size>3000)CVOK.delete(CVOK.keys().next().value);done();};im.onerror=done;im.src=u;}}
 /* «sto caricando»: se il brano non parte entro 0,25 s un anello gira attorno al pulsante play (mini lettore e lettore grande),
    così il tocco ha sempre una risposta anche con la rete lenta; sparisce appena il suono parte o metti in pausa */
 {let bt=0;const on=()=>{clearTimeout(bt);bt=setTimeout(()=>{if(!AU.paused||MU.wantPlay)document.body.classList.add('mbuf');},250);};
@@ -5019,7 +5024,10 @@ function cvPump(){const max=MU.aLoading?1:4;
   const P=AU.play.bind(AU);AU.play=function(){MU.wantPlay=true;const r=P();if(r&&r.then)r.then(()=>{MU.wantPlay=false;},()=>{MU.wantPlay=false;off();});else MU.wantPlay=false;if(AU.readyState<3)on();return r;};}
 AU.addEventListener('loadstart',()=>{MU.aLoading=true;clearTimeout(MU.aLT);MU.aLT=setTimeout(()=>{MU.aLoading=false;cvPump();},6000);});
 ['canplay','playing','error','abort'].forEach(ev=>AU.addEventListener(ev,()=>{if(MU.aLoading){MU.aLoading=false;clearTimeout(MU.aLT);cvPump();}}));
-function muCovers(root){root.querySelectorAll('[data-cv]:not([data-cvd])').forEach(el=>muIO?muIO.observe(el):muFillCover(el));}
+function muCovers(root){const els=[...root.querySelectorAll('[data-cv]:not([data-cvd])')];
+  /* prima tutte le misure, poi tutte le modifiche: alternarle costringerebbe il browser a ricalcolare l'impaginazione a ogni riga */
+  const hit=CVOK.size?els.map(el=>CVOK.get(el.dataset.cv+'|'+cvW(el))):[];
+  els.forEach((el,i)=>{const u=hit[i];if(u){el.dataset.cvd=1;cvPut(el,u);}else if(muIO)muIO.observe(el);else muFillCover(el);});}
 const cvId=list=>{const t=list.find(x=>x.cv);return t?t.cv:'';};
 const mcv=(id,cls='')=>`<span class="mcv ${cls}"${id?` data-cv="${id}"`:''}>${ico('music')}</span>`;
 
