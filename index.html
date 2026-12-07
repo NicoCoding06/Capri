@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-hBH74iVbIr6/V0xydkgjcuv7tsNh7LGA2GjWV+yJb3w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61Z0H66YDocApRVq4ZN3wCcdskb7CmYD+MLzsJiHElA=' 'sha256-VbqpvtV6Tg81Q+xUcHabDNcxlA1OqSnYoC9nKYaTiB4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.scryfall.com https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
@@ -5436,14 +5436,14 @@ AU.addEventListener('ended',()=>{if(MU.loadedId&&MU.countSrc!==AU.src&&AU.durati
    la rete e riparto dallo stesso punto, senza saltare niente. */
 const tabletOk=()=>fetch('config.js',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok).catch(()=>false);
 function recStop(){REC.on=false;clearTimeout(REC.t);REC.n=0;}
-function recStart(id,pos){if(!REC.on){REC.on=true;REC.id=id;REC.pos=pos;REC.n=0;REC.toast=false;MU.reach=false;muStatus();mUI();}
+function recStart(id,pos){if(!REC.on){const same=REC.id===id&&Date.now()-(REC.last||0)<60e3;REC.on=true;REC.id=id;REC.pos=pos;if(!same){REC.n=0;REC.toast=false;}MU.reach=false;muStatus();mUI();}
   if(!REC.toast){REC.toast=true;toast('Collegamento con il tablet perso: riprendo da solo appena torna','');}recLater();}
 function recLater(){clearTimeout(REC.t);const d=[2,3,5,8,12,20,30][Math.min(REC.n,6)]*1000;REC.t=setTimeout(recTry,d);}
 async function recTry(){if(!REC.on)return;REC.n++;
   if(REC.n>40){recStop();toast('Il tablet non risponde da molto: tocca ▶ quando torna','err');mUI();return;} // ~20 minuti
   if(MU.queue[MU.qi]!==REC.id){recStop();return;}
   if(!(await tabletOk())){recLater();return;}
-  MU.reach=null;const pos=REC.pos;REC.on=false;clearTimeout(REC.t);mLoad(true,pos);}
+  MU.reach=null;const pos=REC.pos;REC.on=false;REC.last=Date.now();clearTimeout(REC.t);mLoad(true,pos);}
 ['online','focus'].forEach(ev=>addEventListener(ev,()=>{if(REC.on){REC.n=Math.min(REC.n,2);recTry();}}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&REC.on){REC.n=Math.min(REC.n,2);recTry();}});
 AU.addEventListener('timeupdate',()=>{if(AU.currentTime>0&&MU.loadedId===MU.queue[MU.qi])MU.lastPos=AU.currentTime;});
@@ -5460,6 +5460,7 @@ AU.addEventListener('error',async()=>{if(!AU.src||AU.src===location.href||AU.src
   // il tablet c'è: chiedo 2 byte del brano per capire se il link è scaduto (403) o se il file stesso è rovinato (risponde, ma non si legge)
   let st=0;try{st=(await fetch(AU.src,{headers:{Range:'bytes=0-1'},cache:'no-store',signal:AbortSignal.timeout(5000)})).status;}catch(e){}
   if(MU.loadedId!==id)return; // nel frattempo hai scelto un altro brano
+  if(!st||st===502||st===503||st===504){recStart(id,pos);return;} // il programma musica del tablet si sta riavviando: aspetto, non salto
   if(!(st===200||st===206)&&MU.retryId!==id){MU.retryId=id;MU.reach=null;mLoad(true,pos);return;} // link scaduto: riprovo subito con uno nuovo
   MU.bad.add(id);MU.errs++;
   if(MU.errs>=4){toast('Non riesco a riprodurre questi brani: controlla la cartella musica del tablet','err');mUI();return;}
@@ -6060,17 +6061,19 @@ function route(){
   S.view=v;document.body.dataset.v=v;
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;});
   $$('[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===v);if(a.dataset.nav===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  const prevV=document.body.dataset.pv;document.body.dataset.pv=v;if(prevV!==v){const el=$('#v-'+v);el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
+  const prevV=document.body.dataset.pv;document.body.dataset.pv=v;if(prevV!==v){const el=$('#v-'+v);el.classList.add('enter'); /* la sezione era nascosta: l'animazione d'ingresso riparte da sola, senza forzare un'impaginazione (void offsetWidth costava ~10 ms) */clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   if(v==='capri')mcEnter();
-  if(v==='finanze')renderFin();else if(v==='oggi')renderOggi();else if(v==='note')renderNotes();else if(v==='diary')renderDiary();else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
+  // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
+  const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
+  if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);
 /* le sezioni nascoste non si ridisegnano a ogni modifica: si segnano «da rifare» e si aggiornano quando le apri (meno lavoro = niente scatti) */
 const LAZY={};
-{const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(S.view&&S.view!==v){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;return f.apply(this,arguments);};};
+{const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(S.view&&S.view!==v){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;LAZY[v].at=Date.now();return f.apply(this,arguments);};};
   renderTickets=wrap('ticket',renderTickets);renderOggi=wrap('oggi',renderOggi);renderNotes=wrap('note',renderNotes);renderDiary=wrap('diary',renderDiary);}
 /* scorciatoie da tastiera (computer) */
 document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(!S.ready)return;
