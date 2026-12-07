@@ -3481,8 +3481,11 @@ function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.sli
   <div id="q-up">${mine.map((id,j)=>qRow(id,MU.qi+1+j)).join('')}${n?`<h3 class="q-sep" data-sep>Prossimi${MU.from?' da: '+esc(MU.from):''}</h3>`:''}${rest.map((id,j)=>qRow(id,MU.qi+1+n+j)).join('')}${up.length?'':'<p class="mini" style="padding:0 6px">Fine della coda. Trascina un brano a sinistra o usa «Aggiungi in coda» per metterlo qui.</p>'}</div>`;
   muCovers(el);
   function qRow(id,i,cur){const t=MU.by[id];if(!t)return'';return `<div class="mr${cur?' cur':''}" data-qi="${i}">${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span>${cur?'':`<button class="mi" data-qrm="${i}" aria-label="Togli dalla coda">×</button><span class="q-grip" aria-label="Trascina per spostare" title="Trascina per spostare">≡</span>`}</div>`;}}
-function mOpen(){const f=$('#mpf');f.hidden=false;document.body.style.overflow='hidden';mUI();mTime();}
-function mClose(){$('#mpf').hidden=true;document.body.style.overflow='';}
+function mOpen(){const f=$('#mpf');clearTimeout(f._ct);f.classList.remove('closing');f.hidden=false;document.body.style.overflow='hidden';mUI();mTime();}
+/* il lettore grande scende con un'animazione breve (salvo modalità leggera / riduci movimento); se lo stavi trascinando parte da lì */
+function mClose(){const f=$('#mpf');document.body.style.overflow='';if(f.hidden||f.classList.contains('closing'))return;
+  if(FX.lite||matchMedia('(prefers-reduced-motion: reduce)').matches){f.hidden=true;return;}
+  f.classList.add('closing');clearTimeout(f._ct);f._ct=setTimeout(()=>{f.hidden=true;f.classList.remove('closing');const t=$('#mpf .mpf-in');t.style.transform='';t.style.opacity='';},240);}
 
 /* coda come su Spotify: i brani che metti in coda suonano subito dopo quello in corso, nell'ordine in cui li aggiungi
    (il 1° dopo il brano attuale, il 2° dopo il 1°…), prima del resto dell'elenco. MU.uqEnd = posizione dell'ultimo aggiunto. */
@@ -3559,7 +3562,7 @@ AU.addEventListener('timeupdate',lyTick);
 /* gesti: sul mini lettore scorri a sinistra/destra per cambiare brano; trascina in giù il lettore grande per chiuderlo */
 (function(){let g=null;const mp=$('#mp-open');
   mp.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;g={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};},{passive:true});
-  mp.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x;if(Math.abs(dx)>8){g.moved=true;mp.style.transform=`translateX(${Math.max(-90,Math.min(90,dx))}px)`;mp.style.opacity=String(1-Math.min(.6,Math.abs(dx)/200));}});
+  mp.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x;const dy=e.clientY-g.y;if(!g.moved&&dy<-28&&Math.abs(dy)>Math.abs(dx)*1.3){g=null;mp.dataset.noclick=Date.now();mOpen();return;} /* verso l'alto = apre il lettore grande */if(Math.abs(dx)>8){g.moved=true;mp.style.transform=`translateX(${Math.max(-90,Math.min(90,dx))}px)`;mp.style.opacity=String(1-Math.min(.6,Math.abs(dx)/200));}});
   const end=e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,was=g.moved;g=null;mp.style.transition='transform .25s,opacity .25s';mp.style.transform='';mp.style.opacity='';setTimeout(()=>{mp.style.transition='';},260);
     if(was){SWJUST=Date.now();mp.dataset.noclick=Date.now();if(dx<-60)mNext();else if(dx>60)mPrev();}};
   mp.addEventListener('pointerup',end);mp.addEventListener('pointercancel',end);

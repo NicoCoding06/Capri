@@ -1590,6 +1590,15 @@ body.mbuf #mp-prog i{opacity:.5}
    Per questo si sposta «top» della barra appiccicosa, non transform */
 @media (max-width:699px){.top{transition:top .26s cubic-bezier(.2,.8,.2,1)}body.top-hide .top{top:calc(-70px - var(--sat,0px))}
   html::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sat,0px);background:#08080a;z-index:19;pointer-events:none} /* sotto l'ora e la batteria dell'iPhone resta una fascia scura */}
+/* ---- lettore grande (giro 7): sale dal basso aprendolo, scende chiudendolo (transform/opacity) ---- */
+#mpf:not([hidden]):not(.closing){animation:mpfFade .22s ease-out both}
+#mpf:not([hidden]):not(.closing) .mpf-in{animation:mpfUp .34s cubic-bezier(.2,.85,.25,1) both}
+@keyframes mpfFade{from{opacity:0}}
+@keyframes mpfUp{from{transform:translateY(28%);opacity:.4}}
+#mpf.closing{opacity:0;transition:opacity .22s ease-in}
+#mpf.closing .mpf-in{transform:translateY(45%)!important;transition:transform .24s cubic-bezier(.4,0,1,1)!important}
+#mp-open{touch-action:none} /* i gesti sul mini lettore (lato = cambia brano, su = apre) li gestisce Capri */
+html.lite #mpf,html.lite #mpf .mpf-in{animation:none!important}
 </style>
 </head>
 <body data-v="oggi">
