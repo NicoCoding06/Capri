@@ -1458,6 +1458,35 @@ body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
 @keyframes mcShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 @keyframes mcPop{from{transform:translateY(8px) scale(.97);opacity:.2}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.mc-svg,.mc-eye,.mc-orbit,.mc-bg i,.mc-floor,.mc[data-st=think] .mc-ring{animation:none!important}}
+
+/* ---- fluidità (7 dic): le animazioni continue usano solo transform/opacity, che il browser fa girare sulla scheda grafica
+   senza ridisegnare la pagina; le luci di sfondo sono ferme e senza filtro sfocato (blur da 90 px = il costo più alto) ---- */
+.amb i{filter:none!important;animation:none!important;transform:scale(1.6);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 50%,transparent)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes breathe{50%{opacity:.7}}
+@keyframes breatheG{50%{opacity:.7}}
+@keyframes breatheB{50%{opacity:.7}}
+@keyframes breatheP{50%{opacity:.7}}
+@keyframes muPulse{50%{opacity:.6}}
+.mc-bg i{animation:none!important;background-image:none!important}
+.mc-bg i::before{content:"";position:absolute;left:0;right:0;top:-46px;bottom:0;background-image:linear-gradient(rgba(61,255,154,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(61,255,154,.13) 1px,transparent 1px);background-size:46px 46px;animation:mcGridT 5s linear infinite;will-change:transform}
+@keyframes mcGridT{to{transform:translateY(46px)}}
+.hero::before{background-size:100% 100%!important;animation:heroLine 7s ease-in-out infinite!important}
+@keyframes heroLine{50%{opacity:.5}}
+/* il «glitch» del titolo ora scatta una volta quando apri la sezione: ripetuto all'infinito ricalcolava lo stile 60 volte al secondo */
+.hero h1{animation:glitchOnce 1.1s steps(1) .25s 1!important}
+.cp-bot .b{animation:cpbBobS 2.4s ease-in-out infinite!important}
+@keyframes cpbBobS{50%{transform:translateY(-3px)}}
+.cp-bot .r,.cp-bot .g{animation-duration:1.4s!important;animation-iteration-count:1!important}
+.cp-bot:hover .r,.cp-bot:hover .g{animation-duration:7s!important;animation-iteration-count:infinite!important}
+@keyframes glitchOnce{0%,40%,100%{text-shadow:none;transform:none}45%{text-shadow:-3px 0 var(--cpp),3px 0 var(--cpg);transform:translateX(2px)}62%{text-shadow:3px 0 var(--cpp),-3px 0 var(--cpg);transform:translateX(-2px) skewX(-6deg)}80%{text-shadow:-1px 0 var(--cpp),1px 0 var(--cpg);transform:none}}
+/* elenchi lunghi: il browser salta impaginazione e disegno delle righe fuori dallo schermo («auto» ricorda l'altezza vera) */
+.dy,.tk,.wi,[data-mr]{content-visibility:auto;contain-intrinsic-size:auto 120px}
+[data-mr]{contain-intrinsic-size:auto 56px}
+/* su telefono e tablet le barre fisse non sfocano più ciò che scorre sotto (ogni fotogramma andava risfocato): sfondo quasi pieno */
+@media (hover:none){.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(8,8,10,.96)!important}
+  .nav,.filters,.toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.nav{background:rgba(16,16,20,.97)!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-iteration-count:1!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body data-v="oggi">

@@ -89,7 +89,7 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
 - Assistente = PRIMA SCHERMATA (vista `capri`, `#v-capri`, solo `LOCAL`; con hash vuoto si apre qui se `capri-mc-start` ≠ '0', altrimenti Oggi;
   `#mascotte`/`#voce`/`#assistente` → `#capri`; voce «Capri» nella barra; logo in alto: sulla pagina ascolta, altrove ci porta). `mcMount` crea la pagina:
   orologio, mascotte con orbite, chat (`mcLog`, ultime 8 battute), schede di adesso (`mcCards`: brano, prossimo ticket, Pomodoro, meteo), suggerimenti,
-  barra `.mc-dock` (scrivi + microfono). `mcEnter` all'ingresso e dopo il login: stato voce, `scalda` (Whisper acceso subito). `mcSay` = battuta + voce,
+  barra `.mc-dock` (scrivi + microfono). `mcEnter` all'ingresso e dopo il login: stato voce (Whisper si scalda al tocco del microfono). `mcSay` = battuta + voce,
   `mcHint` = stato breve. Musica: in locale `muOnline` non dipende dal segnale vecchio; errore → un nuovo tentativo con link nuovo; play bloccato → grande ▶;
   ripresa dopo 4 h → link nuovo; inizio del brano dopo pre-caricato (Range 256 KB). Proxy: chiude a monte solo su `res.close` non finito.
   Stati `data-st` idle|listen|think|talk|err. Microfono con Web Audio (ScriptProcessor, VAD: stop dopo ~1,1 s di silenzio, max 15 s) → WAV 16 kHz
@@ -236,6 +236,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   nel browser Screen Orientation API (solo app installata a schermo intero). Pulsanti ghost/secondari più contrastati e riserva senza `color-mix`.
 
 ## Telefono
+- Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
+  ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
+  glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,
+  `content-visibility:auto` su `.dy,.tk,.wi,[data-mr]`, `prefers-reduced-motion`. Misura: `/tmp/ctest/perf.py` (CPU ×4, `Performance.getMetrics`).
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
 - Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,
   schede e filtri che scorrono senza andare a capo, campi a 16 px (niente zoom su iPhone), finestre con intestazione e pulsanti fissi, `overflow-x:clip`.
