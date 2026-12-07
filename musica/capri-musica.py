@@ -11,6 +11,7 @@ Capri Musica: fa ascoltare dal sito Capri le canzoni che hai sul PC.
 Avvio: doppio clic su questo file (serve Python 3, si installa gratis dal Microsoft Store).
 Funziona senza installare altro: il collegamento (cloudflared) viene scaricato da solo la prima volta.
 """
+import email.utils
 import base64, hashlib, hmac, json, mimetypes, os, platform, re, shutil, socket, struct, subprocess, sys
 import threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -923,6 +924,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "private, max-age=3600")
+        # validatori (giro 15): con ETag e Last-Modified il browser può tenere in cache anche PEZZI del file
+        # (l'inizio del brano dopo, chiesto in anticipo) e usarli quando il lettore lo apre davvero
+        st = os.stat(path)
+        self.send_header("ETag", '"%x-%x"' % (st.st_size, int(st.st_mtime)))
+        self.send_header("Last-Modified", email.utils.formatdate(st.st_mtime, usegmt=True))
         if code == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
