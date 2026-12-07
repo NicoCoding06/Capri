@@ -4148,6 +4148,7 @@ function route(){
   if(S.view==='capri'&&v!=='capri'&&MC.rec)mcStop(true);
   if(S.ed&&!(v==='finanze'&&S.fsub==='fogli'))commitEdit(0,0,true);
   const prevV=document.body.dataset.pv,vt=!!prevV&&prevV!==v&&S.ready&&fxVT();
+  if(prevV&&prevV!==v)SCR[prevV]={y:scrollY,at:Date.now()}; /* ricordo dove eri arrivato nella sezione che lasci */
   if(prevV&&prevV!==v)for(const k in HINTS){const t=HINTS[k];if(t&&t.isConnected)t.remove();} /* i suggerimenti valgono per la sezione che lasci */
   S.view=v;document.body.dataset.v=v;
   const swap=()=>{
@@ -4160,11 +4161,17 @@ function route(){
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
   if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
-  scrollTo(0,0);};
+  const sp=SCR[v];scrollTo(0,sp&&Date.now()-sp.at<15*60e3?sp.y:0);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
   if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
 }
 addEventListener('hashchange',route);
+/* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
+   Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
+const SCR={};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a||a.dataset.nav!==S.view||e.ctrlKey||e.metaKey)return;e.preventDefault();
+  if(scrollY>8){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;}
+  if(S.view==='musica'&&MU.sel){MU.sel=null;MU.limit=200;renderMusic();}});
 /* le sezioni nascoste non si ridisegnano a ogni modifica: si segnano «da rifare» e si aggiornano quando le apri (meno lavoro = niente scatti) */
 const LAZY={};
 {const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(S.view&&S.view!==v){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;LAZY[v].at=Date.now();return f.apply(this,arguments);};};
