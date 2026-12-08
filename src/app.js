@@ -2267,6 +2267,14 @@ function muRadio(id){const s0=MU.by[id];if(!s0)return;const art=norm(s0.aa||s0.a
   const score=t=>(norm(t.aa||t.a||'')===art?5:0)+(al&&norm(t.al||'')===al?3:0)+(Math.abs((+t.m||0)-m)<45*86400?2:0)+((p[t.i]||[0])[0]>2?1:0)+Math.random()*2.5;
   const pool=MU.lib.filter(t=>t.i!==id).map(t=>[score(t),t.i]).sort((a,b)=>b[0]-a[0]).slice(0,60).map(x=>x[1]);
   MU.shuffle=false;mPlayList([id,...shuffleArr(pool.slice(0,15)),...shuffleArr(pool.slice(15))],0,'Radio da «'+s0.t+'»');}
+/* riproduzione automatica (come Spotify): finita la coda, aggiungo brani simili all'ultimo ascoltato (stesso punteggio della radio),
+   evitando quelli suonati da poco. Si spegne dalla coda (localStorage capri-mu-auto = off). */
+const muAutoOn=()=>{try{return localStorage.getItem('capri-mu-auto')!=='off';}catch(e){return true;}};
+function mAutoMore(){const id=MU.queue[MU.qi],s0=MU.by[id];if(!s0||!MU.lib.length)return false;const recent=new Set(MU.queue.slice(-150));
+  const art=norm(s0.aa||s0.a||''),al=norm(s0.al||''),m=+s0.m||0,p=mPlays().ids||{};
+  const score=t=>(norm(t.aa||t.a||'')===art?5:0)+(al&&norm(t.al||'')===al?3:0)+(Math.abs((+t.m||0)-m)<45*86400?2:0)+((p[t.i]||[0])[0]>2?1:0)+Math.random()*2.5;
+  const pool=MU.lib.filter(t=>!recent.has(t.i)&&!(MU.bad&&MU.bad.has(t.i))).map(t=>[score(t),t.i]).sort((a,b)=>b[0]-a[0]).slice(0,40).map(x=>x[1]);
+  if(!pool.length)return false;const add=shuffleArr(pool).slice(0,20);MU.queue.push(...add);if(MU.orig)MU.orig.push(...add);MU.from='Simili a «'+s0.t+'»';return true;}
 /* ---------- spegnimento programmato ---------- */
 const SLEEP={t:0,end:0,eot:false};
 function sleepSet(min){clearTimeout(SLEEP.t);SLEEP.eot=false;SLEEP.end=0;
@@ -2394,7 +2402,7 @@ function mToggle(){if(MU.qi<0||!MU.queue.length){const ids=muFilter(MU.lib).map(
 function mNext(auto){if(!MU.queue.length)return;
   if(auto&&MU.repeat==='one'){AU.currentTime=0;AU.play().catch(()=>{});return;}
   if(auto&&MU.bad&&MU.bad.size){let j=MU.qi+1;while(j<MU.queue.length&&MU.bad.has(MU.queue[j]))j++;if(j<MU.queue.length&&j>MU.qi+1){MU.qi=j-1;}}
-  if(MU.qi<MU.queue.length-1)MU.qi++;else if(MU.repeat==='all'||!auto){MU.qi=0;MU.uqEnd=-1;}else{AU.pause();AU.currentTime=0;mUI();return;}
+  if(MU.qi<MU.queue.length-1)MU.qi++;else if(MU.repeat==='all'||!auto){MU.qi=0;MU.uqEnd=-1;}else if(muAutoOn()&&mAutoMore()){MU.qi++;toast('Fine della coda: continuo con brani simili','ok');}else{AU.pause();AU.currentTime=0;mUI();return;}
   mLoad(true);}
 function mPrev(){if(AU.currentTime>3){AU.currentTime=0;return;}if(MU.qi>0)MU.qi--;else if(MU.repeat==='all')MU.qi=MU.queue.length-1;mLoad(true);}
 function mShuffle(){MU.shuffle=!MU.shuffle;const cur=MU.queue[MU.qi];
@@ -2529,6 +2537,8 @@ MU.bad=new Set();
 function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.slice(MU.qi+1,MU.qi+101),mine=up.slice(0,n),rest=up.slice(n);
   el.innerHTML=`<h3>In riproduzione</h3>${qRow(MU.queue[MU.qi],MU.qi,true)}<h3 class="q-h"><span>${n?'In coda':'Prossimi'+(MU.from?' · '+esc(MU.from):'')}</span>${up.length?`<span><button class="btn ghost sm" id="q-save" type="button">Salva come playlist</button><button class="btn ghost sm" id="q-clear" type="button">Svuota</button></span>`:''}</h3>
   <div id="q-up">${mine.map((id,j)=>qRow(id,MU.qi+1+j)).join('')}${n?`<h3 class="q-sep" data-sep>Prossimi${MU.from?' da: '+esc(MU.from):''}</h3>`:''}${rest.map((id,j)=>qRow(id,MU.qi+1+n+j)).join('')}${up.length?'':'<p class="mini" style="padding:0 6px">Fine della coda. Trascina un brano a sinistra o usa «Aggiungi in coda» per metterlo qui.</p>'}</div>`;
+  el.insertAdjacentHTML('beforeend',`<label class="q-auto"><input type="checkbox" id="q-auto"${muAutoOn()?' checked':''}><span>Alla fine della coda continua con brani simili</span></label>`);
+  $('#q-auto').onchange=e=>{try{localStorage.setItem('capri-mu-auto',e.target.checked?'on':'off');}catch(err){}};
   muCovers(el);
   function qRow(id,i,cur){const t=MU.by[id];if(!t)return'';return `<div class="mr${cur?' cur':''}" data-qi="${i}">${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span>${cur?'':`<button class="mi" data-qrm="${i}" aria-label="Togli dalla coda">×</button><span class="q-grip" aria-label="Trascina per spostare" title="Trascina per spostare">≡</span>`}</div>`;}}
 function mOpen(){const f=$('#mpf');clearTimeout(f._ct);f.classList.remove('closing');f.hidden=false;document.body.style.overflow='hidden';mUI();mTime();}
