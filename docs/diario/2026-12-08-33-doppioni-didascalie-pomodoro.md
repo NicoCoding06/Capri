@@ -63,3 +63,9 @@ La frase malinconica sotto il titolo di ogni sezione ora sta in un riquadro con 
 ## Cosa si impara
 
 Per confronti ripetuti su tante cose, conviene preparare i dati una volta, qui le parole di ogni brano, e riusarli. Rifarli a ogni tasto premuto renderebbe la pagina lenta con una libreria grande.
+
+## Aggiunta: statistiche della musica e lettore piccolo
+
+- **Statistiche della musica:** il riquadro «Il tuo anno in musica» era una sfumatura rosa-viola. Ora è una tavola gialla a retino con il bordo a china. Le barre dei giorni e dei generi sono gialle e contornate. I numeri grandi sono in tondo con le grazie.
+- **Nome del genere:** il genere preferito era scritto nel suo colore pieno (un azzurro acceso). Ora passa da `cc()` come gli altri colori, così si accorda alla carta e alla notte.
+- **Lettore piccolo sul computer:** c'era una seconda barra di avanzamento sottile in cima, inutile perché lì c'è già quella grande. Sul computer ora resta solo quella grande. Sul telefono la barretta gialla in cima resta, perché è l'unica.

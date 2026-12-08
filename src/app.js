@@ -2319,7 +2319,7 @@ function muGenreStats(){const p=mPlays(),ids=p.ids||{},gm=p.gm||{};const lib=muG
   const months=Object.keys(gm).sort(),prev={};let ptot=0;for(const m of months)if(m<mo)for(const[g,n]of Object.entries(gm[m])){prev[g]=(prev[g]||0)+n;ptot+=n;}
   const up=rtot>=15&&ptot>=15?Object.entries(rec).map(([g,n])=>[g,n/rtot-(prev[g]||0)/ptot]).sort((a,b)=>b[1]-a[1])[0]:null;
   return `<div class="ms-c gn-st"><h3>I tuoi generi</h3>
-    <p class="gn-love">Il genere che ascolti di più è <b style="color:${esc(gFam(top[0][0]).c)}">${esc(gFam(top[0][0]).n)}</b>: ${pct(top[0][1])}% dei tuoi ascolti.</p>
+    <p class="gn-love">Il genere che ascolti di più è <b style="color:${cc(esc(gFam(top[0][0]).c))}">${esc(gFam(top[0][0]).n)}</b>: ${pct(top[0][1])}% dei tuoi ascolti.</p>
     ${top.slice(0,8).map(([g,n])=>`<div class="ms-a"><span>${esc(gFam(g).n)}</span><i style="width:${n/mx*100}%;background:${cc(esc(gFam(g).c))}"></i><b>${pct(n)}%</b></div>`).join('')}
     <ul class="gn-notes">${rTop&&rTop[0]!==top[0][0]?`<li>Ultimamente però ascolti soprattutto <b>${esc(gFam(rTop[0]).n)}</b>.</li>`:''}
       ${up&&up[1]>.08?`<li>In crescita questo mese: <b>${esc(gFam(up[0]).n)}</b> (+${Math.round(up[1]*100)} punti).</li>`:''}

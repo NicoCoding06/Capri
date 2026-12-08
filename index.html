@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-ejgiov7IHuauZbXGL9sTKdm5ODA7I8rwA/r0xlNLwDw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-bWtjFmQD32qG9oRp6ynrGoXdljAs+TNQWkRelKaKUPM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -1972,6 +1972,15 @@ html.lite .cp-bot,html.lite .empty .eb{animation:none}
 .dl-dup[hidden]{display:none}
 .cp-line{display:inline-block;max-width:100%;padding:5px 11px;background:var(--p1);border:1.5px solid var(--ink);border-radius:1px;box-shadow:2px 2px 0 var(--ink);color:var(--ink2);white-space:normal}
 @media (max-width:699px){.cp-line{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;padding:4px 9px}}
+@media (min-width:700px){.mp-prog{display:none}}
+.ms-yr{background:var(--tone-i) 0 0/5px 5px,var(--py)!important;color:var(--py-on)!important;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.ms-yr b{font-family:var(--serif)}
+.ms-yr .mini{color:var(--py-on);opacity:.8;font-style:italic;font-family:var(--serif)}
+.ms-k,.ms-c{border:1.5px solid var(--ink);border-radius:3px}
+.ms-k b,.ms-c h3{font-family:var(--serif)}
+.ms-k b{color:var(--ink)}
+.ms-bars i{background:var(--tone-i) 0 0/4px 4px,var(--py);border:1.5px solid var(--ink);border-bottom:0;border-radius:2px 2px 0 0}
+.ms-a i{height:10px;border-radius:2px;background:var(--py);border:1.5px solid var(--ink);box-sizing:border-box}
 </style>
 </head>
 <body data-v="oggi">
@@ -4515,7 +4524,7 @@ function muGenreStats(){const p=mPlays(),ids=p.ids||{},gm=p.gm||{};const lib=muG
   const months=Object.keys(gm).sort(),prev={};let ptot=0;for(const m of months)if(m<mo)for(const[g,n]of Object.entries(gm[m])){prev[g]=(prev[g]||0)+n;ptot+=n;}
   const up=rtot>=15&&ptot>=15?Object.entries(rec).map(([g,n])=>[g,n/rtot-(prev[g]||0)/ptot]).sort((a,b)=>b[1]-a[1])[0]:null;
   return `<div class="ms-c gn-st"><h3>I tuoi generi</h3>
-    <p class="gn-love">Il genere che ascolti di più è <b style="color:${esc(gFam(top[0][0]).c)}">${esc(gFam(top[0][0]).n)}</b>: ${pct(top[0][1])}% dei tuoi ascolti.</p>
+    <p class="gn-love">Il genere che ascolti di più è <b style="color:${cc(esc(gFam(top[0][0]).c))}">${esc(gFam(top[0][0]).n)}</b>: ${pct(top[0][1])}% dei tuoi ascolti.</p>
     ${top.slice(0,8).map(([g,n])=>`<div class="ms-a"><span>${esc(gFam(g).n)}</span><i style="width:${n/mx*100}%;background:${cc(esc(gFam(g).c))}"></i><b>${pct(n)}%</b></div>`).join('')}
     <ul class="gn-notes">${rTop&&rTop[0]!==top[0][0]?`<li>Ultimamente però ascolti soprattutto <b>${esc(gFam(rTop[0]).n)}</b>.</li>`:''}
       ${up&&up[1]>.08?`<li>In crescita questo mese: <b>${esc(gFam(up[0]).n)}</b> (+${Math.round(up[1]*100)} punti).</li>`:''}
