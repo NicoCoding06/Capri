@@ -1905,6 +1905,176 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--py)}
 .dlj small.dl-err{white-space:normal;color:var(--u4);overflow-wrap:anywhere}
 .dl-det{margin-top:6px}.dl-det summary{cursor:pointer;font-size:13px;color:var(--mut)}
 .dl-det pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;line-height:1.35;margin:6px 0;padding:8px;background:var(--p2);border:1px solid var(--line);border-radius:3px;max-height:180px;overflow:auto}
+/* ================= LETTORE «VIGNETTA» (8 dic notte): il lettore grande è una pagina di manga =================
+   Di giorno carta, di notte notte (segue il tema). In alto un cielo a retino con la luna, in basso la periferia a matita.
+   La copertina è una vignetta con bordo a china e ombra piena; titolo e artista stanno in una didascalia (il riquadro del narratore). */
+#mpf{background:var(--bg) var(--paper) 0 0/240px 240px}
+#mpf .mpf-bg{display:none}
+.mpf-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mpf-sky::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:var(--tone-i) 0 0/6px 6px;
+  -webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.45) 45%,transparent);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.45) 45%,transparent);opacity:.75}
+.mpf-sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:var(--city) left bottom/auto 96px repeat-x;opacity:.9}
+.mpf-moon{position:absolute;top:calc(54px + var(--sat,0px));right:max(16px,calc(50% - 330px));width:44px;height:44px;color:var(--ink);opacity:.9;transform:rotate(-12deg)}
+.mpf-in{gap:16px}
+.mpf-top{font:italic 600 14px/1.2 var(--serif);color:var(--ink2)}
+#mpf-from{max-width:58%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px 3px;background:linear-gradient(transparent 76%,var(--py) 76%) 0 0/100% 100% no-repeat}
+.mpf-top .mp-b,.mpf-info .mp-b{color:var(--ink)}
+.mpf-cv{border:2.5px solid var(--ink);border-radius:3px;box-shadow:7px 7px 0 var(--ink);transform:rotate(-.6deg);
+  background:var(--tone-i) 0 0/5px 5px,var(--p2);color:var(--ink);width:min(100%,44vh)}
+.mpf-cv svg{opacity:.55}
+.mpf-info{position:relative;background:var(--p1);border:2px solid var(--ink);border-radius:2px;padding:10px 8px 10px 14px;box-shadow:3px 3px 0 var(--ink)}
+.mpf-info b{font:700 22px/1.2 var(--serif);letter-spacing:-.01em}
+.mpf-info span{font:italic 15px/1.35 var(--serif);color:var(--mut)}
+.mpf-seek div{font:italic 13px/1 var(--serif);color:var(--mut)}
+#mpf input[type=range]{height:8px;border-radius:2px;border:1.5px solid var(--ink);box-sizing:border-box;
+  background:linear-gradient(90deg,var(--py) var(--p,0%),var(--p1) var(--p,0%))}
+#mpf input[type=range]::-webkit-slider-thumb{width:18px;height:18px;border-radius:50%;background:var(--py);border:2px solid var(--ink);box-shadow:none}
+#mpf input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--py);border:2px solid var(--ink)}
+.mpf-ctl{position:relative;z-index:1}
+.mpf-ctl .mp-b{color:var(--ink)}
+.mpf-ctl .mp-b.big svg{color:var(--ink)}
+.mpf-ctl .mp-play.huge{background:var(--py);color:var(--py-on);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.mpf-ctl .mp-play.huge:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.mp-b.on{color:var(--ink)}
+.mp-b.on::after{background:var(--py);box-shadow:0 0 0 1.5px var(--ink);width:6px;height:6px}
+.mp-b.one::before{color:var(--ink)}
+#mpf-lyr.on,#mpf-qbtn.on{color:var(--py-on);background:var(--py);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#mpf-sleep em{background:var(--py);color:var(--py-on);box-shadow:0 0 0 1.5px var(--ink)}
+#mpf-like.liked,#mp-like.liked,#mp .mp-like.liked{color:var(--cpp)}
+/* testo della canzone: righe in tondo con grazie, quella cantata ora evidenziata in giallo */
+.ly-l{font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
+.ly-l.on{color:var(--ink);background:linear-gradient(transparent 62%,color-mix(in srgb,var(--py) 85%,transparent) 62%,color-mix(in srgb,var(--py) 85%,transparent) 94%,transparent 94%) 0 0/100% 100% no-repeat;transform:none}
+.ly-plain{font-family:var(--serif)}
+/* coda: elenco su carta */
+.mpf-q{background:var(--p1);border:2px solid var(--ink);border-radius:3px;padding:6px;box-shadow:5px 5px 0 var(--ink)}
+.mpf-q h3,#mpf-q .q-sep{font:italic 600 14px/1.2 var(--serif);text-transform:none;letter-spacing:0;color:var(--ink2)}
+/* lettore piccolo in basso: barra di avanzamento gialla in cima */
+.mp-prog{display:block;left:0;right:0;top:-2px;height:4px;border-radius:0;background:transparent}
+.mp-prog i{background:var(--py);box-shadow:inset 0 -1.5px 0 var(--ink)}
+.mp-cv{border:1.5px solid var(--ink);background:var(--tone-i) 0 0/4px 4px,var(--p2);color:var(--ink)}
+.mp-tx b{font-family:var(--serif)}
+#mp .mp-play{background:var(--py);color:var(--py-on);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#mp input[type=range]{height:6px;border:1.5px solid var(--ink);box-sizing:border-box;background:linear-gradient(90deg,var(--py) var(--p,0%),var(--p1) var(--p,0%))}
+#mp input[type=range]::-webkit-slider-thumb{width:14px;height:14px;background:var(--py);border:2px solid var(--ink)}
+@media (max-height:700px){.mpf-sky::after{height:70px;background-size:auto 70px}.mpf-moon{width:34px;height:34px}.mpf-cv{width:min(100%,38vh)}}
+html.lite .mpf-cv{transform:none}
+/* selezionato = giallo con il contorno a china, ovunque (filtri della musica, schede, giorni, rotazione, schermo di sotto) */
+.mf-c.on,.tab.on,.sl-days button.on,.du-tabs button.on,.du-aa button.on,[data-rot].on,.tag.on{background:var(--py)!important;color:var(--py-on)!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 .5px var(--ink)!important}
+.mf-c{border-radius:999px}
+.du-dot.on{background:var(--py);box-shadow:0 0 0 1.5px var(--ink)}
+.grp button.on,.rot-l .rowi.on,.bk-toc .rowi.on,.du-toc button.on{background:color-mix(in srgb,var(--py) 22%,transparent);color:var(--ink);box-shadow:inset 4px 0 0 var(--py)}
+.mu-st.on i{background:var(--py);box-shadow:0 0 0 1.5px var(--ink)}
+/* brano in ascolto nell'elenco: segno giallo a sinistra */
+.mr.cur{background:color-mix(in srgb,var(--py) 16%,transparent);box-shadow:inset 4px 0 0 var(--py)}
+.mr.cur .mt b,.mr.cur .mn{color:var(--ink)}
+#mpf:has(#mpf-cv[hidden]) .mpf-moon{display:none}
+.ly-msg{font:italic 16px/1.45 var(--serif)}
+/* ================= SCARICA (8 dic notte): quaderno a righe, schede di download a vignetta, strumenti raccolti ================= */
+.dl{gap:18px}
+.dl-in{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);position:relative;isolation:isolate}
+.dl-in::before{content:"";position:absolute;inset:0 0 auto auto;width:45%;height:90px;z-index:-1;background:var(--tone-i) 0 0/6px 6px;
+  -webkit-mask-image:radial-gradient(110% 100% at 100% 0,#000,transparent 70%);mask-image:radial-gradient(110% 100% at 100% 0,#000,transparent 70%);opacity:.8;pointer-events:none}
+.dl-ttl .kicker{margin-bottom:4px;font-size:13px}
+.dl-ttl h3{font:700 26px/1.15 var(--serif);margin:0 0 6px}
+/* il riquadro per scrivere è un foglio a righe con il margine rosso */
+.dl-note{min-height:168px;font:17px/30px var(--serif)!important;padding:4px 12px 4px 44px!important;resize:vertical;
+  background:linear-gradient(90deg,transparent 33px,color-mix(in srgb,var(--u4) 55%,transparent) 33px,color-mix(in srgb,var(--u4) 55%,transparent) 34.5px,transparent 34.5px),
+  repeating-linear-gradient(180deg,transparent 0 29px,rgba(var(--ink-rgb),.16) 29px 30px),var(--p1)!important;background-attachment:local!important}
+.dl-note:focus{box-shadow:3px 3px 0 var(--ink)!important}
+.dl-row{margin-top:14px}
+#dl-msg{font:italic 14px/1.3 var(--serif)}
+.dl-where{margin:0 2px;font:italic 14px/1.4 var(--serif);color:var(--mut)}
+/* riepilogo con la barra di tutti i download */
+.dl-sum{display:grid;gap:8px;margin:0 2px 10px}
+.dl-sum-t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dl-sum-t b{font:700 20px/1.1 var(--serif)}
+.dl-sum-t span{font:italic 14px/1.2 var(--serif);color:var(--mut)}
+.dl-tot{height:10px;border:1.5px solid var(--ink);border-radius:2px;background:var(--p1);overflow:hidden}
+.dl-tot i{display:block;height:100%;width:0;background:var(--tone-i) 0 0/4px 4px,var(--py);transition:width .4s ease}
+.dl-tot.done i{background:var(--py)}
+.dl-sum-a{display:flex;gap:8px;flex-wrap:wrap}
+.dl-sum-a:empty{display:none}
+/* scheda di un download */
+.dl-jobs{gap:10px}
+.dlj{grid-template-columns:76px minmax(0,1fr) auto;gap:14px;padding:10px;border:1.5px solid var(--ink);border-radius:3px;background:var(--p1);box-shadow:none}
+.dlj.st-fatto{background:color-mix(in srgb,var(--py) 10%,var(--p1))}
+.dlj.st-errore{border-color:var(--u4);box-shadow:inset 4px 0 0 var(--u4)}
+.dlj-th{position:relative;width:76px;height:57px;border:1.5px solid var(--ink);border-radius:2px;box-sizing:border-box;background:var(--tone-i) 0 0/4px 4px,var(--p2)}
+.dlj-th img,.dlj-th .ph{width:100%;height:100%;object-fit:cover;display:block}
+.dlj-st{position:absolute;right:-7px;bottom:-7px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 13px/1 var(--serif);font-style:normal;border:1.5px solid var(--ink);background:var(--p1);color:var(--ink)}
+.dlj-st:empty{display:none}
+.dlj-st svg{width:13px;height:13px}
+.dlj-st.st-fatto{background:var(--py);color:var(--py-on)}
+.dlj-st.st-errore{background:var(--u4);color:#fff;border-color:var(--ink)}
+.dlj-tx{min-width:0}
+.dlj-tx b{display:block;font:700 16px/1.25 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlj-tx small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.dlj .bar{height:8px;border:1.5px solid var(--ink);border-radius:2px;background:var(--p1);margin-top:8px;overflow:hidden}
+.dlj .bar i{display:block;height:100%;background:var(--py);transition:width .35s ease}
+.dlj .bar.run i{width:100%!important;background:repeating-linear-gradient(-45deg,var(--py) 0 7px,color-mix(in srgb,var(--py) 35%,var(--p1)) 7px 14px);background-size:20px 20px;animation:dlRun .9s linear infinite}
+.dlj.st-coda .bar.run i{opacity:.35;animation:none}
+@keyframes dlRun{to{background-position:20px 0}}
+.dlj .st{font:italic 600 14px/1.2 var(--serif);color:var(--mut);white-space:nowrap}
+.dlj .st.ok{color:var(--ink)}
+.dlj .st .pc{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* risultati della ricerca: anteprime grandi */
+.dl-rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.dlr{display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px;background:var(--p1);border:1.5px solid var(--ink);border-radius:3px}
+.dlr-th{position:relative;aspect-ratio:16/9;border:1.5px solid var(--ink);border-radius:2px;overflow:hidden;background:var(--tone-i) 0 0/4px 4px,var(--p2)}
+.dlr-th img{width:100%;height:100%;object-fit:cover;display:block}
+.dlr-th em{position:absolute;right:6px;bottom:6px;font:600 12px/1 var(--serif);font-style:normal;background:var(--ink);color:var(--p1);padding:3px 6px;border-radius:2px}
+.dlr-th i{position:absolute;left:6px;top:6px;font:italic 700 12px/1 var(--serif);background:var(--py);color:var(--py-on);padding:4px 7px;border:1.5px solid var(--ink);border-radius:2px}
+.dlr-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:700 15px/1.3 var(--serif)}
+.dlr-tx small{color:var(--mut);font-size:13px}
+.dlr .btn{justify-self:start}
+/* strumenti per la libreria: chiusi in fondo */
+.dl-tools{border:1.5px dashed var(--line2);border-radius:4px;padding:0}
+.dl-tools>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font:700 17px/1.2 var(--serif)}
+.dl-tools>summary::-webkit-details-marker{display:none}
+.dl-tools>summary span{display:flex;align-items:center;gap:10px}
+.dl-tools>summary svg{width:20px;height:20px}
+.dl-tools>summary small{font:italic 13px/1.2 var(--serif);color:var(--mut)}
+.dl-tools[open]>summary{border-bottom:1.5px dashed var(--line2)}
+.dl-tg{display:grid;gap:12px;padding:12px}
+.dl-tg .dl-box{border:1.5px solid var(--ink)}
+.dl-tg .dl-box h3{font:700 18px/1.2 var(--serif)}
+@media (min-width:900px){.dl-tg{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){
+  .dlj{grid-template-columns:60px minmax(0,1fr) auto;gap:10px;padding:8px}
+  .dlj-th{width:60px;height:45px}
+  .dl-ttl h3{font-size:22px}
+  .dl-tools>summary small{display:none}
+}
+html.lite .dlj .bar.run i{animation:none}
+@media (prefers-reduced-motion:reduce){.dlj .bar.run i{animation:none}}
+.dlj-th img.nope,.dlr-th img.nope{opacity:0}
+@media (max-width:560px){
+  .dl-rg{grid-template-columns:1fr;gap:8px}
+  .dlr{grid-template-columns:128px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:6px;padding:8px}
+  .dlr-th{grid-row:1/3}
+  .dlr .btn{grid-column:2}
+  .dlr-tx b{font-size:14px}
+}
+.tab-n{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;font:700 11px/1 Helvetica,Arial,sans-serif;font-style:normal;background:var(--ink);color:var(--p1);vertical-align:1px}
+/* copertine mancanti e playlist automatiche: riquadri a retino con il disegno a matita, un'ombra di colore sola */
+.mcv{background:var(--tone-i) 0 0/4px 4px,var(--p2);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mcv svg{opacity:.6}
+.mcv:has(img){box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mcv img{mix-blend-mode:normal}
+.mu-auto{--mx:var(--py);background:var(--tone-i) 0 0/5px 5px,color-mix(in srgb,var(--mx) 40%,var(--p2))!important;color:var(--ink)!important}
+.mu-auto svg{opacity:.85}
+.mu-auto-likes{--mx:var(--cpp)}.mu-auto-added{--mx:var(--cpg)}.mu-auto-top{--mx:var(--py)}.mu-auto-never{--mx:var(--cpb)}
+.mu-auto-offline{--mx:var(--nt)}.mu-auto-dups{--mx:var(--u3)}.mu-auto-stats{--mx:var(--cpv)}.mu-auto-alarm{--mx:var(--og)}
+.mu-auto-likes svg path{fill:currentColor;fill-opacity:.25}
+.mu-card{border:1.5px solid var(--ink);border-radius:3px}
+.mu-card:hover{box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}
+.mu-card b{font-family:var(--serif)}
+.mu-head .mcv{box-shadow:inset 0 0 0 2px var(--ink),6px 6px 0 var(--ink)}
+.mu-art button b{flex:1;text-align:left}
+.mu-art button{justify-content:flex-start;text-align:left}
+.mu-art .mcv{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mu-card .mcv{display:grid;place-items:center}
+.mu-card .mcv>svg{width:38%;height:38%}
 </style>
 </head>
 <body data-v="oggi">
@@ -2101,8 +2271,8 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--py)}
   <div class="mp-seek mp-desk"><span id="mp-cur">0:00</span><input type="range" id="mp-range" min="0" max="1000" value="0" aria-label="Posizione"><span id="mp-dur">0:00</span></div>
   <div class="mp-side mp-desk"><button class="mp-b mp-trash" id="mp-del" type="button" aria-label="Elimina questa canzone" title="Elimina questa canzone"><svg><use href="#i-trash"/></svg></button><button class="mp-b" id="mp-like" type="button" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mp-b" id="mp-q" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button><svg class="mp-vi"><use href="#i-vol"/></svg><input type="range" id="mp-vol" min="0" max="100" value="100" aria-label="Volume"></div>
 </div>
-<div id="mpf" class="dk" hidden>
-  <div class="mpf-bg" id="mpf-bg"></div>
+<div id="mpf" hidden>
+  <div class="mpf-bg" id="mpf-bg"></div><div class="mpf-sky" aria-hidden="true"><svg class="mpf-moon"><use href="#i-logo"/></svg></div>
   <div class="mpf-in">
     <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-sleep" type="button" aria-label="Spegnimento programmato"><svg><use href="#i-moon"/></svg><em id="mpf-sl"></em></button><button class="mp-b" id="mpf-lyr" type="button" aria-label="Testo"><svg><use href="#i-note"/></svg></button><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
     <div class="mpf-main">

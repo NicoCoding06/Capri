@@ -151,7 +151,7 @@ function onRealtime(pl){
   if(pl&&pl.eventType==='RELAY'){duoRecv(pl.m);return;}
   if(pl&&pl.eventType==='REMIND'){toast(`⏰ ${pl.title} · alle ${pl.time}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===pl.id);if(t)ticketModal(t);}});if(navigator.vibrate)navigator.vibrate([80,60,80]);return;}
   if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
-  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}if(pl.generi){DL.gn=pl.generi;dlGn();}dlJobs();dlCv();dlId();return;}
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}if(pl.generi){DL.gn=pl.generi;dlGn();}dlJobs();dlBadge();dlCv();dlId();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -1862,23 +1862,26 @@ const dlApi=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'X-Capri':'1
 const dlDur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
 function dlRender(body){
   body.innerHTML=`<div class="dl">
-    <div class="dl-box"><h3>Scarica musica</h3>
-      <p class="mini">Scrivi o incolla le canzoni, <b>una per riga</b> (meglio «Artista - Titolo»). Il tablet le cerca su YouTube, sceglie la versione audio ufficiale e le aggiunge alla tua musica. Puoi chiudere la pagina: continua da solo.</p>
-      <textarea id="dl-in" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare">${esc(DL.draft)}</textarea>
-      <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}Scarica tutte</button><button class="btn" id="dl-find" type="button">${ico('search')}Cerca e scegli</button><span class="mini" id="dl-msg"></span></div></div>
-    <div class="dl-box" id="dl-cv"></div>
-    <div class="dl-box" id="dl-nm"></div>
-    <div class="dl-box" id="dl-gn"></div>
-    <div class="dl-box" id="dl-id"></div>
+    <div class="dl-box dl-in"><div class="dl-ttl"><span class="kicker">Da YouTube al tablet</span><h3>Scarica musica</h3></div>
+      <p class="mini">Una canzone per riga, meglio «Artista - Titolo». Il tablet trova l'audio ufficiale e lo aggiunge alla tua musica, anche a pagina chiusa.</p>
+      <textarea id="dl-in" class="dl-note" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare" spellcheck="false">${esc(DL.draft)}</textarea>
+      <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}<span id="dl-gol">Scarica</span></button><button class="btn" id="dl-find" type="button">${ico('search')}<span class="bl">Cerca e scegli</span></button><button class="btn ghost ic-m" id="dl-paste" type="button" aria-label="Incolla">${ico('clip')}<span class="bl">Incolla</span></button><span class="mini" id="dl-msg"></span></div></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
+    <details class="dl-tools"${DL.toolsOpen?' open':''}><summary><span>${ico('gear')}Sistema la libreria</span><small>copertine · nomi · generi · riconosci</small></summary>
+      <div class="dl-tg"><div class="dl-box" id="dl-cv"></div><div class="dl-box" id="dl-nm"></div><div class="dl-box" id="dl-gn"></div><div class="dl-box" id="dl-id"></div></div>
+    </details>
   </div>`;
-  const inp=$('#dl-in');inp.oninput=()=>{DL.draft=inp.value;};
+  const inp=$('#dl-in');
+  const cnt=()=>{const n=inp.value.split('\n').map(x=>x.trim()).filter(Boolean).length,l=$('#dl-gol');if(l)l.textContent=n>1?`Scarica ${n} canzoni`:n?'Scarica la canzone':'Scarica';};
+  inp.oninput=()=>{DL.draft=inp.value;cnt();};cnt();
+  $('.dl-tools').ontoggle=e=>{DL.toolsOpen=e.target.open;};
   const msg=t=>{const m=$('#dl-msg');if(m)m.textContent=t||'';};
+  $('#dl-paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){inp.value=(inp.value.trim()?inp.value.trim()+'\n':'')+t.trim();DL.draft=inp.value;cnt();}}catch(e){inp.focus();toast('Tieni premuto nel riquadro e scegli «Incolla»');}};
   $('#dl-go').onclick=async()=>{const t=inp.value.trim();if(!t){inp.focus();return;}const b=$('#dl-go');b.disabled=true;
-    try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
+    try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';cnt();DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
   $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
-    try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'Tocca quella giusta per scaricarla':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
+    try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
   dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlNm();dlNmLoad();dlGn();dlGnLoad();dlId();dlIdLoad();
 }
 function dlId(){const el=$('#dl-id');if(!el)return;const c=DL.id||{};
@@ -1934,25 +1937,55 @@ function dlCv(){const el=$('#dl-cv');if(!el)return;const c=DL.cv||{};
 }
 async function dlCvLoad(){try{DL.cv=await dlApi('GET','api/covers');dlCv();}catch(e){}}
 function dlResults(){const el=$('#dl-res');if(!el)return;
-  el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div>`+DL.res.map((r,i)=>`<div class="dlj"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy"><div><b>${esc(r.title)}</b><small>${esc(r.ch)}${r.dur?' · '+dlDur(r.dur):''}</small></div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join(''):'';
+  const off=r=>/ - Topic$/i.test(r.ch||'')||/official audio|audio ufficiale|\(audio\)/i.test(r.title||'');
+  el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div><div class="dl-rg">`+DL.res.map((r,i)=>`<div class="dlr"><div class="dlr-th"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy">${r.dur?`<em>${dlDur(r.dur)}</em>`:''}${off(r)?'<i>audio ufficiale</i>':''}</div><div class="dlr-tx"><b>${esc(r.title)}</b><small>${esc(r.ch)}</small></div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join('')+'</div>':'';
   const x=$('#dl-rx');if(x)x.onclick=()=>{DL.res=[];dlResults();};
-  el.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=async()=>{const r=DL.res[+b.dataset.dlr];b.disabled=true;try{await dlApi('POST','api/yt/download',{id:r.id,title:r.title,ch:r.ch});b.innerHTML='In coda';}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
+  el.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=async()=>{const r=DL.res[+b.dataset.dlr];b.disabled=true;try{await dlApi('POST','api/yt/download',{id:r.id,title:r.title,ch:r.ch});b.innerHTML=ico('check')+'In coda';}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
 }
-const DLST={coda:'In coda',cerco:'Cerco…',scarico:'Scarico',converto:'Preparo…',fatto:'✓ Scaricata',errore:'Non riuscita'};
+const DLST={coda:'In coda',cerco:'Cerco…',scarico:'Scarico',converto:'Preparo l\'mp3…',fatto:'Pronta',errore:'Non riuscita'};
+/* la canzone appena scaricata nella libreria: file nuovo (data del file vicina alla fine del download) con il titolo più simile */
+function dlTrack(j){if(!j.end||!MU.lib||!MU.lib.length)return null;const w=x=>new Set(String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,' ').split(/[^a-z0-9]+/).filter(v=>v.length>1));
+  const jw=w((j.title||'')+' '+(j.ch||'').replace(/ - Topic$/i,''));let best=null,bs=0;
+  for(const t of MU.lib){if(!t.m||Math.abs(t.m*1000-j.end)>10*60e3)continue;const tw=w(t.t+' '+t.a);let k=0;tw.forEach(v=>{if(jw.has(v))k++;});const sc=k/Math.max(1,tw.size);if(sc>bs){bs=sc;best=t;}}
+  return bs>=.5?best:null;}
+/* anteprime di YouTube che non arrivano (tablet senza rete, video tolto): niente icona dell'immagine rotta, resta il retino */
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.dlj-th,.dlr-th'))t.classList.add('nope');},true);
+function dlCard(j){const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco',tr=j.st==='fatto'?dlTrack(j):null;
+  return `<div class="dlj-th">${j.id?`<img src="api/yt/thumb/${esc(j.id)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<i class="dlj-st st-${esc(j.st)}">${j.st==='fatto'?ico('check'):j.st==='errore'?'!':''}</i></div>
+    <div class="dlj-tx"><b>${esc(j.title||j.q)}</b><small${j.st==='errore'?' class="dl-err"':''}>${j.st==='errore'?esc(j.err||'errore'):j.note?esc(j.note):esc(j.ch||(j.q&&j.title!==j.q?j.q:''))}</small>
+    ${j.st==='errore'&&j.det?`<details class="dl-det"><summary>Dettagli</summary><pre>${esc(j.det)}</pre><button class="btn ghost sm" data-dlcp="${esc(j.jid)}" type="button">${ico('note')}Copia per Claude</button></details>`:''}
+    ${act||j.st==='coda'?`<div class="bar${j.st==='cerco'||j.st==='converto'||j.st==='coda'?' run':''}"><i style="width:${j.st==='scarico'?Math.max(3,j.pct||0):j.st==='converto'?100:j.st==='coda'?0:12}%"></i></div>`:''}</div>
+    <div class="dlj-r">${j.st==='errore'?`<button class="btn sm" data-dlx="${esc(j.jid)}" type="button">${ico('refresh')}<span class="bl">Riprova</span></button>`:tr?`<button class="btn sm" data-dlp="${esc(tr.i)}" type="button">${ico('mplay')}<span class="bl">Ascolta</span></button>`:`<span class="st${j.st==='fatto'?' ok':''}">${DLST[j.st]||esc(j.st)}${j.st==='scarico'?` <span class="pc">${j.pct||0}%</span>`:''}</span>`}</div>`;}
+function dlSig(j){return [j.st,j.title,j.q,j.err,j.note,j.id,j.det?1:0,j.st==='fatto'?(dlTrack(j)||{}).i:''].join('|');}
+/* numerino sulla scheda «Scarica»: quante canzoni stanno ancora scaricando */
+function dlBadge(){const t=$('#mu-tab-dl');if(!t)return;const n=DL.jobs.filter(j=>!['fatto','errore'].includes(j.st)).length;let b=t.querySelector('em');
+  if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('em');b.className='tab-n';t.appendChild(b);}b.textContent=n;}
 function dlJobs(){const el=$('#dl-jobs');if(!el)return;
-  if(!DL.ok){el.innerHTML=`<div class="mu-empty"><b>Manca yt-dlp sul tablet</b>In Termux scrivi <code>capri aggiorna</code>: lo installa insieme a tutto il resto.</div>`;return;}
+  if(!DL.ok){el.innerHTML=`<div class="mu-empty">${emptyBot()}<b>Manca yt-dlp sul tablet</b>In Termux scrivi <code>capri aggiorna</code>: lo installa insieme a tutto il resto.</div>`;el._b=0;return;}
   const J=[...DL.jobs].reverse();
-  if(!J.length){el.innerHTML=`<p class="mini" style="margin:0 2px">Le canzoni scaricate finiscono in <code>${esc(DL.dir||'Music/Capri')}</code> e compaiono in Brani entro pochi secondi.</p>`;return;}
-  const fin=J.filter(j=>j.st==='fatto'||j.st==='errore').length;
-  el.innerHTML=`<div class="dl-h"><b>Download</b>${fin?`<button class="btn ghost sm" id="dl-clr" type="button">Togli i finiti</button>`:''}</div><div class="dl-jobs">${J.map(j=>{const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco';
-    return `<div class="dlj">${j.id?`<img src="api/yt/thumb/${esc(j.id)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<div><b>${esc(j.title||j.q)}</b><small${j.st==='errore'?' class="dl-err"':''}>${j.st==='errore'?esc(j.err||'errore'):j.note?esc(j.note):esc(j.ch||(j.q&&j.title!==j.q?j.q:''))}</small>${j.st==='errore'&&j.det?`<details class="dl-det"><summary>Dettagli</summary><pre>${esc(j.det)}</pre><button class="btn ghost sm" data-dlcp="${esc(j.jid)}" type="button">${ico('note')}Copia per Claude</button></details>`:''}${act?`<div class="bar"><i style="width:${j.st==='scarico'?Math.max(3,j.pct||0):j.st==='converto'?100:8}%"></i></div>`:''}</div>
-      <div>${j.st==='errore'?`<button class="btn sm" data-dlx="${esc(j.jid)}" type="button">${ico('refresh')}Riprova</button>`:`<span class="st${j.st==='fatto'?' ok':''}">${DLST[j.st]||j.st}${j.st==='scarico'?' '+(j.pct||0)+'%':''}</span>`}</div></div>`;}).join('')}</div>`;
-  const c=$('#dl-clr');if(c)c.onclick=async()=>{try{await dlApi('POST','api/yt/clear',{});}catch(e){toast(errMsg(e),'err');}};
-  el.querySelectorAll('[data-dlcp]').forEach(b=>b.onclick=()=>{const j=DL.jobs.find(x=>x.jid===b.dataset.dlcp);if(!j)return;
-    const t=`Download non riuscito: ${j.title||j.q}\n${j.err||''}\n${j.det||''}`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Copiato: incollalo a Claude','ok'),()=>toast('Non riesco a copiare','err'));});
-  el.querySelectorAll('[data-dlx]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST','api/yt/retry',{jid:b.dataset.dlx,nuova:true});}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
+  if(!J.length){el.innerHTML=`<p class="mini dl-where">Le canzoni finiscono in <code>${esc(DL.dir||'Music/Capri')}</code> e compaiono in Brani dopo pochi secondi.</p>`;el._b=0;return;}
+  const n=k=>J.filter(j=>j.st===k).length,fin=n('fatto'),ko=n('errore'),run=J.length-fin-ko;
+  const tot=J.length,pct=Math.round(J.reduce((a,j)=>a+(j.st==='fatto'||j.st==='errore'?100:j.st==='scarico'?(j.pct||0)*.9:j.st==='converto'?95:0),0)/tot);
+  if(!el._b){el.innerHTML=`<div class="dl-sum"><div class="dl-sum-t"><b>Download</b><span id="dl-sumx"></span></div><div class="dl-tot"><i id="dl-totb"></i></div><div class="dl-sum-a" id="dl-suma"></div></div><div class="dl-jobs" id="dl-list"></div>`;el._b=1;
+    el.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.id==='dl-clr'){try{await dlApi('POST','api/yt/clear',{});}catch(x){toast(errMsg(x),'err');}return;}
+      if(b.id==='dl-rall'){b.disabled=true;for(const j of DL.jobs.filter(x=>x.st==='errore')){try{await dlApi('POST','api/yt/retry',{jid:j.jid,nuova:true});}catch(x){}}return;}
+      if(b.dataset.dlx){b.disabled=true;try{await dlApi('POST','api/yt/retry',{jid:b.dataset.dlx,nuova:true});}catch(x){toast(errMsg(x),'err');b.disabled=false;}return;}
+      if(b.dataset.dlp){const id=b.dataset.dlp;if(MU.by&&MU.by[id])mPlayList([id],0,'Appena scaricata');return;}
+      if(b.dataset.dlcp){const j=DL.jobs.find(x=>x.jid===b.dataset.dlcp);if(!j)return;const t=`Download non riuscito: ${j.title||j.q}\n${j.err||''}\n${j.det||''}`;
+        navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Copiato: incollalo a Claude','ok'),()=>toast('Non riesco a copiare','err'));}});}
+  $('#dl-sumx').textContent=[run&&`${run} in corso`,fin&&`${fin} ${fin===1?'pronta':'pronte'}`,ko&&`${ko} non ${ko===1?'riuscita':'riuscite'}`].filter(Boolean).join(' · ');
+  $('#dl-totb').style.width=pct+'%';$('.dl-tot').classList.toggle('done',!run);
+  const sa=$('#dl-suma'),sig=`${ko}|${fin+ko}`;if(sa._s!==sig){sa._s=sig;sa.innerHTML=`${ko?`<button class="btn sm" id="dl-rall" type="button">${ico('refresh')}Riprova ${ko>1?'le '+ko:'quella'} non riuscit${ko>1?'e':'a'}</button>`:''}${fin+ko?`<button class="btn ghost sm" id="dl-clr" type="button">Togli le finite</button>`:''}`;}
+  const list=$('#dl-list'),seen=new Set();
+  J.forEach((j,i)=>{seen.add(j.jid);let c=list.querySelector(`[data-jid="${CSS.escape(j.jid)}"]`);
+    if(!c){c=document.createElement('div');c.className='dlj';c.dataset.jid=j.jid;}
+    const sg=dlSig(j);if(c._s!==sg){c._s=sg;c.className='dlj st-'+j.st;c.innerHTML=dlCard(j);}
+    else{const bi=c.querySelector('.bar i');if(bi&&j.st==='scarico')bi.style.width=Math.max(3,j.pct||0)+'%';const pc=c.querySelector('.pc');if(pc)pc.textContent=(j.pct||0)+'%';}
+    if(list.children[i]!==c)list.insertBefore(c,list.children[i]||null);});
+  [...list.children].forEach(c=>{if(!seen.has(c.dataset.jid))c.remove();});
 }
-async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();}catch(e){}}
+async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();dlBadge();}catch(e){}}
 /* ---------- Frasi della sezione (malinconiche, scritte per Capri) e «Sbaffo», lo scarabocchio ---------- */
 const CPL={
   oggi:['Un giorno alla volta, va bene così.','Anche oggi il cielo è grigio chiaro.','Piano. Nessuno ti corre dietro.','Il caffè si fredda, i pensieri no.','Se va storto, domani si ricomincia.'],
@@ -2025,7 +2058,7 @@ function renderMusic(){
   else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}
   else{const pls=muPls(),rec=mRecent();
     html=`<div class="mu-grid">${[{id:'likes',name:'Mi piace',ids:[...L]},...(rec.length?[{id:'recent',name:'Ascoltati di recente',ids:rec}]:[]),...pls].map(pl=>{const tr=(pl.ids||[]).map(i=>MU.by[i]).filter(Boolean);
-      return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo(0,0);})}">${pl.id==='likes'?`<span class="mcv" style="background:linear-gradient(135deg,var(--cpp),var(--cpv));color:var(--on)">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
+      return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo(0,0);})}">${pl.id==='likes'?`<span class="mcv mu-auto mu-auto-likes">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
       ${Object.entries(MUAUTO).map(([k,a])=>{const n=a.ids().length;if(!n&&(k==='dups'||k==='offline'))return'';return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'auto',id:k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-${k}">${ico({added:'plus',top:'star',never:'search',offline:'down',dups:'grid'}[k])}</span><b>${a.name}</b><span>${n} ${plural(n,'brano','brani')}</span></button>`;}).join('')}
       ${LOCAL?(()=>{const al=(CACHE.music&&CACHE.music.get('alarm'))||{};return `<button class="mu-card" data-ma="${A(alarmModal)}"><span class="mcv mu-auto mu-auto-alarm">${ico('bell')}</span><b>Sveglia</b><span>${al.on?'Alle '+esc(al.ora||'07:00'):'Spenta'}</span></button>`;})():''}
       <button class="mu-card" data-ma="${A(()=>{MU.sel={k:'stats'};renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-stats">${ico('chart')}</span><b>Statistiche</b><span>Cosa ascolti di più</span></button>
@@ -2351,7 +2384,7 @@ setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
 let MBG=0;
-function mBg(cv){const bg=$('#mpf-bg'),k=++MBG;if(!cv){bg.style.backgroundImage='none';return;}
+function mBg(cv){const bg=$('#mpf-bg'),k=++MBG;if(!cv||getComputedStyle(bg).display==='none'){bg.style.backgroundImage='none';return;} // lettore «vignetta»: sfondo di carta, niente colore della copertina
   const u=muCvUrl(cv,160),im=new Image();im.decoding='async';
   im.onload=()=>{if(k!==MBG)return;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext("2d");x.drawImage(im,0,0,8,8);
     const d=x.getImageData(0,0,8,8),p=d.data;for(let i=0;i<p.length;i+=4){const m=(p[i]+p[i+1]+p[i+2])/3;for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,(m+(p[i+j]-m)*1.5)*.5));}
