@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-Janvyd+gmPo1U8zL/Sk5BrajM0UJrj9lejNmR7AFFH0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-IYO8ArCXjYZ7gyQ7p0K9EFgsNPBCO8wMf0bMPsc0q6o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -2011,6 +2011,10 @@ html.lite .mpf-sfx{display:none}
 .tk.u4{--tint:20%}.tk.u3{--tint:16%}.tk.u1{--tint:11%}
 .tk .pill{background:var(--u);color:var(--uo,#fff);border:1.5px solid var(--ink)}
 .tk .pill svg rect,.tk .pill svg path{fill:currentColor}
+.tk .pill .um i{background:color-mix(in srgb,var(--uo,#fff) 35%,transparent)}.tk .pill .um i.on{background:var(--uo,#fff)}
+.pick b{color:var(--ink);border:1.5px solid var(--u);background:color-mix(in oklab,var(--u) calc(10% + var(--prx,0%)),var(--p1))}
+.pick input:checked+b{background:var(--u);color:var(--uo,#fff);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.pick input:checked+b .um i.on{background:var(--uo,#fff)}.pick input:checked+b .um i{background:color-mix(in srgb,var(--uo,#fff) 35%,transparent)}
 .tk.done{--u:var(--dim);--uo:var(--p1);--tint:6%}
 .tk.u4:not(.done) h3{text-decoration:underline 3px color-mix(in oklab,var(--u) 70%,transparent);text-underline-offset:5px}
 @media (max-width:699px){.tk{padding-left:15px;border-left-width:7px}}
@@ -2763,7 +2767,7 @@ function ticketModal(t,opt={}){
   <form class="form" id="tf" autocomplete="off">
     <label class="f full"><span>Titolo</span><input name="title" maxlength="200" value="${esc(d.title)}" autofocus required ${isNew?'placeholder="Es. pagare bollo venerdì alle 15 !! #Auto"':''}></label>
     ${isNew?'<div class="qp full" id="t-qp" aria-live="polite"><span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span></div>':''}
-    <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${URG[u].c}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
+    <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${URG[u].c};--uo:${URG[u].o}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
     <div class="f full"><span>Macrocategoria${isNew?' <em class="req">scegline una</em>':''}</span><div class="chips" id="t-cat-pick">${cats.map(c=>`<label style="--c:${cc(esc(c.c))}"><input type="radio" name="cat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}<label style="--c:#6f6f7a"><input type="radio" name="cat" value="" ${!isNew&&!d.cat?'checked':''}><b>Nessuna</b></label></div></div>
     <label class="f"><span>Stato</span><select name="status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="f"><span>Scadenza</span><input type="date" name="due" value="${esc(d.due||'')}"></label>

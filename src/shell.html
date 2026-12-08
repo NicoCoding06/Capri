@@ -2161,6 +2161,10 @@ html.lite .mpf-sfx{display:none}
 .tk.u4{--tint:20%}.tk.u3{--tint:16%}.tk.u1{--tint:11%}
 .tk .pill{background:var(--u);color:var(--uo,#fff);border:1.5px solid var(--ink)}
 .tk .pill svg rect,.tk .pill svg path{fill:currentColor}
+.tk .pill .um i{background:color-mix(in srgb,var(--uo,#fff) 35%,transparent)}.tk .pill .um i.on{background:var(--uo,#fff)}
+.pick b{color:var(--ink);border:1.5px solid var(--u);background:color-mix(in oklab,var(--u) calc(10% + var(--prx,0%)),var(--p1))}
+.pick input:checked+b{background:var(--u);color:var(--uo,#fff);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.pick input:checked+b .um i.on{background:var(--uo,#fff)}.pick input:checked+b .um i{background:color-mix(in srgb,var(--uo,#fff) 35%,transparent)}
 .tk.done{--u:var(--dim);--uo:var(--p1);--tint:6%}
 .tk.u4:not(.done) h3{text-decoration:underline 3px color-mix(in oklab,var(--u) 70%,transparent);text-underline-offset:5px}
 @media (max-width:699px){.tk{padding-left:15px;border-left-width:7px}}
