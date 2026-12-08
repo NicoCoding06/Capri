@@ -292,6 +292,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   (sfondi quasi pieni), luci `.amb i` = radial-gradient; transizioni tra sezioni `capri-vt` auto|on|off (auto = spente col dito; menu ⋯ → Fluidità).
   Pulsanti `ic-m` con testo in `<span class="bl">`: sotto 700 px solo icona (aria-label). Controllo: `/tmp/ctest/ovf.py <larghezza>`.
   Nico NON vuole sezioni Video/torrent né «Da guardare» (8 dic).
+- Assistente (8 dic): netrunner olografica ORIGINALE (`mcAvatar()` in mcMount; `mcSvg()` = chip Bit resta per logo e stati vuoti), stati via
+  `.mc[data-st]` + `.av-visor/.av-scan/.av-led`; carattere «ironica da strada» (`MC_TONE`, `mcTone` in `mcDo`, saluti in `mcGreet`; anche in `CLAUDE_SYS`).
+  Non farla somigliare a personaggi di serie o giochi. «qualcosa di <artista/genere>» = N brani a caso (5, o il numero detto: `mcCount`) con `mcSome`:
+  in coda se sta suonando (`mQAdd(id,false,true)` silenzioso), altrimenti partono subito.
 - Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,

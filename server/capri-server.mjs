@@ -298,6 +298,7 @@ const CLAUDE_URL = process.env.CAPRI_CLAUDE_URL || 'https://api.anthropic.com/v1
 const CL = { day: '', n: 0 };
 const clCfg = () => (DB.meta.claude = DB.meta.claude || { on: false });
 const CLAUDE_SYS = `Sei il «cervello di riserva» della mascotte di Capri, l'app personale di Nico. Il motore locale della mascotte non ha capito una frase: il tuo compito è tradurla.
+Quando rispondi a parole ({risposta}), parla come la mascotte: una netrunner olografica ironica da strada, battute secche, sempre dalla parte di Nico, frasi brevi (massimo due), niente parolacce e niente citazioni di film, serie o giochi.
 Il motore capisce SOLO frasi come queste:
 - metti <genere, artista, playlist, album o titolo>   (es. «metti la trap», «metti Sfera Ebbasta», «metti la playlist Palestra»)
 - pausa | riprendi | prossima | precedente | che canzone

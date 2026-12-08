@@ -1691,6 +1691,23 @@ html.lite .nav-pill{transition:none}
   .btn{white-space:nowrap}
   .btn>span:not(.bl){min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
+/* ---- assistente: la netrunner olografica (8 dic). Un solo bagliore leggero, la riga del visore scorre con transform ---- */
+.mc-svg.av{overflow:visible;filter:drop-shadow(0 0 14px rgba(255,46,147,.28));color:#3dff9a}
+.av .av-scan{animation:avScan 3.2s ease-in-out infinite;transform-box:fill-box}
+@keyframes avScan{0%,100%{transform:translateX(0)}50%{transform:translateX(42px)}}
+.av .av-led{animation:avLed 2.4s steps(2) infinite}
+@keyframes avLed{50%{opacity:.25}}
+.av .mc-eye{transform-box:fill-box;transform-origin:center}
+.mc[data-st=listen] .av .av-visor{fill:#ff2e93;stroke:#ff2e93}.mc[data-st=listen] .av .av-scan{fill:#ff2e93}
+.mc[data-st=listen] .av{color:#ff2e93;filter:drop-shadow(0 0 16px rgba(255,46,147,.5))}
+.mc[data-st=listen] .av .av-led{animation-duration:.5s}
+.mc[data-st=think] .av .mc-eyes{transform:translate(2px,-1.5px)}
+.mc[data-st=think] .av .av-scan{animation-duration:.7s}
+.mc[data-st=talk] .av .av-visor{fill-opacity:.26}
+.mc[data-st=err] .av .av-visor{fill:#ff5a5a;stroke:#ff5a5a}
+.mc .mc-bot{color:#3dff9a}
+html.lite .av .av-scan,html.lite .av .av-led{animation:none}
+@media (prefers-reduced-motion:reduce){.av .av-scan,.av .av-led{animation:none}}
 </style>
 </head>
 <body data-v="oggi">

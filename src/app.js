@@ -1569,6 +1569,43 @@ function mcSvg(){return `<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="
   <rect class="mc-body" x="22" y="22" width="76" height="76" rx="14" fill="url(#mcg)" stroke="currentColor" stroke-width="5"/>
   <g class="mc-face"><g class="mc-eyes"><rect class="mc-eye" x="41" y="44" width="11" height="17" rx="5.5" fill="currentColor"/><rect class="mc-eye" x="68" y="44" width="11" height="17" rx="5.5" fill="currentColor"/></g>
   <path class="mc-mouth" d="M47 72q13 10 26 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><ellipse class="mc-o" cx="60" cy="75" rx="7" ry="6" fill="currentColor"/></g></svg>`;}
+/* ===== l'assistente: una netrunner olografica (personaggio ORIGINALE di Capri, non copiato da serie o giochi) =====
+   busto stilizzato: capelli a caschetto asimmetrico rosa→viola→verde, visore HUD verde con riga che scorre, auricolare con luce,
+   tatuaggio a circuito sullo zigomo, giacca col chip «C». Le classi mc-eye / mc-mouth / mc-o riusano gli stati esistenti
+   (ascolto = visore rosa e bocca che segue la voce, pensa = la riga del visore corre, parla = bocca animata). */
+function mcAvatar(){return `<svg class="mc-svg av" viewBox="0 0 120 120" aria-hidden="true"><defs>
+  <linearGradient id="avh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2e93"/><stop offset=".55" stop-color="#a64dff"/><stop offset="1" stop-color="#3dff9a"/></linearGradient>
+  <linearGradient id="avs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2140"/><stop offset="1" stop-color="#171124"/></linearGradient>
+  <linearGradient id="avj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1428"/><stop offset="1" stop-color="#0b0810"/></linearGradient>
+  <clipPath id="avv"><path d="M37 41h46l-2 11q-21 5-42 0z"/></clipPath></defs>
+  <path class="av-hb" d="M29 56C26 30 42 13 61 13c21 0 35 15 32 42l3 25c-7-3-11-9-12-17H36c-1 8-5 14-11 17z" fill="url(#avh)" opacity=".92"/>
+  <path d="M15 120c3-17 18-27 45-27s42 10 45 27z" fill="url(#avj)" stroke="#ff2e93" stroke-width="1.6"/>
+  <path d="M46 94l14 12 14-12" fill="none" stroke="#3dff9a" stroke-width="1.6"/>
+  <rect x="78" y="103" width="9" height="9" rx="1.5" fill="#0b0810" stroke="#3dff9a" stroke-width="1.3"/><path d="M84.5 105.6a3 3 0 1 0 0 3.8" fill="none" stroke="#3dff9a" stroke-width="1.2"/>
+  <rect x="52" y="76" width="16" height="19" rx="5" fill="url(#avs)"/>
+  <path d="M40 45c0-14 9-22 20-22s20 8 20 22c0 17-9 31-20 33-11-2-20-16-20-33z" fill="url(#avs)" stroke="#ff2e93" stroke-opacity=".55" stroke-width="1.2"/>
+  <path class="av-tat" d="M43 59h4l2 3h5M45 64h3" fill="none" stroke="#3dff9a" stroke-width="1" stroke-linecap="round" opacity=".85"/><circle cx="55" cy="62" r="1" fill="#3dff9a"/>
+  <g class="mc-eyes"><rect class="mc-eye" x="46" y="45" width="8" height="4.5" rx="2.2" fill="currentColor"/><rect class="mc-eye" x="66" y="45" width="8" height="4.5" rx="2.2" fill="currentColor"/></g>
+  <path class="av-visor" d="M37 41h46l-2 11q-21 5-42 0z" fill="#3dff9a" fill-opacity=".16" stroke="#3dff9a" stroke-width="1.5"/>
+  <g clip-path="url(#avv)"><rect class="av-scan" x="36" y="40" width="4" height="14" fill="#3dff9a" opacity=".75"/></g>
+  <path class="mc-mouth" d="M54 67q6 3.5 12 0" fill="none" stroke="#ff2e93" stroke-width="2" stroke-linecap="round"/><ellipse class="mc-o" cx="60" cy="68" rx="3.6" ry="2.6" fill="#ff2e93"/>
+  <path class="av-hf" d="M37 44c0-17 13-27 30-25 9 1 15 6 17 13-9-5-19-4-27 3-6 5-10 9-20 14z" fill="url(#avh)"/>
+  <path d="M82 34c4 9 4 22-1 33-1-11-3-19-7-25z" fill="url(#avh)" opacity=".95"/>
+  <circle cx="82" cy="50" r="3.6" fill="#0b0810" stroke="#3dff9a" stroke-width="1.2"/><circle class="av-led" cx="82" cy="50" r="1.3" fill="#ff2e93"/>
+  <g class="av-holo" stroke="#3dff9a" stroke-opacity=".08" stroke-width=".6">${[20,28,36,56,72,84].map(y=>`<path d="M18 ${y}h84"/>`).join('')}</g></svg>`;}
+/* carattere: ironica da strada. Frasi originali, scelte a caso, aggiunte a volte alle risposte (mai sui messaggi d'errore lunghi) */
+const MC_TONE={
+  saluti:['Ehi. Il tablet ronzava, ero io.','Bentornato. Dimmi cosa scassiamo oggi.','Rieccoti. I ticket non si chiudono da soli, sai?','Sono qui. Più sveglia di te, a occhio.','Connessione stabile, umore pure. Spara.'],
+  musica:['Alza il volume.','Bella scelta, quasi quanto le mie.','Cuffie su, mondo fuori.','Se balli, non lo dirò a nessuno.'],
+  fatto:['Fatto.','Segnato. Niente scuse dopo.','Archiviato nella mia memoria. E nella tua, spero.','Ricevuto, capo.'],
+  boh:['Non ho afferrato. Riprova con meno poesia e più verbi.','Segnale disturbato: ripetimelo in modo semplice.','Questa non l\'ho capita. Prova con «metti la trap» o «vai ai ticket».']};
+const mcPickL=a=>a[Math.floor(Math.random()*a.length)];
+function mcTone(r){if(!r||!r.say||r.tone===false)return r;const s=r.say;
+  if(/^Non ho capito/.test(s))return{...r,say:mcPickL(MC_TONE.boh)};
+  if(s.length>140||/non (trovo|vedo|riesco)|errore|storto/i.test(s))return r;
+  if(Math.random()<.55){if(/^(Parto con|Ho messo in coda|Ecco|Playlist|Album|«)/.test(s))return{...r,say:s+' '+mcPickL(MC_TONE.musica)};
+    if(/^(Ho (creato|aggiunto|salvato)|Nuovo ticket|Ticket|Nota|Ok|Pomodoro)/i.test(s))return{...r,say:mcPickL(MC_TONE.fatto)+' '+s};}
+  return r;}
 function mcState(st){MC.st=st;if(MC.el)MC.el.dataset.st=st;const b=$('.brand svg');if(b)b.dataset.st=st;
   const s=MC.el&&MC.el.querySelector('.mc-status');if(s)s.textContent={listen:'Ti ascolto…',think:MC.busy?'Sto capendo…':'',talk:'',err:''}[st]||'';}
 /* la conversazione: le ultime battute restano a schermo come in una chat */
@@ -1580,7 +1617,9 @@ function mcSay(text,speak=true){mcLog('capri',text);
     const v=ss.getVoices().find(x=>/^it/i.test(x.lang)&&/google|alice|federica|elsa|luca/i.test(x.name))||ss.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;
     u.onstart=()=>mcState('talk');u.onend=u.onerror=()=>{if(MC.st==='talk')mcState('idle');ok();};ss.speak(u);setTimeout(ok,Math.min(9000,600+text.length*70));}catch(e){ok();}});}
 function mcHint(text){const s=MC.el&&MC.el.querySelector('.mc-status');if(s)s.textContent=text;}
-function mcGreet(){const h=new Date().getHours(),name=(cfg().name||'').trim();return `${h<6?'Ancora sveglio':h<13?'Buongiorno':h<18?'Ciao':'Buonasera'}${name?' '+name:''}! Cosa facciamo?`;}
+function mcGreet(){const h=new Date().getHours(),name=(cfg().name||'').trim(),n=name?', '+name:'';
+  const ora=h<6?['Ancora sveglio'+n+'? Rispetto.','Le tre di notte sono la mia ora preferita. Che serve?']:h<12?['Buongiorno'+n+'. Caffè fatto? Io sono già carica.','Mattina'+n+'. Vediamo cosa c\'è da sistemare.']:h<18?['Ehi'+n+'. Pausa o lavoro?','Ciao'+n+'. Dimmi tutto, ho banda libera.']:['Buonasera'+n+'. Giornata lunga?','Sera'+n+'. Musica, ticket o tutti e due?'];
+  return mcPickL(Math.random()<.5?ora:MC_TONE.saluti);}
 async function mcVoce(){if(!LOCAL)return null;try{MC.voce=await dlApi('GET','api/voce');}catch(e){MC.voce=null;}return MC.voce;}
 function mcSetup(){const box=MC.el&&MC.el.querySelector('.mc-setup');if(!box)return;const v=MC.voce;clearTimeout(MC.poll);
   if(!LOCAL){box.innerHTML='<p class="mini">La voce funziona con Capri sul tablet. Qui puoi scrivere i comandi.</p>';return;}
@@ -1608,7 +1647,7 @@ function mcClock(){const c=MC.el&&MC.el.querySelector('.mc-clock');if(!c)return;
 function mcMount(){if(MC.el)return;const host=$('#v-capri');if(!host)return;const el=document.createElement('div');el.className='mc';el.id='mc';el.dataset.st='idle';
   el.innerHTML=`<div class="mc-bg" aria-hidden="true"><i></i></div>
     <div class="mc-clock"></div>
-    <div class="mc-stage"><span class="mc-orbit o1"></span><span class="mc-orbit o2"></span><button class="mc-bot" type="button" aria-label="Tocca e parla">${mcSvg()}<span class="mc-ring"></span></button><span class="mc-floor"></span></div>
+    <div class="mc-stage"><span class="mc-orbit o1"></span><span class="mc-orbit o2"></span><button class="mc-bot" type="button" aria-label="Tocca e parla">${mcAvatar()}<span class="mc-ring"></span></button><span class="mc-floor"></span></div>
     <p class="mc-status" aria-live="polite"></p>
     <div class="mc-chat" aria-live="polite"></div>
     <div class="mc-cards" hidden></div>
@@ -1710,7 +1749,7 @@ function mcFixWords(text){const words=String(text||'').trim().split(/\s+/).filte
   return out.join(' ');}
 async function mcDo(text){mcLog('me',text.trim());MC.busy=true;mcState('think');
   let r;try{r=await mcRun(text);}catch(e){r={say:'Qualcosa è andato storto: '+errMsg(e)};}
-  MC.busy=false;mcState('idle');mcCards();await mcSay(r.say,true);}
+  r=mcTone(r);MC.busy=false;mcState('idle');mcCards();await mcSay(r.say,true);}
 
 /* ---------- capire il comando ---------- */
 const MC_SEC=[['oggi',/\b(oggi|home|pagina iniziale|inizio|riepilogo di oggi)\b/],['ticket',/\b(tick\w*|tiket\w*|attivita|cose da fare|compiti)\b/],['diary',/\b(diary|diario|dairy|daily)\b/],
