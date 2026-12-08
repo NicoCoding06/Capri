@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-oedd9F3oXOad3IGgeRswavYNLhTGnIVklAwtjV8it6w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-rdPbExor9wbg6YKpPigg/sl1RauiMzuZTKPQR0b+luE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -4192,9 +4192,12 @@ function dlDups(text){const L=MU.lib||[];if(!L.length)return[];const W=x=>String
   const out=[];String(text||'').split('\n').forEach((line,n)=>{const w=W(line);if(w.length<2||/^https?:/i.test(line.trim()))return;const hit=DL.libW.l.find(x=>w.every(v=>x.w.has(v)));if(hit)out.push({n,line,t:hit.t});});return out;}
 /* anteprime di YouTube che non arrivano (tablet senza rete, video tolto): niente icona dell'immagine rotta, resta il retino */
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.dlj-th,.dlr-th'))t.classList.add('nope');},true);
+/* con «Dettagli» il messaggio tecnico tra parentesi è già lì sotto: nella scheda resta solo la frase chiara */
+const dlErrShort=j=>{const e=String(j.err||'errore'),c=j.det?e.replace(/\s*\([\s\S]*\)\s*$/,''):e;return c||e;};
+const ucf=x=>(x=String(x||''))&&x.charAt(0).toUpperCase()+x.slice(1);
 function dlCard(j){const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco',tr=j.st==='fatto'?dlTrack(j):null;
   return `<div class="dlj-th">${j.id?`<img src="api/yt/thumb/${esc(j.id)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<i class="dlj-st st-${esc(j.st)}">${j.st==='fatto'?ico('check'):j.st==='errore'?'!':''}</i></div>
-    <div class="dlj-tx"><b>${esc(j.title||j.q)}</b><small${j.st==='errore'?' class="dl-err"':''}>${j.st==='errore'?esc(j.err||'errore'):j.note?esc(j.note):esc(j.ch||(j.q&&j.title!==j.q?j.q:''))}</small>
+    <div class="dlj-tx"><b>${esc(j.title||j.q)}</b><small${j.st==='errore'?' class="dl-err"':''}>${j.st==='errore'?esc(ucf(dlErrShort(j))):j.note?esc(j.note):esc(j.ch||(j.q&&j.title!==j.q?j.q:''))}</small>
     ${j.st==='errore'&&j.det?`<details class="dl-det"><summary>Dettagli</summary><pre>${esc(j.det)}</pre><button class="btn ghost sm" data-dlcp="${esc(j.jid)}" type="button">${ico('note')}Copia per Claude</button></details>`:''}
     ${act||j.st==='coda'?`<div class="bar${j.st==='cerco'||j.st==='converto'||j.st==='coda'?' run':''}"><i style="width:${j.st==='scarico'?Math.max(3,j.pct||0):j.st==='converto'?100:j.st==='coda'?0:12}%"></i></div>`:''}</div>
     <div class="dlj-r">${j.st==='errore'?`<button class="btn sm" data-dlx="${esc(j.jid)}" type="button">${ico('refresh')}<span class="bl">Riprova</span></button>`:tr?`<button class="btn sm" data-dlp="${esc(tr.i)}" type="button">${ico('mplay')}<span class="bl">Ascolta</span></button>`:`<span class="st${j.st==='fatto'?' ok':''}">${DLST[j.st]||esc(j.st)}${j.st==='scarico'?` <span class="pc">${j.pct||0}%</span>`:''}</span>`}</div>`;}

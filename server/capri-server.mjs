@@ -498,7 +498,7 @@ function ytWhy(m) {
   if (/Sign in to confirm|not a bot/i.test(m)) return 'YouTube chiede di dimostrare di non essere un robot: riprova tra un po\' (' + m + ')';
   if (/Video unavailable|Private video|removed/i.test(m)) return 'il video non è disponibile (' + m + ')';
   if (/download fermo|troppo tempo|timed out|Read timed out|bytes read/i.test(m)) return 'YouTube ha rallentato o interrotto il download: riprova tra qualche minuto (' + m + ')';
-  if (YT_STALE.test(m)) return 'YouTube è cambiato e yt-dlp va aggiornato: in Termux scrivi  capri aggiorna (' + m + ')';
+  if (YT_STALE.test(m)) return 'YouTube è cambiato: Capri prova ad aggiornare yt-dlp da solo, poi premi Riprova (' + m + ')';
   return m;
 }
 function ytFolder() {
