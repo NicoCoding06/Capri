@@ -33,6 +33,7 @@ if [ "$ok" = 1 ]; then
   esito true "aggiornato alla versione $CORTO"
   # yt-dlp segue YouTube: ogni aggiornamento prende anche la sua ultima versione (come «capri aggiorna»)
   pip install -U --quiet yt-dlp >/dev/null 2>&1 || pip install -U --quiet --break-system-packages yt-dlp >/dev/null 2>&1 || true
+  pip install -U --quiet yt-dlp-ejs >/dev/null 2>&1 || pip install -U --quiet --break-system-packages yt-dlp-ejs >/dev/null 2>&1 || true
   exit 0
 fi
 

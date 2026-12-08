@@ -2391,7 +2391,23 @@ function mPrefetch(id){if(!id||MU.pf.has(id)||!muOnline()||OFF.ids().has(id))ret
   const u=muUrl('a',id);if(u)fetch(u,{headers:{Range:'bytes=0-262143'},credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{MU.pf.delete(id);});}
 MU.pf=new Set();
 AU.addEventListener('playing',()=>{clearTimeout(MU.pfT);MU.pfT=setTimeout(()=>mPrefetch(MU.queue[MU.qi+1]),1500);}); /* senza no-store: l'inizio del brano resta nella cache del browser */
-AU.addEventListener('ended',()=>{if(MU.loadedId&&MU.countSrc!==AU.src&&AU.duration<=30){MU.countSrc=AU.src;mCount(MU.loadedId);}if(SLEEP.eot){SLEEP.eot=false;mUI();return;}mNext(true);});
+function mEnd(){if(MU.loadedId&&MU.countSrc!==AU.src&&AU.duration<=30){MU.countSrc=AU.src;mCount(MU.loadedId);}if(SLEEP.eot){SLEEP.eot=false;AU.pause();mUI();return;}mNext(true);}
+AU.addEventListener('ended',mEnd);
+/* ---------- il brano dopo anche con Capri in sottofondo (iPhone) ----------
+   Quando un brano arriva alla fine «naturale» mentre Capri è in sottofondo (navigatore aperto, schermo bloccato), iPhone chiude la
+   sessione audio della pagina e non la lascia riaprire finché Capri non torna in primo piano: il brano dopo restava fermo.
+   Trucco: l'audio è sempre in loop, quindi non «finisce» mai e la sessione resta aperta. Quando il brano riparte da 0:00 da solo
+   capiamo che è finito e passiamo al successivo come prima. Gli spostamenti fatti da noi (indietro, barra, ripresa) passano dal
+   setter di currentTime qui sotto e vengono segnati in MU.userSeek, così non vengono scambiati per una fine. */
+AU.loop=true;MU.lastT=0;MU.userSeek=0;MU.wrapAt=0;
+{const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
+  Object.defineProperty(AU,'currentTime',{configurable:true,get(){return d.get.call(this);},set(v){MU.userSeek=Date.now();d.set.call(this,v);}});}
+function mWrapCheck(c){const d=AU.duration,last=MU.lastT;
+  if(!(d>4&&isFinite(d))||last<d-3||c>last-1||Date.now()-MU.userSeek<1500||Date.now()-MU.wrapAt<1500)return false;
+  MU.wrapAt=Date.now();MU.lastT=0;if(MU.repeat==='one'){MU.countSrc='';return true;}mEnd();return true;}
+AU.addEventListener('seeking',()=>{if(AU.currentTime<1)mWrapCheck(AU.currentTime);});
+AU.addEventListener('timeupdate',()=>{const c=AU.currentTime;if(!mWrapCheck(c))MU.lastT=c;});
+AU.addEventListener('loadstart',()=>{MU.lastT=0;});
 /* ---------- musica che non si ferma: ripresa dopo un buco di rete ----------
    Prima: dopo ~30 s senza rete il browser dava errore, Capri riprovava UNA volta e poi saltava brani o si fermava a 0:00
    (bisognava ricaricare la pagina). Ora distinguo «manca la rete/il tablet» da «questo file non va»: nel primo caso aspetto
@@ -3237,7 +3253,7 @@ async function tabletModal(){
       ${row('Acceso da',up)}${row('Musica',j.musica.ok?`✓ ${j.musica.brani.toLocaleString('it-IT')} brani`:'✗ non risponde',j.musica.ok?'var(--cpg)':'var(--cpp)')}
       ${row('Dati',`${j.dati.elementi.toLocaleString('it-IT')} elementi · ${fmtB(j.dati.peso)} + allegati ${fmtB(j.dati.allegati)}`)}
       ${row('Ultima copia',j.backup.ultimo?j.backup.ultimo.split('-').reverse().join('/'):'mai','')}
-      ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto':'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'var(--cpp)')}
+      ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto'+(j.ytv?' · yt-dlp '+esc(j.ytv):''):'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'var(--cpp)')}
       ${row('Versione',`server ${esc(j.server)}${j.build?' · aggiornato il '+esc(j.build):''}`)}
       ${j.guardiano?row('Capri Guardiano',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'✓ veglia sul server':'✗ non installato o fermo',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'var(--cpg)':'var(--og)'):''}
       ${j.aggiornamento?row('Aggiornamento automatico',`${j.aggiornamento.on?'✓ acceso':'spento'}${j.aggiornamento.inCorso?' · in corso…':j.aggiornamento.nuova?` · nuova versione ${esc(j.aggiornamento.nuova)}${j.aggiornamento.attesa?' (aspetto: '+esc(j.aggiornamento.attesa)+')':''}`:''}`,j.aggiornamento.on?'var(--cpg)':''):''}

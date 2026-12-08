@@ -60,6 +60,9 @@ Logo: luna crescente gialla a matita (`i-logo`). Niente neon/cyberpunk.
   Il programma musica (avviato con `--copertine <cartella>`) la serve da `c/<id>` con `pic:3`; i file musicali non vengono toccati.
   All'avvio il programma musica risponde subito con la libreria salvata (`load_cache`) e rilegge le cartelle in sottofondo.
   yt-dlp e ffmpeg li installa `installa-termux.sh` (si aggiorna con `capri aggiorna`).
+  YouTube (da nov 2025) vuole un motore JavaScript: `ytJsArgs()` aggiunge `--js-runtimes node:<process.execPath>` e `--remote-components ejs:github`
+  (solo se `yt-dlp --help` li conosce); pip installa anche `yt-dlp-ejs`. Errore «da aggiornamento» (`YT_STALE`) → `ytSelfUpdate()` (pip -U yt-dlp e
+  yt-dlp-ejs, max ogni 6 ore, `CAPRI_YT_NOUPD` lo spegne) e un nuovo tentativo (`job.again`); messaggi chiari con `ytWhy`; versione in Stato del tablet (`ytv`).
 - Indirizzo unico (`capri ovunque`, file `$DATI/ovunque`, Funnel rimesso da boot e guardiano): `origin(req)` = lan | tailnet (intestazione
   `Tailscale-User-Login`) | casa (X-Forwarded-For = IP pubblico del tablet, `homeIpRefresh` con ipify, anche prefisso IPv6 /64) | internet | locale.
   Da internet serve la verifica in due passaggi locale (TOTP RFC 6238 in `DB.meta.totp`, `/api/2fa`, `/api/2fa/inizia|codice|spegni`,
@@ -279,6 +282,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
 - Schermo sempre acceso (menu ⋯): Wake Lock dove c'è https; senza https (porta di casa 8081) video muto invisibile in loop `vendor/sveglio.mp4` (`wakeVideo`).
 - Rifinitura mobile in fondo al CSS di `src/shell.html` (blocco «telefono», sotto 700 px e 380 px): intestazioni compatte, numeri in una riga che scorre,
   schede e filtri che scorrono senza andare a capo, campi a 16 px (niente zoom su iPhone), finestre con intestazione e pulsanti fissi, `overflow-x:clip`.
+- Musica in sottofondo (iPhone): a fine brano «naturale» con la pagina nascosta iOS chiude la sessione audio e il brano dopo non parte.
+  Per questo `AU.loop=true` sempre: la fine si riconosce dal salto a 0:00 (`mWrapCheck` su `seeking`/`timeupdate`: ultimi 3 s → indietro) e chiama `mEnd()`
+  (ex gestore di `ended`). Gli spostamenti fatti dal codice passano dal setter di `AU.currentTime` ridefinito, che segna `MU.userSeek` (così «indietro»
+  vicino alla fine non salta). Ripeti brano = il loop stesso.
 - Lettore: niente gestori `seekbackward/seekforward` nella Media Session, così la schermata di blocco mostra brano precedente/successivo.
 
 ## Sicurezza

@@ -457,11 +457,47 @@ async function coverThumb(req, res, id, q) {
 }
 
 // ------------------------------------------------------------------ cerca e scarica canzoni (yt-dlp)
-const YT = { jobs: [], busy: false, bin: null };
+const YT = { jobs: [], busy: false, bin: null, js: null, ver: '', verAt: 0, upAt: 0 };
 function ytBin() {
   if (YT.bin && fs.existsSync(YT.bin)) return YT.bin;
   for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['yt-dlp', 'yt-dlp.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return (YT.bin = f); }
   return null;
+}
+// Da novembre 2025 YouTube nasconde i link audio dietro piccoli «indovinelli» in JavaScript: yt-dlp li risolve con gli script
+// yt-dlp-ejs e un motore JavaScript esterno. Di serie cerca solo Deno (non c'è in Termux); Node invece c'è già (è lui che fa girare Capri),
+// quindi lo indichiamo noi. Se mancano gli script installati con pip, yt-dlp li può prendere da GitHub (ejs:github).
+// Le opzioni si aggiungono solo se la versione di yt-dlp le conosce, altrimenti un yt-dlp vecchio si rifiuterebbe di partire.
+async function ytJsArgs() {
+  if (YT.js) return YT.js;
+  let h = ''; try { h = await run(ytBin(), ['--help'], { timeout: 30000 }); } catch (e) {}
+  const a = [];
+  if (/--js-runtimes/.test(h)) a.push('--js-runtimes', 'node:' + process.execPath);
+  if (/--remote-components/.test(h)) a.push('--remote-components', 'ejs:github');
+  YT.js = a; return a;
+}
+function ytVersion() {
+  if (YT.ver && now() - YT.verAt < 3600e3) return YT.ver;
+  YT.verAt = now(); const b = ytBin(); if (b) run(b, ['--version'], { timeout: 20000 }).then((v) => { YT.ver = v.trim().slice(0, 30); }).catch(() => {});
+  return YT.ver || '';
+}
+// yt-dlp vecchio = YouTube non funziona più. Quando un download fallisce per un motivo «da aggiornamento», Capri aggiorna da solo
+// yt-dlp e yt-dlp-ejs con pip (al massimo una volta ogni 6 ore) e riprova quel brano una volta.
+const YT_STALE = /challenge|signature|nsig|format is not available|JavaScript|Unable to extract|Precondition|HTTP Error 403|player response|no such option|unrecognized arguments/i;
+async function ytSelfUpdate() {
+  if (process.env.CAPRI_YT_NOUPD || now() - (YT.upAt || 0) < 6 * 3600e3) return false;
+  YT.upAt = now();
+  const pip = ['pip', 'pip3'].map((n) => String(process.env.PATH || '').split(path.delimiter).map((d) => path.join(d, n)).find((f) => fs.existsSync(f))).find(Boolean);
+  if (!pip) return false;
+  const pipUp = async (pkg) => { for (const extra of [[], ['--break-system-packages']]) { try { await run(pip, ['install', '-U', '--quiet', ...extra, pkg], { timeout: 5 * 60000 }); return true; } catch (e) { log('⚠ Aggiornamento di ' + pkg + ' non riuscito:', e.message); } } return false; };
+  const ok = await pipUp('yt-dlp'); await pipUp('yt-dlp-ejs'); // gli script: se non si installano, yt-dlp li prende da GitHub
+  if (ok) { YT.js = null; YT.bin = null; YT.ver = ''; YT.verAt = 0; log('🎵 yt-dlp aggiornato'); }
+  return ok;
+}
+function ytWhy(m) {
+  if (/Sign in to confirm|not a bot/i.test(m)) return 'YouTube chiede di dimostrare di non essere un robot: riprova tra un po\' (' + m + ')';
+  if (/Video unavailable|Private video|removed/i.test(m)) return 'il video non è disponibile (' + m + ')';
+  if (YT_STALE.test(m)) return 'YouTube è cambiato e yt-dlp va aggiornato: in Termux scrivi  capri aggiorna (' + m + ')';
+  return m;
 }
 function ytFolder() {
   const base = musicFolder(), shared = path.join(HOME, 'storage', 'shared');
@@ -538,6 +574,7 @@ async function ytPump() {
       '--replace-in-metadata', 'meta_title', '(?i)\\s*[\\(\\[](official|lyrics?|testo|video ufficiale|audio ufficiale|videoclip|visuali[sz]er|hd|hq|4k)[^\\)\\]]*[\\)\\]]', '',
       '--no-mtime', '--restrict-filenames', '--trim-filenames', '120', '--no-overwrites', '--print', 'after_move:filepath',
       '-o', path.join(dir, '%(artist,creator,uploader)s - %(track,title)s [%(id)s].%(ext)s'),
+      ...(await ytJsArgs()),
       'https://www.youtube.com/watch?v=' + job.id];
     let file = '';
     await run(ytBin(), args, { timeout: 15 * 60000, onLine: (l) => {
@@ -549,7 +586,10 @@ async function ytPump() {
     log('🎵 Scaricata:', job.title || job.id);
     // il programma della musica rilegge subito la cartella
     fetch(`http://127.0.0.1:${MUSIC_PORT}/scan/x?${msig('scan.x', musicKey())}`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
-  } catch (e) { if (e) { job.st = 'errore'; job.err = e.message; job.end = now(); log('⚠ Download non riuscito:', job.title || job.q, e.message); } }
+  } catch (e) {
+    if (e && YT_STALE.test(e.message) && !job.again && await ytSelfUpdate()) { job.again = true; job.st = 'coda'; job.pct = 0; job.note = 'yt-dlp aggiornato, riprovo'; }
+    else if (e) { job.st = 'errore'; job.err = ytWhy(e.message); job.end = now(); log('⚠ Download non riuscito:', job.title || job.q, e.message); }
+  }
   YT.busy = false; ytNotify();
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
   ytPump();
@@ -670,7 +710,7 @@ function nomiApply(items) {
   DB.meta.nomiUndo = { at: now(), prev }; save(); ytNotify();
   return n;
 }
-const nomiState = () => ({ undo: DB.meta.nomiUndo ? { at: DB.meta.nomiUndo.at, n: Object.keys(DB.meta.nomiUndo.prev || {}).length } : null, auto: !!NM.auto, run: NM.run, tot: NM.tot, done: NM.done, ia: NM.ia, cur: NM.cur, list: NM.list, at: NM.at, iaOk: iaOn() && iaCfg().on });
+const nomiState = () => ({ undo: DB.meta.nomiUndo ? { at: DB.meta.nomiUndo.at, n: Object.keys(DB.meta.nomiUndo.prev || {}).length } : null, auto: !!NM.auto, run: NM.run, tot: NM.tot, done: NM.done, ia: NM.ia, cur: NM.cur, list: NM.list, at: NM.at, iaOk: false });
 
 // ------------------------------------------------------------------ copertine mancanti: cerca il brano su YouTube e usa l'anteprima del video
 const CV = { run: false, tot: 0, done: 0, found: 0, cur: '', at: 0, missing: null, src: { mb: 0, yt: 0 } };
@@ -680,7 +720,7 @@ async function musicLib() {
 }
 // ------------------------------------------------------------------ generi musicali: tag del file → MusicBrainz (per artista)
 const GN = { run: false, tot: 0, done: 0, cur: '', tag: 0, mb: 0, ia: 0, nulla: 0, at: 0, stop: false, wait: null, fine: 0 };
-const gnState = () => ({ run: GN.run, tot: GN.tot, done: GN.done, cur: GN.cur, tag: GN.tag, mb: GN.mb, ia: GN.ia, nulla: GN.nulla, at: GN.at, fine: GN.fine, iaOk: iaOn() });
+const gnState = () => ({ run: GN.run, tot: GN.tot, done: GN.done, cur: GN.cur, tag: GN.tag, mb: GN.mb, ia: GN.ia, nulla: GN.nulla, at: GN.at, fine: GN.fine, iaOk: false });
 const mostCommon = (arr) => { const c = new Map(); for (const x of arr) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]; };
 function gnLib(raw) {
   const meta = (getDoc('music', 'meta') || {}).ids || {};
@@ -1105,7 +1145,7 @@ async function tabletStatus() {
     server: VERSION, build: BUILD, acceso: STARTED, ora: now(), batteria: await battery(), disco: disk,
     dati: { elementi: files, peso: (await fsp.stat(DB_FILE).catch(() => ({ size: 0 }))).size, allegati: await dirSize(path.join(DATA, 'allegati')) },
     backup: { dir: backupDir(), ultimo: DB.meta.lastBackup || null }, musica: { ok: MUSIC.ok, brani: ((getDoc('music', 'host') || {}).info || {}).tracks || 0, cartella: musicFolder() },
-    yt: !!ytBin(), ffmpeg: !!ffmpegBin(), indirizzi: { fuori: DB.meta.url || '', casa: DB.meta.lan || '' },
+    yt: !!ytBin(), ytv: ytVersion(), ffmpeg: !!ffmpegBin(), indirizzi: { fuori: DB.meta.url || '', casa: DB.meta.lan || '' },
     spegnimenti: (DB.meta.downs || []).slice(0, 10), guardiano: { visto: DB.meta.guardianoVisto || 0, eventi: (DB.meta.guardiano || []).slice(0, 10) },
     ovunque: fs.existsSync(path.join(DATA, 'ovunque')), riavvioTablet: now() - os.uptime() * 1000,
     aggiornamento: (() => { updReadResult(); const c = updCfg(); return { on: !!c.on, versione: (c.sha || '').slice(0, 7), nuova: c.latest && c.latest !== c.sha && c.latest !== c.bad ? c.latest.slice(0, 7) : '', controllato: c.checked || 0, attesa: c.wait || '', ultimo: c.last || null, err: c.err || '', inCorso: UPD.busy }; })(),
