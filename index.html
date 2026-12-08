@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-YOtb62blogTKXenzO8x2rKbpiEQtrDn0C2m3ewRuqp8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-1AUTkfP/pRHqSmC5T6MtXxc0txRNIM2XIdUmCIi6kKU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -2023,6 +2023,11 @@ animation:nvDrip 6s ease-in 1.5s infinite}
 .eb .nv-drop{width:7px;height:11px;left:calc(50% - 3.5px)}
 @keyframes nvDrip{0%,60%{opacity:0;transform:translateY(-2px) scale(.5)}66%{opacity:.8;transform:translateY(0) scale(1)}88%{opacity:.75;transform:translateY(18px) scale(.9,1.1)}94%,100%{opacity:0;transform:translateY(24px) scale(.6)}}
 .eb.cerca .nv-drop,.cp-bot.zap .nv-drop{animation:none;opacity:0}
+.eb{display:block;width:84px;height:84px;margin:0 auto 12px;color:var(--ink);animation:sbBob 3.2s ease-in-out infinite}
+.eb.cerca{animation:ebLook 2.6s ease-in-out infinite}
+.eb .sb{width:100%;height:100%;display:block}
+html.lite .eb{animation:none}
+@media (prefers-reduced-motion:reduce){.eb{animation:none}}
 html.lite .nv-drop{display:none}
 @media (prefers-reduced-motion:reduce){.nv-drop{display:none}}
 .dlr-have{display:block;width:max-content;max-width:100%;margin-top:5px;padding:1px 8px;border:1.5px dashed var(--ink);border-radius:3px;font:italic 13px/1.3 var(--serif);color:var(--ink);background:color-mix(in srgb,var(--py) 22%,transparent)}
@@ -4340,7 +4345,7 @@ function renderMusic(){
     const act=[MU.sort!=='artista'?{recenti:'Aggiunte di recente',titolo:'Titolo'}[MU.sort]:'',MU.per!=='tutto'?(MUPER.find(x=>x[0]===MU.per)||[,''])[1]:'',MU.gen?((gens.find(g=>g.k===MU.gen)||{}).n||''):''].filter(Boolean);
     /* telefono: le tre righe di filtri si aprono dal pulsante «Filtri», che riassume quelli attivi */
     const bar=`<div class="mu-filts${MU.fopen?' open':''}"><button class="mf-c mu-ftog${act.length?' act':''}" type="button" aria-expanded="${!!MU.fopen}" data-ma="${A(()=>{MU.fopen=!MU.fopen;const f=$('#mu-body .mu-filts');if(f){f.classList.toggle('open',MU.fopen);f.querySelector('.mu-ftog').setAttribute('aria-expanded',String(MU.fopen));}})}"><svg><use href="#i-filt"/></svg>Filtri${act.length?`<em>${esc(act.join(' · '))}</em>`:''}</button><div class="mu-filt"><span class="mini">Ordina</span>${ch('sort','artista','Artista')}${ch('sort','recenti','Aggiunte di recente')}${ch('sort','titolo','Titolo')}</div><div class="mu-filt"><span class="mini">Aggiunte</span>${MUPER.map(([v,l])=>ch('per',v,l)).join('')}</div>${gens.length>1?`<div class="mu-filt"><span class="mini">Genere</span>${ch('gen','','Tutti')}${gens.map(g=>ch('gen',g.k,esc(g.n))).join('')}</div>`:''}</div>`;
-    html=bar+(list.length?rows(list,'all'):`<div class="mu-empty">${MU.per!=='tutto'?'Nessun brano aggiunto in questo periodo'+(MU.q?` per “${esc(MU.q)}”`:'')+'.':`Nessun brano per “${esc(MU.q)}”.`}${LOCAL&&MU.q?`<p style="margin:14px 0 0"><button class="btn pri sm" data-ma="${A(()=>dlFind(MU.q))}" type="button">${ico('search')}Cercala su YouTube</button></p>`:''}</div>`);}
+    html=bar+(list.length?rows(list,'all'):`<div class="mu-empty">${emptyBot('search')}${MU.per!=='tutto'?'Nessun brano aggiunto in questo periodo'+(MU.q?` per “${esc(MU.q)}”`:'')+'.':`Nessun brano per “${esc(MU.q)}”.`}${LOCAL&&MU.q?`<p style="margin:14px 0 0"><button class="btn pri sm" data-ma="${A(()=>dlFind(MU.q))}" type="button">${ico('search')}Cercala su YouTube</button></p>`:''}</div>`);}
   else if(MU.tab==='album'){const als=muAlbums(muFilter(MU.lib));html=als.length?`<div class="mu-grid">${als.slice(0,MU.limit).map(a=>albumCard(a,A)).join('')}</div>${als.length>MU.limit?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri</button>`:''}`:'<div class="mu-empty">Nessun album.</div>';}
   else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}
   else{const pls=muPls(),rec=mRecent();
@@ -4845,7 +4850,7 @@ function lyParse(lrc){const out=[];for(const ln of String(lrc||'').split(/\r?\n/
 async function lyLoad(force){const el=$('#mpf-ly'),id=MU.queue[MU.qi],t=MU.by[id];if(!el||!t)return;if(!force&&LY.id===id&&el.childElementCount)return;
   LY.id=id;LY.cur=-1;LY.lines=[];LY.plain='';
   if(!LOCAL){el.innerHTML=lyMsg('I testi arrivano dal tablet: disponibili con Capri Server.');return;}
-  el.innerHTML='<p class="ly-msg ly-wait">Cerco il testo…</p>';
+  el.innerHTML=lyMsg('Cerco il testo…');
   try{let j=!force&&LY.cache.get(id);if(!j){j=await dlApi('GET',`api/testi/${encodeURIComponent(id)}?`+new URLSearchParams({t:t.t,a:t.a||'',al:t.al||'',d:Math.round(t.d||AU.duration||0)})+(force?'&rifai=1':''));LY.cache.set(id,j);}
     if(LY.id!==id)return;
     if(j.inst){el.innerHTML=lyMsg('Brano strumentale: qui niente parole, solo musica.');return;}
