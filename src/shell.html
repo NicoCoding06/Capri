@@ -2221,6 +2221,13 @@ html.lite .nv-drop{display:none}
 /* album e playlist senza copertina: retino con la periferia a matita in fondo, nota più piccola */
 .mu-card .mcv:not(.mu-auto):not(:has(img)),.mu-head .mcv:not(.mu-auto):not(:has(img)){background:var(--city) 50% 100%/auto 30% repeat-x,var(--tone-i) 0 0/4px 4px,var(--p2)}
 .mu-card .mcv:not(.mu-auto):not(:has(img)) svg,.mu-head .mcv:not(.mu-auto):not(:has(img)) svg{width:30%;height:30%;opacity:.7;transform:translateY(-16%)}
+/* copertine generate dei libri senza copertina: quaderno di carta col dorso colorato (tinta smorzata), niente gradienti al neon */
+.lb-gen{background:var(--tone-i) 0 0/5px 5px,var(--p1);border:1.5px solid var(--ink);border-left:9px solid hsl(var(--h) 32% 50%);padding:10px 10px 10px 12px}
+.lb-gen::before{background:linear-gradient(90deg,rgba(var(--ink-rgb),.12),transparent 14px)}
+.lb-gen b{font:700 14px/1.18 var(--serif);color:var(--ink);background:var(--p1);padding:2px 4px;box-shadow:0 0 0 1px var(--ink)}
+.lb-gen small{font:italic 11px/1.2 var(--serif);color:var(--mut);background:var(--p1);padding:0 4px;width:max-content;max-width:100%}
+.lb-gen i{font:italic 700 10px/1 var(--serif);letter-spacing:.04em;color:var(--ink);background:color-mix(in srgb,var(--py) 70%,transparent);padding:2px 4px}
+.lb-ct .lb-gen b{font-size:9px}
 </style>
 </head>
 <body data-v="oggi">
