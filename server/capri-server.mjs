@@ -63,16 +63,21 @@ fs.mkdirSync(path.join(DATA, 'allegati'), { recursive: true, mode: 0o700 });
 const DB_FILE = path.join(DATA, 'capri.json');
 let DB = { v: 1, user: null, docs: {}, sessions: {}, meta: {} };
 try { DB = { ...DB, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch (e) { if (e.code !== 'ENOENT') { console.error('Archivio illeggibile:', e.message); process.exit(1); } }
-let saveT = null, saving = Promise.resolve();
+let saveT = null, saving = Promise.resolve(), wN = 0;
 function save(soon = 400) {
   clearTimeout(saveT);
-  saveT = setTimeout(() => { saving = saving.then(writeDb).catch((e) => log('⚠ Salvataggio non riuscito:', e.message)); }, soon);
+  saveT = setTimeout(() => { writeDb().catch((e) => log('⚠ Salvataggio non riuscito:', e.message)); }, soon);
 }
-async function writeDb() {
-  const tmp = DB_FILE + '.tmp';
-  const fh = await fsp.open(tmp, 'w', 0o600);
-  await fh.writeFile(JSON.stringify(DB)); await fh.sync(); await fh.close();
-  await fsp.rename(tmp, DB_FILE);
+// un salvataggio alla volta (in fila), e ogni copia provvisoria ha un nome suo: prima due salvataggi insieme usavano lo stesso
+// capri.json.tmp e il secondo non lo trovava più (ENOENT), per esempio con  --indirizzo … --imposta  o col server acceso insieme all'installatore
+function writeDb() { saving = saving.catch(() => {}).then(writeDbNow); return saving; }
+async function writeDbNow() {
+  const tmp = `${DB_FILE}.${process.pid}.${++wN}.tmp`;
+  try {
+    const fh = await fsp.open(tmp, 'w', 0o600);
+    await fh.writeFile(JSON.stringify(DB)); await fh.sync(); await fh.close();
+    await fsp.rename(tmp, DB_FILE);
+  } catch (e) { fsp.unlink(tmp).catch(() => {}); throw e; }
 }
 const col = (c) => (DB.docs[c] = DB.docs[c] || {});
 const getDoc = (c, id) => (DB.docs[c] || {})[id];
