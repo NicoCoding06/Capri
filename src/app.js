@@ -864,7 +864,7 @@ function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
   <div class="fz-main${on?'':' idle'}">
     <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
     <section class="fz-list"><h3><span>Da fare</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
-      ${tk.length?tk.map(x=>{const n=dd(x),u=URG[x.urg||2].c;return `<div class="fz-tk${n!==null&&n<0?' late':''}${x.status==='corso'?' now':''}" style="--u:${cc(u)}"><button class="fz-ck" data-bc="done" data-id="${esc(x.id)}" type="button" aria-label="Completa ${esc(x.title||'ticket')}"></button><button class="fz-t" data-bc="open" data-id="${esc(x.id)}" type="button"><b>${esc(x.title||'Ticket')}</b><em>${x.status==='corso'?'in corso · ':''}${n===null?(x.urg||2)===4?'critico':'senza scadenza':relDays(n)}${x.time&&n!==null&&n<=1?' · '+esc(x.time):''}</em></button></div>`;}).join(''):`<p class="bc-empty">Niente da fare. Goditi la calma ✨</p>`}
+      ${tk.length?tk.map(x=>{const n=dd(x),u=URG[x.urg||2].c;return `<div class="fz-tk${n!==null&&n<0?' late':''}${x.status==='corso'?' now':''}" style="--u:${u}"><button class="fz-ck" data-bc="done" data-id="${esc(x.id)}" type="button" aria-label="Completa ${esc(x.title||'ticket')}"></button><button class="fz-t" data-bc="open" data-id="${esc(x.id)}" type="button"><b>${esc(x.title||'Ticket')}</b><em>${x.status==='corso'?'in corso · ':''}${n===null?(x.urg||2)===4?'critico':'senza scadenza':relDays(n)}${x.time&&n!==null&&n<=1?' · '+esc(x.time):''}</em></button></div>`;}).join(''):`<p class="bc-empty">Niente da fare. Goditi la calma ✨</p>`}
       ${act.length>tk.length?`<p class="mini" style="margin:10px 0 0">+ altri ${act.length-tk.length}</p>`:''}</section></div>
   <button class="fz-auto" data-bc="auto" type="button">${BC.auto()?'✓ Si apre da sola quando questo dispositivo è in carica':'Aprila da sola quando questo dispositivo è in carica'}</button>`;
 }
@@ -1353,11 +1353,12 @@ function renderOggi(){
   const act=S.tickets.filter(t=>t.status!=='fatto');
   const late=act.filter(t=>t.due&&daysTo(t.due)<0),soonT=act.filter(t=>t.due&&daysTo(t.due)>=0&&daysTo(t.due)<=1);
   const al=[];
-  late.sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)).slice(0,3).forEach(t=>al.push({c:'var(--u4)',t:`<b>${esc(t.title)}</b>`,s:relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
+  late.sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)).slice(0,3).forEach(t=>al.push({c:'var(--u4)',u:URG[t.urg||2].c,t:`<b>${esc(t.title)}</b>`,s:relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
   if(late.length>3)al.push({c:'var(--u4)',t:`Altri ${late.length-3} ticket scaduti`,s:'vedi tutti',a:A(()=>{S.tf={...S.tf,status:'attivi',late:true,soon:false,urg:0};location.hash='#ticket';})});
-  soonT.forEach(t=>al.push({c:'var(--u3)',t:`<b>${esc(t.title)}</b>`,s:'scade '+relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
+  soonT.forEach(t=>al.push({c:'var(--u3)',u:URG[t.urg||2].c,t:`<b>${esc(t.title)}</b>`,s:'scade '+relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
   if(!(CACHE.push&&CACHE.push.size)&&!(S.cfg&&S.cfg.notifHide))al.push({c:'var(--wt)',t:'Ricevi ogni giorno il riepilogo dei ticket sul telefono',s:'Attiva notifiche',a:A(()=>notifModal())});
-  $('#o-alerts').innerHTML=al.map(x=>`<button class="alert" style="--c:${cc(x.c)}" data-oa="${x.a}"><span class="dot" style="--c:${cc(x.c)}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
+  /* ticket: banda del colore della priorità, pallino del colore della scadenza (rosso scaduto, arancio vicino) */
+  $('#o-alerts').innerHTML=al.map(x=>`<button class="alert${x.u?' al-tk':''}" style="--c:${x.u||cc(x.c)}" data-oa="${x.a}"><span class="dot" style="--c:${cc(x.c)}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
   const parts=[];
   parts.push(act.length?`hai <b>${act.length} ${plural(act.length,'ticket aperto','ticket aperti')}</b>${late.length?` (${late.length} ${plural(late.length,'scaduto','scaduti')})`:''}`:'non hai ticket aperti');
   $('#o-sum').innerHTML=cap(parts.slice(0,-1).join(', ')+(parts.length>1?' e ':'')+parts[parts.length-1])+'.';
