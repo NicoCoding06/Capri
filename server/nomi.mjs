@@ -1,4 +1,4 @@
-// Capri · pulizia dei nomi dei brani. Prima regole semplici (sicure e veloci), poi, se è attiva, l'IA locale per i casi dubbi.
+// Capri · pulizia dei nomi dei brani. Regole semplici, sicure e veloci.
 // Non tocca i file: le correzioni finiscono in music/meta come quelle del riconoscimento.
 
 const JUNK = [
@@ -66,15 +66,4 @@ export function ruleClean(tr) {
   return { t, a, dubbio };
 }
 
-export const IA_PROMPT = 'Ricevi il nome disordinato di una canzone (preso da un file o da YouTube). Rispondi con DUE righe esatte:\nTITOLO: il titolo della canzone\nARTISTA: l\'artista (con eventuali «feat.»)\nTogli scritte come Official Video, Lyrics, HD, numeri di traccia. Usa solo parole presenti nel testo ricevuto, non inventare nulla. Se l\'artista non c\'è scrivi ARTISTA: ?';
 
-// l'IA può solo riordinare e tagliare: ogni parola che propone deve esserci già nel nome originale
-const words = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[\p{L}\p{N}]+/gu) || [];
-export function parseIA(out, tr) {
-  const T = (out.match(/TITOLO:\s*(.+)/i) || [])[1], A = (out.match(/ARTISTA:\s*(.+)/i) || [])[1];
-  if (!T) return null;
-  const src = new Set(words(`${tr.a} ${tr.t}`)), ok = (s) => words(s).every((w) => src.has(w) || /^(feat|ft)$/.test(w));
-  const t = cleanTitle(T), a = A && !/^\?|^nessun/i.test(A.trim()) ? cleanArtist(A) : '';
-  if (!t || !ok(t) || (a && !ok(a))) return null;
-  return { t, a };
-}

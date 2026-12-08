@@ -22,14 +22,11 @@ import dgram from 'node:dgram';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
-import { fetchUnread, testLogin } from './mail.mjs';
 import { findRecording, coverArt, fpcalc, acoustid, artistTags } from './musicbrainz.mjs';
-import { family, pickFamily, parseGenreIA, IA_GENRE, famList, artMain } from './generi.mjs';
-import { createAI, P as PROMPT } from './ai.mjs';
+import { family, pickFamily, famList, artMain } from './generi.mjs';
 import { parseQuick } from './quick.mjs';
 import { qrSvg } from './qr.mjs';
-import { createVoce } from './voce.mjs';
-import { ruleClean, parseIA, IA_PROMPT, splitArtist } from './nomi.mjs';
+import { ruleClean, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 import { createMcp } from './mcp.mjs';
 
@@ -245,8 +242,8 @@ async function capriApi(b) {
     return {
       oggi: today,
       tickets: L('tickets').filter((t) => t.status !== 'fatto').map((t) => ({ title: t.title, urg: t.urg, due: t.due, cat: t.cat })),
-      spese: L('spese').filter((x) => String(x.d || '').slice(0, 7) === month).map((x) => ({ d: x.d, amt: x.amt, cat: x.cat })),
-      abbonamenti: L('abbonamenti').filter((x) => x.active !== false).map((x) => ({ name: x.name, amt: x.amt, next: x.next })),
+      spese: [],
+      abbonamenti: [],
       config: { name: cfg.name, sbudget: cfg.sbudget, scats: cfg.scats, tcats: cfg.tcats, dcats: cfg.dcats },
     };
   }
@@ -258,10 +255,8 @@ async function capriAdd(b) {
   const today = romeToday(), ms = now();
   const testo = String(b.p_testo || '').trim(), id = 'ip' + randomBytes(7).toString('hex');
   let c, data, num;
-  if (b.p_tipo === 'spesa') {
-    const amt = Math.round(Math.abs(+b.p_importo || 0) * 100) / 100; if (!amt) throw Object.assign(new Error('importo mancante'), { code: 400 });
-    c = 'spese'; data = { d: today, amt, cat: String(b.p_categoria || '').trim() || 'Altro', note: testo, at: ms, from: 'iphone' };
-  } else if (b.p_tipo === 'ticket') {
+  if (b.p_tipo === 'spesa') throw Object.assign(new Error('Le spese sono state tolte da Capri'), { code: 400 }); // Finanze tolta (8 dic)
+  if (b.p_tipo === 'ticket') {
     if (!testo) throw Object.assign(new Error('testo mancante'), { code: 400 });
     num = Math.max(0, ...Object.values(DB.docs.tickets || {}).map((t) => +t.num || 0)) + 1;
     // anche da Siri si può dire «pagare il bollo venerdì alle 15, urgente»: giorno, ora, urgenza e #categoria vengono capiti
@@ -291,43 +286,6 @@ if (DB.docs && DB.docs.manga) { delete DB.docs.manga; save(); } // e la cronolog
 const MCP = createMcp({ docs: () => DB.docs, meta: () => DB.meta, add: capriAdd, today: romeToday, log, save });
 
 // ------------------------------------------------------------------ mascotte con Claude (solo se Nico la accende)
-// Il motore della mascotte gira nel sito, senza internet. Solo le frasi che non capisce, e solo se «Chiedi a Claude» è acceso,
-// arrivano qui: le giro all'API di Anthropic con la chiave salvata sul tablet (mai mandata al sito) e un contesto minimo
-// (data, generi, playlist, artisti più ascoltati). Claude risponde con una frase che il motore capisce, oppure con una risposta breve.
-const CLAUDE_URL = process.env.CAPRI_CLAUDE_URL || 'https://api.anthropic.com/v1/messages';
-const CL = { day: '', n: 0 };
-const clCfg = () => (DB.meta.claude = DB.meta.claude || { on: false });
-const CLAUDE_SYS = `Sei il «cervello di riserva» della mascotte di Capri, l'app personale di Nico. Il motore locale della mascotte non ha capito una frase: il tuo compito è tradurla.
-Quando rispondi a parole ({risposta}), parla come la mascotte: una netrunner olografica ironica da strada, battute secche, sempre dalla parte di Nico, frasi brevi (massimo due), niente parolacce e niente citazioni di film, serie o giochi.
-Il motore capisce SOLO frasi come queste:
-- metti <genere, artista, playlist, album o titolo>   (es. «metti la trap», «metti Sfera Ebbasta», «metti la playlist Palestra»)
-- pausa | riprendi | prossima | precedente | che canzone
-- nuovo ticket <cosa fare, con giorno/ora/urgenza in italiano>   (es. «nuovo ticket chiamare Andrea giovedì alle 10, urgente»)
-- nuova nota <testo>
-- meteo | riepilogo
-- pomodoro | ferma pomodoro | azzera pomodoro
-- apri <oggi | ticket | diary | note | libri | musica | calendario | focus | cestino> | statistiche musica
-Rispondi SOLO con un oggetto JSON, senza altro testo:
-{"comando": "<una frase dell'elenco, in italiano>", "risposta": ""}  se la richiesta corrisponde a un'azione;
-{"comando": "", "risposta": "<massimo 2 frasi, in italiano, tono amichevole>"}  se è una domanda o una chiacchiera.
-Non inventare dati personali di Nico: non vedi i suoi ticket, appunti o note.`;
-async function claudeAsk(testo, ctx) {
-  const key = keys().anthropic; if (!key) throw Object.assign(new Error('Manca la chiave API di Anthropic'), { code: 400 });
-  const d = romeToday(); if (CL.day !== d) { CL.day = d; CL.n = 0; }
-  if (++CL.n > 150) throw Object.assign(new Error('Oggi hai già usato Claude 150 volte: riprova domani'), { code: 429 });
-  const c = ctx || {}, L = (a, n) => (Array.isArray(a) ? a : []).map((x) => String(x).slice(0, 60)).slice(0, n).join(', ');
-  const info = `Oggi è ${d}. Generi della libreria: ${L(c.generi, 14) || '—'}. Playlist: ${L(c.playlist, 20) || '—'}. Artisti più ascoltati: ${L(c.artisti, 10) || '—'}.`;
-  const r = await fetch(CLAUDE_URL, { method: 'POST', signal: AbortSignal.timeout(20000),
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 300, temperature: 0.2, system: CLAUDE_SYS, messages: [{ role: 'user', content: `${info}\n\nFrase di Nico: «${testo}»` }] }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(r.status === 401 ? 'Chiave API non valida' : 'Claude non ha risposto (' + r.status + ')'), { code: 502 });
-  const txt = ((j.content || []).find((x) => x.type === 'text') || {}).text || '';
-  let o = {}; try { o = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]); } catch (e) { o = { risposta: txt.trim() }; }
-  const comando = String(o.comando || '').replace(/\s+/g, ' ').trim().slice(0, 300), risposta = String(o.risposta || '').trim().slice(0, 400);
-  clCfg().n = (clCfg().n || 0) + 1; save(5000);
-  return { comando, risposta: comando ? '' : (risposta || 'Non saprei, scusa.') };
-}
 
 // ------------------------------------------------------------------ aggiornamento automatico (al posto di «capri aggiorna»)
 // Ogni ora (dalle 8 alle 23) il tablet chiede a GitHub qual è l'ultima versione di Capri. Se è nuova e nessuno sta ascoltando musica
@@ -593,39 +551,13 @@ async function ytPump() {
 }
 function ytNotify() { let nomi = null; try { nomi = nomiState(); } catch (e) {} broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID, nomi, generi: gnState() }); }
 
-// ------------------------------------------------------------------ IA locale (facoltativa)
 fsp.rm(path.join(DATA, 'podcast'), { recursive: true, force: true }).catch(() => {}); // podcast tolti: libera lo spazio
-const AI = createAI({ dir: path.join(DATA, 'ia'), log });
-const VOCE = createVoce({ dir: path.join(DATA, 'voce'), log, script: path.join(SITE, 'server', 'voce-installa.sh') });
-// parole che Whisper deve riconoscere meglio: i tuoi artisti più ascoltati, le playlist, i generi e i nomi delle sezioni
-function vocePrompt() {
-  // Whisper usa il prompt come «frase detta prima»: una frase breve e naturale aiuta; un lungo elenco di nomi lo confonde (e a volte lo ripete)
-  const plays = getDoc('music', 'plays') || {};
-  const arts = Object.entries(plays.art || {}).sort((a, b) => b[1] - a[1]).map(([a]) => a).filter((a) => a && !/sconosciut/i.test(a)).slice(0, 6);
-  return `Metti ${arts.length ? arts.slice(0, 3).join(', metti ') : 'un po\' di musica'}. Vai ai ticket. Avvia un Pomodoro.${arts.length > 3 ? ' Ascolta ' + arts.slice(3).join(', ') + '.' : ''}`;
-}
-const iaCfg = () => ({ on: false, email: true, settimana: true, ...(DB.meta.ia || {}) });
-const iaOn = () => iaCfg().on && AI.hasModel() && !!AI.bin();
-// riepilogo della settimana: il lunedì mattina (o quando lo chiedi), con i dati veri della settimana appena passata
-async function iaWeek(force) {
-  if (!iaOn() || (!force && !iaCfg().settimana)) return null;
-  const t = romeToday(), d0 = new Date(t + 'T12:00:00'); const monday = new Date(d0); monday.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
-  const week = monday.toISOString().slice(0, 10), from = new Date(monday); from.setDate(monday.getDate() - 7); const ms0 = from.getTime(), ms1 = monday.getTime();
-  const cur = getDoc('ia', 'settimana'); if (!force && cur && cur.week === week) return cur;
-  if (!force) { if (now() - (DB.meta.iaWeekTry || 0) < 2 * 3600e3) return null; DB.meta.iaWeekTry = now(); save(); } // se non riesce, riprova tra 2 ore
-  const L = (c) => Object.values(DB.docs[c] || {});
-  const done = L('tickets').filter((x) => x.status === 'fatto' && x.doneAt >= ms0 && x.doneAt < ms1).map((x) => x.title);
-  const open = L('tickets').filter((x) => x.status !== 'fatto'), late = open.filter((x) => x.due && x.due < t).map((x) => x.title);
-  const diary = L('diary').filter((x) => (x.created || 0) >= ms0 && (x.created || 0) < ms1).map((x) => x.title);
-  const days = []; for (let i = 0; i < 7; i++) { const d = new Date(from); d.setDate(from.getDate() + i); days.push(d.toISOString().slice(0, 10)); }
-  const hab = L('habits').filter((h) => !h.archived).map((h) => `${h.name}: ${days.filter((d) => (h.done || {})[d]).length}/7`);
-  const plays = (getDoc('music', 'plays') || {}).days || {}; const ascolti = days.reduce((a, d) => a + (plays[d] || 0), 0);
-  const lette = L('letture').filter((x) => x.read && (x.upd || 0) >= ms0).map((x) => x.title);
-  const dati = [`Ticket completati (${done.length}): ${done.slice(0, 12).join('; ') || 'nessuno'}`, `Ticket ancora aperti: ${open.length}, di cui scaduti: ${late.slice(0, 6).join('; ') || 'nessuno'}`,
-    `Appunti nel diario: ${diary.slice(0, 8).join('; ') || 'nessuno'}`, `Abitudini: ${hab.join('; ') || 'nessuna'}`, `Canzoni ascoltate: ${ascolti}`, `Articoli letti: ${lette.slice(0, 5).join('; ') || 'nessuno'}`].join('\n');
-  const text = await AI.chat(PROMPT.settimana, dati, { max: 260, temp: 0.5 });
-  const doc = { week, text, at: now(), n: { fatti: done.length, aperti: open.length } }; setDoc('ia', 'settimana', doc); return doc;
-}
+// assistente vocale, IA locale ed email → ticket tolti (8 dic): libero lo spazio dei modelli e cancello le impostazioni rimaste
+// (anche la password della casella email, che non deve restare salvata se la funzione non c'è più)
+for (const d of ['voce', 'ia']) fsp.rm(path.join(DATA, d), { recursive: true, force: true }).catch(() => {});
+setTimeout(() => { let ch = false; for (const k of ['mail', 'mailLast', 'ia', 'iaWeekTry', 'claude']) if (k in DB.meta) { delete DB.meta[k]; ch = true; }
+  if (DB.meta.keys && 'anthropic' in DB.meta.keys) { delete DB.meta.keys.anthropic; ch = true; }
+  if (DB.docs && DB.docs.ia) { delete DB.docs.ia; ch = true; } if (ch) save(); }, 3000);
 
 
 // ------------------------------------------------------------------ leggi dopo
@@ -692,7 +624,7 @@ async function identifyRun(all) {
 }
 
 // ------------------------------------------------------------------ pulizia dei nomi («Artista - Titolo (Official Video) [HD]» → titolo e artista)
-// Regole per i casi chiari; l'IA locale (se attiva) per quelli dubbi, con il vincolo di usare solo parole già presenti nel nome.
+// Regole per i casi chiari; i casi dubbi restano proposte da confermare.
 const NM = { run: false, tot: 0, done: 0, ia: 0, cur: '', list: [], at: 0, stop: false };
 async function nomiRun(auto) {
   if (NM.run) return;
@@ -710,18 +642,11 @@ async function nomiRun(auto) {
     const r = ruleClean({ ...t, known, canon });
     if (r.t !== t.t || r.a !== t.a || (r.dubbio && !t.fix)) todo.push({ tr: t, r });
   }
-  const useIA = iaOn() && iaCfg().on;
   Object.assign(NM, { run: true, tot: todo.length, done: 0, ia: 0, cur: '', list: [], at: now(), stop: false, auto: !!auto }); ytNotify();
   (async () => {
     for (const { tr, r } of todo) {
       if (NM.stop) break;
       let to = { t: r.t, a: r.a }, src = 'regole';
-      if (r.dubbio && useIA && !tr.fix) {
-        NM.cur = tr.t; ytNotify();
-        try { const x = parseIA(await AI.chat(IA_PROMPT, `Nome: ${tr.t}\nCanale o artista indicato: ${tr.a}`, { max: 60, temp: 0 }), tr);
-          if (x) { const y = ruleClean({ t: x.t, a: x.a || r.a, known, canon }); to = { t: y.t, a: y.a }; src = 'ia'; NM.ia++; } }
-        catch (e) { log('Pulizia nomi IA:', e.message); }
-      }
       if (to.t !== tr.t || to.a !== tr.a) NM.list.push({ i: tr.i, da: { t: tr.t, a: tr.a }, a: to, src, dubbio: r.dubbio && src !== 'ia' && !tr.fix });
       NM.done++; if (NM.done % 10 === 0) ytNotify();
     }
@@ -748,7 +673,7 @@ async function musicLib() {
   const r = await fetch(`http://127.0.0.1:${MUSIC_PORT}/library?${msig('library', musicKey())}`, { signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('la musica non risponde'); return (await r.json()).tracks || [];
 }
-// ------------------------------------------------------------------ generi musicali: tag del file → MusicBrainz (per artista) → IA locale
+// ------------------------------------------------------------------ generi musicali: tag del file → MusicBrainz (per artista)
 const GN = { run: false, tot: 0, done: 0, cur: '', tag: 0, mb: 0, ia: 0, nulla: 0, at: 0, stop: false, wait: null, fine: 0 };
 const gnState = () => ({ run: GN.run, tot: GN.tot, done: GN.done, cur: GN.cur, tag: GN.tag, mb: GN.mb, ia: GN.ia, nulla: GN.nulla, at: GN.at, fine: GN.fine, iaOk: iaOn() });
 const mostCommon = (arr) => { const c = new Map(); for (const x of arr) c.set(x, (c.get(x) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]; };
@@ -779,7 +704,6 @@ async function generiRun(mode = 'nuovi') {
     if (mode !== 'rifai' && old && (old.g || now() - (old.at || 0) < 30 * 864e5)) continue; // già fatto (o cercato da poco senza risultato)
     todo.push([k, g, tagged]);
   }
-  const useIA = iaOn();
   Object.assign(GN, { run: true, tot: todo.length, done: 0, cur: '', tag: tagN, mb: 0, ia: 0, nulla: 0, at: now(), stop: false });
   gnSave(lib, art, man); ytNotify();
   (async () => {
@@ -790,10 +714,6 @@ async function generiRun(mode = 'nuovi') {
         try { const r = await artistTags(g.a); if (r && r.tags.length) { raw = r.tags.sort((a, b) => b.count - a.count).slice(0, 4).map((x) => x.name); f = pickFamily(r.tags); if (f) src = 'mb'; } }
         catch (e) { if (!/MusicBrainz 4/.test(e.message)) log('Generi MusicBrainz:', e.message); }
         if (!f && tagged.length) { f = mostCommon(tagged)[0]; src = 'tag'; }
-        if (!f && useIA) {
-          try { f = parseGenreIA(await AI.chat(IA_GENRE, `Artista: ${g.a}\nBrani: ${g.tr.slice(0, 6).map((t) => t.t).join('; ')}`, { max: 12, temp: 0 })); if (f) src = 'ia'; }
-          catch (e) { log('Generi IA:', e.message); }
-        }
         art[k] = { a: g.a, g: f, src: src || 'nessuno', raw, at: now() };
         if (src === 'mb') GN.mb++; else if (src === 'ia') GN.ia++; else if (src === 'tag') GN.tag++; else GN.nulla++;
         GN.done++;
@@ -898,7 +818,7 @@ async function notifyTick() {
   const toSend = fresh.filter((sl) => +sl.h === top);
   due.forEach((sl) => { sentMap[sl.id] = today; });
   const L = (c) => Object.entries(DB.docs[c] || {}).map(([id, d]) => ({ ...d, _id: id }));
-  const data = { tickets: L('tickets'), abb: L('abbonamenti'), spese: L('spese'), diary: L('diary'), habits: L('habits'), cfg: { name: conf.name, scats: conf.scats, sbudget: conf.sbudget } };
+  const data = { tickets: L('tickets'), abb: [], spese: [], diary: L('diary'), habits: [], cfg: { name: conf.name, scats: conf.scats, sbudget: conf.sbudget } };
   let ok = 0;
   for (const sl of toSend) {
     const payload = forSlot(sl, data, t);
@@ -1153,67 +1073,6 @@ async function festa(req, res, u) {
   fail(res, 404, 'non trovato');
 }
 
-// ------------------------------------------------------------------ email → ticket
-// Il tablet legge una casella dedicata; le email arrivate dai tuoi indirizzi diventano ticket (con gli allegati).
-// Le «password per le app» di Google si copiano spesso con gli spazi (abcd efgh ijkl mnop): li tolgo.
-const cleanPass = (p) => { p = String(p || ''); return /^\s*[a-z]{4}(\s+[a-z]{4}){3}\s*$/i.test(p) ? p.replace(/\s+/g, '') : p.trim(); };
-function mailErr(e, host) {
-  const m = String(e && e.message || e), gm = /gmail|google/i.test(host || '');
-  if (/application-specific|app password|password per le app/i.test(m)) return 'Google chiede una «password per le app», non la password normale dell\'account.';
-  if (/web login required|webloginrequired/i.test(m)) return 'Google ha bloccato l\'accesso: apri Gmail da un browser con quell\'account, conferma che sei tu e riprova.';
-  if (/AUTHENTICATIONFAILED|invalid credentials|authenticat|LOGIN failed|credenziali/i.test(m)) return gm ? 'Google rifiuta l\'accesso. Serve una «password per le app» (16 lettere), non la password dell\'account: Account Google → Sicurezza → Verifica in due passaggi attiva → Password per le app.' : 'Indirizzo o password non accettati dal server email.';
-  if (/outlook|hotmail|office365/i.test(host || '')) return 'Outlook/Hotmail non permette più l\'accesso con password da programmi come questo: usa una casella Gmail.';
-  if (/ENOTFOUND|EAI_AGAIN/i.test(m)) return 'Server email non trovato: controlla il nome (per Gmail: imap.gmail.com).';
-  if (/ECONNREFUSED|ETIMEDOUT|non risponde|timeout/i.test(m)) return 'Il server email non risponde: controlla server e porta (Gmail: imap.gmail.com, 993).';
-  return m;
-}
-const MAIL = { busy: false, last: 0, err: '', made: 0 };
-const mailCfg = () => DB.meta.mail || {};
-function mailTicket(m) {
-  const tcats = ((getDoc('config', 'main') || {}).tcats || []).map((c) => c.n);
-  let title = m.subject.replace(/^\s*((fwd?|i|inoltr\w*|r|re|rif)\s*:\s*)+/i, '').trim() || 'Email senza oggetto';
-  let urg = 2, cat = '', due = '';
-  if (/\b(urgente|critico)\b|!!/i.test(title)) urg = 4; else if (/\b(importante|alta)\b|!(?!!)/i.test(title)) urg = 3;
-  const tag = title.match(/#([\p{L}\p{N}_-]+)/u); if (tag) { const c = tcats.find((x) => x.toLowerCase() === tag[1].toLowerCase()); if (c) { cat = c; title = title.replace(tag[0], '').trim(); } }
-  const t = romeToday(), add = (n) => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  if (/\boggi\b/i.test(title)) due = t; else if (/\bdomani\b/i.test(title)) due = add(1); else { const dm = title.match(/\bentro (?:il )?(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/i); if (dm) { const y = dm[3] ? (dm[3].length === 2 ? '20' + dm[3] : dm[3]) : t.slice(0, 4); due = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`; if (!dm[3] && due < t) due = (+y + 1) + due.slice(4); } }
-  title = title.replace(/!+/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 200);
-  return { title, urg, cat, due };
-}
-async function mailCheck(force) {
-  const c = mailCfg(); if (MAIL.busy || !c.on || !c.host || !c.user || !c.pass) return;
-  if (!force && now() - MAIL.last < Math.max(2, +c.every || 3) * 60000) return;
-  MAIL.busy = true; MAIL.last = now();
-  const allow = (c.allow || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
-  try {
-    const r = await fetchUnread({ host: c.host, port: c.port, user: c.user, pass: cleanPass(c.pass), plain: !!process.env.CAPRI_IMAP_PROVA }, async (m) => {
-      if (allow.length && !allow.includes(m.addr)) { log('✉ Ignoro un\'email da un indirizzo non autorizzato:', m.addr); return; }
-      const info = mailTicket(m), id = 'em' + randomBytes(7).toString('hex'), ms = now();
-      const att = [];
-      for (const f of m.files.slice(0, 15)) {
-        if (f.data.length > 50 * 1048576) continue;
-        const safe = (f.name || 'file').normalize('NFKD').replace(/[^\w.\-]+/g, '_').replace(/_+/g, '_').slice(-80) || 'file';
-        const fp = `${DB.user.id}/${randomBytes(6).toString('hex')}-${safe}`; if (!okPath(fp)) continue;
-        await fsp.mkdir(path.dirname(fileOf(fp)), { recursive: true }); await fsp.writeFile(fileOf(fp), f.data, { mode: 0o600 });
-        att.push({ p: fp, name: f.name, size: f.data.length, type: f.type || '', at: ms });
-      }
-      const num = Math.max(0, ...Object.values(DB.docs.tickets || {}).map((t) => +t.num || 0)) + 1;
-      const desc = m.text.replace(/\n{3,}/g, '\n\n').slice(0, 8000);
-      setDoc('tickets', id, { title: info.title, cat: info.cat || null, urg: info.urg, status: 'aperto', due: info.due, desc, att, created: ms, upd: ms, num,
-        notes: [{ t: ms, x: `Creato da un'email di ${m.from || m.addr}${m.date ? ' (' + m.date + ')' : ''}` }], from: 'email' });
-      MAIL.made++; log('✉ Nuovo ticket dall\'email:', info.title);
-      if (iaOn() && iaCfg().email && desc.length > 300) {
-        AI.chat(PROMPT.email, `Oggetto: ${m.subject}\n\n${desc.slice(0, 5000)}`, { max: 120 }).then((r) => {
-          const ti = (r.match(/TITOLO:\s*(.+)/i) || [])[1], ri = (r.match(/RIASSUNTO:\s*(.+)/i) || [])[1]; const cur = getDoc('tickets', id); if (!cur) return;
-          setDoc('tickets', id, { ...cur, title: ti && cur.title === info.title ? ti.trim().slice(0, 200) : cur.title, desc: ri ? `In breve: ${ri.trim()}\n\n${cur.desc}` : cur.desc, notes: [...(cur.notes || []), { t: now(), x: `Titolo e riassunto scritti dall'IA locale. Oggetto originale: ${info.title}` }], upd: now() });
-        }).catch((e) => log('IA email:', e.message));
-      }
-    });
-    MAIL.err = ''; DB.meta.mailLast = now(); save();
-    return r;
-  } catch (e) { MAIL.err = mailErr(e, c.host); log('⚠ Email:', e.message); throw new Error(MAIL.err); }
-  finally { MAIL.busy = false; }
-}
 
 // ------------------------------------------------------------------ stato del tablet
 let BAT = { at: 0, v: null };
@@ -1541,75 +1400,6 @@ async function api(req, res, u, ip) {
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }
-  if (p === '/api/voce' && m === 'GET') return send(res, 200, VOCE.status());
-  if (p === '/api/voce' && m === 'POST') {
-    const b = await readJson(req);
-    if (b.modello) VOCE.setModel(String(b.modello));
-    if (b.elimina) await VOCE.remove();
-    if (b.attiva || b.modello) { VOCE.install(); if (!VOCE.status().modello) VOCE.download(); }
-    if (b.scalda) VOCE.warm();
-    return send(res, 200, VOCE.status());
-  }
-  if (p === '/api/voce/ascolta' && m === 'POST') {
-    const wav = await readBody(req, 4e6); // circa 2 minuti di WAV 16 kHz al massimo
-    if (wav.length < 2000 || wav.slice(0, 4).toString() !== 'RIFF') return fail(res, 400, 'audio non valido');
-    try { return send(res, 200, await VOCE.transcribe(wav, vocePrompt())); }
-    catch (e) { return fail(res, 503, e.message); }
-  }
-  if (p === '/api/ia' && m === 'GET') return send(res, 200, { ...AI.status(), ...iaCfg(), pronta: iaOn() });
-  if (p === '/api/ia' && m === 'POST') {
-    const b = await readJson(req), c = iaCfg();
-    if (b.scarica) { if (!AI.bin()) return fail(res, 400, 'Manca llama.cpp sul tablet: in Termux scrivi  capri aggiorna'); AI.download(); DB.meta.ia = { ...c, on: true }; save(); return send(res, 200, AI.status()); }
-    if (b.elimina) { await AI.remove(); DB.meta.ia = { ...c, on: false }; save(); return send(res, 200, { ok: true }); }
-    for (const k of ['on', 'email', 'settimana']) if (typeof b[k] === 'boolean') c[k] = b[k];
-    DB.meta.ia = c; save(); if (!c.on) AI.stop(); return send(res, 200, { ok: true });
-  }
-  if (p === '/api/ia/fai' && m === 'POST') {
-    if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)');
-    const b = await readJson(req), txt = String(b.testo || '').slice(0, 8000);
-    try {
-      if (b.tipo === 'passi') { const out = await AI.chat(PROMPT.passi, txt.slice(0, 1500), { max: 220, temp: 0.3 });
-        const passi = out.split('\n').map((l) => l.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter((l) => l.length > 2 && l.length < 140).slice(0, 7); return send(res, 200, { passi }); }
-      if (b.tipo === 'migliora') { if (txt.trim().length < 5) return fail(res, 400, 'Scrivi prima qualcosa'); const out = await AI.chat(PROMPT.migliora, txt, { max: Math.min(900, Math.round(txt.length / 2.5) + 80), temp: 0.2 }); return send(res, 200, { testo: out.trim() }); }
-      if (b.tipo === 'riassumi') { const out = await AI.chat(PROMPT.riassumiTesto, txt, { max: 200, temp: 0.2 }); return send(res, 200, { testo: out.trim() }); }
-      if (b.tipo === 'tag') { const out = await AI.chat(PROMPT.tag, txt.slice(0, 3000), { max: 40, temp: 0.2 });
-        return send(res, 200, { tag: [...new Set(out.toLowerCase().split(/[,\n]/).map((x) => x.replace(/[#*.\s]/g, '').trim()).filter((x) => /^[\p{L}\p{N}-]{2,24}$/u.test(x)))].slice(0, 4) }); }
-      if (b.tipo === 'piano') {
-        const T = Object.values(DB.docs.tickets || {}).filter((t) => t && t.status !== 'fatto').sort((a, c) => String(a.due || '9').localeCompare(String(c.due || '9')) || (c.urg || 2) - (a.urg || 2)).slice(0, 25);
-        if (!T.length) return send(res, 200, { testo: 'Non hai ticket aperti: giornata libera! 🎉', at: now() });
-        const U = ['', 'bassa', 'media', 'alta', 'critica'], today = romeToday();
-        const list = T.map((t) => `- ${t.title} | scadenza: ${t.due ? (t.due < today ? 'SCADUTO ' + t.due : t.due === today ? 'oggi' : t.due) : 'nessuna'}${t.time ? ' alle ' + t.time : ''} | urgenza: ${U[t.urg || 2]}`).join('\n');
-        const out = await AI.chat(PROMPT.piano, `Oggi è ${today}.\n${list}`, { max: 220, temp: 0.4 }); const doc = { day: today, text: out.trim(), at: now() }; setDoc('ia', 'piano', doc); return send(res, 200, doc);
-      }
-      if (b.tipo === 'chiedi') {
-        const q = txt.trim().slice(0, 300); if (q.length < 3) return fail(res, 400, 'Scrivi una domanda');
-        const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        const STOP = new Set('il lo la i gli le un una uno di a da in con su per tra fra e o ma che chi cosa come quando dove perche mi ti si ci vi del della dei delle al alla ai nel nella sono ho hai ha era cos quale quali qual non piu'.split(' '));
-        const terms = [...new Set(norm(q).match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((w) => !STOP.has(w));
-        const docs = [];
-        for (const [id, d] of Object.entries(DB.docs.diary || {})) docs.push({ k: 'Diary', t: d.title || 'Appunto', x: `${d.title || ''}\n${d.body || ''}\n${(d.tags || []).join(' ')}`, ref: '#diary', id });
-        for (const [id, d] of Object.entries(DB.docs.note || {})) docs.push({ k: 'Nota', t: d.title || 'Nota', x: `${d.title || ''}\n${d.body || ''}\n${(d.items || []).map((i) => i.t).join('\n')}`, ref: '#note', id });
-        for (const [id, d] of Object.entries(DB.docs.tickets || {})) docs.push({ k: 'Ticket', t: d.title || 'Ticket', x: `${d.title || ''}\n${d.desc || ''}\n${(d.notes || []).map((n) => n.x).join('\n')}`, ref: '#ticket', id });
-        for (const [id, d] of Object.entries(DB.docs.letture || {})) if (d.text) docs.push({ k: 'Articolo', t: d.title || 'Articolo', x: `${d.title || ''}\n${String(d.text).slice(0, 4000)}`, ref: '#note', id });
-        const N = docs.length || 1, df = {}; for (const d of docs) { d.n = norm(d.x); for (const w of terms) if (d.n.includes(w)) df[w] = (df[w] || 0) + 1; }
-        for (const d of docs) { let sc = 0; for (const w of terms) { const c = d.n.split(w).length - 1; if (c) sc += (1 + Math.log(c)) * Math.log(1 + N / (df[w] || 1)) * (norm(d.t).includes(w) ? 2 : 1); } d.sc = sc; }
-        const top = docs.filter((d) => d.sc > 0).sort((a, c) => c.sc - a.sc).slice(0, 5);
-        if (!top.length) return send(res, 200, { testo: 'Non trovo niente su questo nei tuoi appunti, note o ticket.', fonti: [] });
-        const ctx = top.map((d, i) => `[${i + 1}] ${d.k}: ${d.t}\n${d.x.replace(/\s+/g, ' ').slice(0, 900)}`).join('\n\n');
-        const out = await AI.chat(PROMPT.chiedi, `${ctx}\n\nDomanda: ${q}`, { max: 260, temp: 0.2 });
-        return send(res, 200, { testo: out.trim(), fonti: top.map((d, i) => ({ n: i + 1, k: d.k, t: d.t, ref: d.ref, id: d.id })) });
-      }
-    } catch (e) { return fail(res, 500, 'L\'IA non ha risposto: ' + e.message); }
-    return fail(res, 400, 'richiesta non valida');
-  }
-  if (p === '/api/ia/riassumi' && m === 'POST') {
-    if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)');
-    const b = await readJson(req);
-    if (b.id) { const d = getDoc('letture', b.id); if (!d || !d.text) return fail(res, 404, 'articolo non trovato');
-      const sum = await AI.chat(PROMPT.riassunto, `${d.title}\n\n${d.text.slice(0, 9000)}`, { max: 300 }); setDoc('letture', b.id, { ...getDoc('letture', b.id), sum, upd: now() }); return send(res, 200, { sum }); }
-    return fail(res, 400, 'cosa devo riassumere?');
-  }
-  if (p === '/api/ia/settimana' && m === 'POST') { if (!iaOn()) return fail(res, 400, 'L\'IA locale non è attiva (menu ⋯ → IA locale)'); return send(res, 200, await iaWeek(true)); }
   if (p === '/api/letture' && m === 'POST') { const b = await readJson(req); return send(res, 200, await letturaAdd(b.url)); }
   const lr = p.match(/^\/api\/letture\/raw\/(lt[0-9a-f]{12})$/);
   if (lr && m === 'GET') { try { return send(res, 200, await fsp.readFile(path.join(LT_DIR, lr[1] + '.html'), 'utf8'), 'text/plain; charset=utf-8'); } catch (e) { return fail(res, 404, 'non trovato'); } }
@@ -1649,19 +1439,13 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/riconosci' && m === 'GET') { let senza = null; try { senza = (await musicLib()).filter((t) => !t.tg || /artista sconosciuto/i.test(t.a || '')).length; } catch (e) {} return send(res, 200, { ...ID, senza, fpcalc: !!fpcalcBin(), key: !!keys().acoustid }); }
   if (p === '/api/riconosci' && m === 'POST') { const b = await readJson(req); if (b.stop) { ID.stop = true; return send(res, 200, { ok: true }); } await identifyRun(!!b.tutti); return send(res, 200, { ok: true }); }
-  if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid, anthropic: !!k.anthropic }); }
+  if (p === '/api/chiavi' && m === 'GET') { const k = keys(); return send(res, 200, { acoustid: !!k.acoustid }); }
   if (p === '/api/chiavi' && m === 'POST') { const b = await readJson(req), k = { ...keys() };
-    for (const [f, n] of [['acoustid', 'acoustid'], ['anthropic', 'anthropic']]) if (typeof b[f] === 'string') { const v = b[f].trim(); if (v === '-') delete k[n]; else if (v) k[n] = v.slice(0, 200); }
+    for (const [f, n] of [['acoustid', 'acoustid']]) if (typeof b[f] === 'string') { const v = b[f].trim(); if (v === '-') delete k[n]; else if (v) k[n] = v.slice(0, 200); }
     DB.meta.keys = k; save(); return send(res, 200, { ok: true }); }
   if (p === '/api/mcp' && m === 'GET') return send(res, 200, { ...MCP.status(), url: DB.meta.url || '', funnel: fs.existsSync(path.join(DATA, 'ovunque')) });
   if (p === '/api/mcp' && m === 'POST') { const b = await readJson(req); const st = MCP.setup(b, () => randomBytes(32).toString('base64url'));
     return send(res, 200, { ...st, url: DB.meta.url || '', funnel: fs.existsSync(path.join(DATA, 'ovunque')) }); }
-  if (p === '/api/claude' && m === 'GET') return send(res, 200, { on: !!clCfg().on, chiave: !!keys().anthropic, oggi: CL.day === romeToday() ? CL.n : 0, tot: clCfg().n || 0 });
-  if (p === '/api/claude' && m === 'POST') { const b = await readJson(req);
-    if ('on' in b) { clCfg().on = !!b.on; save(); return send(res, 200, { on: clCfg().on, chiave: !!keys().anthropic }); }
-    if (!clCfg().on) return fail(res, 403, '«Chiedi a Claude» è spento');
-    const testo = String(b.testo || '').trim().slice(0, 500); if (testo.length < 2) return fail(res, 400, 'frase vuota');
-    return send(res, 200, await claudeAsk(testo, b.ctx)); }
   if (p === '/api/covers' && m === 'GET') { let missing = null; try { missing = (await musicLib()).filter((t) => !t.pic).length; } catch (e) {} return send(res, 200, { ...CV, missing }); }
   if (p === '/api/covers' && m === 'POST') { const b = await readJson(req); if (b.stop) { CV.run = false; return send(res, 200, { ok: true }); } await coversRun(!!b.rifai); return send(res, 200, { ok: true }); }
   if (p === '/api/yt/retry' && m === 'POST') {
@@ -1700,22 +1484,6 @@ async function api(req, res, u, ip) {
       log('🎉 Festa iniziata, codice', PARTY.code);
     } else partyStop();
     return send(res, 200, { on: PARTY.on, code: PARTY.code, url: DB.meta.lan ? DB.meta.lan + 'festa' : '' });
-  }
-  if (p === '/api/mail' && m === 'GET') { const c = mailCfg(); return send(res, 200, { on: !!c.on, host: c.host || '', port: c.port || 993, user: c.user || '', hasPass: !!c.pass, allow: c.allow || [DB.user && DB.user.email].filter(Boolean), every: c.every || 3, last: DB.meta.mailLast || 0, err: MAIL.err, made: MAIL.made }); }
-  if (p === '/api/mail' && m === 'POST') {
-    const b = await readJson(req), c = { ...mailCfg() };
-    if (b.prova || b.ora) {
-      if (b.prova) { try { const h = (b.host || c.host || '').trim(); log('✉ Provo l\'accesso a', h, 'come', (b.user || c.user || '').trim()); const r = await testLogin({ host: h, port: b.port || c.port, user: (b.user || c.user || '').trim(), pass: cleanPass(b.pass || c.pass), plain: !!process.env.CAPRI_IMAP_PROVA }); return send(res, 200, r); } catch (e) { log('⚠ Accesso email:', e.message); return fail(res, 400, 'Accesso alla casella non riuscito: ' + mailErr(e, b.host || c.host)); } }
-      try { const r = await mailCheck(true); return send(res, 200, { ok: true, ...(r || {}), made: MAIL.made }); } catch (e) { return fail(res, 400, e.message); }
-    }
-    for (const k of ['host', 'user']) if (typeof b[k] === 'string') c[k] = b[k].trim().slice(0, 200);
-    if (b.port) c.port = Math.max(1, Math.min(65535, +b.port || 993));
-    if (typeof b.pass === 'string' && b.pass.trim()) c.pass = cleanPass(b.pass).slice(0, 200);
-    if (Array.isArray(b.allow)) c.allow = b.allow.map((x) => String(x).trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+$/.test(x)).slice(0, 10);
-    if (b.every) c.every = Math.max(2, Math.min(60, +b.every || 3));
-    if (typeof b.on === 'boolean') c.on = b.on;
-    if (c.on && !(c.allow || []).length) return fail(res, 400, 'Scrivi almeno un tuo indirizzo autorizzato');
-    DB.meta.mail = c; save(); return send(res, 200, { ok: true });
   }
   if (p === '/api/sveglia' && m === 'POST') {
     const b = await readJson(req);
@@ -1978,9 +1746,9 @@ if (process.env.CAPRI_HOMEIP) HOMEIP = { ip: process.env.CAPRI_HOMEIP, at: now()
 setTimeout(async function nomiAuto(tries = 0) { if ((DB.meta.nomiAuto || 0) >= 2) return;
   try { await musicLib(); } catch (e) { if (tries < 20) setTimeout(() => nomiAuto(tries + 1), 60000); return; }
   DB.meta.nomiAuto = 2; save(); nomiRun(true).catch((e) => log('Pulizia automatica:', e.message)); }, 45000);
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); calState(); alarmTick(); mailCheck(false).catch(() => {}); if (rome(new Date()).hour >= 6) iaWeek(false).catch((e) => log('IA settimana:', e.message)); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
 process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });
-const bye = async () => { try { lanServer.close(); } catch (e) {} try { AI.stop(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
+const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);

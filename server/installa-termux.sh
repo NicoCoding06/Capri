@@ -21,7 +21,6 @@ node -e 'process.exit(+process.versions.node.split(".")[0] >= 18 ? 0 : 1)' || di
 echo "  Strumenti per «Scarica musica» (yt-dlp e ffmpeg)…"
 pkg install -y termux-api >/dev/null 2>&1 || true
 pkg install -y chromaprint >/dev/null 2>&1 || true  # fpcalc: riconosce i brani dal suono (AcoustID); se manca si usa il nome del file
-pkg install -y llama-cpp >/dev/null 2>&1 || true   # IA locale facoltativa (il modello si scarica solo se lo attivi da Capri)  # batteria nella pagina di stato (serve anche l'app Termux:API)
 pkg install -y ffmpeg >/dev/null 2>&1 || warn "ffmpeg non installato: «Scarica musica» non potrà convertire le canzoni"
 # yt-dlp va tenuto aggiornato (YouTube cambia spesso): ad ogni «capri aggiorna» prende l'ultima versione
 pip install -U --quiet yt-dlp >/dev/null 2>&1 || pip install -U --quiet --break-system-packages yt-dlp >/dev/null 2>&1 || pkg install -y yt-dlp >/dev/null 2>&1 || warn "yt-dlp non installato: «Scarica musica» non funzionerà"

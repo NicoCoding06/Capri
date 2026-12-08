@@ -1375,110 +1375,8 @@ body.lock{overscroll-behavior:none}
   .bk-top,.bk-bot{padding-top:6px;padding-bottom:6px}.bk-i{width:38px;height:38px}
 }
 
-/* ---------- assistente (prima schermata): la mascotte al centro, la chat, le schede di adesso, la barra per parlare ---------- */
-#v-capri{position:relative}
-.mc{--mg:#3dff9a;--mp:#ff2e93;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:calc(100dvh - 200px);padding:4px 0 16px;text-align:center}
-.mc-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-  background:radial-gradient(55% 38% at 50% 30%,rgba(61,255,154,.15),transparent 70%),radial-gradient(45% 35% at 85% 85%,rgba(255,46,147,.11),transparent 70%),radial-gradient(40% 30% at 10% 70%,rgba(140,90,255,.08),transparent 70%);transition:background 1s}
-.mc-bg i{position:absolute;left:-50%;right:-50%;bottom:-6%;height:52%;background-image:linear-gradient(rgba(61,255,154,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(61,255,154,.13) 1px,transparent 1px);background-size:46px 46px;
-  transform:perspective(380px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,#000 5%,transparent 75%);mask-image:linear-gradient(to top,#000 5%,transparent 75%);animation:mcGrid 5s linear infinite}
-body[data-v=capri] .wrap>.hero-bg,body[data-v=capri] .bgfx{opacity:.4}
-.mc[data-st=listen]~* .mc-bg,.mc[data-st=listen] .mc-bg{background:radial-gradient(55% 40% at 50% 30%,rgba(255,46,147,.2),transparent 70%),radial-gradient(45% 35% at 85% 85%,rgba(61,255,154,.08),transparent 70%)}
-.mc-clock{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px}
-.mc-clock b{font-size:clamp(38px,9vw,54px);font-weight:800;letter-spacing:-.05em;line-height:1;background:linear-gradient(180deg,#fff,#b9ffd9);-webkit-background-clip:text;background-clip:text;color:transparent}
-.mc-clock span{font:600 11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mut,#9a9aa3)}
-.mc-stage{position:relative;width:min(64vw,290px);aspect-ratio:1;display:grid;place-items:center;margin:2px 0 -6px}
-.mc-orbit{position:absolute;inset:3%;border-radius:50%;border:1px dashed rgba(61,255,154,.35);animation:mcSpin 26s linear infinite}
-.mc-orbit::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--mg);box-shadow:0 0 10px var(--mg)}
-.mc-orbit.o2{inset:13%;border:1px solid rgba(255,46,147,.22);animation-duration:15s;animation-direction:reverse}
-.mc-orbit.o2::after{background:var(--mp);box-shadow:0 0 10px var(--mp);top:auto;bottom:-4px}
-.mc-floor{position:absolute;bottom:4%;left:22%;right:22%;height:9%;border-radius:50%;background:radial-gradient(rgba(61,255,154,.5),transparent 70%);filter:blur(7px);animation:mcFloor 4.2s ease-in-out infinite;z-index:-1}
-.mc-bot{position:relative;width:74%;aspect-ratio:1;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer;color:var(--mg);border-radius:30%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.mc-svg{width:100%;height:auto;display:block;filter:drop-shadow(0 0 10px currentColor) drop-shadow(0 0 34px rgba(61,255,154,.35));animation:mcBob 4.2s ease-in-out infinite;transition:color .3s,filter .3s}
-.mc-bot:active .mc-svg{transform:scale(.96)}
-.mc-eye{transform-box:fill-box;transform-origin:center;animation:mcBlink 5.5s infinite}
-.mc-eyes{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
-.mc-mouth{transition:opacity .2s}.mc-o{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .2s}
-.mc-ring{position:absolute;inset:-6%;border-radius:50%;border:2px solid currentColor;opacity:0;transform:scale(1);pointer-events:none;transition:opacity .3s}
-.mc[data-st=listen] .mc-bot{color:var(--mp)}.mc[data-st=listen] .mc-svg{filter:drop-shadow(0 0 10px currentColor) drop-shadow(0 0 38px rgba(255,46,147,.5))}
-.mc[data-st=listen] .mc-ring{opacity:.75;transform:scale(calc(1 + var(--lv,0) * .3));transition:transform .08s linear}
-.mc[data-st=listen] .mc-floor{background:radial-gradient(rgba(255,46,147,.55),transparent 70%)}
-.mc[data-st=listen] .mc-mouth{opacity:0}.mc[data-st=listen] .mc-o{opacity:1;transform:scale(calc(.6 + var(--lv,0) * .9),calc(.5 + var(--lv,0) * 1.1))}
-.mc[data-st=think] .mc-eyes{transform:translate(6px,-5px)}.mc[data-st=think] .mc-ring{opacity:.55;border-style:dashed;animation:mcSpin 2s linear infinite}
-.mc[data-st=think] .mc-svg{animation:mcBob 1.3s ease-in-out infinite}.mc[data-st=think] .mc-orbit{animation-duration:3s}
-.mc[data-st=talk] .mc-mouth{opacity:0}.mc[data-st=talk] .mc-o{opacity:1;animation:mcTalk .24s ease-in-out infinite alternate}
-.mc[data-st=err] .mc-bot{color:#ff5a5a}.mc[data-st=err] .mc-svg{animation:mcShake .4s 2}
-.mc-status{min-height:1.4em;margin:0;font:700 11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mg)}
-.mc[data-st=listen] .mc-status{color:var(--mp)}
-.mc-chat{width:100%;max-width:580px;display:flex;flex-direction:column;gap:8px;max-height:min(34vh,300px);overflow-y:auto;padding:14px 2px 2px;scrollbar-width:none;
-  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 22px);mask-image:linear-gradient(to bottom,transparent,#000 22px)}
-.mc-chat::-webkit-scrollbar{display:none}
-.mc-b{max-width:86%;margin:0;padding:10px 14px;border-radius:18px;text-align:left;font-size:15px;line-height:1.4;opacity:.62;transition:opacity .3s}
-.mc-b.capri{align-self:flex-start;background:linear-gradient(135deg,rgba(61,255,154,.1),rgba(61,255,154,.04));border:1px solid rgba(61,255,154,.28);border-bottom-left-radius:6px}
-.mc-b.me{align-self:flex-end;background:linear-gradient(135deg,rgba(255,46,147,.16),rgba(255,46,147,.06));border:1px solid rgba(255,46,147,.35);border-bottom-right-radius:6px}
-.mc-b:nth-last-child(-n+2){opacity:1}
-.mc-b.capri:last-child{font-size:17px;font-weight:600;box-shadow:0 0 24px rgba(61,255,154,.12)}
-.mc-b.new{animation:mcPop .35s cubic-bezier(.2,1.3,.4,1)}
-.mc-cards{display:flex;gap:10px;overflow-x:auto;width:100%;max-width:760px;padding:4px 2px;scroll-snap-type:x mandatory;scrollbar-width:none}
-.mc-cards::-webkit-scrollbar{display:none}.mc-cards[hidden]{display:none}
-@media(min-width:761px){.mc-cards{justify-content:center}}
-.mc-card{flex:0 0 auto;width:min(240px,72vw);display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:18px;background:rgba(18,18,24,.75);border:1px solid rgba(255,255,255,.09);color:inherit;text-align:left;scroll-snap-align:start;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;transition:transform .15s,border-color .2s}
-.mc-card:active{transform:scale(.97)}.mc-card:hover{border-color:rgba(61,255,154,.35)}
-.mc-card>span:not(.mc-cv):not(.mc-ic){min-width:0;flex:1}
-.mc-card small{display:block;font:700 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut,#9a9aa3)}
-.mc-card b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-card em{display:block;font-style:normal;font-size:12.5px;color:var(--mut,#9a9aa3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-cv{width:46px;height:46px;border-radius:11px;flex:none;display:grid;place-items:center;background:#1b1b22 center/cover;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.mc-cv svg,.mc-ic svg{width:22px;height:22px}
-.mc-ic{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;color:var(--c);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px currentColor}
-.mc-emo{font-size:24px;box-shadow:none}
-.mc-pp{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:#fff;color:#000}.mc-pp svg{width:16px;height:16px}
-.mc-chips{display:flex;gap:8px;overflow-x:auto;width:100%;max-width:760px;padding:2px;scrollbar-width:none}
-.mc-chips::-webkit-scrollbar{display:none}.mc-chips .tag{flex:none}
-@media(min-width:761px){.mc-chips{flex-wrap:wrap;justify-content:center}}
-.mc-dock{position:sticky;bottom:calc(14px + var(--sab,0px));z-index:6;display:flex;gap:8px;align-items:center;width:100%;max-width:620px;margin-top:4px;padding:6px 6px 6px 18px;border-radius:999px;
-  background:rgba(14,14,18,.88);border:1px solid rgba(61,255,154,.3);box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 26px rgba(61,255,154,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.mc-dock:focus-within{border-color:rgba(61,255,154,.6)}
-.mc-dock input{flex:1;min-width:0;background:none!important;border:0!important;outline:0;box-shadow:none!important;color:#fff;font-size:16px;padding:10px 0!important;height:auto}
-.mc-mic{width:52px;height:52px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ff2e93,#ff7ac0);box-shadow:0 0 18px rgba(255,46,147,.55);transition:transform .15s}
-.mc-mic svg{width:24px;height:24px}.mc-mic:active{transform:scale(.92)}
-.mc[data-st=listen] .mc-mic{animation:mcPulse 1.1s ease-in-out infinite}
-.mc[data-st=think] .mc-mic{background:linear-gradient(135deg,#3dff9a,#22d3ee);color:#04120b;box-shadow:0 0 18px rgba(61,255,154,.5)}
-.mc-foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px;opacity:.85}
-.mc-setup{max-width:480px;width:100%;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}.mc-setup:empty{display:none}.mc-setup .dlb{width:100%}
-.mc-setup p{width:100%;margin:0}.mc-mod button{padding:6px 14px}
-.mc-opt{display:flex;gap:8px;align-items:center}
-@media(max-width:760px){.mc{min-height:calc(100dvh - 170px);gap:10px}.mc-dock{bottom:calc(92px + var(--sab,0px))}.mc-stage{width:min(56vw,240px)}.mc-clock b{font-size:40px}}
-@media (max-height:560px) and (orientation:landscape){.mc-stage{width:min(36vh,200px)}.mc-clock b{font-size:32px}.mc-chat{max-height:24vh}}
-.brand svg[data-st=listen]{color:#ff2e93!important}.brand svg[data-st=think]{animation:breatheG 1s ease-in-out infinite!important}
-@keyframes mcBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes mcFloor{0%,100%{transform:scaleX(1);opacity:.9}50%{transform:scaleX(.82);opacity:.55}}
-@keyframes mcBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-@keyframes mcTalk{from{transform:scale(.7,.35)}to{transform:scale(1,1.15)}}
-@keyframes mcSpin{to{transform:rotate(360deg)}}
-@keyframes mcGrid{to{background-position:0 46px}}
-@keyframes mcPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,46,147,.6),0 0 18px rgba(255,46,147,.55)}50%{box-shadow:0 0 0 12px rgba(255,46,147,0),0 0 30px rgba(255,46,147,.8)}}
-@keyframes mcShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-@keyframes mcPop{from{transform:translateY(8px) scale(.97);opacity:.2}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.mc-svg,.mc-eye,.mc-orbit,.mc-bg i,.mc-floor,.mc[data-st=think] .mc-ring{animation:none!important}}
-
-.mc-b.cl{align-self:flex-start;font-size:12px;font-style:italic;opacity:.75;background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;color:#d9a7ff}
 /* con una finestra aperta, sul telefono gli avvisi vanno in alto: in basso coprirebbero i pulsanti «Salva»/«Crea» */
 @media (max-width:700px){body.lock .toasts{top:calc(10px + var(--sat));bottom:auto;left:12px;right:12px;max-width:none}}
-/* assistente su schermi bassi e larghi (telefono in orizzontale, schermo di sopra del Thor): mascotte a sinistra, conversazione a destra,
-   così il saluto, le schede e la barra per scrivere stanno tutti nello schermo senza scorrere */
-@media (orientation:landscape) and (max-height:500px){
-  .mc{display:grid;grid-template-columns:minmax(180px,34%) minmax(0,1fr);grid-template-areas:"clock chat" "stage chat" "stage cards" "status chips" "foot dock";
-    align-items:start;justify-items:stretch;gap:6px 22px;min-height:0;padding:0 0 8px;text-align:left}
-  .mc-clock{grid-area:clock;align-items:center}.mc-clock b{font-size:28px}
-  .mc-stage{grid-area:stage;justify-self:center;width:min(42vh,170px);margin:0}
-  .mc-status{grid-area:status;text-align:center;margin:0}
-  .mc-chat{grid-area:chat;max-width:none;max-height:38vh;padding-top:4px}
-  .mc-cards{grid-area:cards;justify-content:flex-start}.mc-chips{grid-area:chips;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
-  .mc-dock{grid-area:dock;position:static;max-width:none;margin:0}
-  .mc-foot{grid-area:foot;align-self:center;justify-content:center}
-}
 /* ---- interfaccia più reattiva (7 dic, sera): ogni tocco ha una risposta immediata, le entrate sono più brevi e decise ---- */
 html{-webkit-tap-highlight-color:transparent}
 button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
@@ -1658,6 +1556,7 @@ html.lite #mpf,html.lite #mpf .mpf-in{animation:none!important}
 .card h2{gap:11px}
 /* stati vuoti: la mascotte Bit al posto dell'icona, e un pulsante per fare subito la cosa giusta */
 .empty .eb{display:block;width:84px;height:84px;margin:0 auto 12px;color:var(--cpg)}
+.eb .mc-o{opacity:0}.eb .mc-eye{transform-box:fill-box;transform-origin:center;animation:ebBlink 5.5s infinite}@keyframes ebBlink{0%,94%,100%{transform:none}96%{transform:scaleY(.1)}}
 .empty .eb .mc-svg{width:100%;height:100%;opacity:1;margin:0;color:var(--cpg);filter:none;animation:ebBob 3s ease-in-out infinite}
 .empty .eb.cerca .mc-svg{animation:ebLook 2.6s ease-in-out infinite}
 @keyframes ebBob{50%{transform:translateY(-5px)}}
@@ -1691,23 +1590,6 @@ html.lite .nav-pill{transition:none}
   .btn{white-space:nowrap}
   .btn>span:not(.bl){min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
-/* ---- assistente: la netrunner olografica (8 dic). Un solo bagliore leggero, la riga del visore scorre con transform ---- */
-.mc-svg.av{overflow:visible;filter:drop-shadow(0 0 14px rgba(255,46,147,.28));color:#3dff9a}
-.av .av-scan{animation:avScan 3.2s ease-in-out infinite;transform-box:fill-box}
-@keyframes avScan{0%,100%{transform:translateX(0)}50%{transform:translateX(42px)}}
-.av .av-led{animation:avLed 2.4s steps(2) infinite}
-@keyframes avLed{50%{opacity:.25}}
-.av .mc-eye{transform-box:fill-box;transform-origin:center}
-.mc[data-st=listen] .av .av-visor{fill:#ff2e93;stroke:#ff2e93}.mc[data-st=listen] .av .av-scan{fill:#ff2e93}
-.mc[data-st=listen] .av{color:#ff2e93;filter:drop-shadow(0 0 16px rgba(255,46,147,.5))}
-.mc[data-st=listen] .av .av-led{animation-duration:.5s}
-.mc[data-st=think] .av .mc-eyes{transform:translate(2px,-1.5px)}
-.mc[data-st=think] .av .av-scan{animation-duration:.7s}
-.mc[data-st=talk] .av .av-visor{fill-opacity:.26}
-.mc[data-st=err] .av .av-visor{fill:#ff5a5a;stroke:#ff5a5a}
-.mc .mc-bot{color:#3dff9a}
-html.lite .av .av-scan,html.lite .av .av-led{animation:none}
-@media (prefers-reduced-motion:reduce){.av .av-scan,.av .av-led{animation:none}}
 </style>
 </head>
 <body data-v="oggi">
@@ -1794,7 +1676,6 @@ html.lite .av .av-scan,html.lite .av .av-led{animation:none}
 <header class="top">
   <a class="brand" href="#oggi" aria-label="Capri"><svg><use href="#i-logo"/></svg>Capri</a>
   <nav class="nav" aria-label="Sezioni">
-    <a href="#capri" data-nav="capri" class="nav-capri" hidden><svg><use href="#i-masc"/></svg><span>Capri</span></a>
     <a href="#oggi" data-nav="oggi"><svg><use href="#i-home"/></svg><span>Oggi</span></a>
     <a href="#ticket" data-nav="ticket"><svg><use href="#i-ticket"/></svg><span>Ticket</span></a>
     <a href="#diary" data-nav="diary"><svg><use href="#i-book"/></svg><span>Diary</span></a>
@@ -1807,7 +1688,6 @@ html.lite .av .av-scan,html.lite .av .av-led{animation:none}
 </header>
 <main>
   <div class="alert" id="errbar" hidden style="--c:var(--u4);cursor:default;margin-bottom:16px"><span class="dot"></span><span class="t"></span><button class="btn sm" id="errbar-retry" type="button">Riprova</button></div>
-  <section class="view" id="v-capri" hidden></section>
   <section class="view" id="v-oggi" hidden>
     <div class="hero">
       <svg class="hero-art" id="o-art" viewBox="0 0 24 24"><use href="#i-home"/></svg>
@@ -1834,51 +1714,6 @@ html.lite .av .av-scan,html.lite .av .av-led{animation:none}
       <select id="t-sort" aria-label="Ordina"><option value="due">Per scadenza</option><option value="urg">Per urgenza</option><option value="new">Più recenti</option><option value="upd">Ultima modifica</option></select>
     </div>
     <div class="tgrid" id="t-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-  </section>
-  <section class="view" id="v-wishlist" hidden>
-    <div class="hero">
-      <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-star"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Wishlist</h1><p class="sum" id="w-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost" id="w-cats"><svg><use href="#i-tag"/></svg>Categorie</button><button class="btn ghost" id="w-refresh" title="Aggiorna ora i prezzi Magic da Scryfall"><svg><use href="#i-refresh"/></svg>Aggiorna prezzi</button><button class="btn pri" id="w-new"><svg><use href="#i-plus"/></svg>Aggiungi desiderio</button></div></div>
-      <div class="stats" id="w-stats"></div>
-    </div>
-    <div class="filters">
-      <div class="seg" id="w-status"><button data-v="voglio" class="on">Desiderati</button><button data-v="preso">Presi</button><button data-v="tutti">Tutti</button></div>
-      <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="w-q" placeholder="Cerca nella wishlist" aria-label="Cerca nella wishlist"></label>
-      <select id="w-cat" aria-label="Categoria"></select>
-      <select id="w-sort" aria-label="Ordina"><option value="prio">Per priorità</option><option value="pd">Prezzo più alto</option><option value="pa">Prezzo più basso</option><option value="var">Variazione prezzo</option><option value="new">Più recenti</option></select>
-    </div>
-    <div class="wgrid" id="w-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-  </section>
-  <section class="view" id="v-finanze" hidden>
-    <div class="hero">
-      <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-chart"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Finanze</h1><p class="sum" id="f-sum">&nbsp;</p>
-        <div class="seg" id="f-sub"><button data-v="spese" class="on">Spese</button><button data-v="abb">Abbonamenti</button><button data-v="fogli">Fogli</button></div></div>
-        <div class="right" id="f-actions"></div></div>
-      <div class="stats" id="f-stats"></div>
-    </div>
-    <div id="fp-spese">
-      <div class="mnav"><button class="ibtn" id="s-prev" aria-label="Mese precedente">‹</button><b id="s-month"></b><button class="ibtn" id="s-next" aria-label="Mese successivo">›</button></div>
-      <div class="cols2"><div class="card" style="--c:var(--fn)"><h2>Per categoria<button id="s-cats" type="button">Categorie e budget</button></h2><div class="rows" id="s-cbars"></div></div>
-        <div class="card" style="--c:var(--fn)"><h2>Ultimi 6 mesi</h2><div class="trend" id="s-trend"></div></div></div>
-      <div id="s-list"></div>
-    </div>
-    <div id="fp-abb" hidden><div class="ablist" id="a-list"></div></div>
-    <div id="fp-fogli" hidden>
-    <div class="tabs" id="f-tabs" style="margin-bottom:10px"></div>
-    <div class="fbar"><span class="addr" id="f-addr">A1</span><span class="fxl">fx</span><input id="f-input" autocomplete="off" spellcheck="false" placeholder="Valore o formula, es. =SOMMA(B2:B10)" aria-label="Contenuto della cella"></div>
-    <div class="tbar" id="f-tools">
-      <div class="grp"><button data-f="gen" title="Formato generale">123</button><button data-f="eur" title="Valuta">€</button><button data-f="pct" title="Percentuale">%</button><button data-f="num" title="Due decimali">0,00</button><button data-f="date" title="Data">Data</button></div>
-      <div class="grp"><button data-t="bold" title="Grassetto (Ctrl+B)"><b>G</b></button><button class="sw" data-k="" style="--k:#ffffff" title="Bianco" aria-label="Testo bianco"><i></i></button><button class="sw" data-k="#1fe08f" style="--k:#1fe08f" title="Verde" aria-label="Verde"><i></i></button><button class="sw" data-k="#ff2d55" style="--k:#ff2d55" title="Rosso" aria-label="Rosso"><i></i></button><button class="sw" data-k="#ffd60a" style="--k:#ffd60a" title="Giallo" aria-label="Giallo"><i></i></button><button class="sw" data-k="#4d8dff" style="--k:#4d8dff" title="Blu" aria-label="Blu"><i></i></button><button class="sw" data-k="#ff4fd8" style="--k:#ff4fd8" title="Magenta" aria-label="Magenta"><i></i></button></div>
-      <div class="grp"><button data-t="chart" title="Grafico delle celle selezionate"><svg><use href="#i-chart"/></svg>Grafico</button></div>
-      <div class="grp"><button data-t="filldown" title="Copia la prima cella della selezione verso il basso">Riempi ↓</button><button data-t="fillright" title="Copia la prima cella della selezione verso destra">Riempi →</button></div>
-      <div class="grp"><button data-t="rowins" title="Inserisci riga sopra">+ Riga</button><button data-t="rowdel" title="Elimina riga">− Riga</button><button data-t="colins" title="Inserisci colonna a sinistra">+ Col</button><button data-t="coldel" title="Elimina colonna">− Col</button></div>
-      <div class="grp"><button data-t="undo" title="Annulla (Ctrl+Z)">Annulla</button><button data-t="clear" title="Svuota le celle selezionate">Svuota</button></div>
-    </div>
-    <div class="gwrap" id="f-wrap" tabindex="0" aria-label="Foglio di calcolo"><table class="grid" id="f-grid"></table></div>
-    <div class="fstat" id="f-stat"></div>
-  </div>
   </section>
   <section class="view" id="v-libri" hidden>
     <div class="hero">
@@ -1976,9 +1811,6 @@ html.lite .av .av-scan,html.lite .av .av-led{animation:none}
 <script src="config.js"></script>
 <script src="capri-local.js"></script>
 <script src="digest.js"></script>
-<script>
-/*ENGINE*/
-</script>
 <script>
 /*APP*/
 </script>

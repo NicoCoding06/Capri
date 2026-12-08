@@ -1,4 +1,4 @@
-// Capri · generi musicali: da tag del file, MusicBrainz e IA locale a una famiglia di genere fissa.
+// Capri · generi musicali: da tag del file e MusicBrainz a una famiglia di genere fissa.
 // Le famiglie sono poche e stabili, così playlist e statistiche restano leggibili.
 
 // ordine = priorità: le più specifiche prima (trap prima di hip hop, metal prima di rock…)
@@ -43,18 +43,6 @@ export function pickFamily(tags) {
   if (!w.size) return '';
   return [...w].sort((a, b) => b[1] - a[1] || BY[a[0]].i - BY[b[0]].i)[0][0];
 }
-
-/** Risposta dell'IA → una sola chiave valida (accetta sia la chiave sia il nome italiano). */
-export function parseGenreIA(text) {
-  const s = String(text || '').toLowerCase();
-  for (const f of FAM) if (new RegExp('\\b' + f.k + '\\b').test(s) || s.includes(f.n.toLowerCase())) return f.k;
-  return family(s);
-}
-
-export const IA_GENRE = `Sei un esperto di musica. Ti do un artista e qualche suo brano. Rispondi con UNA sola parola presa da questo elenco, niente altro:
-${FAM.map((f) => f.k).join(', ')}.
-Significati: trap = trap/drill italiana o americana; hiphop = rap e hip hop; rnb = R&B, soul, funk; elettronica = EDM, dance, synth; house = house e techno; lofi = lo-fi, chill, ambient; colonne = colonne sonore e anime; cantautori = cantautori italiani e simili; latin = reggaeton e musica latina.
-Se non conosci l'artista, deduci dai titoli.`;
 
 /** Artista principale: stessa regola del sito (artMain in src/app.js). */
 export const artMain = (a) => String(a || '').split(/\s+(?:feat\.?|ft\.?|featuring)\s+|\s*[,;]\s*|\s+[x×]\s+/i)[0].trim() || 'Artista sconosciuto';
