@@ -1658,7 +1658,8 @@ body::after{display:none!important}
 }
 :root{--tone-i:radial-gradient(var(--tone) 1px,transparent 1.35px);--wob:12px 5px 11px 6px/6px 11px 5px 12px;--wob-s:9px 4px 8px 5px/5px 8px 4px 9px}
 html{background:var(--bg)}
-body{background:var(--bg) var(--paper) 0 0/240px 240px}
+body{background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--paper) 0 0/240px 240px}
 h1,h2,h3,.brand,.mh h2,.gcard h1,.empty b,.pm-clock{font-family:var(--serif)}
 h1,h2,h3,.brand{font-weight:700;letter-spacing:-.01em}
 ::-webkit-scrollbar-thumb{background:var(--line2)}

@@ -298,6 +298,7 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   indice `DL.libW`) con «Togli dalla lista»; risultati `.dlr` con anteprime e bollino «audio ufficiale»; lista `dlJobs()` costruita una volta e aggiornata
   per scheda (`data-jid`, firma `dlSig`, solo barra/percentuale se cambia la percentuale); riepilogo `.dl-sum` con barra totale, «Riprova le non riuscite» (`#dl-rall`),
   «Ascolta» (`dlTrack()`: file nuovo vicino a `job.end` + parole del titolo), anteprime rotte → classe `nope`; numerino `dlBadge()` sulla scheda; strumenti in `<details class="dl-tools">`.
+- Carta ferma (8 dic notte): la grana `--paper` sta su `body::before` fisso (z-index -1), il body ha solo il colore: scorrendo non si ridipinge. Prova libreria grande: `/tmp/rb/big.py` (3200 brani finti via route su `musica-api/library`), varianti CSS `/tmp/rb/var.py`.
 - «Cercala su YouTube» (8 dic notte): `dlFind(q)` apre Scarica con la ricerca già fatta; pulsante quando Brani non trova niente e «Altri suoi brani» nella pagina artista (solo `LOCAL`).
 - Fluidità (8 dic notte): niente animazioni continue sugli SVG (palpebre di Sbaffo tolte, dondolio sul `.cp-bot`); `gpLoop` si ferma senza controller;
   `navPill` in `requestAnimationFrame`; `cvW` decide la grandezza dal contenitore senza misurare. Misura: `/tmp/ctest/perf.py` (ricalcoli a pagina ferma ≈ 6/3 s).
