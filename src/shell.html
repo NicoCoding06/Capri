@@ -2075,6 +2075,29 @@ html.lite .dlj .bar.run i{animation:none}
 .mu-art .mcv{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .mu-card .mcv{display:grid;place-items:center}
 .mu-card .mcv>svg{width:38%;height:38%}
+/* lettore grande: «Dopo: …», nuvoletta del tempo, cuore che scoppia, copertina che scorre */
+.mpf-next{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%;margin:-6px auto -4px;padding:2px 8px;background:none;border:0;color:var(--mut);font:italic 14px/1.3 var(--serif);cursor:pointer}
+.mpf-next b{font-style:normal;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mpf-next span{flex:none}
+.mpf-next[hidden]{display:none}
+.mpf-seek{position:relative}
+.mpf-tip{position:absolute;bottom:calc(100% + 6px);transform:translateX(-50%);padding:4px 9px;border:2px solid var(--ink);border-radius:14px;background:var(--p1);color:var(--ink);font:700 14px/1 var(--serif);font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.mpf-tip::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-5px;background:var(--p1);border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.mpf-tip[hidden]{display:none}
+.mpf-main{position:relative}
+.mpf-boom{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;color:var(--cpp);animation:mpfBoom .7s cubic-bezier(.2,.9,.3,1.2) forwards}
+.mpf-boom svg{width:100%;height:100%}
+.mpf-boom svg path{fill:currentColor;fill-opacity:.35}
+@keyframes mpfBoom{0%{transform:scale(.3);opacity:0}35%{transform:scale(1.15);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.05) translateY(-14px);opacity:0}}
+.mpf-cv.swx{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s}
+/* le animazioni continue stanno sugli elementi HTML (il browser le fa sulla scheda grafica): sugli SVG ricalcolava lo stile 60 volte al secondo */
+.cp-bot .b,.eb .sb,.empty .eb.cerca .sb,.sb-eye{animation:none!important}
+.cp-bot{animation:sbBob 3.2s ease-in-out infinite;will-change:transform}
+.cp-bot.zap{animation:sbHop .5s ease}
+.empty .eb{animation:sbBob 3.2s ease-in-out infinite}
+.empty .eb.cerca{animation:ebLook 2.6s ease-in-out infinite}
+html.lite .cp-bot,html.lite .empty .eb{animation:none}
+@media (prefers-reduced-motion:reduce){.cp-bot,.empty .eb{animation:none}}
 </style>
 </head>
 <body data-v="oggi">
@@ -2281,7 +2304,8 @@ html.lite .dlj .bar.run i{animation:none}
       <div class="mpf-ly" id="mpf-ly" hidden></div>
     </div>
     <div class="mpf-info"><div><b id="mpf-t"></b><span id="mpf-a"></span></div><button class="mp-b mp-trash" id="mpf-del" type="button" aria-label="Elimina questa canzone"><svg><use href="#i-trash"/></svg></button><button class="mp-b" id="mpf-like" type="button" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button></div>
-    <div class="mpf-seek"><input type="range" id="mpf-range" min="0" max="1000" value="0" aria-label="Posizione"><div><span id="mpf-cur">0:00</span><span id="mpf-dur">0:00</span></div></div>
+    <div class="mpf-seek"><output class="mpf-tip" id="mpf-tip" hidden></output><input type="range" id="mpf-range" min="0" max="1000" value="0" aria-label="Posizione"><div><span id="mpf-cur">0:00</span><span id="mpf-dur">0:00</span></div></div>
+    <button class="mpf-next" id="mpf-next" type="button" hidden></button>
     <div class="mpf-ctl">
       <button class="mp-b" id="mpf-shuf" type="button" aria-label="Casuale"><svg><use href="#i-shuffle"/></svg></button>
       <button class="mp-b big" id="mpf-prev" type="button" aria-label="Precedente"><svg><use href="#i-mprev"/></svg></button>
