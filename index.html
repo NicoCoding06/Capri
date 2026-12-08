@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-3J+L5GsWksW5OOucMfyXklOxGlNB97xbQOSFzs3GPnA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-1chA8YKPy+sU+i+KpIbZRLuRHghudJlF5mPgLGZH3sY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -2053,6 +2053,12 @@ html.lite .nv-drop{display:none}
 .pm-b:not(.pm-go){border:1.5px solid var(--ink);background:var(--p1)}
 .pm-go{border:1.5px solid var(--ink)}
 .pm[data-ph=s] .pm-go,.pm[data-ph=l] .pm-go{color:var(--p1)}
+.fz-tag{font:italic 700 15px/1.2 var(--serif);letter-spacing:0;color:var(--ink);background:linear-gradient(transparent 58%,color-mix(in srgb,var(--py) 75%,transparent) 58%);padding:0 3px}
+.fz-clock{font:700 24px/1 var(--serif)}
+.focus-clock{font-family:var(--serif);color:var(--ink)}
+.pm-clock,.du-clock{font-family:var(--serif)}
+.pm-cfg{font:italic 600 13px/1.2 var(--serif);letter-spacing:0}
+.bc,.focus{background:var(--bg) var(--paper) 0 0/240px 240px}
 </style>
 </head>
 <body data-v="oggi">
@@ -3138,7 +3144,7 @@ function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
   const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
   el.classList.toggle('night',now.getHours()>=23||now.getHours()<7);
   const act=S.tickets.filter(x=>x.status!=='fatto'),tk=fzTickets(),dd=x=>x.due?daysTo(x.due):null,on=pmActive(),st=pmGet();
-  el.innerHTML=`<div class="fz-bar"><span class="fz-tag">// FOCUS</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(DAYF.format(now))}</span><span class="sp"></span>${rotBtn('btn ghost sm fz-rot')}<button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
+  el.innerHTML=`<div class="fz-bar"><span class="fz-tag">Modalità focus</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(DAYF.format(now))}</span><span class="sp"></span>${rotBtn('btn ghost sm fz-rot')}<button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
   <div class="fz-main${on?'':' idle'}">
     <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
     <section class="fz-list"><h3><span>Da fare</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
