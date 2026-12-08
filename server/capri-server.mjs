@@ -557,6 +557,7 @@ function ytPick(list, q) {
 }
 function ytAdd(o) {
   const job = { jid: randomBytes(5).toString('hex'), id: o.id || null, q: o.q || '', title: o.title || o.q || '', ch: o.ch || '', st: 'coda', pct: 0, at: now() };
+  if (o.pl && /^[\w-]{1,64}$/.test(o.pl)) job.pl = o.pl; // playlist in cui il sito metterà il brano finito
   YT.jobs.push(job); return job;
 }
 async function ytPump() {
@@ -1450,16 +1451,16 @@ async function api(req, res, u, ip) {
   if (p === '/api/yt/search' && m === 'GET') return send(res, 200, await ytSearch(u.searchParams.get('q')));
   if (p === '/api/yt/jobs' && m === 'GET') return send(res, 200, { jobs: YT.jobs, ok: !!ytBin(), dir: ytFolder() });
   if (p === '/api/yt/download' && m === 'POST') {
-    const b = await readJson(req);
+    const b = await readJson(req); const pl = typeof b.pl === 'string' ? b.pl : '';
     if (!ytBin()) return fail(res, 503, 'yt-dlp non è installato: in Termux scrivi  capri aggiorna');
     if (b.id) {
       if (!/^[\w-]{11}$/.test(b.id)) return fail(res, 400, 'video non valido');
-      if (!YT.jobs.some((j) => j.id === b.id && !['errore'].includes(j.st))) ytAdd({ id: b.id, title: String(b.title || '').slice(0, 200), ch: String(b.ch || '').slice(0, 120) });
+      if (!YT.jobs.some((j) => j.id === b.id && !['errore'].includes(j.st))) ytAdd({ id: b.id, title: String(b.title || '').slice(0, 200), ch: String(b.ch || '').slice(0, 120), pl });
     } else if (/https?:\/\/|youtu\.?be/i.test(String(b.testo || ''))) {
       // link: video singoli (youtube.com/watch, youtu.be, shorts, music.youtube.com) o playlist intere (list=…)
       const urls = String(b.testo || '').split(/\s+/).filter((x) => /youtu/i.test(x)).slice(0, 30); let n = 0;
       const have = new Set(YT.jobs.filter((j) => j.st !== 'errore' && j.id).map((j) => j.id));
-      const addId = (id, title, ch) => { if (!/^[\w-]{11}$/.test(id) || have.has(id)) return; have.add(id); ytAdd({ id, title: String(title || '').slice(0, 200), ch: String(ch || '').slice(0, 120) }); n++; };
+      const addId = (id, title, ch) => { if (!/^[\w-]{11}$/.test(id) || have.has(id)) return; have.add(id); ytAdd({ id, title: String(title || '').slice(0, 200), ch: String(ch || '').slice(0, 120), pl }); n++; };
       for (const raw of urls) {
         let url; try { url = new URL(raw.replace(/[),.;]+$/, '')); } catch (e) { continue; }
         if (!/(^|\.)(youtube\.com|youtu\.be)$/i.test(url.hostname)) continue;
@@ -1477,7 +1478,7 @@ async function api(req, res, u, ip) {
       const lines = String(b.testo || '').split(/\r?\n/).map((l) => l.replace(/^\s*(\d+[.)]\s*|[-*•·]\s*)/, '').trim()).filter((l) => l.length > 1).slice(0, 100);
       if (!lines.length) return fail(res, 400, 'scrivi almeno una canzone');
       const seen = new Set(YT.jobs.filter((j) => j.st !== 'errore').map((j) => j.q.toLowerCase()));
-      for (const q of lines) if (!seen.has(q.toLowerCase())) { seen.add(q.toLowerCase()); ytAdd({ q: q.slice(0, 200) }); }
+      for (const q of lines) if (!seen.has(q.toLowerCase())) { seen.add(q.toLowerCase()); ytAdd({ q: q.slice(0, 200), pl }); }
     }
     ytNotify(); ytPump(); return send(res, 200, { ok: true });
   }

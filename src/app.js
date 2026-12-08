@@ -151,7 +151,7 @@ function onRealtime(pl){
   if(pl&&pl.eventType==='RELAY'){duoRecv(pl.m);return;}
   if(pl&&pl.eventType==='REMIND'){toast(`⏰ ${pl.title} · alle ${pl.time}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===pl.id);if(t)ticketModal(t);}});if(navigator.vibrate)navigator.vibrate([80,60,80]);return;}
   if(pl&&pl.eventType==='PARTY'){partyEvent(pl);return;}
-  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}if(pl.generi){DL.gn=pl.generi;dlGn();}dlJobs();dlBadge();dlCv();dlId();return;}
+  if(pl&&pl.eventType==='YT'){DL.jobs=pl.jobs||[];dlPlSync();if(pl.covers){const was=DL.cv&&DL.cv.run;DL.cv={...DL.cv,...pl.covers};if(was&&!DL.cv.run)dlCvLoad();}if(pl.ident){const w2=DL.id&&DL.id.run;DL.id={...DL.id,...pl.ident};if(w2&&!DL.id.run)dlIdLoad();}if(pl.nomi){const w3=DL.nm&&DL.nm.run;DL.nm=pl.nomi;if(w3||DL.nm.run)dlNm();}if(pl.generi){DL.gn=pl.generi;dlGn();}dlJobs();dlBadge();dlCv();dlId();return;}
   const r=pl.new&&pl.new.coll?pl.new:pl.old;if(!r||!r.coll)return;
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
@@ -1773,7 +1773,7 @@ function muSetLib(j){const gone=muDeleted();if(j.tracks!==MU.lib)MU.raw=Array.is
   MU.lib=(MU.raw||[]).filter(t=>!gone[t.i]).map(t=>{const f=fx[t.i];return muTidy(f&&f.t?{...t,t:f.t,a:f.a||t.a,aa:'',al:f.al||t.al,y:f.y||t.y,fixed:f.src}:t);});MU.libAt=j.at||0;MU.by={};const ac={};
   const ak=t=>(t.al||'')+'\u0001'+(t.aa||t.a||'').toLowerCase();
   for(const t of MU.lib){MU.by[t.i]=t;if(t.pic&&t.al&&!ac[ak(t)])ac[ak(t)]=t.i;}
-  for(const t of MU.lib)t.cv=t.pic?t.i:(t.al&&ac[ak(t)])||'';}
+  for(const t of MU.lib)t.cv=t.pic?t.i:(t.al&&ac[ak(t)])||'';dlPlSync();}
 try{const c=JSON.parse(localStorage.getItem('capri-mlib')||'null');if(c&&c.tracks){muSetLib(c);MU.libHost=c.host||'';}}catch(e){}
 async function muLoadLib(force){
   const h=muHost();if(!h||!h.url||Date.now()-(+h.at||0)>150000){if(S.view==='musica')renderMusic();return;}
@@ -1862,7 +1862,16 @@ function muStatus(){
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
 }
 /* ---------- Scarica musica (solo Capri sul tablet): il tablet cerca su YouTube e scarica con yt-dlp ---------- */
-const DL={jobs:[],ok:true,dir:'',res:[],draft:'',busy:false};
+const DL={jobs:[],ok:true,dir:'',res:[],draft:'',busy:false,pl:(()=>{try{return localStorage.getItem('capri-dl-pl')||'';}catch(e){return '';}})()};
+/* scaricate «in una playlist»: quando il brano compare nella libreria lo aggiungo una volta sola (jid ricordati in capri-dl-pld) */
+let DLPLB=0;
+function dlPlSync(){const js=(DL.jobs||[]).filter(j=>j.pl&&j.st==='fatto');if(!js.length||DLPLB)return;let done;try{done=new Set(JSON.parse(localStorage.getItem('capri-dl-pld')||'[]'));}catch(e){done=new Set();}
+  const add={};for(const j of js){if(done.has(j.jid))continue;const pl=(CACHE.playlists||new Map()).get(j.pl);if(!pl){done.add(j.jid);continue;}const tr=dlTrack(j);if(!tr)continue;(add[j.pl]=add[j.pl]||[]).push(tr.i);done.add(j.jid);}
+  const ks=Object.keys(add);try{localStorage.setItem('capri-dl-pld',JSON.stringify([...done].slice(-400)));}catch(e){}if(!ks.length)return;
+  DLPLB=1;(async()=>{for(const k of ks){const pl=CACHE.playlists.get(k);if(!pl)continue;const ids=(pl.ids||[]).filter(x=>!add[k].includes(x)).concat(add[k]);try{await put('playlists/'+k,{...pl,ids,upd:Date.now()});toast(`${add[k].length===1?'Aggiunta':'Aggiunte '+add[k].length} a “${pl.name}”`,'ok');}catch(e){}}DLPLB=0;})();}
+function dlPlSel(nw){const ps=muPls();if(nw&&!ps.some(p=>p.id===nw.id))ps.push(nw);const v=DL.pl&&ps.some(p=>p.id===DL.pl)?DL.pl:'';return `<label class="dl-pl"><span>${ico('heart')}Poi mettile in</span><select id="dl-pl" aria-label="Metti le canzoni scaricate in una playlist"><option value="">nessuna playlist</option>${ps.map(p=>`<option value="${esc(p.id)}"${v===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}<option value="+">+ nuova playlist…</option></select></label>`;}
+async function dlPlPick(sel){let v=sel.value,nw=null;if(v==='+'){const n=await uiPrompt('Nome della nuova playlist','');if(n&&n.trim()){v=uid();nw={id:v,name:n.trim()};await put('playlists/'+v,{name:nw.name,ids:[],created:Date.now(),upd:Date.now()});}else v=DL.pl||'';}
+  DL.pl=v;try{localStorage.setItem('capri-dl-pl',v);}catch(e){}const w=$('.dl-pl');if(w){w.outerHTML=dlPlSel(nw);const s2=$('#dl-pl');if(s2)s2.onchange=()=>dlPlPick(s2);}}
 const dlApi=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'X-Capri':'1',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined,cache:'no-store'});let j=null;try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('errore '+r.status));return j;};
 const dlDur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
 /* da Brani o dalla pagina di un artista: apre Scarica con la ricerca già fatta */
@@ -1873,6 +1882,7 @@ function dlRender(body){
       <p class="mini">Una canzone per riga, meglio «Artista - Titolo». Il tablet trova l'audio ufficiale e lo aggiunge alla tua musica, anche a pagina chiusa.</p>
       <textarea id="dl-in" class="dl-note" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare" spellcheck="false">${esc(DL.draft)}</textarea>
       <div class="dl-dup" id="dl-dup" hidden></div>
+      ${dlPlSel()}
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}<span id="dl-gol">Scarica</span></button><button class="btn" id="dl-find" type="button">${ico('search')}<span class="bl">Cerca e scegli</span></button><button class="btn ghost ic-m" id="dl-paste" type="button" aria-label="Incolla">${ico('clip')}<span class="bl">Incolla</span></button><span class="mini" id="dl-msg"></span></div></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
@@ -1885,12 +1895,13 @@ function dlRender(body){
   let dT=0;const dup=()=>{const el=$('#dl-dup');if(!el)return;const d=dlDups(inp.value);el.hidden=!d.length;if(!d.length)return;
     el.innerHTML=`<span>${d.length===1?'Questa ce l\'hai già':'Queste ce le hai già'}: ${d.slice(0,4).map(x=>`<b>${esc(x.t.t)}</b> <i>· ${esc(x.t.a)}</i>`).join(', ')}${d.length>4?` e altre ${d.length-4}`:''}.</span><button class="btn ghost sm" id="dl-dupx" type="button">Togli dalla lista</button>`;
     $('#dl-dupx').onclick=()=>{const rm=new Set(d.map(x=>x.n));inp.value=inp.value.split('\n').filter((_,i)=>!rm.has(i)).join('\n').replace(/\n{2,}/g,'\n').trim();DL.draft=inp.value;cnt();dup();};};
+  {const ps=$('#dl-pl');if(ps)ps.onchange=()=>dlPlPick(ps);}
   inp.oninput=()=>{DL.draft=inp.value;cnt();clearTimeout(dT);dT=setTimeout(dup,250);};cnt();dup();
   $('.dl-tools').ontoggle=e=>{DL.toolsOpen=e.target.open;};
   const msg=t=>{const m=$('#dl-msg');if(m)m.textContent=t||'';};
   $('#dl-paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){inp.value=(inp.value.trim()?inp.value.trim()+'\n':'')+t.trim();DL.draft=inp.value;cnt();}}catch(e){inp.focus();toast('Tieni premuto nel riquadro e scegli «Incolla»');}};
   $('#dl-go').onclick=async()=>{const t=inp.value.trim();if(!t){inp.focus();return;}const b=$('#dl-go');b.disabled=true;
-    try{await dlApi('POST','api/yt/download',{testo:t});DL.draft='';inp.value='';cnt();DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
+    try{await dlApi('POST','api/yt/download',{testo:t,pl:DL.pl||''});DL.draft='';inp.value='';cnt();DL.res=[];dlResults();msg('');toast('Aggiunte alla coda','ok');}catch(e){msg(errMsg(e));}b.disabled=false;dlLoad();};
   $('#dl-find').onclick=async()=>{const q=inp.value.trim().split(/\n/)[0].trim();if(!q){inp.focus();return;}const b=$('#dl-find');b.disabled=true;msg('Cerco «'+q+'»…');
     try{DL.res=await dlApi('GET','api/yt/search?q='+encodeURIComponent(q));msg(DL.res.length?'':'Nessun risultato');}catch(e){DL.res=[];msg(errMsg(e));}b.disabled=false;dlResults();};
   dlResults();dlJobs();dlLoad();dlCv();dlCvLoad();dlNm();dlNmLoad();dlGn();dlGnLoad();dlId();dlIdLoad();
@@ -1951,7 +1962,7 @@ function dlResults(){const el=$('#dl-res');if(!el)return;
   const off=r=>/ - Topic$/i.test(r.ch||'')||/official audio|audio ufficiale|\(audio\)/i.test(r.title||'');
   el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div><div class="dl-rg">`+DL.res.map((r,i)=>`<div class="dlr"><div class="dlr-th"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy">${r.dur?`<em>${dlDur(r.dur)}</em>`:''}${off(r)?'<i>audio ufficiale</i>':''}</div><div class="dlr-tx"><b>${esc(r.title)}</b><small>${esc(r.ch)}</small></div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join('')+'</div>':'';
   const x=$('#dl-rx');if(x)x.onclick=()=>{DL.res=[];dlResults();};
-  el.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=async()=>{const r=DL.res[+b.dataset.dlr];b.disabled=true;try{await dlApi('POST','api/yt/download',{id:r.id,title:r.title,ch:r.ch});b.innerHTML=ico('check')+'In coda';}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
+  el.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=async()=>{const r=DL.res[+b.dataset.dlr];b.disabled=true;try{await dlApi('POST','api/yt/download',{id:r.id,title:r.title,ch:r.ch,pl:DL.pl||''});b.innerHTML=ico('check')+'In coda';}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
 }
 const DLST={coda:'In coda',cerco:'Cerco…',scarico:'Scarico',converto:'Preparo l\'mp3…',fatto:'Pronta',errore:'Non riuscita'};
 /* la canzone appena scaricata nella libreria: file nuovo (data del file vicina alla fine del download) con il titolo più simile */
@@ -2003,7 +2014,7 @@ function dlJobs(){const el=$('#dl-jobs');if(!el)return;
     if(list.children[i]!==c)list.insertBefore(c,list.children[i]||null);});
   [...list.children].forEach(c=>{if(!seen.has(c.dataset.jid))c.remove();});
 }
-async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();dlBadge();}catch(e){}}
+async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();dlBadge();dlPlSync();}catch(e){}}
 /* ---------- Frasi della sezione (malinconiche, scritte per Capri) e «Sbaffo», lo scarabocchio ---------- */
 const CPL={
   oggi:['Un giorno alla volta, va bene così.','Anche oggi il cielo è grigio chiaro.','Piano. Nessuno ti corre dietro.','Il caffè si fredda, i pensieri no.','Se va storto, domani si ricomincia.'],
@@ -2397,7 +2408,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL}); /* per le prove automatiche */
+window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
