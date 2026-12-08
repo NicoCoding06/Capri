@@ -2187,6 +2187,26 @@ html.lite .nv-drop{display:none}
 .alert.al-tk{background:color-mix(in oklab,var(--c) calc(10% + var(--prx,0%)),var(--p1));border-left-width:7px}
 .q-auto{display:flex;align-items:center;gap:10px;margin:14px 6px 6px;padding:10px 12px;border:1.5px dashed var(--line2);border-radius:3px;font:italic 15px/1.3 var(--serif);color:var(--mut);cursor:pointer}
 .q-auto input{width:20px;height:20px;min-height:0;accent-color:var(--py);flex:none}
+/* ===== SCHERMO DI SOTTO «QUADERNO» (9 dic): via gradienti, angoli tagliati e font da terminale rimasti dal vecchio tema ===== */
+.duo{background:var(--bg) var(--paper) 0 0/240px 240px}
+.du-head{font:600 15px/1 var(--serif);letter-spacing:.01em}
+.du-clock{font:700 17px/1 var(--serif);font-variant-numeric:tabular-nums}
+.du-x{border:1.5px solid var(--ink);color:var(--ink);background:var(--p1)}
+.du-tabs button{clip-path:none;border:1.5px solid var(--ink);border-radius:3px;background:var(--p1);color:var(--ink);font:600 15px/1 var(--serif)}
+.du-tabs button.on{background:var(--py);color:var(--py-on,#1d1c1a);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.du-big{border:1.5px solid var(--ink);background:var(--p1);font-family:var(--serif)}
+.du-big.pri{background:var(--py);border-color:var(--ink);color:var(--py-on,#1d1c1a);box-shadow:3px 3px 0 var(--ink)}
+.du-big:active,.du-big.hit{background:color-mix(in srgb,var(--py) 45%,var(--p1));box-shadow:none}
+.du-row button,.du-aa button{border:1.5px solid var(--ink);background:var(--p1);font-family:var(--serif)}
+.du-row button.hit,.du-row button:active{background:color-mix(in srgb,var(--py) 40%,var(--p1))}
+.du-toc button.on{color:var(--ink);box-shadow:inset 4px 0 0 var(--py);background:color-mix(in srgb,var(--py) 16%,transparent)}
+.du-lib button.on .lb-cv{box-shadow:0 0 0 2.5px var(--ink),4px 4px 0 var(--py)}
+.du-lib button.on small::before{color:var(--ink)}
+.du-wait .eb{width:72px;height:72px;margin:0 auto 4px}
+.pm-b{clip-path:none;border-radius:3px}
+.pm-b:not(.pm-go){border:1.5px solid var(--ink);background:var(--p1)}
+.pm-go{border:1.5px solid var(--ink)}
+.pm[data-ph=s] .pm-go,.pm[data-ph=l] .pm-go{color:var(--p1)}
 </style>
 </head>
 <body data-v="oggi">
