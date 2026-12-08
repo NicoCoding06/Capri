@@ -727,7 +727,7 @@ function focusMode(t){
   const F={left:25*60,run:false,brk:false,iv:0,rounds:0};const d=clone(t);d.sub=d.sub||[];
   const el=document.createElement('div');el.className='focus';el.id='focus';document.body.appendChild(el);document.body.classList.add('lock');
   const draw=()=>{const m=String(Math.floor(F.left/60)).padStart(2,'0'),s=String(F.left%60).padStart(2,'0');
-    el.innerHTML=`<div class="focus-in"><p class="cp-line" style="margin:0">${F.brk?'pausa':'focus'} · giro ${F.rounds+1}</p><div class="focus-t">${esc(d.title||'Senza titolo')}</div>
+    el.innerHTML=`<div class="focus-in"><p class="cp-line" style="margin:0">${F.brk?'Pausa':'Concentrazione'} · giro ${F.rounds+1}</p><div class="focus-t">${esc(d.title||'Senza titolo')}</div>
       <div class="focus-clock${F.brk?' brk':''}" role="timer" aria-live="off">${m}:${s}</div>
       <div class="focus-row"><button class="btn pri" data-f="go" type="button">${ico(F.run?'mpause':'play')}${F.run?'Pausa':'Avvia'}</button><button class="btn" data-f="reset" type="button">${ico('refresh')}Ricomincia</button>${muOnline()?`<button class="btn" data-f="music" type="button">${ico('music')}Musica</button>`:''}</div>
       ${d.sub.length?`<div class="subl">${d.sub.map((x,i)=>`<label class="cl-row${x.ok?' dn':''}"><input type="checkbox" data-fi="${i}" ${x.ok?'checked':''}><span>${esc(x.x)}</span><span></span></label>`).join('')}</div>`:''}
@@ -862,7 +862,7 @@ function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
   const act=S.tickets.filter(x=>x.status!=='fatto'),tk=fzTickets(),dd=x=>x.due?daysTo(x.due):null,on=pmActive(),st=pmGet();
   el.innerHTML=`<div class="fz-bar"><span class="fz-tag">Modalità focus</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(DAYF.format(now))}</span><span class="sp"></span>${rotBtn('btn ghost sm fz-rot')}<button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
   <div class="fz-main${on?'':' idle'}">
-    <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
+    <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">Nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
     <section class="fz-list"><h3><span>Da fare</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
       ${tk.length?tk.map(x=>{const n=dd(x),u=URG[x.urg||2].c;return `<div class="fz-tk${n!==null&&n<0?' late':''}${x.status==='corso'?' now':''}" style="--u:${u}"><button class="fz-ck" data-bc="done" data-id="${esc(x.id)}" type="button" aria-label="Completa ${esc(x.title||'ticket')}"></button><button class="fz-t" data-bc="open" data-id="${esc(x.id)}" type="button"><b>${esc(x.title||'Ticket')}</b><em>${x.status==='corso'?'in corso · ':''}${n===null?(x.urg||2)===4?'critico':'senza scadenza':relDays(n)}${x.time&&n!==null&&n<=1?' · '+esc(x.time):''}</em></button></div>`;}).join(''):`<p class="bc-empty">Niente da fare. Goditi la calma ✨</p>`}
       ${act.length>tk.length?`<p class="mini" style="margin:10px 0 0">+ altri ${act.length-tk.length}</p>`:''}</section></div>
