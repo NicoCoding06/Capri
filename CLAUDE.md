@@ -1,9 +1,10 @@
 # Capri: istruzioni per lavorare sul sito
 
 Sito personale di Nico, pubblicato con GitHub Pages da questo repository (ramo `main`, cartella principale):
-https://nicocoding06.github.io/Capri/ . Lingua dell'interfaccia: italiano. Tema: nero, Helvetica bianco,
-accenti neon per sezione; tocchi ispirati a Capri di Cyberpunk Edgerunners 2 (rosa #ff2e93, verde #3dff9a).
-Logo: microchip verde neon con una C (originale; niente marchi o personaggi protetti).
+https://nicocoding06.github.io/Capri/ . Lingua dell'interfaccia: italiano. Tema (rebranding 8 dic, «Quaderno»): stile da manga malinconico ispirato all'atmosfera
+di Inio Asano (carta e china, retini a puntini, periferie a matita, sprazzi di giallo #f0c229), chiaro (carta) e scuro (notte) in automatico
+o dal menu ⋯ → Tema. Il personaggio del manga NON si disegna (protetto): mascotte originale «Sbaffo» (scarabocchio a matita, `sb-art`).
+Logo: luna crescente gialla a matita (`i-logo`). Niente neon/cyberpunk.
 
 ## Struttura
 - `src/shell.html`: HTML e CSS (i commenti CSS restano qui; `build.py` li toglie dall'index.html servito). Segnaposto `/*APP*/`.
@@ -254,10 +255,15 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   localStorage `capri-oggi-chiuse`); programma musica con `ETag`/`Last-Modified` sull'audio + anticipo del successivo senza no-store (`mPrefetch`,
   1,5 s dopo `playing`) → brano dopo in ~0,02 s; Diary a blocchi di 12 (`DYL`, sentinella `#dy-more`, `dyFill` per lo scorrimento ricordato).
   Front matter del diario: `tag: a, b` (il server accetta anche `[a, b]`).
-- Design (8 dic, scelto da Nico: «tonale + dettagli chip»): `.btn` senza bordo con sfondo tinto, `.btn.pri` pieno con angoli tagliati (`clip-path`,
-  focus con `box-shadow: inset`); `.nav-pill` che scivola sotto la voce attiva (`navPill()` in `route`, `:where(.nav){position:relative}` per non
-  rompere la barra fissa); lampo al tocco `.rip` + `vibrate(8)` su Android; icone dei titoli delle schede in riquadro tinto; stati vuoti con la mascotte
-  (`emptyBot`, pulsanti `data-empty` = ticket|nota|diary|tfreset).
+- Grafica «Quaderno» (8 dic, rebranding chiesto da Nico; sostituisce neon e «tonale + chip»): tutte le tinte sono variabili in `src/shell.html`
+  (serie chiara su `:root`, scura in `@media (prefers-color-scheme:dark)` e su `:root[data-th=d]` / classe `.dk`); `--ink` inchiostro, `--p1..3` carta,
+  `--ink-rgb` e `--sh`×`--shk` per trasparenze/ombre, `--py` giallo (+`--py-on`), `--tone` retino, `--paper` grana della carta, `--city` periferia a matita
+  in fondo a `.hero`, `--serif` titoli. Scelta del tema: `temaGet/temaSet/temaApply` (localStorage `capri-tema` auto|l|d, script in testa che evita il lampo).
+  Blocchi CSS `QUADERNO` e `GIALLO` in fondo: vignette con bordo a china (`.card,.tk,.nt,.dy,.hero`), pulsanti con bordo storto (`--wob`) e ombra piena
+  che sparisce al tocco, `.btn.pri` giallo, pillola della barra gialla, nuvolette `.toast`, fondo delle finestre a retino. Lettore a schermo intero sempre scuro (`#mpf.dk`).
+  Colori fissi/categorie: `cc(c)` in app.js li mescola al grigio del tema (`--gry`) su ogni `--c`/`--u` generato. Icone a matita create con `tools/matita.py`
+  (Playwright: campiona i tracciati, li fa tremare, tiene gli angoli): un'icona nuova si disegna pulita e si passa al programma. Stati vuoti con Sbaffo
+  (`emptyBot`), frasi malinconiche originali `CPL`/`CPBIT` (niente citazioni dal manga). Anche `server/festa.html`, icone dell'app (png, badge) e widget Scriptable.
 - Telefono leggero (8 dic): con `pointer:coarse` niente `.grain` (mix-blend a tutto schermo), niente scanline `body::after`, nessun `backdrop-filter`
   (sfondi quasi pieni), luci `.amb i` = radial-gradient; transizioni tra sezioni `capri-vt` auto|on|off (auto = spente col dito; menu ⋯ → Fluidità).
   Pulsanti `ic-m` con testo in `<span class="bl">`: sotto 700 px solo icona (aria-label). Controllo: `/tmp/ctest/ovf.py <larghezza>`.

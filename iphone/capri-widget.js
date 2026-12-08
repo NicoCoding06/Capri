@@ -8,9 +8,9 @@ const TOKEN = "__TOKEN__";
 const SITE = "__SITE__";
 
 const C = {
-  bg: new Color("#08080a"), panel: new Color("#141418"), w: Color.white(), mut: new Color("#a3a3ae"),
-  pink: new Color("#ff2e93"), green: new Color("#3dff9a"), blue: new Color("#43b3ff"),
-  u: { 1: new Color("#2ee27a"), 2: new Color("#ffd60a"), 3: new Color("#ff8a1f"), 4: new Color("#ff2d55") }
+  bg: new Color("#151514"), panel: new Color("#1d1d1b"), w: new Color("#ebe7de"), mut: new Color("#a8a398"),
+  pink: new Color("#e9be3a"), green: new Color("#94c4a6"), blue: new Color("#94b5d5"),
+  u: { 1: new Color("#98c38f"), 2: new Color("#d6c071"), 3: new Color("#dc9e6e"), 4: new Color("#dc8686") }
 };
 
 async function load() {

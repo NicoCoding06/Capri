@@ -24,9 +24,19 @@ const plural=(n,a,b)=>n===1?a:b;
 const DEF={
   tcats:[{n:'Lavoro',c:'#4d8dff'},{n:'Casa',c:'#1fe08f'},{n:'Personale',c:'#ff4fd8'},{n:'Burocrazia',c:'#ffd60a'},{n:'Salute',c:'#ff6b6b'}],
   wcats:[{n:'Magic: The Gathering',c:'#ff8a1f'},{n:'Tech',c:'#4d8dff'},{n:'Videogiochi',c:'#a3ff12'},{n:'Casa',c:'#1fe08f'},{n:'Abbigliamento',c:'#ff4fd8'},{n:'Altro',c:'#9a9aa3'}],
-  dcats:[{n:'Tecnico',c:'#4d8dff'},{n:'Strumenti e software',c:'#22d3ee'},{n:'Processi',c:'#ffb547'},{n:'Persone e clienti',c:'#ff4fd8'},{n:'Errori da evitare',c:'#ff2d55'},{n:'Idee',c:'#3dff9a'}],
+  dcats:[{n:'Tecnico',c:'#4d8dff'},{n:'Strumenti e software',c:'#22d3ee'},{n:'Processi',c:'var(--og)'},{n:'Persone e clienti',c:'#ff4fd8'},{n:'Errori da evitare',c:'#ff2d55'},{n:'Idee',c:'var(--cpg)'}],
   scats:[{n:'Spesa',c:'#1fe08f'},{n:'Casa e bollette',c:'#4d8dff'},{n:'Trasporti',c:'#ffd60a'},{n:'Ristoranti e bar',c:'#ff8a1f'},{n:'Svago',c:'#ff4fd8'},{n:'Magic',c:'#ff2d55'},{n:'Abbonamenti',c:'#22d3ee'},{n:'Salute',c:'#ff6b6b'},{n:'Abbigliamento',c:'#a78bfa'},{n:'Altro',c:'#9a9aa3'}]
 };
+/* ---------- tema: automatico (segue il telefono), chiaro (pagina di carta), scuro (notte) ---------- */
+const TEMA_L={auto:'automatico',l:'chiaro (carta)',d:'scuro (notte)'};
+function temaGet(){try{const t=localStorage.getItem('capri-tema');return t==='l'||t==='d'?t:'auto';}catch(e){return 'auto';}}
+function temaApply(){const t=temaGet(),h=document.documentElement;if(t==='auto')delete h.dataset.th;else h.dataset.th=t;
+  const dark=t==='d'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=dark?'#151514':'#ebe7de';});}
+function temaSet(t){try{if(t==='auto')localStorage.removeItem('capri-tema');else localStorage.setItem('capri-tema',t);}catch(e){}temaApply();}
+temaApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaApply);}catch(e){}
+/* colori vivi (categorie, generi, note): mescolati al grigio del tema, così stanno bene su carta e di notte */
+function cc(c){c=String(c||'');return !c||c.startsWith('var(')||c.startsWith('color-mix')?c:`color-mix(in oklab,${c} 58%,var(--gry))`;}
 const URG=[null,{n:'Bassa',c:'var(--u1)'},{n:'Media',c:'var(--u2)'},{n:'Alta',c:'var(--u3)'},{n:'Critica',c:'var(--u4)'}];
 const STAT={aperto:'Aperto',corso:'In corso',attesa:'In attesa',fatto:'Completato'};
 const PRIO=[null,{n:'Alta',c:'var(--u4)'},{n:'Media',c:'var(--u2)'},{n:'Bassa',c:'var(--u1)'}];
@@ -251,8 +261,8 @@ function tFiltered(){
 function tCard(t){
   const ul=t.urg||2,u=URG[ul],c=catOf('tcats',t.cat),done=t.status==='fatto';
   const notes=t.notes||[],last=notes[notes.length-1],n=daysTo(t.due);
-  return`<article class="tk${done?' done':''}" style="--u:${u.c}" data-id="${esc(t.id)}" tabindex="0">
-    <div class="tk-h"><div class="tk-tags"><span class="pill">${um(ul)}${u.n}</span>${t.cat?`<span class="chip" style="--c:${esc(c?c.c:'#9a9aa3')}">${esc(t.cat)}</span>`:''}<span class="st ${esc(t.status)}">${STAT[t.status]||'Aperto'}</span>${t.rep&&REP[t.rep]?`<span class="st rep" title="Si ripete ${REP[t.rep]}">↻ ${REP[t.rep]}</span>`:''}</div>${countdown(t)}</div>
+  return`<article class="tk${done?' done':''}" style="--u:${cc(u.c)}" data-id="${esc(t.id)}" tabindex="0">
+    <div class="tk-h"><div class="tk-tags"><span class="pill">${um(ul)}${u.n}</span>${t.cat?`<span class="chip" style="--c:${cc(esc(c?c.c:'#9a9aa3'))}">${esc(t.cat)}</span>`:''}<span class="st ${esc(t.status)}">${STAT[t.status]||'Aperto'}</span>${t.rep&&REP[t.rep]?`<span class="st rep" title="Si ripete ${REP[t.rep]}">↻ ${REP[t.rep]}</span>`:''}</div>${countdown(t)}</div>
     <h3>${esc(t.title||'Senza titolo')}</h3>
     ${t.sub&&t.sub.length?(()=>{const k=t.sub.filter(x=>x.ok).length;return `<span class="subp"><i><b style="width:${k/t.sub.length*100}%"></b></i>${k}/${t.sub.length} passi</span>`;})():''}
     ${t.desc?`<p class="desc">${esc(t.desc)}</p>`:''}
@@ -273,12 +283,12 @@ function renderTickets(){try{tFoldUpd();}catch(e){}if(S.view==='ticket'&&matchMe
   const crit=act.filter(t=>(t.urg||2)===4).length,late=act.filter(t=>t.due&&daysTo(t.due)<0).length,soon=act.filter(t=>t.due&&daysTo(t.due)>=0&&daysTo(t.due)<=7).length;
   const f=S.tf;
   $('#t-stats').innerHTML=[
-    ['all',act.length,'Ticket attivi','#fff',f.status==='attivi'&&!+f.urg&&!f.late&&!f.soon],
+    ['all',act.length,'Ticket attivi','var(--ink)',f.status==='attivi'&&!+f.urg&&!f.late&&!f.soon],
     ['crit',crit,'Critici','var(--u4)',+f.urg===4],
     ['late',late,'Scaduti','var(--u4)',f.late],
     ['soon',soon,'In scadenza (7 giorni)','var(--u3)',f.soon],
     ['done',S.tickets.length-act.length,'Completati','var(--fn)',f.status==='fatto'&&!+f.urg]
-  ].map(([k,n,l,c,on])=>`<button class="stat${on?' on':''}" data-st="${k}" style="--c:${c}"><b>${n}</b><span>${l}</span></button>`).join('');
+  ].map(([k,n,l,c,on])=>`<button class="stat${on?' on':''}" data-st="${k}" style="--c:${cc(c)}"><b>${n}</b><span>${l}</span></button>`).join('');
   if(!S.loaded.t)return;
   const next=act.filter(t=>t.due).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due))[0];
   $('#t-sum').innerHTML=!S.tickets.length?'Qui tieni traccia di tutto ciò che devi fare, con urgenza, scadenze e allegati.':
@@ -310,7 +320,7 @@ function kanbanHtml(){const f=S.tf,q=norm(f.q||'');
   return `<div class="kb">${KBC.map(([k,l],ci)=>{let a=S.tickets.filter(t=>(t.status||'aperto')===k&&ok(t));
     if(k==='fatto')a=a.sort((x,y)=>(y.doneAt||0)-(x.doneAt||0)).slice(0,12);else a=a.sort((x,y)=>(x.due?Date.parse(x.due):9e15)-(y.due?Date.parse(y.due):9e15)||(y.urg||2)-(x.urg||2));
     return `<section class="kb-c" data-kc="${k}"><h3><span>${l}</span><span>${a.length}</span></h3>${a.map(t=>{const n=daysTo(t.due),sb=t.sub&&t.sub.length?` · ${t.sub.filter(x=>x.ok).length}/${t.sub.length}`:'';
-      return `<div class="kb-k" draggable="true" data-kid="${esc(t.id)}" style="--u:${URG[t.urg||2].c}" role="button" tabindex="0"><b>${esc(t.title||'Senza titolo')}</b><small>${t.due?relDays(n):'senza scadenza'}${sb}${t.cat?' · '+esc(t.cat):''}</small>
+      return `<div class="kb-k" draggable="true" data-kid="${esc(t.id)}" style="--u:${cc(URG[t.urg||2].c)}" role="button" tabindex="0"><b>${esc(t.title||'Senza titolo')}</b><small>${t.due?relDays(n):'senza scadenza'}${sb}${t.cat?' · '+esc(t.cat):''}</small>
         <div class="kb-mv">${ci>0?`<button type="button" data-mv="${KBC[ci-1][0]}" aria-label="Sposta in ${KBC[ci-1][1]}">‹ ${KBC[ci-1][1]}</button>`:''}${ci<KBC.length-1?`<button type="button" data-mv="${KBC[ci+1][0]}" aria-label="Sposta in ${KBC[ci+1][1]}">${KBC[ci+1][1]} ›</button>`:''}</div></div>`;}).join('')}</section>`;}).join('')}</div>`;}
 async function moveTicket(t,st){if(!t||(t.status||'aperto')===st)return;
   if(st==='fatto'||(t.status==='fatto')){return toggleDone(t);}
@@ -382,8 +392,8 @@ function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat
   $('#zz-d').onchange=e=>{const v=e.target.value;if(!v)return;closeModal();snooze(t,daysTo(v));};
 }
 swipeRows($('#t-grid'),'.tk',{
-  right:{label:'✓ Fatto',c:'#3dff9a',fn:r=>{const t=S.tickets.find(x=>x.id===r.dataset.id);if(t)toggleDone(t);}},
-  left:{label:'Rimanda ›',c:'#ff2e93',fn:r=>{const t=S.tickets.find(x=>x.id===r.dataset.id);if(t)snoozeSheet(t);}}});
+  right:{label:'✓ Fatto',c:'var(--cpg)',fn:r=>{const t=S.tickets.find(x=>x.id===r.dataset.id);if(t)toggleDone(t);}},
+  left:{label:'Rimanda ›',c:'var(--cpp)',fn:r=>{const t=S.tickets.find(x=>x.id===r.dataset.id);if(t)snoozeSheet(t);}}});
 $('#t-grid').addEventListener('click',e=>{
   if(e.target.closest('[data-stop]'))return;
   const card=e.target.closest('.tk');if(!card)return;const t=S.tickets.find(x=>x.id===card.dataset.id);if(!t)return;
@@ -469,8 +479,8 @@ function ticketModal(t,opt={}){
   <form class="form" id="tf" autocomplete="off">
     <label class="f full"><span>Titolo</span><input name="title" maxlength="200" value="${esc(d.title)}" autofocus required ${isNew?'placeholder="Es. pagare bollo venerdì alle 15 !! #Auto"':''}></label>
     ${isNew?'<div class="qp full" id="t-qp" aria-live="polite"><span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span></div>':''}
-    <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${URG[u].c}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
-    <div class="f full"><span>Macrocategoria${isNew?' <em class="req">scegline una</em>':''}</span><div class="chips" id="t-cat-pick">${cats.map(c=>`<label style="--c:${esc(c.c)}"><input type="radio" name="cat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}<label style="--c:#6f6f7a"><input type="radio" name="cat" value="" ${!isNew&&!d.cat?'checked':''}><b>Nessuna</b></label></div></div>
+    <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${cc(URG[u].c)}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
+    <div class="f full"><span>Macrocategoria${isNew?' <em class="req">scegline una</em>':''}</span><div class="chips" id="t-cat-pick">${cats.map(c=>`<label style="--c:${cc(esc(c.c))}"><input type="radio" name="cat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}<label style="--c:#6f6f7a"><input type="radio" name="cat" value="" ${!isNew&&!d.cat?'checked':''}><b>Nessuna</b></label></div></div>
     <label class="f"><span>Stato</span><select name="status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="f"><span>Scadenza</span><input type="date" name="due" value="${esc(d.due||'')}"></label>
     <label class="f"><span>Ora${LOCAL?' <em class="mut" style="font-style:normal;font-weight:400">(promemoria)</em>':''}</span><input type="time" name="time" value="${esc(d.time||'')}"></label>
@@ -518,7 +528,7 @@ function ticketModal(t,opt={}){
       if(!p.any){qp.innerHTML='<span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span>';return;}
       const set=(n,v)=>{if(QP.touched.has(n))return;const el=f.querySelector(`[name=${n}]`);if(!el)return;if(el.type==='radio'){const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r)r.checked=true;}else el.value=v;};
       if(p.due)set('due',p.due);if(p.time)set('time',p.time);if(p.urg)set('urg',p.urg);if(p.cat)set('cat',p.cat);if(p.rep)set('rep',p.rep);
-      const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${URG[p.urg].c}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
+      const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${cc(URG[p.urg].c)}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
       qp.innerHTML=`<span class="qp-t">«${esc(p.title||'…')}»</span>${ch.map(x=>`<span class="qp-c">${x}</span>`).join('')}`;});}
   $('#t-snz').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;const inp=$('#tf [name=due]');if(b.dataset.sz==='x'){inp.value='';return;}const base=new Date();base.setDate(base.getDate()+(+b.dataset.sz));inp.value=isoDay(base);});
   const read=()=>{const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;d.time=String(fd.get('time')||'');if(!d.time)delete d.time;d.remBefore=+fd.get('remBefore')||0;if(!d.remBefore)delete d.remBefore;if(isNew&&QP.p&&QP.p.any&&QP.p.title)d.title=QP.p.title;};
@@ -575,7 +585,7 @@ function nFiltered(){
 }
 function nCard(n,mini){
   const items=n.items||[],lista=n.kind==='lista',done=items.filter(i=>i.d).length,max=mini?4:12;
-  return`<div class="nt" role="button" tabindex="0" data-nid="${esc(n.id)}" style="--c:${esc(n.color||NCOL[0])}"><h3>${esc(n.title||(lista?'Lista':'Nota'))}${n.pin?'<span class="pin" title="Fissata">●</span>':''}${(n.att||[]).length?`<span class="mic" title="${n.att.length} ${plural(n.att.length,'nota vocale','note vocali')}">🎙</span>`:''}</h3>
+  return`<div class="nt" role="button" tabindex="0" data-nid="${esc(n.id)}" style="--c:${cc(esc(n.color||NCOL[0]))}"><h3>${esc(n.title||(lista?'Lista':'Nota'))}${n.pin?'<span class="pin" title="Fissata">●</span>':''}${(n.att||[]).length?`<span class="mic" title="${n.att.length} ${plural(n.att.length,'nota vocale','note vocali')}">🎙</span>`:''}</h3>
   ${lista&&items.length?`<i class="nt-prog"><b style="width:${done/items.length*100}%"></b></i>`:''}${lista?items.map((it,i)=>({it,i})).sort((a,b)=>(a.it.d?1:0)-(b.it.d?1:0)).slice(0,max).map(({it,i})=>`<label class="ck${it.d?' done':''}" data-stop><input type="checkbox" data-ck="${i}" ${it.d?'checked':''}><span>${esc(it.t)}</span></label>`).join('')+(items.length>max?`<small style="margin-top:4px">+ altre ${items.length-max}</small>`:''):n.body?`<p${mini?' style="-webkit-line-clamp:4"':''}>${esc(n.body)}</p>`:''}
   <small>${fmtTime(n.upd||n.created)}${lista&&items.length?` · ${done}/${items.length} fatte`:''}</small></div>`;
 }
@@ -659,7 +669,7 @@ function noteModal(n,kind){
    <div class="seg" id="nm-kind" style="justify-self:start"><button data-v="testo" type="button">Testo</button><button data-v="lista" type="button">Lista con spunte</button></div>
    <textarea id="nm-body" rows="11" placeholder="Scrivi qui…" aria-label="Testo della nota">${esc(d.body)}</textarea>
    <div id="nm-list"></div>
-   <div class="f"><span>Colore</span><div class="swatches">${NCOL.map(c=>`<label><input type="radio" name="nc" value="${c}" ${c===d.color?'checked':''}><i style="--c:${c}"></i></label>`).join('')}</div></div>
+   <div class="f"><span>Colore</span><div class="swatches">${NCOL.map(c=>`<label><input type="radio" name="nc" value="${c}" ${c===d.color?'checked':''}><i style="--c:${cc(c)}"></i></label>`).join('')}</div></div>
    <div class="nv" id="nm-voice"></div>
    <label class="f row"><input type="checkbox" id="nm-pin" ${d.pin?'checked':''}><span>Fissa in alto e nella pagina Oggi</span></label>
   </div>
@@ -779,13 +789,6 @@ function morningText(){const t=isoDay(),act=S.tickets.filter(x=>x.status!=='fatt
 function speakMorning(){if(!('speechSynthesis' in window)){toast('Questo browser non sa leggere ad alta voce','err');return;}
   const ss=speechSynthesis;if(ss.speaking){ss.cancel();return;}
   const u=new SpeechSynthesisUtterance(morningText());u.lang='it-IT';u.rate=1.02;const v=ss.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;ss.speak(u);}
-const mcN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’`]/g,"'").replace(/[^a-z0-9' &]+/g,' ').replace(/\s+/g,' ').trim();
-/* il chip Bit con gli occhi (stati vuoti) */
-function mcSvg(){return `<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="mcg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#14382a"/><stop offset="1" stop-color="#07110c"/></radialGradient></defs>
-  <g class="mc-pins" stroke="currentColor" stroke-width="5" stroke-linecap="round">${[38,60,82].map(v=>`<path d="M${v} 10v12M${v} 98v12M10 ${v}h12M98 ${v}h12"/>`).join('')}</g>
-  <rect class="mc-body" x="22" y="22" width="76" height="76" rx="14" fill="url(#mcg)" stroke="currentColor" stroke-width="5"/>
-  <g class="mc-face"><g class="mc-eyes"><rect class="mc-eye" x="41" y="44" width="11" height="17" rx="5.5" fill="currentColor"/><rect class="mc-eye" x="68" y="44" width="11" height="17" rx="5.5" fill="currentColor"/></g>
-  <path class="mc-mouth" d="M47 72q13 10 26 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><ellipse class="mc-o" cx="60" cy="75" rx="7" ry="6" fill="currentColor"/></g></svg>`;}
 /* ---------- un anno fa oggi ---------- */
 function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
 /* ---------- Claude: connettore (Capri dentro l'app Claude) e mascotte con Claude ---------- */
@@ -802,7 +805,7 @@ async function claudeModal(){let m={};try{m=await dlApi('GET','api/mcp');}catch(
     el.innerHTML=!st.attivo?`<button class="btn pri" id="cl-new" type="button">${ico('plus')}Crea il collegamento</button>`
     :`${tok?`<p class="mini" style="margin:0 0 6px"><b>Copia ora questo indirizzo:</b> per sicurezza non lo potrai più rivedere (se lo perdi, creane uno nuovo).</p>
       <div style="display:flex;gap:8px"><input readonly id="cl-url" value="${esc(url||'(prima attiva «capri ovunque» sul tablet)')}" style="flex:1;font-family:ui-monospace,monospace;font-size:13px"><button class="btn" id="cl-copy" type="button">Copia</button></div>
-      <p class="mini" style="margin:8px 0 0">Poi nell'app Claude: <b>Impostazioni → Connettori → Aggiungi connettore personalizzato</b>, nome «Capri», incolla l'indirizzo.${st.funnel?'':' <span style="color:#ff2e93">Claude lo raggiunge da internet: sul tablet scrivi <code>capri ovunque</code>.</span>'}</p>`
+      <p class="mini" style="margin:8px 0 0">Poi nell'app Claude: <b>Impostazioni → Connettori → Aggiungi connettore personalizzato</b>, nome «Capri», incolla l'indirizzo.${st.funnel?'':' <span style="color:var(--cpp)">Claude lo raggiunge da internet: sul tablet scrivi <code>capri ovunque</code>.</span>'}</p>`
       :`<p class="mini" style="margin:0">Collegamento attivo${st.last?` · ultimo uso ${esc(fmtTime(st.last))}`:''}.</p>`}
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">${Object.entries(A).map(([k,n])=>`<label class="f row" style="margin:0"><input type="checkbox" data-area="${k}" ${st.aree.includes(k)?'checked':''}><span>${n}</span></label>`).join('')}</div>
       <label class="f row"><input type="checkbox" id="cl-w" ${st.scrivi?'checked':''}><span>Claude può aggiungere ticket e note</span></label>
@@ -861,7 +864,7 @@ function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
   <div class="fz-main${on?'':' idle'}">
     <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
     <section class="fz-list"><h3><span>Da fare</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
-      ${tk.length?tk.map(x=>{const n=dd(x),u=URG[x.urg||2].c;return `<div class="fz-tk${n!==null&&n<0?' late':''}${x.status==='corso'?' now':''}" style="--u:${u}"><button class="fz-ck" data-bc="done" data-id="${esc(x.id)}" type="button" aria-label="Completa ${esc(x.title||'ticket')}"></button><button class="fz-t" data-bc="open" data-id="${esc(x.id)}" type="button"><b>${esc(x.title||'Ticket')}</b><em>${x.status==='corso'?'in corso · ':''}${n===null?(x.urg||2)===4?'critico':'senza scadenza':relDays(n)}${x.time&&n!==null&&n<=1?' · '+esc(x.time):''}</em></button></div>`;}).join(''):`<p class="bc-empty">Niente da fare. Goditi la calma ✨</p>`}
+      ${tk.length?tk.map(x=>{const n=dd(x),u=URG[x.urg||2].c;return `<div class="fz-tk${n!==null&&n<0?' late':''}${x.status==='corso'?' now':''}" style="--u:${cc(u)}"><button class="fz-ck" data-bc="done" data-id="${esc(x.id)}" type="button" aria-label="Completa ${esc(x.title||'ticket')}"></button><button class="fz-t" data-bc="open" data-id="${esc(x.id)}" type="button"><b>${esc(x.title||'Ticket')}</b><em>${x.status==='corso'?'in corso · ':''}${n===null?(x.urg||2)===4?'critico':'senza scadenza':relDays(n)}${x.time&&n!==null&&n<=1?' · '+esc(x.time):''}</em></button></div>`;}).join(''):`<p class="bc-empty">Niente da fare. Goditi la calma ✨</p>`}
       ${act.length>tk.length?`<p class="mini" style="margin:10px 0 0">+ altri ${act.length-tk.length}</p>`:''}</section></div>
   <button class="fz-auto" data-bc="auto" type="button">${BC.auto()?'✓ Si apre da sola quando questo dispositivo è in carica':'Aprila da sola quando questo dispositivo è in carica'}</button>`;
 }
@@ -875,7 +878,7 @@ if(navigator.getBattery){navigator.getBattery().then(b=>{const chk=()=>{if(!BC.a
    pmAdvance è deterministico (usa solo end): il server (server/capri-server.mjs, pomodoroTick) fa lo stesso passaggio
    e manda la notifica push; se lo fanno entrambi scrivono gli stessi dati. Tenerli uguali. */
 const PM_DEF={w:25,s:5,l:15,every:4,auto:false,sound:true};
-const PM_PH={w:['Focus','var(--cpp)','#ff2e93'],s:['Pausa breve','var(--cpg)','#3dff9a'],l:['Pausa lunga','var(--cpb)','#43b3ff']};
+const PM_PH={w:['Focus','var(--cpp)','var(--cpp)'],s:['Pausa breve','var(--cpg)','var(--cpg)'],l:['Pausa lunga','var(--cpb)','var(--cpb)']};
 const PM_C=2*Math.PI*54;
 const romeDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
 function pmGet(){const d=(CACHE.pomodoro&&CACHE.pomodoro.get('stato'))||{};const set={...PM_DEF,...(d.set||{})};
@@ -1288,7 +1291,7 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
       <div><span>Carattere</span>${o('font','serif','Libro')}${o('font','sans','Helvetica')}${o('font','mono','Mono')}</div>
       <div><span>Tema</span>${o('th','nero','Nero')}${o('th','seppia','Seppia')}${o('th','carta','Carta')}</div>
       <div><span>Margini</span>${o('mg','0','S')}${o('mg','1','M')}${o('mg','2','L')}</div></div>`;}
-  else if(DUO.tab==='focus'){const tk=fzTickets().slice(0,5);body=`<div class="du-focus">${pmHtml(false)}<div class="du-tk">${tk.map(x=>`<div class="fz-tk" style="--u:${URG[x.urg||2].c}"><i class="du-u"></i><span>${esc(x.title||'Ticket')}</span></div>`).join('')||'<p class="mini">Niente da fare ✨</p>'}</div></div>`;}
+  else if(DUO.tab==='focus'){const tk=fzTickets().slice(0,5);body=`<div class="du-focus">${pmHtml(false)}<div class="du-tk">${tk.map(x=>`<div class="fz-tk" style="--u:${cc(URG[x.urg||2].c)}"><i class="du-u"></i><span>${esc(x.title||'Ticket')}</span></div>`).join('')||'<p class="mini">Niente da fare ✨</p>'}</div></div>`;}
   const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean);
   el.innerHTML=head+`<div class="du-body">${body}</div>`+(pad&&DUO.tab!=='leggi'?'<p class="du-hint">✚ sposta · Ⓐ scegli · Ⓑ lettura · Start schede</p>':'')+nav;}
 function duoSetup(){const k=duoKey();
@@ -1352,18 +1355,18 @@ function renderOggi(){
   if(late.length>3)al.push({c:'var(--u4)',t:`Altri ${late.length-3} ticket scaduti`,s:'vedi tutti',a:A(()=>{S.tf={...S.tf,status:'attivi',late:true,soon:false,urg:0};location.hash='#ticket';})});
   soonT.forEach(t=>al.push({c:'var(--u3)',t:`<b>${esc(t.title)}</b>`,s:'scade '+relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
   if(!(CACHE.push&&CACHE.push.size)&&!(S.cfg&&S.cfg.notifHide))al.push({c:'var(--wt)',t:'Ricevi ogni giorno il riepilogo dei ticket sul telefono',s:'Attiva notifiche',a:A(()=>notifModal())});
-  $('#o-alerts').innerHTML=al.map(x=>`<button class="alert" style="--c:${x.c}" data-oa="${x.a}"><span class="dot" style="--c:${x.c}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
+  $('#o-alerts').innerHTML=al.map(x=>`<button class="alert" style="--c:${cc(x.c)}" data-oa="${x.a}"><span class="dot" style="--c:${cc(x.c)}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
   const parts=[];
   parts.push(act.length?`hai <b>${act.length} ${plural(act.length,'ticket aperto','ticket aperti')}</b>${late.length?` (${late.length} ${plural(late.length,'scaduto','scaduti')})`:''}`:'non hai ticket aperti');
   $('#o-sum').innerHTML=cap(parts.slice(0,-1).join(', ')+(parts.length>1?' e ':'')+parts[parts.length-1])+'.';
   const todo=act.slice().sort((a,b)=>(a.due?Date.parse(a.due):9e15)-(b.due?Date.parse(b.due):9e15)||String(a.time||'99').localeCompare(String(b.time||'99'))||(b.urg||2)-(a.urg||2)).slice(0,6);
   /* giro 14: ogni scheda di Oggi si chiude toccando il titolo (resta solo la riga del titolo); la scelta è ricordata su questo dispositivo */
-  const shut=oShut(),card=(cl,icon,title,link,inner)=>{const k=icon+':'+String(title).replace(/<[^>]+>/g,'').trim().split(/\s+/)[0];return `<div class="card${shut.has(k)?' shut':''}" style="--c:${cl}" data-ok="${esc(k)}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}<button class="o-fold" type="button" aria-label="Chiudi o apri la scheda" aria-expanded="${!shut.has(k)}"></button></h2>${inner}</div>`;};
-  const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${URG[t.urg||2].c}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${URG[t.urg||2].c}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}${esc(t.title)}</span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
+  const shut=oShut(),card=(cl,icon,title,link,inner)=>{const k=icon+':'+String(title).replace(/<[^>]+>/g,'').trim().split(/\s+/)[0];return `<div class="card${shut.has(k)?' shut':''}" style="--c:${cc(cl)}" data-ok="${esc(k)}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}<button class="o-fold" type="button" aria-label="Chiudi o apri la scheda" aria-expanded="${!shut.has(k)}"></button></h2>${inner}</div>`;};
+  const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${cc(URG[t.urg||2].c)}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${cc(URG[t.urg||2].c)}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}${esc(t.title)}</span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
   const pins=S.notes.filter(n=>n.pin).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,3);
   const cNotes=card('var(--nt)','note','Note fissate',['#note','Tutte'],pins.length?`<div class="onotes">${pins.map(n=>nCard(n,true)).join('')}</div>`:`<p class="mini">Fissa una nota per vederla qui.</p><button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>noteModal(null))}">${ico('plus')}Nuova nota</button>`);
   const dl=S.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0)).slice(0,3),stk=dStreak();
-  const cDiary=card('var(--dy)','book','Diary',['#diary','Apri'],(dl.length?`<div class="rows">${dl.map(x=>`<button class="rowi" data-oa="${A(()=>diaryModal(x))}" style="--c:${esc(dcatCol(x.cat))}"><span class="dot"></span><span class="t">${esc(x.title||'Senza titolo')}</span><span class="s">${esc(relDays(daysTo(x.date)).replace('scaduto da','').replace('scaduto ieri','ieri').replace(/^ /,'')).replace(/^(\d+) giorni$/,'$1 giorni fa')}</span></button>`).join('')}</div>`:`<p class="mini">Cosa hai imparato oggi al lavoro?</p>`)+`${stk>1?`<p class="mini" style="margin-top:10px">🔥 ${stk} giorni di fila</p>`:''}<button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>diaryModal(null))}">${ico('plus')}Nuovo appunto</button>`);
+  const cDiary=card('var(--dy)','book','Diary',['#diary','Apri'],(dl.length?`<div class="rows">${dl.map(x=>`<button class="rowi" data-oa="${A(()=>diaryModal(x))}" style="--c:${cc(esc(dcatCol(x.cat)))}"><span class="dot"></span><span class="t">${esc(x.title||'Senza titolo')}</span><span class="s">${esc(relDays(daysTo(x.date)).replace('scaduto da','').replace('scaduto ieri','ieri').replace(/^ /,'')).replace(/^(\d+) giorni$/,'$1 giorni fa')}</span></button>`).join('')}</div>`:`<p class="mini">Cosa hai imparato oggi al lavoro?</p>`)+`${stk>1?`<p class="mini" style="margin-top:10px">🔥 ${stk} giorni di fila</p>`:''}<button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>diaryModal(null))}">${ico('plus')}Nuovo appunto</button>`);
   const ya=yearAgo();
   const cYa=ya.length?card('var(--cpp)','book','Un anno fa oggi',null,ya.slice(0,3).map(x=>`<button class="rowi yago" data-oa="${A(()=>diaryModal(x))}" style="text-align:left;width:100%;background:none;border:0;color:inherit"><b>${esc(x.title||'Appunto')}</b><small>${esc(String(x.date).slice(0,4))} · ${esc(CapriDigest.plain(x.body).slice(0,90))}</small></button>`).join('')):'';
   $('#o-dash').innerHTML=pmCard(card)+meteoCard(card,A)+cTodo+ricCard(card,A)+cYa+reviewCard(card,A)+cDiary+cNotes;
@@ -1427,7 +1430,7 @@ function ricNext(r){const t=isoDay(),y=+t.slice(0,4);let d=`${y}-${r.d.slice(5)}
 function ricAge(r,d){const y0=+r.d.slice(0,4);return y0>1900?+d.slice(0,4)-y0:0;}
 function ricCard(card,A){const L=ricList().map(r=>({r,d:ricNext(r)})).map(x=>({...x,n:daysTo(x.d)})).filter(x=>x.n<=30).sort((a,b)=>a.n-b.n).slice(0,4);
   if(!L.length)return '';
-  return card('#ffb020','star','Ricorrenze',null,`<div class="rows">${L.map(({r,d,n})=>{const a=ricAge(r,d);return `<button class="rowi" data-oa="${A(()=>ricModal(r))}" style="--c:${n===0?'#ff2e93':'#ffb020'}"><span class="dot"></span><span class="t">${RIC_ICO[r.tipo||'compleanno']} <b>${esc(r.nome)}</b>${a?` · ${a} anni`:''}</span><span class="s">${n===0?'oggi! 🎉':n===1?'domani':'tra '+n+' giorni'}</span></button>`;}).join('')}</div><button class="btn sm ghost" style="margin-top:10px" data-oa="${A(()=>ricAll())}" type="button">Tutte le ricorrenze</button>`);}
+  return card('var(--og)','star','Ricorrenze',null,`<div class="rows">${L.map(({r,d,n})=>{const a=ricAge(r,d);return `<button class="rowi" data-oa="${A(()=>ricModal(r))}" style="--c:${cc(n===0?'var(--cpp)':'var(--og)')}"><span class="dot"></span><span class="t">${RIC_ICO[r.tipo||'compleanno']} <b>${esc(r.nome)}</b>${a?` · ${a} anni`:''}</span><span class="s">${n===0?'oggi! 🎉':n===1?'domani':'tra '+n+' giorni'}</span></button>`;}).join('')}</div><button class="btn sm ghost" style="margin-top:10px" data-oa="${A(()=>ricAll())}" type="button">Tutte le ricorrenze</button>`);}
 function ricAll(){const L=ricList().map(r=>({r,d:ricNext(r)})).sort((a,b)=>a.d.localeCompare(b.d));
   openModal(`<div class="mh"><h2>🎂 Ricorrenze</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin-top:0">Ti avviso in Oggi, nel calendario e con una notifica alle 9 (anche qualche giorno prima, se vuoi).</p>
     <div class="rows" id="ric-l">${L.length?L.map(({r,d},i)=>{const n=daysTo(d),a=ricAge(r,d);return `<button class="rowi" data-ri="${i}" style="--c:#ffb020" type="button"><span class="dot"></span><span class="t">${RIC_ICO[r.tipo||'compleanno']} ${esc(r.nome)}${a?` · ${a} anni`:''}</span><span class="s">${esc(new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long'}).format(new Date(d+'T12:00')))} · ${n===0?'oggi':n===1?'domani':'tra '+n+' gg'}</span></button>`;}).join(''):'<p class="empty-s">Nessuna ricorrenza: aggiungi il primo compleanno.</p>'}</div>
@@ -1464,10 +1467,10 @@ function ticketStats(){const T=S.tickets,now=Date.now(),wk=d=>{const x=new Date(
     <h3 class="st-h">Ultime 12 settimane <span class="st-leg"><i class="a"></i>completati <i class="b"></i>creati</span></h3>
     <div class="st-bars">${W.map((w,i)=>`<div class="st-c" title="Settimana del ${fmtDate(w.st)}: ${w.done} completati, ${w.made} creati"><div class="st-p"><i class="b" style="height:${w.made/mx*100}%"></i><i class="a" style="height:${w.done/mx*100}%;animation-delay:${i*35}ms"></i></div><small>${i===11?'ora':new Date(w.st).getDate()}</small></div>`).join('')}</div>
     <h3 class="st-h">Aperti per categoria</h3>
-    <div class="st-cat">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const c=catOf('tcats',k);return `<div><span>${esc(k)}</span><i style="--w:${n/cmx*100}%;--c:${esc(c?c.c:'#9a9aa3')}"></i><b>${n}</b></div>`;}).join('')||'<p class="mini">Nessun ticket aperto 🎉</p>'}</div>
-    <h3 class="st-h">Il giorno in cui chiudi di più: <b style="color:#3dff9a">${['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'][best]}</b></h3>
+    <div class="st-cat">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const c=catOf('tcats',k);return `<div><span>${esc(k)}</span><i style="--w:${n/cmx*100}%;--c:${cc(esc(c?c.c:'#9a9aa3'))}"></i><b>${n}</b></div>`;}).join('')||'<p class="mini">Nessun ticket aperto 🎉</p>'}</div>
+    <h3 class="st-h">Il giorno in cui chiudi di più: <b style="color:var(--cpg)">${['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'][best]}</b></h3>
     <div class="st-dow">${day.map((n,i)=>`<div><i style="height:${n/dmx*100}%"></i><small>${'LMMGVSD'[i]}</small></div>`).join('')}</div>
-    ${oldest.length?`<h3 class="st-h">Aperti da più tempo</h3><div class="rows">${oldest.map(t=>`<button class="rowi" data-sto="${esc(t.id)}" style="--c:${URG[t.urg||2].c}" type="button"><span class="dot"></span><span class="t">${esc(t.title)}</span><span class="s">da ${Math.round((now-t.created)/864e5)} giorni</span></button>`).join('')}</div>`:''}`);
+    ${oldest.length?`<h3 class="st-h">Aperti da più tempo</h3><div class="rows">${oldest.map(t=>`<button class="rowi" data-sto="${esc(t.id)}" style="--c:${cc(URG[t.urg||2].c)}" type="button"><span class="dot"></span><span class="t">${esc(t.title)}</span><span class="s">da ${Math.round((now-t.created)/864e5)} giorni</span></button>`).join('')}</div>`:''}`);
   DLG.querySelectorAll('[data-sto]').forEach(b=>b.onclick=()=>{const t=S.tickets.find(x=>x.id===b.dataset.sto);if(t)ticketModal(t);});
 }
 $('#t-statsb').onclick=()=>ticketStats();
@@ -1617,8 +1620,8 @@ function dyPrev(b){b=String(b||'');if(b.length<=900)return b;const L=b.split('\n
   if(out.filter(l=>/^\s*```/.test(l)).length%2)out.push('```');return out.join('\n');}
 function dyCard(x){
   const c=dcatCol(x.cat),tags=dTags(x);
-  return`<article class="dy" style="--c:${esc(c)}" data-did="${esc(x.id)}" tabindex="0">
-    <div class="dy-h">${x.cat?`<span class="chip" style="--c:${esc(c)}">${esc(x.cat)}</span>`:''}<time>${fmtDate(x.date)}</time>${x.pin?'<span class="pin" title="Fissato">●</span>':''}</div>
+  return`<article class="dy" style="--c:${cc(esc(c))}" data-did="${esc(x.id)}" tabindex="0">
+    <div class="dy-h">${x.cat?`<span class="chip" style="--c:${cc(esc(c))}">${esc(x.cat)}</span>`:''}<time>${fmtDate(x.date)}</time>${x.pin?'<span class="pin" title="Fissato">●</span>':''}</div>
     <h3>${esc(x.title||'Senza titolo')}</h3>
     ${x.body?`<div class="dy-body md">${md(dyPrev(x.body))}</div>`:''}
     ${tags.length?`<div class="dy-tags">${tags.map(t=>`<button class="tag" type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
@@ -1628,12 +1631,12 @@ function renderDiary(){
   const all=S.diary,now=new Date(),wk=new Date(now);wk.setDate(now.getDate()-6);const wks=isoDay(wk);
   const week=all.filter(x=>String(x.date||'')>=wks).length,streak=dStreak();
   const used=new Set(all.map(x=>x.cat).filter(Boolean)).size;
-  $('#dy-stats').innerHTML=[[all.length,'Appunti in totale','var(--dy)'],[week,'Negli ultimi 7 giorni','#fff'],[streak,streak===1?'Giorno di fila':'Giorni di fila','var(--cpg)'],[used,'Categorie usate','var(--mut)']].map(([n,l,c])=>`<div class="stat static" style="--c:${c}"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#dy-stats').innerHTML=[[all.length,'Appunti in totale','var(--dy)'],[week,'Negli ultimi 7 giorni','var(--ink)'],[streak,streak===1?'Giorno di fila':'Giorni di fila','var(--cpg)'],[used,'Categorie usate','var(--mut)']].map(([n,l,c])=>`<div class="stat static" style="--c:${cc(c)}"><b>${n}</b><span>${l}</span></div>`).join('');
   const last=all.slice().sort((a,b)=>(b.created||0)-(a.created||0))[0];
   $('#dy-sum').innerHTML=all.length?`${week?`Negli ultimi 7 giorni hai annotato <b>${week} ${plural(week,'cosa','cose')}</b>.`:'Questa settimana non hai ancora annotato niente.'}${last?` L'ultima: <b>${esc(last.title||'senza titolo')}</b>${last.cat?` in ${esc(last.cat)}`:''}.`:''}`:'Annota quello che impari al lavoro: comandi, procedure, consigli, errori da non ripetere. Tutto diviso per macrocategorie e sempre ricercabile.';
   const counts=new Map();all.forEach(x=>counts.set(x.cat||'',(counts.get(x.cat||'')||0)+1));
   const cats=cfg().dcats.slice();for(const k of counts.keys())if(k&&!cats.some(c=>c.n===k))cats.push({n:k,c:'#9a9aa3'});
-  $('#dy-cats').innerHTML=`<button class="dc${!S.df.cat?' on':''}" data-dc="" style="--c:var(--dy)"><i></i><span>Tutte</span><b>${all.length}</b></button>`+cats.map(c=>`<button class="dc${S.df.cat===c.n?' on':''}" data-dc="${esc(c.n)}" style="--c:${esc(c.c)}"><i></i><span>${esc(c.n)}</span><b>${counts.get(c.n)||0}</b></button>`).join('')+`<button class="dc dc-m" id="dy-cm" type="button">${ico('tag')}<span>Gestisci categorie</span></button>`;
+  $('#dy-cats').innerHTML=`<button class="dc${!S.df.cat?' on':''}" data-dc="" style="--c:var(--dy)"><i></i><span>Tutte</span><b>${all.length}</b></button>`+cats.map(c=>`<button class="dc${S.df.cat===c.n?' on':''}" data-dc="${esc(c.n)}" style="--c:${cc(esc(c.c))}"><i></i><span>${esc(c.n)}</span><b>${counts.get(c.n)||0}</b></button>`).join('')+`<button class="dc dc-m" id="dy-cm" type="button">${ico('tag')}<span>Gestisci categorie</span></button>`;
   $('#dy-tagf').innerHTML=S.df.tag?`<button class="tag on" type="button" data-untag>#${esc(S.df.tag)} ×</button>`:'';
   if(!S.ready)return;
   const list=dFiltered();const g=$('#dy-list');
@@ -1679,7 +1682,7 @@ function diaryModal(x){
   openModal(`<div class="mh"><h2>${isNew?'Nuovo appunto':'Appunto'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div style="display:grid;gap:14px">
     <input id="dm-title" placeholder="Cosa hai imparato? Es. Come si fa il rebase su Git" value="${esc(d.title)}" maxlength="160" style="font-size:20px;font-weight:700" ${isNew?'autofocus':''} aria-label="Titolo">
-    <div class="f"><span>Macrocategoria</span><div class="chips" id="dm-cat">${cats.map(c=>`<label style="--c:${esc(c.c)}"><input type="radio" name="dcat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}</div></div>
+    <div class="f"><span>Macrocategoria</span><div class="chips" id="dm-cat">${cats.map(c=>`<label style="--c:${cc(esc(c.c))}"><input type="radio" name="dcat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}</div></div>
     <div class="form"><label class="f"><span>Data</span><input type="date" id="dm-date" value="${esc(d.date||isoDay())}"></label>
       <label class="f two"><span>Tag (separati da virgola)</span><input id="dm-tags" list="dm-tl" value="${esc(d.tags.join(', '))}" placeholder="es. git, excel, cliente-rossi"><datalist id="dm-tl">${allTags.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label></div>
     <div class="seg" id="dm-mode" style="justify-self:start"><button data-v="w" type="button" class="on">Scrivi</button><button data-v="p" type="button">Anteprima</button></div>
@@ -1948,18 +1951,17 @@ function dlJobs(){const el=$('#dl-jobs');if(!el)return;
   el.querySelectorAll('[data-dlx]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST','api/yt/retry',{jid:b.dataset.dlx,nuova:true});}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
 }
 async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();}catch(e){}}
-/* ---------- Tocco cyberpunk: frasi originali per sezione e «Bit», la mascotte a pixel ---------- */
+/* ---------- Frasi della sezione (malinconiche, scritte per Capri) e «Sbaffo», lo scarabocchio ---------- */
 const CPL={
-  oggi:['Sistemi online. Neon accesi.','Il chip è caldo, la giornata pure.','Nessun daemon in vista: si parte.','Connessione stabile. Tu un po\' meno?','La città non dorme. Tu sì, ogni tanto.'],
-  ticket:['Ogni ticket chiuso è un firewall in meno.','Lavori in coda. Il deck è pronto.','Priorità alta, caffeina pure.','Un problema alla volta, a 60 fps.'],
-  wishlist:['Cromature in attesa di crediti.','Desideri salvati in memoria non volatile.','Prima il prezzo, poi l\'upgrade.'],
-  finanze:['Ogni credito lascia una traccia.','Conta i crediti prima che lo faccia qualcun altro.','Il bilancio non mente. Quasi mai.'],
-  diary:['La memoria è il backup migliore.','Scrivi adesso: i ricordi si frammentano.','Log personale, cifratura emotiva.'],
-  musica:['Volume su, città in sottofondo.','Colonna sonora per le corse notturne.','Bassi profondi, pensieri leggeri.'],
-  calendario:['Il tempo è l\'unica risorsa senza mercato nero.','Scadenze sincronizzate con la rete.','Il futuro è già in agenda.'],
-  note:['Frammenti di dati, ordinati a mano.','Appunti volanti nella rete.','Pensieri in RAM: salvali prima del riavvio.'],
+  oggi:['Un giorno alla volta, va bene così.','Anche oggi il cielo è grigio chiaro.','Piano. Nessuno ti corre dietro.','Il caffè si fredda, i pensieri no.','Se va storto, domani si ricomincia.'],
+  ticket:['Le cose da fare non scappano. Purtroppo.','Una alla volta, senza fretta.','Spunta qualcosa e respira.','Anche un passo piccolo è un passo.'],
+  diary:['Scrivi, prima che diventi nebbia.','Le parole restano quando il resto passa.','Qui puoi essere sincero.'],
+  musica:['Metti le cuffie e lascia fuori il mondo.','Una canzone per la strada di casa.','Il volume giusto per non pensare.'],
+  calendario:['I giorni passano anche se non li guardi.','Ogni casella è una piccola promessa.','Il tempo va piano, poi tutto insieme.'],
+  note:['Pensieri sparsi, appoggiati qui.','Scarabocchi che un giorno serviranno.','Meglio scriverlo che dimenticarlo.'],
+  libri:['Un capitolo e poi a dormire. Forse.','Le pagine aspettano, pazienti.','Leggere è stare altrove per un po\'.'],
 };
-const CPBIT=['Bip. Sono Bit, vivo nel chip.','Tutto sincronizzato, capo.','Ho fatto il backup? Sì. Due volte.','Niente glitch qui. Quasi.','Ricordati di bere acqua, netrunner.','Se mi tocchi ancora vado in overclock.','Ping… pong. Sei ancora connesso.','Neon carichi al 100%.'];
+const CPBIT=['…ciao.','Sono Sbaffo. Uno scarabocchio, più o meno.','Tutto salvato. Anche i pensieri storti.','Hai bevuto un po\' d\'acqua?','Piano, sono fatto a matita.','È già sera? Ah, no.','Va tutto bene. Più o meno.','Se ti serve, sono qui nell\'angolo.'];
 function cpLines(){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate();
   Object.entries(CPL).forEach(([v,L],i)=>{const h=document.querySelector(`#v-${v} .hero-top>div:first-child h1`);if(!h)return;let p=h.parentNode.querySelector('.cp-line');
     if(!p){p=document.createElement('p');p.className='cp-line';h.after(p);}p.textContent=L[(k+i)%L.length];});}
@@ -1990,7 +1992,7 @@ function renderMusic(){
     html=head(a.cv,'Album',a.al,`${esc(a.a)}${a.y?' · '+esc(a.y):''} · ${tot(a.tr)}`,a.tr.map(t=>t.i),a.al)+rows(a.tr,'sel',true);}
   else if(sel&&sel.k==='artist'){const ar=muArtists(MU.lib).find(x=>x.a===sel.id);if(!ar){MU.sel=null;return renderMusic();}
     const als=muAlbums(ar.tr);
-    const ag=((gDoc().art||{})[artMain(ar.a).toLowerCase()]||{}),gb=LOCAL?`<button class="btn ghost" data-ma="${A(()=>genrePick({artista:ar.a,title:ar.a,cur:ag.g}))}"><i class="gn-dot" style="--c:${esc(gFam(ag.g).c)}"></i>${ag.g?esc(gFam(ag.g).n):'Scegli il genere'}${ag.src==='ia'?' <small>(stimato)</small>':''}</button>`:'';
+    const ag=((gDoc().art||{})[artMain(ar.a).toLowerCase()]||{}),gb=LOCAL?`<button class="btn ghost" data-ma="${A(()=>genrePick({artista:ar.a,title:ar.a,cur:ag.g}))}"><i class="gn-dot" style="--c:${cc(esc(gFam(ag.g).c))}"></i>${ag.g?esc(gFam(ag.g).n):'Scegli il genere'}${ag.src==='ia'?' <small>(stimato)</small>':''}</button>`:'';
     html=head(ar.cv,'Artista',ar.a,`${tot(ar.tr)} · ${als.length} ${plural(als.length,'album','album')}`,ar.tr.map(t=>t.i),ar.a,gb)+(als.length>1?`<div class="mu-grid" style="margin-bottom:18px">${als.map(a=>albumCard(a,A)).join('')}</div>`:'')+rows(ar.tr,'sel');}
   else if(sel&&sel.k==='trash'){const del=muDeleted(),ids=Object.keys(del).sort((a,b)=>(del[b].at||0)-(del[a].at||0));
     html=`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;renderMusic();})}">‹ Indietro</button><div class="mu-head"><div><p class="mini">Eliminati da Capri</p><h2>Cestino</h2><p>${ids.length} ${plural(ids.length,'brano','brani')} · dopo 30 giorni spariscono per sempre dai dispositivi</p></div></div>`+
@@ -2021,11 +2023,11 @@ function renderMusic(){
   else if(MU.tab==='artisti'){const ars=muArtists(muFilter(MU.lib));html=`<div class="mu-list mu-art">${ars.slice(0,MU.limit).map(x=>`<button data-ma="${A(()=>{MU.sel={k:'artist',id:x.a};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(x.cv)}<b>${esc(x.a)}</b><span>${x.tr.length} ${plural(x.tr.length,'brano','brani')}</span></button>`).join('')}</div>`;}
   else{const pls=muPls(),rec=mRecent();
     html=`<div class="mu-grid">${[{id:'likes',name:'Mi piace',ids:[...L]},...(rec.length?[{id:'recent',name:'Ascoltati di recente',ids:rec}]:[]),...pls].map(pl=>{const tr=(pl.ids||[]).map(i=>MU.by[i]).filter(Boolean);
-      return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo(0,0);})}">${pl.id==='likes'?`<span class="mcv" style="background:linear-gradient(135deg,var(--cpp),#5b1bff);color:#fff">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
+      return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'pl',id:pl.id};MU.limit=200;renderMusic();scrollTo(0,0);})}">${pl.id==='likes'?`<span class="mcv" style="background:linear-gradient(135deg,var(--cpp),var(--cpv));color:var(--on)">${ico('heart')}</span>`:mcv(cvId(tr))}<b>${esc(pl.name)}</b><span>${tr.length} ${plural(tr.length,'brano','brani')}</span></button>`;}).join('')}
       ${Object.entries(MUAUTO).map(([k,a])=>{const n=a.ids().length;if(!n&&(k==='dups'||k==='offline'))return'';return `<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'auto',id:k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-${k}">${ico({added:'plus',top:'star',never:'search',offline:'down',dups:'grid'}[k])}</span><b>${a.name}</b><span>${n} ${plural(n,'brano','brani')}</span></button>`;}).join('')}
       ${LOCAL?(()=>{const al=(CACHE.music&&CACHE.music.get('alarm'))||{};return `<button class="mu-card" data-ma="${A(alarmModal)}"><span class="mcv mu-auto mu-auto-alarm">${ico('bell')}</span><b>Sveglia</b><span>${al.on?'Alle '+esc(al.ora||'07:00'):'Spenta'}</span></button>`;})():''}
       <button class="mu-card" data-ma="${A(()=>{MU.sel={k:'stats'};renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto mu-auto-stats">${ico('chart')}</span><b>Statistiche</b><span>Cosa ascolti di più</span></button>
-      ${muGenres(MU.lib).filter(g=>g.tr.length>=2).map(g=>`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'genre',id:g.k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto gn-cv" style="--c:${esc(g.c)}"><b>${esc(g.n)}</b></span><b>${esc(g.n)}</b><span>${g.tr.length} ${plural(g.tr.length,'brano','brani')}</span></button>`).join('')}
+      ${muGenres(MU.lib).filter(g=>g.tr.length>=2).map(g=>`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'genre',id:g.k};MU.limit=200;renderMusic();scrollTo(0,0);})}"><span class="mcv mu-auto gn-cv" style="--c:${cc(esc(g.c))}"><b>${esc(g.n)}</b></span><b>${esc(g.n)}</b><span>${g.tr.length} ${plural(g.tr.length,'brano','brani')}</span></button>`).join('')}
       <button class="mu-card" data-ma="${A(()=>plNew())}"><span class="mcv" style="background:var(--p2)">${ico('plus')}</span><b>Nuova playlist</b><span>Crea una raccolta</span></button>
       ${Object.keys(muDeleted()).length?`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'trash'};renderMusic();scrollTo(0,0);})}"><span class="mcv" style="background:var(--p2)">${ico('trash')}</span><b>Cestino</b><span>${Object.keys(muDeleted()).length} eliminati</span></button>`:''}</div>`;}
   body.innerHTML=html;muCovers(body);
@@ -2164,7 +2166,7 @@ const OFF={
 };
 /* ---------- playlist automatiche ---------- */
 /* ---------- generi (calcolati dal tablet: tag del file, MusicBrainz, IA locale; scelte a mano) ---------- */
-const GEN_DEF=[['trap','Trap e drill','#8b5cf6'],['hiphop','Hip hop e rap','#4d8dff'],['metal','Metal','#b0b0b8'],['punk','Punk','#ff7a2e'],['house','House e techno','#00e5b0'],['elettronica','Elettronica e dance','#22d3ee'],['lofi','Lo-fi e chill','#94a3b8'],['latin','Latin e reggaeton','#ffd23f'],['reggae','Reggae','#3dff9a'],['rnb','R&B e soul','#c084fc'],['jazz','Jazz e blues','#e0a458'],['classica','Classica','#f5f5f7'],['colonne','Colonne sonore','#7dd3fc'],['cantautori','Cantautori','#fb7185'],['folk','Folk e country','#a3e635'],['indie','Indie e alternative','#ffb547'],['rock','Rock','#ff2d55'],['pop','Pop','#ff4fd8']].map(([k,n,c])=>({k,n,c}));
+const GEN_DEF=[['trap','Trap e drill','#8b5cf6'],['hiphop','Hip hop e rap','#4d8dff'],['metal','Metal','#b0b0b8'],['punk','Punk','#ff7a2e'],['house','House e techno','#00e5b0'],['elettronica','Elettronica e dance','#22d3ee'],['lofi','Lo-fi e chill','#94a3b8'],['latin','Latin e reggaeton','#ffd23f'],['reggae','Reggae','var(--cpg)'],['rnb','R&B e soul','#c084fc'],['jazz','Jazz e blues','#e0a458'],['classica','Classica','#f5f5f7'],['colonne','Colonne sonore','#7dd3fc'],['cantautori','Cantautori','#fb7185'],['folk','Folk e country','#a3e635'],['indie','Indie e alternative','var(--og)'],['rock','Rock','#ff2d55'],['pop','Pop','#ff4fd8']].map(([k,n,c])=>({k,n,c}));
 const gDoc=()=>((CACHE.music&&CACHE.music.get('generi'))||{});
 const gFams=()=>{const f=gDoc().fam;return Array.isArray(f)&&f.length?f:GEN_DEF;};
 const gFam=k=>gFams().find(f=>f.k===k)||{k,n:k||'Senza genere',c:'#55555c'};
@@ -2176,7 +2178,7 @@ function muGenres(list){const m=new Map();for(const t of list){const g=muGenre(t
 /* scegli il genere a mano per un artista o un brano (vuoto = torna automatico) */
 function genrePick({artista,id,title,cur}){
   openModal(`<div class="mh"><h2>Genere</h2><button class="x" data-close aria-label="Chiudi">×</button></div><p class="mini" style="margin-top:0">${esc(title||'')}${artista?' · vale per tutti i suoi brani':''}</p>
-    <div class="gn-pick">${gFams().map(f=>`<button class="btn${f.k===cur?' on':''}" data-gk="${esc(f.k)}" type="button" style="--c:${esc(f.c)}"><i></i>${esc(f.n)}</button>`).join('')}</div>
+    <div class="gn-pick">${gFams().map(f=>`<button class="btn${f.k===cur?' on':''}" data-gk="${esc(f.k)}" type="button" style="--c:${cc(esc(f.c))}"><i></i>${esc(f.n)}</button>`).join('')}</div>
     <div class="mf"><button class="btn ghost" data-gk="" type="button">Torna automatico</button><span class="sp"></span><button class="btn pri" data-close type="button">Chiudi</button></div>`);
   DLG.querySelectorAll('[data-gk]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await dlApi('POST','api/generi',{artista,id,g:b.dataset.gk});closeModal();toast(b.dataset.gk?'Genere: '+gFam(b.dataset.gk).n:'Genere di nuovo automatico','ok');}catch(e){toast(errMsg(e),'err');b.disabled=false;}});}
 const MUAUTO={
@@ -2244,7 +2246,7 @@ async function partyModal(){let st={};try{st=await dlApi('GET','api/festa');}cat
   const draw=()=>{const lan=PT.url;
     DLG.querySelector('#pt-b').innerHTML=PT.on?`<div class="pt-code">${esc(PT.code)}</div>
       <p style="text-align:center;margin:0 0 14px">Gli ospiti, collegati al <b>Wi-Fi di casa</b>, aprono<br><b class="pt-url">${esc(lan||'http://<indirizzo del tablet>:8081/festa')}</b><br>e scrivono questo codice.</p>
-      ${partyIsMine()?'<p class="mini" style="text-align:center">Le canzoni chieste finiscono nella coda di <b>questo dispositivo</b>, una dopo l\'altra dopo quella che suona.</p>':'<p class="mini" style="text-align:center;color:#ff2e93">La musica della festa suona su un altro dispositivo. Per farla suonare qui, spegni e riaccendi la festa da questo.</p>'}
+      ${partyIsMine()?'<p class="mini" style="text-align:center">Le canzoni chieste finiscono nella coda di <b>questo dispositivo</b>, una dopo l\'altra dopo quella che suona.</p>':'<p class="mini" style="text-align:center;color:var(--cpp)">La musica della festa suona su un altro dispositivo. Per farla suonare qui, spegni e riaccendi la festa da questo.</p>'}
       ${(st.req||[]).length?`<div class="pt-req"><b>Chieste finora</b>${st.req.slice(-8).reverse().map(r=>`<div>${esc(r.t)} <span class="mini">${r.by?'· '+esc(r.by):''}</span></div>`).join('')}</div>`:''}`
       :`<p style="margin:0 0 6px">Chi è a casa tua può chiedere canzoni dal proprio telefono: apre una pagina sul Wi-Fi, scrive un codice e sceglie dalla tua musica. Non vede nient'altro di Capri.</p><p class="mini">La festa dura al massimo 8 ore. Le canzoni suonano su questo dispositivo.</p>`;
     DLG.querySelector('#pt-go').textContent=PT.on?'Finisci la festa':'Inizia la festa';};
@@ -2272,7 +2274,7 @@ function muGenreStats(){const p=mPlays(),ids=p.ids||{},gm=p.gm||{};const lib=muG
   const up=rtot>=15&&ptot>=15?Object.entries(rec).map(([g,n])=>[g,n/rtot-(prev[g]||0)/ptot]).sort((a,b)=>b[1]-a[1])[0]:null;
   return `<div class="ms-c gn-st"><h3>I tuoi generi</h3>
     <p class="gn-love">Il genere che ascolti di più è <b style="color:${esc(gFam(top[0][0]).c)}">${esc(gFam(top[0][0]).n)}</b>: ${pct(top[0][1])}% dei tuoi ascolti.</p>
-    ${top.slice(0,8).map(([g,n])=>`<div class="ms-a"><span>${esc(gFam(g).n)}</span><i style="width:${n/mx*100}%;background:${esc(gFam(g).c)}"></i><b>${pct(n)}%</b></div>`).join('')}
+    ${top.slice(0,8).map(([g,n])=>`<div class="ms-a"><span>${esc(gFam(g).n)}</span><i style="width:${n/mx*100}%;background:${cc(esc(gFam(g).c))}"></i><b>${pct(n)}%</b></div>`).join('')}
     <ul class="gn-notes">${rTop&&rTop[0]!==top[0][0]?`<li>Ultimamente però ascolti soprattutto <b>${esc(gFam(rTop[0]).n)}</b>.</li>`:''}
       ${up&&up[1]>.08?`<li>In crescita questo mese: <b>${esc(gFam(up[0]).n)}</b> (+${Math.round(up[1]*100)} punti).</li>`:''}
       ${neglect?`<li>Hai ${neglect.tr.length} brani di <b>${esc(neglect.n)}</b> ma li ascolti poco: <button class="tag" type="button" data-ma-gen="${esc(neglect.k)}">riascoltali</button></li>`:''}</ul></div>`;}
@@ -2691,7 +2693,7 @@ function calEvents(from,to){
     add(k.due,{k:'t',o:0,c:k.due<t?'var(--u4)':c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
     if(k.rep&&REP[k.rep]){let d=k.due;for(let i=0;i<60;i++){d=addPeriod(d,+k.rep.slice(1)||1,k.rep[0]);if(d>to)break;add(d,{k:'t',o:0,c,ghost:true,l:'↻ '+(k.title||'Ticket'),s:'si ripete',a:()=>ticketModal(k)});}}}
   for(const x of S.diary){const d=String(x.date||'').slice(0,10);if(d)add(d,{k:'d',o:2,c:'var(--dy)',l:'📒 '+(x.title||'Appunto'),s:'',a:()=>diaryModal(x)});}
-  for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'#ffb020',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
+  for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'var(--og)',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
   for(const d in ev)ev[d].sort((a,b)=>a.o-b.o||(b.late?1:0)-(a.late?1:0));
   return ev;
 }
@@ -2706,14 +2708,14 @@ function renderCal(){
     const e=ev[d]||[],out=d.slice(0,7)!==S.calMonth;
     return`<button class="cday${out?' out':''}${d===t?' today':''}${d===S.calSel?' sel':''}" data-cd="${d}" type="button" aria-label="${esc(DAYF.format(new Date(d+'T12:00')))}${e.length?`, ${e.length} ${plural(e.length,'evento','eventi')}`:''}">
       <span class="n">${+d.slice(8)}</span>
-      ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${x.c}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
-      ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i style="--c:${x.c}"></i>`).join('')}</span>`:''}</button>`;}).join('');
+      ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${cc(x.c)}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
+      ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i style="--c:${cc(x.c)}"></i>`).join('')}</span>`:''}</button>`;}).join('');
   const inMonth=Object.entries(ev).filter(([d])=>d.slice(0,7)===S.calMonth),nT=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='t'&&!x.ghost).length,0),nP=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='p').length,0);
   const nR=inMonth.reduce((s2,[,e])=>s2+e.filter(x=>x.k==='r').length,0);
   $('#c-sum').innerHTML=`In ${esc(MONTHF.format(first).split(' ')[0])}: <b>${nT}</b> ${plural(nT,'ticket in scadenza','ticket in scadenza')}${nR?` e <b>${nR}</b> ${plural(nR,'ricorrenza','ricorrenze')}`:''}.`;
   // giorno scelto
   const sd=S.calSel,se=calEvents(sd,sd)[sd]||[];
-  const rows=se.map(x=>`<button class="rowi" data-ca="${A(x.a)}" style="--c:${x.c}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`);
+  const rows=se.map(x=>`<button class="rowi" data-ca="${A(x.a)}" style="--c:${cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`);
   const rel=daysTo(sd);
   $('#c-day').innerHTML=`<h2>${ico('cal')}<span style="text-transform:capitalize">${esc(DAYF.format(new Date(sd+'T12:00')))}</span></h2>
     <p class="mini" style="margin:-8px 0 12px">${rel===0?'Oggi':rel===1?'Domani':rel===-1?'Ieri':rel>0?`Tra ${rel} giorni`:`${-rel} giorni fa`}</p>
@@ -2893,17 +2895,18 @@ function backupData(){
 $('#menu-btn').onclick=()=>{
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   openModal(`<div class="mh"><h2>Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
-  <p class="mut small" style="margin-top:0">Collegato come <b style="color:#fff">${esc(EMAIL)}</b></p>
+  <p class="mut small" style="margin-top:0">Collegato come <b style="color:var(--ink)">${esc(EMAIL)}</b></p>
   <div class="menu">
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn ic-m" id="m-name-ok" type="button" aria-label="Salva nome">${ico('check')}<span class="bl">Salva nome</span></button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
+    <button class="btn" id="m-tema" type="button">${ico('moon')}<span>Tema: ${TEMA_L[temaGet()]}</span></button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
     <button class="btn" id="m-fx" type="button">${ico('chart')}Fluidità: ${FX.lite?'modalità leggera':'completa'}${FX.mode==='auto'?' (automatica)':''}</button>
     ${NATIVE?'':`<button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
-    ${LOCAL?`<button class="btn" id="m-claude" type="button">✳ Claude (connettore e mascotte)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-claude" type="button">${ico('masc')}Claude (connettore)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -2917,6 +2920,7 @@ $('#menu-btn').onclick=()=>{
   </div>`);
   $('#m-name-ok').onclick=async()=>{const n=$('#m-name').value.trim();await put('config/main',{...(S.cfg||{}),...cfg(),name:n});toast('Nome salvato','ok');renderOggi();};
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
+  $('#m-tema').onclick=()=>{const o=['auto','l','d'],t=o[(o.indexOf(temaGet())+1)%3];temaSet(t);$('#m-tema span').textContent='Tema: '+TEMA_L[t];};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
   {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};const mr=$('#m-rot');if(mr)mr.onclick=()=>{closeModal();rotModal();};}
@@ -3011,7 +3015,7 @@ function fxReport(name,o){const sm=fxSum((o.days||[]).slice(-7));const t=fxTop(o
 const FX_L={auto:'Automatica',on:'Sempre leggera',off:'Sempre completa'};
 async function fxModal(){fxFlush(true);const o=fxRead(),sm=fxSum((o.days||[]).slice(-7)),top=fxTop(o.ev||[]);
   openModal(`<div class="mh"><h2>Fluidità</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
-    <p class="mini" style="margin-top:0">La <b>modalità leggera</b> toglie bagliori, ombre, sfocature e animazioni continue e cambia sezione all'istante. ${FX.lite?`Ora è <b style="color:#3dff9a">attiva</b>${FX.why?' ('+esc(FX.why)+')':''}.`:'Ora è spenta: transizioni morbide tra le sezioni.'}</p>
+    <p class="mini" style="margin-top:0">La <b>modalità leggera</b> toglie bagliori, ombre, sfocature e animazioni continue e cambia sezione all'istante. ${FX.lite?`Ora è <b style="color:var(--cpg)">attiva</b>${FX.why?' ('+esc(FX.why)+')':''}.`:'Ora è spenta: transizioni morbide tra le sezioni.'}</p>
     <div class="mini" style="margin:10px 0 6px">Transizioni tra le sezioni${matchMedia('(pointer:coarse)').matches?' (sul telefono, in automatico, spente: il cambio è istantaneo)':''}</div>
     <div class="seg" id="fx-vt" style="margin-bottom:12px">${[['auto','Automatiche'],['on','Sempre'],['off','Mai']].map(([k,l])=>`<button type="button" data-vt="${k}" class="${fxVTpref()===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="rot-l" id="fx-m">${Object.entries(FX_L).map(([k,l])=>`<button class="rowi${k===FX.mode?' on':''}" data-fm="${k}" type="button"><span class="t">${l}</span>${k===FX.mode?'<span class="s">✓</span>':''}</button>`).join('')}</div>
@@ -3071,7 +3075,7 @@ const SCR={};
    - stati vuoti con la mascotte Bit (al posto dell'icona) e il pulsante giusto
    - pillola della barra delle sezioni che scivola da una voce all'altra
    - lampo neon dal punto toccato sui pulsanti + vibrazione breve su Android */
-function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}">${mcSvg()}</span>`;}
+function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}"><svg class="sb" viewBox="0 0 64 64" aria-hidden="true"><use href="#sb-art"/></svg></span>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-empty]');if(!b)return;const k=b.dataset.empty;
   if(k==='tfreset'){S.tf={status:S.tf.status,cat:'',urg:0,q:'',sort:S.tf.sort,late:false,soon:false,view:S.tf.view};const q=$('#t-q');if(q)q.value='';['#t-cat','#t-urg'].forEach(x=>{const el=$(x);if(el)el.value=x==='#t-urg'?'0':'';});renderTickets();}
   else if(k==='ticket')ticketModal();else if(k==='nota')noteModal();else if(k==='diary')diaryModal();});
@@ -3228,16 +3232,16 @@ async function tabletModal(){
   try{const j=await (await fetch('api/stato/tablet',{cache:'no-store'})).json();const el=$('#tb-st');if(!el)return;
     const b=j.batteria,d=j.disco,row=(k,v,c)=>`<div class="tb-r"><span>${k}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
     const upd=Math.floor((j.ora-j.acceso)/60000),up=upd<60?upd+' min':upd<2880?Math.floor(upd/60)+' ore':Math.floor(upd/1440)+' giorni';
-    el.innerHTML=`<div class="tb">${row('Batteria',b?`${b.pct}%${b.carica?' · in carica':''}`:'— <span class="mini">(installa l\'app Termux:API per vederla)</span>',b&&b.pct<20&&!b.carica?'#ff2e93':'')}
-      ${row('Spazio libero',d?`${fmtB(d.libero)} su ${fmtB(d.totale)}`:'—',d&&d.libero<2*1073741824?'#ff2e93':'')}
-      ${row('Acceso da',up)}${row('Musica',j.musica.ok?`✓ ${j.musica.brani.toLocaleString('it-IT')} brani`:'✗ non risponde',j.musica.ok?'#3dff9a':'#ff2e93')}
+    el.innerHTML=`<div class="tb">${row('Batteria',b?`${b.pct}%${b.carica?' · in carica':''}`:'— <span class="mini">(installa l\'app Termux:API per vederla)</span>',b&&b.pct<20&&!b.carica?'var(--cpp)':'')}
+      ${row('Spazio libero',d?`${fmtB(d.libero)} su ${fmtB(d.totale)}`:'—',d&&d.libero<2*1073741824?'var(--cpp)':'')}
+      ${row('Acceso da',up)}${row('Musica',j.musica.ok?`✓ ${j.musica.brani.toLocaleString('it-IT')} brani`:'✗ non risponde',j.musica.ok?'var(--cpg)':'var(--cpp)')}
       ${row('Dati',`${j.dati.elementi.toLocaleString('it-IT')} elementi · ${fmtB(j.dati.peso)} + allegati ${fmtB(j.dati.allegati)}`)}
       ${row('Ultima copia',j.backup.ultimo?j.backup.ultimo.split('-').reverse().join('/'):'mai','')}
-      ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto':'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'#ff2e93')}
+      ${row('Scarica musica',j.yt&&j.ffmpeg?'✓ pronto':'✗ manca '+(!j.yt?'yt-dlp':'ffmpeg'),j.yt&&j.ffmpeg?'':'var(--cpp)')}
       ${row('Versione',`server ${esc(j.server)}${j.build?' · aggiornato il '+esc(j.build):''}`)}
-      ${j.guardiano?row('Capri Guardiano',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'✓ veglia sul server':'✗ non installato o fermo',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'#3dff9a':'#ffb547'):''}
-      ${j.aggiornamento?row('Aggiornamento automatico',`${j.aggiornamento.on?'✓ acceso':'spento'}${j.aggiornamento.inCorso?' · in corso…':j.aggiornamento.nuova?` · nuova versione ${esc(j.aggiornamento.nuova)}${j.aggiornamento.attesa?' (aspetto: '+esc(j.aggiornamento.attesa)+')':''}`:''}`,j.aggiornamento.on?'#3dff9a':''):''}
-      ${j.aggiornamento&&j.aggiornamento.ultimo?row('Ultimo aggiornamento',`${new Date(j.aggiornamento.ultimo.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(j.aggiornamento.ultimo.msg)}`,j.aggiornamento.ultimo.ok?'':'#ff2e93'):''}
+      ${j.guardiano?row('Capri Guardiano',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'✓ veglia sul server':'✗ non installato o fermo',j.guardiano.visto&&j.ora-j.guardiano.visto<5*60e3?'var(--cpg)':'var(--og)'):''}
+      ${j.aggiornamento?row('Aggiornamento automatico',`${j.aggiornamento.on?'✓ acceso':'spento'}${j.aggiornamento.inCorso?' · in corso…':j.aggiornamento.nuova?` · nuova versione ${esc(j.aggiornamento.nuova)}${j.aggiornamento.attesa?' (aspetto: '+esc(j.aggiornamento.attesa)+')':''}`:''}`,j.aggiornamento.on?'var(--cpg)':''):''}
+      ${j.aggiornamento&&j.aggiornamento.ultimo?row('Ultimo aggiornamento',`${new Date(j.aggiornamento.ultimo.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(j.aggiornamento.ultimo.msg)}`,j.aggiornamento.ultimo.ok?'':'var(--cpp)'):''}
       ${j.ovunque!=null?row('Indirizzo unico',j.ovunque?'✓ acceso (casa e fuori)':'spento (fuori casa solo con Tailscale)'):''}</div>
       ${(j.spegnimenti||[]).length?`<h4 style="margin:16px 0 6px">Spento di recente</h4><div class="tb">${j.spegnimenti.slice(0,6).map(d=>row(new Date(d.da).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),`${d.min<120?d.min+' min':Math.round(d.min/60)+' ore'} · ${esc(d.causa)}`)).join('')}</div>`:''}
       ${(j.guardiano&&j.guardiano.eventi||[]).length?`<h4 style="margin:16px 0 6px">Interventi del Guardiano</h4><div class="tb">${j.guardiano.eventi.slice(0,5).map(e=>row(new Date(e.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),esc(e.t))).join('')}</div>`:''}
@@ -3266,7 +3270,7 @@ function bkDownloadModal(){
 /* Dopo il trasloco sul tablet il vecchio sito avvisa dove si trova Capri adesso */
 function movedBanner(){const m=!LOCAL&&(S.cfg||{}).migratedLocal;if(!m||$('#moved'))return;
   const d=document.createElement('div');d.id='moved';d.className='note-box';
-  d.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:min(560px,calc(100vw - 24px));border-color:#3dff9a;box-shadow:0 0 24px rgba(61,255,154,.25)';
+  d.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:min(560px,calc(100vw - 24px));border-color:var(--cpg);box-shadow:3px 3px 0 var(--ink)';
   d.innerHTML=`<b>Capri ora vive sul tuo tablet</b><br><span class="mini">Questa è la vecchia copia nel cloud e non si aggiorna più. ${m.url?`Apri <a href="${esc(m.url)}">${esc(m.url.replace(/^https:\/\//,''))}</a> (con Tailscale acceso).`:'Apri il nuovo indirizzo con Tailscale acceso.'}</span>`;
   document.body.appendChild(d);}
 function showErr(e){

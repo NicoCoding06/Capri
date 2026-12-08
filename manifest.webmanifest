@@ -5,8 +5,8 @@
   "start_url": "./#oggi",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#08080a",
-  "theme_color": "#08080a",
+  "background_color": "#ebe7de",
+  "theme_color": "#ebe7de",
   "lang": "it",
   "icons": [
     {
