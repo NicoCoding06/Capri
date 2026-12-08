@@ -6,6 +6,11 @@ root = pathlib.Path(__file__).resolve().parent
 shell = (root / 'src/shell.html').read_text()
 app = (root / 'src/app.js').read_text()
 out = shell.replace('/*APP*/', app)
+# grafica: i commenti restano in src/shell.html (spiegano il perché delle regole), ma non viaggiano verso il telefono
+_a = out.index('<style>') + 7; _b = out.index('</style>')
+_css = re.sub(r'/\*.*?\*/', '', out[_a:_b], flags=re.S)
+_css = re.sub(r'\n\s*\n+', '\n', re.sub(r'^[ \t]+', '', _css, flags=re.M))
+out = out[:_a] + _css + out[_b:]
 # Regole di sicurezza del browser (Content-Security-Policy): eseguono solo i file del sito
 # e gli script scritti qui dentro (riconosciuti dalla loro impronta sha256).
 hashes = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()

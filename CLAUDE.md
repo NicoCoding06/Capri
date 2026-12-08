@@ -6,9 +6,8 @@ accenti neon per sezione; tocchi ispirati a Capri di Cyberpunk Edgerunners 2 (ro
 Logo: microchip verde neon con una C (originale; niente marchi o personaggi protetti).
 
 ## Struttura
-- `src/shell.html`: HTML e CSS. Contiene i segnaposto `/*ENGINE*/` e `/*APP*/`.
-- `src/engine.js`: motore delle formule del foglio di calcolo (Finanze → Fogli).
-- `src/app.js`: tutta la logica (Oggi, Ticket, Wishlist, Finanze con Spese/Abbonamenti/Fogli, Diary, Note, notifiche, PC sempre sveglio con Wake Lock).
+- `src/shell.html`: HTML e CSS (i commenti CSS restano qui; `build.py` li toglie dall'index.html servito). Segnaposto `/*APP*/`.
+- `src/app.js`: tutta la logica (Oggi, Ticket, Diary, Note, Libri, Musica, Calendario, notifiche, Wake Lock).
 - `vendor/supabase.js`: copia locale della libreria Supabase (si aggiorna col workflow «Aggiorna libreria Supabase»).
   Il sito non carica codice da siti esterni.
 - `index.html`: GENERATO. Non modificarlo a mano: modifica `src/` e poi esegui `python3 build.py`.
@@ -74,7 +73,7 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   → release `guardiano` (`releases/download/guardiano/capri-guardiano.apk`, NON «latest»: quella resta `thor-app`), firma `guardiano/app/capri-guardiano.keystore`.
 - Generi musicali: il programma musica legge il genere dai tag (`g`, ID3 TCON/numeri v1, Vorbis GENRE, MP4 ©gen/gnre; `gv` rilegge una volta le vecchie cache).
   `server/generi.mjs`: famiglie fisse `FAM` (chiave, nome, colore, regex; copia in `GEN_DEF` di src/app.js), `family()`, `pickFamily()`, prompt IA.
-  `generiRun` per artista principale (`artMain`, uguale al sito): tag se ≥ metà dei brani, poi MusicBrainz `artistTags` (tag/generi dell'artista), poi IA locale;
+  `generiRun` per artista principale (`artMain`, uguale al sito): tag se ≥ metà dei brani, poi MusicBrainz `artistTags` (tag/generi dell'artista);
   doc `music/generi` {fam, art:{k:{a,g,src: tag|mb|ia|manuale|nessuno,raw,at}}, man:{id:g}, ids:{id:g}, at}. Parte da sola quando cambia la libreria
   (`DB.meta.generiLib`). `/api/generi` GET stato, POST {} nuovi, {rifai}, {stop}, {artista,g} o {id,g} (g vuoto = automatico). Avanzamento nell'evento `YT.generi`.
   Sito: schede per genere in Playlist, filtro Genere in Brani, pagina genere (salva come playlist), pulsante genere nella pagina artista, select in Modifica info,
@@ -86,34 +85,10 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (Termux, Termux:Boot, Termux:API, Capri Guardiano), `settings put global settings_enable_monitor_phantom_procs false` + `device_config` max_phantom_processes;
   la lista Samsung «App mai in sospensione» si apre con l'intent `com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY` (activity_type 2) e serve un tocco.
   Alla fine `adb_wifi_enabled 0`. Prova: `CAPRI_TTY=/dev/stdin` e finti `adb`/`am`/`pkg`.
-- Assistente = PRIMA SCHERMATA (vista `capri`, `#v-capri`, solo `LOCAL`; con hash vuoto si apre qui se `capri-mc-start` ≠ '0', altrimenti Oggi;
-  `#mascotte`/`#voce`/`#assistente` → `#capri`; voce «Capri» nella barra; logo in alto: sulla pagina ascolta, altrove ci porta). `mcMount` crea la pagina:
-  orologio, mascotte con orbite, chat (`mcLog`, ultime 8 battute), schede di adesso (`mcCards`: brano, prossimo ticket, Pomodoro, meteo), suggerimenti,
-  barra `.mc-dock` (scrivi + microfono). `mcEnter` all'ingresso e dopo il login: stato voce (Whisper si scalda al tocco del microfono). `mcSay` = battuta + voce,
-  `mcHint` = stato breve. Musica: in locale `muOnline` non dipende dal segnale vecchio; errore → un nuovo tentativo con link nuovo; play bloccato → grande ▶;
-  ripresa dopo 4 h → link nuovo; inizio del brano dopo pre-caricato (Range 256 KB). Proxy: chiude a monte solo su `res.close` non finito.
-  Stati `data-st` idle|listen|think|talk|err. Microfono con Web Audio (ScriptProcessor, VAD: stop dopo ~1,1 s di silenzio, max 15 s) → WAV 16 kHz
-  (`mcDown`, `mcWav`) → `POST /api/voce/ascolta` → Whisper sul tablet (`server/voce.mjs`: whisper-server su 127.0.0.1:8092, `-l it`, si spegne dopo
-  10 min; `prompt` = artisti più ascoltati, playlist, generi, sezioni da `vocePrompt()`). Installazione su richiesta (`/api/voce` POST {attiva}):
-  `server/voce-installa.sh` prova `pkg install whisper-cpp`, altrimenti clona e compila whisper.cpp in `~/capri-dati/voce/whisper.cpp`
-  (`GGML_NO_OPENMP`); modello predefinito `ggml-small-q5_1.bin` (base = «Veloce», {modello}), whisper-server con `-bs 3 -bo 3 -nf -sns -ac 512` (registrazione max ~9 s di voce, stop dopo 1 s di silenzio), acceso per 30 min, thread misurati
-  una volta (`calibrate`, `voce/config.json`);
-  prompt = frase breve e naturale con 3-6 artisti più ascoltati (gli elenchi lunghi peggiorano). Il sito taglia il silenzio iniziale (0,3 s prima della voce),
-  normalizza il volume e aggiunge 0,25 s di silenzio ai lati; soglia = 3,2 × il pezzo più silenzioso, stop dopo 1,3 s di silenzio. Comandi senza IA in `mcRun`: Pomodoro, lettore (pausa/salta/indietro),
-  ticket (`parseQuick`), note, meteo, riepilogo (`morningText`), sezioni, musica (`mcPick`: generi `MC_GEN`, playlist, artisti, album, brani con `mcSim`).
-  Risposte a voce con speechSynthesis (it-IT); `mcUnlock` sblocca audio e voce dentro il tocco (iPhone). Microfono solo in HTTPS.
-  Voce più pulita (7 dic): microfono senza noiseSuppression/autoGainControl (echoCancellation sì), volume a RMS ≈ 0,1 con limite sui picchi,
-  `mcResample` (OfflineAudioContext a 16 kHz + passa-alto 80 Hz; `mcDown` solo di riserva), `mcFix` (solo dopo «metti/suona/riproduci…»: n-grammi fino a 4
-  parole confrontati con artisti/album/playlist/generi via `mcNorm`+`mcLev`, somiglianza ≥ 0,8, ≥ 5 lettere). Modello `turbo` = large-v3-turbo q5_0 (pulsante «Massima», chiede conferma).
-  Prove: finto `whisper-server` (legge `/tmp/fakevoce.txt`), `CAPRI_VOCE_PROVA=1`, Chrome con `--use-file-for-fake-audio-capture`.
-- Claude (7 dic, menu ⋯ → «Claude (connettore e mascotte)», `claudeModal`):
-  connettore MCP `server/mcp.mjs` su `POST /mcp/<token>` (fuori da `api()`: niente cookie/X-Capri, il token è la chiave; serve Funnel/`capri ovunque`),
-  JSON-RPC `initialize|ping|tools/list|tools/call`, notifiche → 202, GET → 405, `Origin` diversa da claude.ai/claude.com → 403, 60 richieste/min.
-  `DB.meta.mcp` {on, h = sha256 del token (il token si mostra una volta), scrivi, aree [ticket,diary,note,letture], log senza contenuti}; `/api/mcp` GET/POST
-  {nuovo|spegni|scrivi|aree}. Strumenti `capri_cerca|recenti|ticket_aperti|aggiungi_ticket|aggiungi_nota` (gli ultimi due solo con `scrivi`);
-  le aggiunte usano `capriAdd` (stessa funzione di Siri, nota «Creato da Claude»). Mascotte: se `mcRun` non capisce e `DB.meta.claude.on`,
-  `POST /api/claude` {testo, ctx: generi/playlist/artisti} → `claudeAsk` (API Anthropic, `claude-haiku-5-5`, chiave in `DB.meta.keys.anthropic`,
-  max 150/giorno, `CAPRI_CLAUDE_URL` per le prove) → {comando} rieseguito con `mcRun(c,1)` oppure {risposta}.
+- Claude (menu ⋯ → «Claude», `claudeModal`): SOLO il connettore MCP `server/mcp.mjs` su `POST /mcp/<token>` (fuori da `api()`: niente cookie/X-Capri,
+  il token è la chiave; serve Funnel/`capri ovunque`), JSON-RPC `initialize|ping|tools/list|tools/call`, notifiche → 202, GET → 405, `Origin` diversa da
+  claude.ai/claude.com → 403, 60 richieste/min. `DB.meta.mcp` {on, h = sha256 del token, scrivi, aree [ticket,diary,note,letture], log senza contenuti};
+  `/api/mcp` GET/POST {nuovo|spegni|scrivi|aree}. Strumenti `capri_cerca|recenti|ticket_aperti|aggiungi_ticket|aggiungi_nota` (`capriAdd`).
 - Aiutanti di Claude Code in `.claude/agents/`: `tester`, `revisore-sicurezza` (solo lettura), `redattore-diario`. Attività programmata
   «Capri controllo settimanale» (lunedì 6:32 ora di Roma, nel cloud): errori di GitHub Actions, novità di yt-dlp e whisper.cpp → issue o PR da approvare.
   «Capri auto-miglioramento» (ogni 2 giorni alle 7:35, nel cloud): 2-4 cicli verifica → miglioramento, push su main solo con prove superate
@@ -137,7 +112,6 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   cache `~/capri-dati/miniature/<id>-<w>.jpg`, `<id>.none` = senza copertina per 1 giorno, `immutable` 30 giorni; `saveCover` → `thumbDrop`).
   Nel sito `muCvUrl(id,w)` e coda `CVQ`/`cvPump` (4 alla volta, 1 mentre l'audio carica: `MU.aLoading` da `loadstart` a `canplay`).
   SSE: battito `{eventType:'PING'}` ogni 20 s; `capri-local.js` riapre il canale se zitto da 50 s o al ritorno in primo piano e manda `RESYNC` → `loadAll()`.
-  Whisper: `{scalda}` al tocco del microfono (non all'ingresso), spento dopo 10 min, `calibrate` automatico 90 s dopo l'avvio/download.
   Ripresa dopo i buchi di rete (`REC`, `recStart/recTry/recStop`, `tabletOk` = fetch `config.js`): su `error` se il tablet non risponde niente salti,
   riprova (2…30 s, ~20 min, subito su online/focus/visibile/▶) e riparte da `MU.lastPos`; guardiano `stallKick` (waiting/stalled > 12 s → ricarica o ripresa).
   Banco di prova: `/tmp/ctest/slowproxy.mjs` (8098 → 8099, `__rate?r=`, `__cut?s=` su 8097) e `blip4.py taglio <s>`.
@@ -156,16 +130,12 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
   (Path=/festa), `festa/api/entra|lib|stato|chiedi`, `festa/cover/<id>`; una richiesta ogni 15 s per IP, 25 per ospite, niente doppioni in 30 min.
   Chi organizza: `/api/festa` GET/POST {on, host} e {ora} (canzone in corso). Le richieste arrivano come SSE `PARTY` e le mette in coda solo il
   dispositivo che ha acceso la festa (`capri-host-id`). Dura al massimo 8 ore.
-- Email → ticket: `server/mail.mjs` (IMAP con TLS e MIME senza librerie). Impostazioni in `DB.meta.mail` {on, host, port, user, pass, allow, every}
-  (la password non torna mai al sito e non entra nelle copie notturne). `/api/mail` GET/POST, {prova} per l'accesso, {ora} per controllare subito.
-  Solo mittenti in `allow`; oggetto → titolo («urgente»/«!!» critica, «!» alta, «oggi»/«domani»/«entro gg/mm», «#Categoria»), testo → descrizione,
-  allegati salvati come quelli del sito. Le email lette vengono segnate come lette. Prova: `CAPRI_IMAP_PROVA=1` usa IMAP senza TLS.
 - Servizi aperti (`server/musicbrainz.mjs`): copertine prima da MusicBrainz + Cover Art Archive (1 richiesta/s, User-Agent Capri), poi YouTube.
   «Riconosci i brani»: `fpcalc` (pkg chromaprint) + AcoustID (chiave in `DB.meta.keys.acoustid`), altrimenti ricerca MusicBrainz per titolo;
   correzioni in `music/meta {ids:{id:{t,a,al,y,mbid,group,release,src}}}`, applicate dal sito in `muSetLib` (file intatti). Endpoint `path/<id>`
   (firmato) del programma musica per l'impronta. `/api/riconosci`, `/api/chiavi` (le chiavi non tornano al sito né entrano nelle copie notturne).
 - Pulisci i nomi (box nella scheda Scarica): `server/nomi.mjs` (`ruleClean` toglie Official Video/Lyrics/HD/numeri di traccia/« - Topic»/VEVO e divide
-  «Artista - Titolo»; nei casi dubbi, se attiva, l'IA locale con `parseIA` che accetta solo parole già presenti nel nome). `/api/nomi` GET stato e
+  «Artista - Titolo»). `/api/nomi` GET stato e
   proposte, POST {} cerca, {applica:[{i,t,a}]} salva in `music/meta` con `src:'pulizia'` (poi «Riconosci» può ancora completarli), {stop}.
   Anche i nuovi download da YouTube perdono queste scritte (`--replace-in-metadata meta_title`).
   Artisti: `splitArtist` (artista principale; «, ; x feat ft» → «(feat. …)» nel titolo; «&/e» divisi solo se la prima parte esiste da sola),
@@ -175,14 +145,14 @@ Logo: microchip verde neon con una C (originale; niente marchi o personaggi prot
 - Leggi dopo (Note → Da leggere, coll `letture`): il server scarica la pagina (`/api/letture`, `letture/raw/<id>`), il sito estrae il testo con
   `vendor/readability.js` (Mozilla, Apache 2.0) e lo ripulisce (`ltClean`: niente script, immagini, stili); lettore con evidenziazioni → Diary (cat «Letture»).
   Siri/Condividi: tipo `link` in `capri_api`. Prova: `CAPRI_LT_PROVA=1` permette link locali.
-- IA locale (`server/ai.mjs`, llama.cpp `llama-server` su 127.0.0.1:8091, si spegne dopo 10 min): modello Qwen2.5 1.5B Instruct Q4_K_M scaricato su
-  richiesta in `~/capri-dati/ia/`. `/api/ia` (stato, {scarica|elimina|on|email|settimana}), `/api/ia/riassumi` ({id} articolo),
-  `/api/ia/settimana` (riepilogo in `ia/settimana`, card «La tua settimana» in Oggi il lunedì). Email lunghe → titolo e «In breve» dall'IA.
-  Prove: `CAPRI_IA_MODEL_URL` e un finto `llama-server`.
 - Un errore imprevisto non ferma più il server (`uncaughtException` registrato nel log); i download grandi usano http/https a flusso.
 - Sezione Manga TOLTA (8 dic, su richiesta; MangaDex è bloccato in Italia da AGCOM, delibera 237/21/CSP): niente `server/manga.mjs`; all'avvio il server
   cancella `$DATI/manga` e la collezione `manga`. Non riproporre fonti di manga non autorizzate né modi per aggirare blocchi.
-- Sezioni tolte su richiesta: Finanze, Wishlist, Podcast e Abitudini (`HABITS_OFF`, notifica «abitudini» spenta in digest.js), (server/podcast.mjs eliminato, cartella puntate liberata all'avvio) (nascoste: i dati restano). Niente pagamenti in calendario, .ics, notifiche e Siri.
+- DIETA (8 dic, chiesta da Nico): TOLTI del tutto assistente/mascotte/pagina «capri» (voce Whisper, `/api/voce`, `/api/claude`), IA locale (`ai.mjs`,
+  `/api/ia/*`, Chiedi a Capri, piano, settimana), email → ticket (`mail.mjs`), Finanze (spese, abbonamenti, fogli, `engine.js`), Wishlist, Abitudini, Podcast.
+  I dati restano nel database (coll spese/abbonamenti/wishlist/habits/sheets) ma il codice non c'è più; al primo avvio il server cancella `$DATI/voce`,
+  `$DATI/ia`, `DB.meta.mail` (con la password), `DB.meta.ia/claude`, `keys.anthropic`, coll `ia`. Siri non accetta più «spesa». NON riproporli senza richiesta.
+  Pulizia nomi e generi: solo regole e MusicBrainz. `S.spese/S.abb/S.habits` restano array vuoti per categorie e riepilogo.
 - `capri-local.js`: imita la parte di Supabase usata dal sito. `config.js` servito dal server = `{local:true}` → in `app.js` `LOCAL` vale true:
   niente Face ID/2FA (l'accesso è già limitato alla rete Tailscale), niente segnale per Supabase, testi locali per musica/Siri/calendario.
   La grafica è la stessa: ogni differenza passa da `LOCAL`. La versione su GitHub Pages continua a funzionare con Supabase.
@@ -292,10 +262,8 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   (sfondi quasi pieni), luci `.amb i` = radial-gradient; transizioni tra sezioni `capri-vt` auto|on|off (auto = spente col dito; menu ⋯ → Fluidità).
   Pulsanti `ic-m` con testo in `<span class="bl">`: sotto 700 px solo icona (aria-label). Controllo: `/tmp/ctest/ovf.py <larghezza>`.
   Nico NON vuole sezioni Video/torrent né «Da guardare» (8 dic).
-- Assistente (8 dic): netrunner olografica ORIGINALE (`mcAvatar()` in mcMount; `mcSvg()` = chip Bit resta per logo e stati vuoti), stati via
-  `.mc[data-st]` + `.av-visor/.av-scan/.av-led`; carattere «ironica da strada» (`MC_TONE`, `mcTone` in `mcDo`, saluti in `mcGreet`; anche in `CLAUDE_SYS`).
-  Non farla somigliare a personaggi di serie o giochi. «qualcosa di <artista/genere>» = N brani a caso (5, o il numero detto: `mcCount`) con `mcSome`:
-  in coda se sta suonando (`mQAdd(id,false,true)` silenzioso), altrimenti partono subito.
+- Grafica ripulita (8 dic): `/tmp/css/dead.py` toglie regole con classi/id inesistenti (tranne `mu-auto-*`, generate al volo), @keyframes doppi
+  (vale l'ultimo) e dichiarazioni sempre sovrascritte dallo stesso selettore più avanti; confronto visivo `/tmp/ctest/vis.py` (vecchio/nuovo).
 - Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,
