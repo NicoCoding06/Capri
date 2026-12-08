@@ -1963,7 +1963,9 @@ function dlCv(){const el=$('#dl-cv');if(!el)return;const c=DL.cv||{};
 async function dlCvLoad(){try{DL.cv=await dlApi('GET','api/covers');dlCv();}catch(e){}}
 function dlResults(){const el=$('#dl-res');if(!el)return;
   const off=r=>/ - Topic$/i.test(r.ch||'')||/official audio|audio ufficiale|\(audio\)/i.test(r.title||'');
-  el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div><div class="dl-rg">`+DL.res.map((r,i)=>`<div class="dlr"><div class="dlr-th"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy">${r.dur?`<em>${dlDur(r.dur)}</em>`:''}${off(r)?'<i>audio ufficiale</i>':''}</div><div class="dlr-tx"><b>${esc(r.title)}</b><small>${esc(r.ch)}</small></div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join('')+'</div>':'';
+  /* già nella libreria? tutte le parole di titolo e artista di un tuo brano compaiono nel titolo (o nel canale) del video */
+  const have=r=>!!dlHave((r.title||'')+' '+(r.ch||'').replace(/ - Topic$/i,''));
+  el.innerHTML=DL.res.length?`<div class="dl-h"><b>Risultati</b><button class="btn ghost sm" id="dl-rx" type="button">Chiudi</button></div><div class="dl-rg">`+DL.res.map((r,i)=>`<div class="dlr"><div class="dlr-th"><img src="api/yt/thumb/${esc(r.id)}" alt="" loading="lazy">${r.dur?`<em>${dlDur(r.dur)}</em>`:''}${off(r)?'<i>audio ufficiale</i>':''}</div><div class="dlr-tx"><b>${esc(r.title)}</b><small>${esc(r.ch)}</small>${have(r)?'<span class="dlr-have">ce l\'hai già</span>':''}</div><button class="btn sm" data-dlr="${i}" type="button">${ico('down')}Scarica</button></div>`).join('')+'</div>':'';
   const x=$('#dl-rx');if(x)x.onclick=()=>{DL.res=[];dlResults();};
   el.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=async()=>{const r=DL.res[+b.dataset.dlr];b.disabled=true;try{await dlApi('POST','api/yt/download',{id:r.id,title:r.title,ch:r.ch,pl:DL.pl||''});b.innerHTML=ico('check')+'In coda';}catch(e){toast(errMsg(e),'err');b.disabled=false;}});
 }
@@ -1974,6 +1976,8 @@ function dlTrack(j){if(!j.end||!MU.lib||!MU.lib.length)return null;const w=x=>ne
   for(const t of MU.lib){if(!t.m||Math.abs(t.m*1000-j.end)>10*60e3)continue;const tw=w(t.t+' '+t.a);let k=0;tw.forEach(v=>{if(jw.has(v))k++;});const sc=k/Math.max(1,tw.size);if(sc>bs){bs=sc;best=t;}}
   return bs>=.5?best:null;}
 /* righe del foglio che sono già nella libreria: tutte le parole della riga (almeno 2) stanno in «titolo + artista» di un brano */
+function dlHave(text){dlDups('');const W=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(v=>v.length>1);const w=new Set(W(text));if(!DL.libW)return null;
+  for(const x of DL.libW.l){if(x.w.size<2)continue;let ok=true;for(const v of x.w)if(!w.has(v)){ok=false;break;}if(ok)return x.t;}return null;}
 function dlDups(text){const L=MU.lib||[];if(!L.length)return[];const W=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(feat|ft|official|audio|video|lyrics?|testo)\b/g,' ').split(/[^a-z0-9]+/).filter(v=>v.length>1);
   if(!DL.libW||DL.libW.n!==L.length){DL.libW={n:L.length,l:L.map(t=>({t,w:new Set(W(t.t+' '+t.a))}))};}
   const out=[];String(text||'').split('\n').forEach((line,n)=>{const w=W(line);if(w.length<2||/^https?:/i.test(line.trim()))return;const hit=DL.libW.l.find(x=>w.every(v=>x.w.has(v)));if(hit)out.push({n,line,t:hit.t});});return out;}
