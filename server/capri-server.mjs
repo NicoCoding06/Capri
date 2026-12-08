@@ -561,8 +561,8 @@ function ytAdd(o) {
 }
 async function ytPump() {
   if (YT.busy) return;
-  const job = YT.jobs.find((j) => j.st === 'coda'); if (!job) return;
-  YT.busy = true;
+  const job = YT.jobs.find((j) => j.st === 'coda'); if (!job) { ytBatchEnd(); return; }
+  YT.busy = true; if (!YT.batchAt) YT.batchAt = now();
   const dir = ytFolder();
   try {
     if (!job.id) {
@@ -620,6 +620,15 @@ async function ytPump() {
   YT.busy = false; ytNotify();
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
   ytPump();
+}
+// fine di un giro di download: se è durato un po' (probabilmente la pagina è chiusa) arriva una notifica sul telefono
+function ytBatchEnd() {
+  if (!YT.batchAt || YT.jobs.some((j) => ['coda', 'cerco', 'scarico', 'converto'].includes(j.st))) return;
+  const from = YT.batchAt; YT.batchAt = 0;
+  const done = YT.jobs.filter((j) => j.end >= from), ok = done.filter((j) => j.st === 'fatto').length, ko = done.length - ok;
+  if (!done.length || now() - from < (+process.env.CAPRI_YT_BATCH || 45000)) return;
+  log('🎵 Download finiti:', ok, 'pronte,', ko, 'non riuscite');
+  pushAll({ title: '🎵 Capri · Download finiti', body: (ok ? `${ok} ${ok === 1 ? 'canzone pronta' : 'canzoni pronte'}` : '') + (ok && ko ? ', ' : '') + (ko ? `${ko} non ${ko === 1 ? 'riuscita' : 'riuscite'}` : ''), tag: 'capri-yt', url: './#musica' }).catch(() => {});
 }
 function ytNotify() { let nomi = null; try { nomi = nomiState(); } catch (e) {} broadcast({ eventType: 'YT', jobs: YT.jobs, covers: CV, ident: ID, nomi, generi: gnState() }); }
 
