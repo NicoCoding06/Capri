@@ -37,7 +37,7 @@ function temaSet(t){try{if(t==='auto')localStorage.removeItem('capri-tema');else
 temaApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaApply);}catch(e){}
 /* colori vivi (categorie, generi, note): mescolati al grigio del tema, così stanno bene su carta e di notte */
 function cc(c){c=String(c||'');return !c||c.startsWith('var(')||c.startsWith('color-mix')?c:`color-mix(in oklab,${c} 58%,var(--gry))`;}
-const URG=[null,{n:'Bassa',c:'var(--u1)'},{n:'Media',c:'var(--u2)'},{n:'Alta',c:'var(--u3)'},{n:'Critica',c:'var(--u4)'}];
+const URG=[null,{n:'Bassa',c:'var(--pr1)',o:'var(--pro1)'},{n:'Media',c:'var(--pr2)',o:'var(--pro2)'},{n:'Alta',c:'var(--pr3)',o:'var(--pro3)'},{n:'Critica',c:'var(--pr4)',o:'var(--pro4)'}];
 const STAT={aperto:'Aperto',corso:'In corso',attesa:'In attesa',fatto:'Completato'};
 const PRIO=[null,{n:'Alta',c:'var(--u4)'},{n:'Media',c:'var(--u2)'},{n:'Bassa',c:'var(--u1)'}];
 const um=u=>`<span class="um" aria-hidden="true">${[1,2,3,4].map(i=>`<i${i<=u?' class="on"':''}></i>`).join('')}</span>`;
@@ -261,7 +261,7 @@ function tFiltered(){
 function tCard(t){
   const ul=t.urg||2,u=URG[ul],c=catOf('tcats',t.cat),done=t.status==='fatto';
   const notes=t.notes||[],last=notes[notes.length-1],n=daysTo(t.due);
-  return`<article class="tk${done?' done':''}" style="--u:${cc(u.c)}" data-id="${esc(t.id)}" tabindex="0">
+  return`<article class="tk u${ul}${done?' done':''}" style="--u:${u.c};--uo:${u.o}" data-id="${esc(t.id)}" tabindex="0">
     <div class="tk-h"><div class="tk-tags"><span class="pill">${um(ul)}${u.n}</span>${t.cat?`<span class="chip" style="--c:${cc(esc(c?c.c:'#9a9aa3'))}">${esc(t.cat)}</span>`:''}<span class="st ${esc(t.status)}">${STAT[t.status]||'Aperto'}</span>${t.rep&&REP[t.rep]?`<span class="st rep" title="Si ripete ${REP[t.rep]}">↻ ${REP[t.rep]}</span>`:''}</div>${countdown(t)}</div>
     <h3>${esc(t.title||'Senza titolo')}</h3>
     ${t.sub&&t.sub.length?(()=>{const k=t.sub.filter(x=>x.ok).length;return `<span class="subp"><i><b style="width:${k/t.sub.length*100}%"></b></i>${k}/${t.sub.length} passi</span>`;})():''}
@@ -320,7 +320,7 @@ function kanbanHtml(){const f=S.tf,q=norm(f.q||'');
   return `<div class="kb">${KBC.map(([k,l],ci)=>{let a=S.tickets.filter(t=>(t.status||'aperto')===k&&ok(t));
     if(k==='fatto')a=a.sort((x,y)=>(y.doneAt||0)-(x.doneAt||0)).slice(0,12);else a=a.sort((x,y)=>(x.due?Date.parse(x.due):9e15)-(y.due?Date.parse(y.due):9e15)||(y.urg||2)-(x.urg||2));
     return `<section class="kb-c" data-kc="${k}"><h3><span>${l}</span><span>${a.length}</span></h3>${a.map(t=>{const n=daysTo(t.due),sb=t.sub&&t.sub.length?` · ${t.sub.filter(x=>x.ok).length}/${t.sub.length}`:'';
-      return `<div class="kb-k" draggable="true" data-kid="${esc(t.id)}" style="--u:${cc(URG[t.urg||2].c)}" role="button" tabindex="0"><b>${esc(t.title||'Senza titolo')}</b><small>${t.due?relDays(n):'senza scadenza'}${sb}${t.cat?' · '+esc(t.cat):''}</small>
+      return `<div class="kb-k" draggable="true" data-kid="${esc(t.id)}" style="--u:${URG[t.urg||2].c}" role="button" tabindex="0"><b>${esc(t.title||'Senza titolo')}</b><small>${t.due?relDays(n):'senza scadenza'}${sb}${t.cat?' · '+esc(t.cat):''}</small>
         <div class="kb-mv">${ci>0?`<button type="button" data-mv="${KBC[ci-1][0]}" aria-label="Sposta in ${KBC[ci-1][1]}">‹ ${KBC[ci-1][1]}</button>`:''}${ci<KBC.length-1?`<button type="button" data-mv="${KBC[ci+1][0]}" aria-label="Sposta in ${KBC[ci+1][1]}">${KBC[ci+1][1]} ›</button>`:''}</div></div>`;}).join('')}</section>`;}).join('')}</div>`;}
 async function moveTicket(t,st){if(!t||(t.status||'aperto')===st)return;
   if(st==='fatto'||(t.status==='fatto')){return toggleDone(t);}
@@ -479,7 +479,7 @@ function ticketModal(t,opt={}){
   <form class="form" id="tf" autocomplete="off">
     <label class="f full"><span>Titolo</span><input name="title" maxlength="200" value="${esc(d.title)}" autofocus required ${isNew?'placeholder="Es. pagare bollo venerdì alle 15 !! #Auto"':''}></label>
     ${isNew?'<div class="qp full" id="t-qp" aria-live="polite"><span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span></div>':''}
-    <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${cc(URG[u].c)}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
+    <div class="f full"><span>Urgenza</span><div class="pick">${[1,2,3,4].map(u=>`<label style="--u:${URG[u].c}"><input type="radio" name="urg" value="${u}" ${(d.urg||2)===u?'checked':''}><b>${um(u)}${URG[u].n}</b></label>`).join('')}</div></div>
     <div class="f full"><span>Macrocategoria${isNew?' <em class="req">scegline una</em>':''}</span><div class="chips" id="t-cat-pick">${cats.map(c=>`<label style="--c:${cc(esc(c.c))}"><input type="radio" name="cat" value="${esc(c.n)}" ${c.n===d.cat?'checked':''}><b>${esc(c.n)}</b></label>`).join('')}<label style="--c:#6f6f7a"><input type="radio" name="cat" value="" ${!isNew&&!d.cat?'checked':''}><b>Nessuna</b></label></div></div>
     <label class="f"><span>Stato</span><select name="status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="f"><span>Scadenza</span><input type="date" name="due" value="${esc(d.due||'')}"></label>
@@ -528,7 +528,7 @@ function ticketModal(t,opt={}){
       if(!p.any){qp.innerHTML='<span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span>';return;}
       const set=(n,v)=>{if(QP.touched.has(n))return;const el=f.querySelector(`[name=${n}]`);if(!el)return;if(el.type==='radio'){const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r)r.checked=true;}else el.value=v;};
       if(p.due)set('due',p.due);if(p.time)set('time',p.time);if(p.urg)set('urg',p.urg);if(p.cat)set('cat',p.cat);if(p.rep)set('rep',p.rep);
-      const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${cc(URG[p.urg].c)}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
+      const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${URG[p.urg].c}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
       qp.innerHTML=`<span class="qp-t">«${esc(p.title||'…')}»</span>${ch.map(x=>`<span class="qp-c">${x}</span>`).join('')}`;});}
   $('#t-snz').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;const inp=$('#tf [name=due]');if(b.dataset.sz==='x'){inp.value='';return;}const base=new Date();base.setDate(base.getDate()+(+b.dataset.sz));inp.value=isoDay(base);});
   const read=()=>{const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;d.time=String(fd.get('time')||'');if(!d.time)delete d.time;d.remBefore=+fd.get('remBefore')||0;if(!d.remBefore)delete d.remBefore;if(isNew&&QP.p&&QP.p.any&&QP.p.title)d.title=QP.p.title;};
@@ -1293,7 +1293,7 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
       <div><span>Carattere</span>${o('font','serif','Libro')}${o('font','sans','Helvetica')}${o('font','mono','Mono')}</div>
       <div><span>Tema</span>${o('th','nero','Nero')}${o('th','seppia','Seppia')}${o('th','carta','Carta')}</div>
       <div><span>Margini</span>${o('mg','0','S')}${o('mg','1','M')}${o('mg','2','L')}</div></div>`;}
-  else if(DUO.tab==='focus'){const tk=fzTickets().slice(0,5);body=`<div class="du-focus">${pmHtml(false)}<div class="du-tk">${tk.map(x=>`<div class="fz-tk" style="--u:${cc(URG[x.urg||2].c)}"><i class="du-u"></i><span>${esc(x.title||'Ticket')}</span></div>`).join('')||'<p class="mini">Niente da fare ✨</p>'}</div></div>`;}
+  else if(DUO.tab==='focus'){const tk=fzTickets().slice(0,5);body=`<div class="du-focus">${pmHtml(false)}<div class="du-tk">${tk.map(x=>`<div class="fz-tk" style="--u:${URG[x.urg||2].c}"><i class="du-u"></i><span>${esc(x.title||'Ticket')}</span></div>`).join('')||'<p class="mini">Niente da fare ✨</p>'}</div></div>`;}
   const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean);
   el.innerHTML=head+`<div class="du-body">${body}</div>`+(pad&&DUO.tab!=='leggi'?'<p class="du-hint">✚ sposta · Ⓐ scegli · Ⓑ lettura · Start schede</p>':'')+nav;}
 function duoSetup(){const k=duoKey();
@@ -1364,7 +1364,7 @@ function renderOggi(){
   const todo=act.slice().sort((a,b)=>(a.due?Date.parse(a.due):9e15)-(b.due?Date.parse(b.due):9e15)||String(a.time||'99').localeCompare(String(b.time||'99'))||(b.urg||2)-(a.urg||2)).slice(0,6);
   /* giro 14: ogni scheda di Oggi si chiude toccando il titolo (resta solo la riga del titolo); la scelta è ricordata su questo dispositivo */
   const shut=oShut(),card=(cl,icon,title,link,inner)=>{const k=icon+':'+String(title).replace(/<[^>]+>/g,'').trim().split(/\s+/)[0];return `<div class="card${shut.has(k)?' shut':''}" style="--c:${cc(cl)}" data-ok="${esc(k)}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}<button class="o-fold" type="button" aria-label="Chiudi o apri la scheda" aria-expanded="${!shut.has(k)}"></button></h2>${inner}</div>`;};
-  const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${cc(URG[t.urg||2].c)}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${cc(URG[t.urg||2].c)}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}${esc(t.title)}</span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
+  const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${URG[t.urg||2].c}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${URG[t.urg||2].c}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}${esc(t.title)}</span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
   const pins=S.notes.filter(n=>n.pin).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,3);
   const cNotes=card('var(--nt)','note','Note fissate',['#note','Tutte'],pins.length?`<div class="onotes">${pins.map(n=>nCard(n,true)).join('')}</div>`:`<p class="mini">Fissa una nota per vederla qui.</p><button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>noteModal(null))}">${ico('plus')}Nuova nota</button>`);
   const dl=S.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0)).slice(0,3),stk=dStreak();
@@ -1472,7 +1472,7 @@ function ticketStats(){const T=S.tickets,now=Date.now(),wk=d=>{const x=new Date(
     <div class="st-cat">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const c=catOf('tcats',k);return `<div><span>${esc(k)}</span><i style="--w:${n/cmx*100}%;--c:${cc(esc(c?c.c:'#9a9aa3'))}"></i><b>${n}</b></div>`;}).join('')||'<p class="mini">Nessun ticket aperto 🎉</p>'}</div>
     <h3 class="st-h">Il giorno in cui chiudi di più: <b style="color:var(--cpg)">${['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'][best]}</b></h3>
     <div class="st-dow">${day.map((n,i)=>`<div><i style="height:${n/dmx*100}%"></i><small>${'LMMGVSD'[i]}</small></div>`).join('')}</div>
-    ${oldest.length?`<h3 class="st-h">Aperti da più tempo</h3><div class="rows">${oldest.map(t=>`<button class="rowi" data-sto="${esc(t.id)}" style="--c:${cc(URG[t.urg||2].c)}" type="button"><span class="dot"></span><span class="t">${esc(t.title)}</span><span class="s">da ${Math.round((now-t.created)/864e5)} giorni</span></button>`).join('')}</div>`:''}`);
+    ${oldest.length?`<h3 class="st-h">Aperti da più tempo</h3><div class="rows">${oldest.map(t=>`<button class="rowi" data-sto="${esc(t.id)}" style="--c:${URG[t.urg||2].c}" type="button"><span class="dot"></span><span class="t">${esc(t.title)}</span><span class="s">da ${Math.round((now-t.created)/864e5)} giorni</span></button>`).join('')}</div>`:''}`);
   DLG.querySelectorAll('[data-sto]').forEach(b=>b.onclick=()=>{const t=S.tickets.find(x=>x.id===b.dataset.sto);if(t)ticketModal(t);});
 }
 $('#t-statsb').onclick=()=>ticketStats();
@@ -2474,11 +2474,13 @@ AU.loop=true;MU.lastT=0;MU.userSeek=0;MU.wrapAt=0;
 {const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
   Object.defineProperty(AU,'currentTime',{configurable:true,get(){return d.get.call(this);},set(v){MU.userSeek=Date.now();d.set.call(this,v);}});}
 function mWrapCheck(c){const d=AU.duration,last=MU.lastT;
-  if(!(d>4&&isFinite(d))||last<d-3||c>last-1||Date.now()-MU.userSeek<1500||Date.now()-MU.wrapAt<1500)return false;
+  if(!(d>4&&isFinite(d))||last<d-Math.min(8,d/3)||c>last-1||Date.now()-MU.userSeek<1500||Date.now()-MU.wrapAt<1500)return false;
   MU.wrapAt=Date.now();MU.lastT=0;if(MU.repeat==='one'){MU.countSrc='';return true;}mEnd();return true;}
 AU.addEventListener('seeking',()=>{if(AU.currentTime<1)mWrapCheck(AU.currentTime);});
 AU.addEventListener('timeupdate',()=>{const c=AU.currentTime;if(!mWrapCheck(c))MU.lastT=c;});
 AU.addEventListener('loadstart',()=>{MU.lastT=0;});
+/* brani cortissimi (≤ 4 s): niente trucco del loop, altrimenti si ripeterebbero per sempre; li chiude 'ended' */
+AU.addEventListener('loadedmetadata',()=>{const d=AU.duration;AU.loop=!(isFinite(d)&&d>0&&d<=4)||MU.repeat==='one';});
 /* ---------- musica che non si ferma: ripresa dopo un buco di rete ----------
    Prima: dopo ~30 s senza rete il browser dava errore, Capri riprovava UNA volta e poi saltava brani o si fermava a 0:00
    (bisognava ricaricare la pagina). Ora distinguo «manca la rete/il tablet» da «questo file non va»: nel primo caso aspetto
