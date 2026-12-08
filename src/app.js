@@ -2409,6 +2409,7 @@ function mUI(){
     for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-cv','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
     mBg(t.cv);
     document.title=`${t.t} · ${t.a} — Capri`;}
+  $('#mpf').classList.toggle('playing',playing);
   for(const b of ['#mp-play','#mpf-play']){icoUse($(b),playing?'i-mpause':'i-mplay');$(b).setAttribute('aria-label',playing?'Pausa':'Riproduci');}
   for(const b of ['#mp-like','#mpf-like'])$(b).classList.toggle('liked',L.has(id));
   for(const b of ['#mp-shuf','#mpf-shuf'])$(b).classList.toggle('on',MU.shuffle);

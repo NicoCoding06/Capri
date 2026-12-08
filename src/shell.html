@@ -1956,7 +1956,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--py)}
 #mp .mp-play{background:var(--py);color:var(--py-on);box-shadow:inset 0 0 0 1.5px var(--ink)}
 #mp input[type=range]{height:6px;border:1.5px solid var(--ink);box-sizing:border-box;background:linear-gradient(90deg,var(--py) var(--p,0%),var(--p1) var(--p,0%))}
 #mp input[type=range]::-webkit-slider-thumb{width:14px;height:14px;background:var(--py);border:2px solid var(--ink)}
-@media (max-height:700px){.mpf-sky::after{height:70px;background-size:auto 70px}.mpf-moon{width:34px;height:34px}.mpf-cv{width:min(100%,38vh)}}
+@media (max-height:700px){.mpf-sky::after{height:70px;background-size:auto 70px}.mpf-moon{width:34px;height:34px}.mpf-main{--cvs:38vh}}
 html.lite .mpf-cv{transform:none}
 /* selezionato = giallo con il contorno a china, ovunque (filtri della musica, schede, giorni, rotazione, schermo di sotto) */
 .mf-c.on,.tab.on,.sl-days button.on,.du-tabs button.on,.du-aa button.on,[data-rot].on,.tag.on{background:var(--py)!important;color:var(--py-on)!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 .5px var(--ink)!important}
@@ -2123,6 +2123,18 @@ html.lite .cp-bot,html.lite .empty .eb{animation:none}
 .ms-k b{color:var(--ink)}
 .ms-bars i{background:var(--tone-i) 0 0/4px 4px,var(--py);border:1.5px solid var(--ink);border-bottom:0;border-radius:2px 2px 0 0}
 .ms-a i{height:10px;border-radius:2px;background:var(--py);border:1.5px solid var(--ink);box-sizing:border-box}
+/* mentre suona: tre note disegnate che salgono dall'angolo della copertina, come gli effetti sonori dei fumetti */
+.mpf-main{container-type:size;--cvs:44vh}
+.mpf-cv{width:min(100%,var(--cvs))}
+.mpf-sfx{position:absolute;--side:min(100cqw,100cqh,var(--cvs));right:calc((100cqw - var(--side))/2 - 30px);top:calc((100cqh - var(--side))/2 - 62px);width:60px;height:80px;pointer-events:none}
+.mpf-sfx i{position:absolute;bottom:0;left:0;font:700 26px/1 var(--serif);font-style:normal;color:var(--ink);opacity:0;-webkit-text-stroke:.5px var(--p1)}
+#mpf.playing .mpf-sfx i{animation:sfxUp 3.6s ease-out infinite}
+#mpf.playing .mpf-sfx i:nth-child(2){animation-delay:1.2s;left:22px;font-size:22px}
+#mpf.playing .mpf-sfx i:nth-child(3){animation-delay:2.4s;left:8px;font-size:18px}
+@keyframes sfxUp{0%{opacity:0;transform:translate(0,0) rotate(-10deg)}15%{opacity:.9}70%{opacity:.6}100%{opacity:0;transform:translate(18px,-70px) rotate(12deg)}}
+#mpf:has(#mpf-cv[hidden]) .mpf-sfx{display:none}
+html.lite .mpf-sfx{display:none}
+@media (prefers-reduced-motion:reduce){.mpf-sfx{display:none}}
 </style>
 </head>
 <body data-v="oggi">
@@ -2325,6 +2337,7 @@ html.lite .cp-bot,html.lite .empty .eb{animation:none}
     <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-sleep" type="button" aria-label="Spegnimento programmato"><svg><use href="#i-moon"/></svg><em id="mpf-sl"></em></button><button class="mp-b" id="mpf-lyr" type="button" aria-label="Testo"><svg><use href="#i-note"/></svg></button><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
     <div class="mpf-main">
       <div class="mpf-cv" id="mpf-cv"></div>
+      <div class="mpf-sfx" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></div>
       <div class="mpf-q" id="mpf-q" hidden></div>
       <div class="mpf-ly" id="mpf-ly" hidden></div>
     </div>

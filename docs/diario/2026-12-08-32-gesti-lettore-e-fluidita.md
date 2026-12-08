@@ -88,3 +88,18 @@ Cambio di sezione verso Musica: da **202 a 126 ms** (sul telefono simulato lento
 
 - Le animazioni che girano sempre devono stare su elementi HTML e cambiare solo `transform` o `opacity`. Sugli SVG le fa il processore, a ogni fotogramma.
 - Leggere una misura (`offsetWidth`, `getBoundingClientRect`) dopo aver cambiato la pagina costa caro: meglio aspettare il fotogramma, o non misurare affatto.
+
+## Aggiunta: le note che salgono
+
+Mentre la canzone suona, dall'angolo in alto a destra della copertina salgono tre piccole note disegnate (♪ ♫ ♪). Sembrano gli effetti sonori scritti a mano nei fumetti.
+
+```css
+.mpf-main{container-type:size;--cvs:44vh}
+.mpf-sfx{--side:min(100cqw,100cqh,var(--cvs));right:calc((100cqw - var(--side))/2 - 30px);top:calc((100cqh - var(--side))/2 - 62px)}
+```
+
+- La copertina cambia grandezza a seconda dello schermo. Per mettere le note proprio sul suo angolo serve sapere quanto è grande.
+- `container-type:size` fa del riquadro centrale un «contenitore»: dentro, `100cqw` e `100cqh` valgono la sua larghezza e la sua altezza.
+- Il lato della copertina (`--side`) è il più piccolo fra larghezza, altezza e `--cvs` (44% dell'altezza dello schermo). Da lì si calcola dove sta l'angolo.
+
+Le note si muovono solo con `transform` e `opacity`, quindi le anima la scheda grafica. Partono solo se il lettore ha la classe `playing`, che `mUI()` accende e spegne. Spariscono in modalità leggera e per chi ha chiesto meno animazioni.
