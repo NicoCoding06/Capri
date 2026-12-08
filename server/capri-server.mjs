@@ -560,6 +560,15 @@ function ytAdd(o) {
   if (o.pl && /^[\w-]{1,64}$/.test(o.pl)) job.pl = o.pl; // playlist in cui il sito metterà il brano finito
   YT.jobs.push(job); return job;
 }
+// Mentre scarica una canzone, cerca già su YouTube la prossima della coda (una sola ricerca in anticipo):
+// quando arriva il suo turno il «Cerco…» è già fatto e si risparmiano alcuni secondi per ogni canzone.
+function ytPrefetch() {
+  if (!YT.pre) YT.pre = new Map();
+  for (const [jid, x] of YT.pre) if (!YT.jobs.some((j) => j.jid === jid && j.st === 'coda')) YT.pre.delete(jid); // pulizia: tolte o già partite
+  if ([...YT.pre.values()].some((x) => x.run)) return;
+  const next = YT.jobs.find((j) => j.st === 'coda' && !j.id && !YT.pre.has(j.jid)); if (!next) return;
+  const x = { run: true }; x.p = ytSearch(next.q).finally(() => { x.run = false; }); x.p.catch(() => {}); YT.pre.set(next.jid, x);
+}
 async function ytPump() {
   if (YT.busy) return;
   const job = YT.jobs.find((j) => j.st === 'coda'); if (!job) { ytBatchEnd(); return; }
@@ -568,13 +577,15 @@ async function ytPump() {
   try {
     if (!job.id) {
       job.st = 'cerco'; ytNotify();
-      const best = ytPick((await ytSearch(job.q)).slice(0, 8), job.q);
+      const pre = YT.pre && YT.pre.get(job.jid); if (pre) YT.pre.delete(job.jid);
+      const found = (pre && (await pre.p.catch(() => null))) || await ytSearch(job.q);
+      const best = ytPick(found.slice(0, 8), job.q);
       if (!best) throw new Error('nessun risultato su YouTube');
       Object.assign(job, { id: best.id, title: best.title, ch: best.ch, dur: best.dur });
       const twin = YT.jobs.find((j) => j !== job && j.id === best.id && j.st === 'fatto');
       if (twin) { Object.assign(job, { st: 'fatto', pct: 100, file: twin.file, note: 'già scaricata', end: now() }); throw null; }
     }
-    job.st = 'scarico'; job.pct = 0; ytNotify();
+    job.st = 'scarico'; job.pct = 0; ytNotify(); ytPrefetch();
     await fsp.mkdir(dir, { recursive: true });
     const args = ['--ignore-config', '--no-playlist', '--no-warnings', '--newline', '--progress-template', 'download:%(progress._percent_str)s',
       '--retries', '10', '--fragment-retries', '10', '--socket-timeout', '30', '--http-chunk-size', '10M',
