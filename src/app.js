@@ -256,7 +256,7 @@ function tCard(t){
     </dl>
     ${attChips(t.att)}
     ${last?`<div class="lastnote"><time>${fmtTime(last.t)}${notes.length>1?` · ${notes.length} aggiornamenti`:''}</time>${esc(last.x)}</div>`:''}
-    <div class="tk-f"><button class="btn sm ghost" data-act="open">Apri</button>${!done&&n!==null&&n<=0?'<button class="btn sm ghost" data-act="snooze" title="Sposta la scadenza">Rimanda</button>':''}${done?'':'<button class="btn sm ghost" data-act="focus" title="Lavoraci adesso, senza distrazioni">Focus</button>'}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?'Riapri':'✓ Completa'}</button></div>
+    <div class="tk-f"><button class="btn ic-m sm ghost" data-act="open" aria-label="Apri">${ico('open')}<span class="bl">Apri</span></button>${!done&&n!==null&&n<=0?`<button class="btn sm ghost ic-m" data-act="snooze" title="Sposta la scadenza" aria-label="Rimanda">${ico('clock')}<span class="bl">Rimanda</span></button>`:''}${done?'':`<button class="btn sm ghost ic-m" data-act="focus" title="Lavoraci adesso, senza distrazioni" aria-label="Focus">${ico('timer')}<span class="bl">Focus</span></button>`}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?ico('refresh')+'Riapri':ico('check')+'Completa'}</button></div>
   </article>`;
 }
 function renderTickets(){try{tFoldUpd();}catch(e){}if(S.view==='ticket'&&matchMedia('(pointer:coarse)').matches&&S.tickets.some(t=>t.status!=='fatto'))hintOnce('tkswipe','Scorri un ticket a destra per completarlo, a sinistra per rimandarlo');
@@ -2941,8 +2941,8 @@ function muStatus(){
   if(on){sum.innerHTML=`<span class="mu-st on"><i></i>${esc((h.info&&h.info.name)||'Dispositivo')} acceso</span> · ${n.toLocaleString('it-IT')} ${plural(n,'brano','brani')}${MU.loading?' · aggiorno…':''}${OFF.msg?' · '+esc(OFF.msg):''}`;}
   else sum.innerHTML=`<span class="mu-st"><i></i>Nessun dispositivo acceso</span>${OFF.ids().size?` · ${OFF.ids().size} ${plural(OFF.ids().size,'brano','brani')} sul telefono`:''}${h.at?` · ultimo segnale da ${esc((h.info&&h.info.name)||'dispositivo')} ${esc(ago(+h.at))}`:''}${MU.err&&h.url?' · '+esc(MU.err):''}${n?` · vedi la libreria, ma per ascoltare serve il tablet (o il PC) acceso con Capri Musica`:''}`;
   acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
-    ${n?`<button class="btn${MSEL.on?' pri':''}" data-ma="${MACT.push(()=>mselToggleMode(!MSEL.on))-1}">${ico('check')}${MSEL.on?'Fine':'Seleziona'}</button>`:''}
-    ${LOCAL&&n?`<button class="btn${PT.on?' pri':''}" data-ma="${MACT.push(partyModal)-1}">🎉 ${PT.on?'Festa · '+esc(PT.code):'Festa'}</button>`:''}
+    ${n?`<button class="btn ic-m${MSEL.on?' pri':''}" data-ma="${MACT.push(()=>mselToggleMode(!MSEL.on))-1}" aria-label="${MSEL.on?'Fine':'Seleziona'}">${ico('check')}<span class="bl">${MSEL.on?'Fine':'Seleziona'}</span></button>`:''}
+    ${LOCAL&&n?`<button class="btn${PT.on?' pri':' ic-m'}" data-ma="${MACT.push(partyModal)-1}" aria-label="Festa">🎉<span class="bl"> ${PT.on?'Festa · '+esc(PT.code):'Festa'}</span></button>`:''}
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
 }
 /* ---------- Scarica musica (solo Capri sul tablet): il tablet cerca su YouTube e scarica con yt-dlp ---------- */
@@ -4043,7 +4043,7 @@ $('#menu-btn').onclick=()=>{
   openModal(`<div class="mh"><h2>Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="mut small" style="margin-top:0">Collegato come <b style="color:#fff">${esc(EMAIL)}</b></p>
   <div class="menu">
-    <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn" id="m-name-ok" type="button">Salva nome</button></div>
+    <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn ic-m" id="m-name-ok" type="button" aria-label="Salva nome">${ico('check')}<span class="bl">Salva nome</span></button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
@@ -4056,7 +4056,7 @@ $('#menu-btn').onclick=()=>{
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
       <div style="margin-top:10px"><button class="btn sm" id="m-beat" type="button">${ico('refresh')}Manda un segnale adesso</button></div></div>`}
-    <button class="btn" id="m-wake" type="button">${ico('logo')}<span>${wakeWanted()?'Schermo sempre acceso: attivo (tocca per spegnere)':'Schermo sempre acceso: spento (tocca per attivare)'}</span></button>
+    <button class="btn" id="m-wake" type="button">${ico('logo')}<span>${wakeWanted()?'Schermo sempre acceso: sì':'Schermo sempre acceso: no'}</span></button>
     <button class="btn" id="m-exp" type="button">Scarica backup completo (file .json)</button>
     <label class="btn" style="cursor:pointer"><input type="file" accept=".json,application/json" hidden id="m-imp">Ripristina da un backup</label>
     <div class="note-box"><b>Installa come app</b><br>${ios?'In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.':'Nel menu del browser (⋮) scegli “Installa app” o “Aggiungi a schermata Home”.'} Capri si aprirà a schermo intero con la sua icona.</div>
@@ -4083,7 +4083,7 @@ $('#menu-btn').onclick=()=>{
   if($('#m-ia'))$('#m-ia').onclick=()=>{closeModal();iaModal();};
   $('#m-wake').onclick=async()=>{
     const on=!wakeWanted();try{localStorage.setItem('capri-wake',on?'1':'0');}catch(e){}if(on)await wakeOn();else await wakeOff();
-    $('#m-wake span').textContent=on?'Schermo sempre acceso: attivo (tocca per spegnere)':'Schermo sempre acceso: spento (tocca per attivare)';toast(on?(wakeActive()?'Lo schermo resterà acceso finché Capri è aperto in primo piano':'Attivo: parte appena tocchi la pagina'):'Lo schermo può tornare in standby','ok');};
+    $('#m-wake span').textContent=on?'Schermo sempre acceso: sì':'Schermo sempre acceso: no';toast(on?(wakeActive()?'Lo schermo resterà acceso finché Capri è aperto in primo piano':'Attivo: parte appena tocchi la pagina'):'Lo schermo può tornare in standby','ok');};
   $('#m-exp').onclick=()=>{saveBlob(`capri-backup-${isoDay()}.json`,new Blob([JSON.stringify(backupData(),null,1)],{type:'application/json'}));toast('Backup scaricato','ok');};
   $('#m-imp').onchange=async e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -4115,7 +4115,10 @@ function fxApply(){const w=FX.mode==='auto'?fxWeak():'';FX.lite=FX.mode==='on'||
   FX.why=FX.mode==='on'?'scelta da te':FX.mode==='off'?'':w;document.documentElement.classList.toggle('lite',FX.lite);}
 fxApply();
 /* transizioni native tra le sezioni (View Transitions: Chrome 111+, Safari 18+); spente in modalità leggera e con «riduci movimento» */
-const fxVT=()=>!!document.startViewTransition&&!FX.lite&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 8 dic: sui telefoni (dito, non mouse) le transizioni sono spente salvo scelta: il cambio di sezione è istantaneo, più reattivo.
+   capri-vt = auto | on | off (menu ⋯ → Fluidità) */
+const fxVTpref=()=>{try{return localStorage.getItem('capri-vt')||'auto';}catch(e){return 'auto';}};
+const fxVT=()=>{const p=fxVTpref();if(p==='off'||(p==='auto'&&matchMedia('(pointer:coarse)').matches))return false;return !!document.startViewTransition&&!FX.lite&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;};
 /* ---- registro degli scatti ---- */
 function fxWhat(t){if(!t||!t.closest)return '';const n=t.closest('[id],[data-nav],[data-act],button,a,.mr,.tk,.nt,.dy,.card');if(!n)return '';
   if(n.dataset.nav)return 'menu '+n.dataset.nav;if(n.id)return '#'+n.id;const c=(n.className&&typeof n.className==='string'?n.className.split(' ')[0]:'')||n.tagName.toLowerCase();
@@ -4159,6 +4162,8 @@ const FX_L={auto:'Automatica',on:'Sempre leggera',off:'Sempre completa'};
 async function fxModal(){fxFlush(true);const o=fxRead(),sm=fxSum((o.days||[]).slice(-7)),top=fxTop(o.ev||[]);
   openModal(`<div class="mh"><h2>Fluidità</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
     <p class="mini" style="margin-top:0">La <b>modalità leggera</b> toglie bagliori, ombre, sfocature e animazioni continue e cambia sezione all'istante. ${FX.lite?`Ora è <b style="color:#3dff9a">attiva</b>${FX.why?' ('+esc(FX.why)+')':''}.`:'Ora è spenta: transizioni morbide tra le sezioni.'}</p>
+    <div class="mini" style="margin:10px 0 6px">Transizioni tra le sezioni${matchMedia('(pointer:coarse)').matches?' (sul telefono, in automatico, spente: il cambio è istantaneo)':''}</div>
+    <div class="seg" id="fx-vt" style="margin-bottom:12px">${[['auto','Automatiche'],['on','Sempre'],['off','Mai']].map(([k,l])=>`<button type="button" data-vt="${k}" class="${fxVTpref()===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="rot-l" id="fx-m">${Object.entries(FX_L).map(([k,l])=>`<button class="rowi${k===FX.mode?' on':''}" data-fm="${k}" type="button"><span class="t">${l}</span>${k===FX.mode?'<span class="s">✓</span>':''}</button>`).join('')}</div>
     <div class="note-box" style="margin-top:12px"><b>Questo dispositivo (${esc(fxDevName())}), ultimi 7 giorni</b><br>
       <span class="mini">${sm.f?`${sm.f} fotogrammi misurati mentre lo usavi · <b>${sm.p}%</b> persi · <b>${sm.j}</b> ${sm.j===1?'scatto evidente':'scatti evidenti'} (oltre 0,15 s)`:'Ancora nessuna misura: usa Capri normalmente, il registro lavora da solo.'}</span>
@@ -4166,6 +4171,7 @@ async function fxModal(){fxFlush(true);const o=fxRead(),sm=fxSum((o.days||[]).sl
     <div id="fx-oth"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" id="fx-cp" type="button">Copia rapporto</button><button class="btn sm ghost" id="fx-rs" type="button">Azzera le misure</button></div>
     <p class="mini">Le misure restano sul telefono${LOCAL?' e sul tablet (file a parte, fuori dalle copie)':''}. Incolla il rapporto a Claude per sapere cosa sistemare.</p>`);
+  DLG.querySelector('#fx-vt').addEventListener('click',e=>{const b=e.target.closest('[data-vt]');if(!b)return;try{localStorage.setItem('capri-vt',b.dataset.vt);}catch(_){}$$('#fx-vt button').forEach(x=>x.classList.toggle('on',x===b));});
   DLG.querySelector('#fx-m').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;FX.mode=b.dataset.fm;try{localStorage.setItem('capri-lite',FX.mode);}catch(e){}fxApply();closeModal();fxModal();});
   let others=[];
   $('#fx-cp').onclick=async()=>{const txt=['Rapporto fluidità Capri '+new Date().toLocaleString('it-IT'),fxReport(fxDevName()+(FX.lite?' [leggera]':''),{...o,scr:innerWidth+'×'+innerHeight}),...others.map(([,x])=>fxReport(x.nome+(x.lite?' [leggera]':''),x))].join('\n\n');

@@ -1666,6 +1666,31 @@ html.lite #mpf,html.lite #mpf .mpf-in{animation:none!important}
 html.lite .empty .eb .mc-svg,html.lite .rip{animation:none}
 html.lite .nav-pill{transition:none}
 @media (prefers-reduced-motion:reduce){.nav-pill{transition:none}.empty .eb .mc-svg{animation:none}}
+/* ================= Telefono più leggero e pulsanti con icone (8 dic, mattina) =================
+   1. Sui dispositivi a tocco via la «grana» a tutto schermo (mix-blend-mode: obbligava a rimescolare TUTTO lo schermo a ogni
+      fotogramma, il lavoro più costoso che ci fosse durante lo scorrimento) e le righe scanline fisse sopra la pagina.
+   2. Le tre luci di sfondo diventano sfumature disegnate una volta (niente maschere su livelli grandi).
+   3. Sotto 700 px i pulsanti segnati ic-m mostrano solo l'icona (il testo resta per i lettori di schermo via aria-label). */
+@media (pointer:coarse){
+  .grain,body::after{display:none!important}
+  .amb i{-webkit-mask-image:none!important;mask-image:none!important;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 55%,transparent),color-mix(in srgb,var(--acc) 18%,transparent) 55%,transparent)!important}
+  .rp-on{isolation:auto}
+  /* nessuna sfocatura dello sfondo sui telefoni: mini lettore, finestre, barre. Ogni sfocatura sopra una pagina che scorre
+     va ricalcolata a ogni fotogramma; al suo posto sfondi quasi pieni */
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .ov{background:rgba(0,0,0,.82)}
+  #mp{background:rgba(14,12,18,.985)!important}
+  .dlg>.mh{background:rgba(14,14,17,.99)!important}
+}
+@media (max-width:699px){
+  .btn.ic-m{min-width:40px;padding:0 10px;gap:0}
+  .btn.ic-m .bl{display:none}
+  .btn.ic-m svg{width:19px;height:19px}
+  .tk .btn.sm{min-height:38px}
+  .tk-f .btn.ic-m{flex:0 0 46px}.tk-f .btn:not(.ic-m){flex:1 1 auto;min-width:0}
+  .btn{white-space:nowrap}
+  .btn>span:not(.bl){min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
 </style>
 </head>
 <body data-v="oggi">
@@ -1678,6 +1703,8 @@ html.lite .nav-pill{transition:none}
   <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></g></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></g></symbol>
   <symbol id="i-filt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></g></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17.2a1.7 1.7 0 0 1-2.4-2.4L14.5 7"/></symbol>

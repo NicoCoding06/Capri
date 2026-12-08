@@ -288,6 +288,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   focus con `box-shadow: inset`); `.nav-pill` che scivola sotto la voce attiva (`navPill()` in `route`, `:where(.nav){position:relative}` per non
   rompere la barra fissa); lampo al tocco `.rip` + `vibrate(8)` su Android; icone dei titoli delle schede in riquadro tinto; stati vuoti con la mascotte
   (`emptyBot`, pulsanti `data-empty` = ticket|nota|diary|tfreset).
+- Telefono leggero (8 dic): con `pointer:coarse` niente `.grain` (mix-blend a tutto schermo), niente scanline `body::after`, nessun `backdrop-filter`
+  (sfondi quasi pieni), luci `.amb i` = radial-gradient; transizioni tra sezioni `capri-vt` auto|on|off (auto = spente col dito; menu ⋯ → Fluidità).
+  Pulsanti `ic-m` con testo in `<span class="bl">`: sotto 700 px solo icona (aria-label). Controllo: `/tmp/ctest/ovf.py <larghezza>`.
+  Nico NON vuole sezioni Video/torrent né «Da guardare» (8 dic).
 - Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,
