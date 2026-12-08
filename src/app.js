@@ -1868,6 +1868,7 @@ function dlRender(body){
     <div class="dl-box dl-in"><div class="dl-ttl"><span class="kicker">Da YouTube al tablet</span><h3>Scarica musica</h3></div>
       <p class="mini">Una canzone per riga, meglio «Artista - Titolo». Il tablet trova l'audio ufficiale e lo aggiunge alla tua musica, anche a pagina chiusa.</p>
       <textarea id="dl-in" class="dl-note" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare" spellcheck="false">${esc(DL.draft)}</textarea>
+      <div class="dl-dup" id="dl-dup" hidden></div>
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}<span id="dl-gol">Scarica</span></button><button class="btn" id="dl-find" type="button">${ico('search')}<span class="bl">Cerca e scegli</span></button><button class="btn ghost ic-m" id="dl-paste" type="button" aria-label="Incolla">${ico('clip')}<span class="bl">Incolla</span></button><span class="mini" id="dl-msg"></span></div></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
@@ -1877,7 +1878,10 @@ function dlRender(body){
   </div>`;
   const inp=$('#dl-in');
   const cnt=()=>{const n=inp.value.split('\n').map(x=>x.trim()).filter(Boolean).length,l=$('#dl-gol');if(l)l.textContent=n>1?`Scarica ${n} canzoni`:n?'Scarica la canzone':'Scarica';};
-  inp.oninput=()=>{DL.draft=inp.value;cnt();};cnt();
+  let dT=0;const dup=()=>{const el=$('#dl-dup');if(!el)return;const d=dlDups(inp.value);el.hidden=!d.length;if(!d.length)return;
+    el.innerHTML=`<span>${d.length===1?'Questa ce l\'hai già':'Queste ce le hai già'}: ${d.slice(0,4).map(x=>`<b>${esc(x.t.t)}</b> <i>· ${esc(x.t.a)}</i>`).join(', ')}${d.length>4?` e altre ${d.length-4}`:''}.</span><button class="btn ghost sm" id="dl-dupx" type="button">Togli dalla lista</button>`;
+    $('#dl-dupx').onclick=()=>{const rm=new Set(d.map(x=>x.n));inp.value=inp.value.split('\n').filter((_,i)=>!rm.has(i)).join('\n').replace(/\n{2,}/g,'\n').trim();DL.draft=inp.value;cnt();dup();};};
+  inp.oninput=()=>{DL.draft=inp.value;cnt();clearTimeout(dT);dT=setTimeout(dup,250);};cnt();dup();
   $('.dl-tools').ontoggle=e=>{DL.toolsOpen=e.target.open;};
   const msg=t=>{const m=$('#dl-msg');if(m)m.textContent=t||'';};
   $('#dl-paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){inp.value=(inp.value.trim()?inp.value.trim()+'\n':'')+t.trim();DL.draft=inp.value;cnt();}}catch(e){inp.focus();toast('Tieni premuto nel riquadro e scegli «Incolla»');}};
@@ -1951,6 +1955,10 @@ function dlTrack(j){if(!j.end||!MU.lib||!MU.lib.length)return null;const w=x=>ne
   const jw=w((j.title||'')+' '+(j.ch||'').replace(/ - Topic$/i,''));let best=null,bs=0;
   for(const t of MU.lib){if(!t.m||Math.abs(t.m*1000-j.end)>10*60e3)continue;const tw=w(t.t+' '+t.a);let k=0;tw.forEach(v=>{if(jw.has(v))k++;});const sc=k/Math.max(1,tw.size);if(sc>bs){bs=sc;best=t;}}
   return bs>=.5?best:null;}
+/* righe del foglio che sono già nella libreria: tutte le parole della riga (almeno 2) stanno in «titolo + artista» di un brano */
+function dlDups(text){const L=MU.lib||[];if(!L.length)return[];const W=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(feat|ft|official|audio|video|lyrics?|testo)\b/g,' ').split(/[^a-z0-9]+/).filter(v=>v.length>1);
+  if(!DL.libW||DL.libW.n!==L.length){DL.libW={n:L.length,l:L.map(t=>({t,w:new Set(W(t.t+' '+t.a))}))};}
+  const out=[];String(text||'').split('\n').forEach((line,n)=>{const w=W(line);if(w.length<2||/^https?:/i.test(line.trim()))return;const hit=DL.libW.l.find(x=>w.every(v=>x.w.has(v)));if(hit)out.push({n,line,t:hit.t});});return out;}
 /* anteprime di YouTube che non arrivano (tablet senza rete, video tolto): niente icona dell'immagine rotta, resta il retino */
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.dlj-th,.dlr-th'))t.classList.add('nope');},true);
 function dlCard(j){const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco',tr=j.st==='fatto'?dlTrack(j):null;

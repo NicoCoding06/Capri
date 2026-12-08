@@ -2098,6 +2098,21 @@ html.lite .dlj .bar.run i{animation:none}
 .empty .eb.cerca{animation:ebLook 2.6s ease-in-out infinite}
 html.lite .cp-bot,html.lite .empty .eb{animation:none}
 @media (prefers-reduced-motion:reduce){.cp-bot,.empty .eb{animation:none}}
+/* Pomodoro a china: anello giallo quando lavori, tinte spente nelle pause; pulsante come i principali */
+.pm{--pc:var(--py)}
+.pm[data-ph=s]{--pc:var(--cpg)}
+.pm[data-ph=l]{--pc:var(--cpb)}
+.pm-tr{stroke:rgba(var(--ink-rgb),.1)}
+.pm-tk{stroke:var(--ink);stroke-opacity:.45}
+.pm-ph{font:italic 700 13px/1.2 var(--serif);letter-spacing:.02em;text-transform:none;color:var(--ink);background:color-mix(in srgb,var(--pc) 30%,var(--p1));border:1.5px solid var(--ink)}
+.pm-go{background:var(--pc);border-color:var(--ink);color:var(--py-on);box-shadow:2px 2px 0 var(--ink)}
+.dl-dup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border:1.5px dashed var(--ink);border-radius:3px;background:color-mix(in srgb,var(--py) 14%,var(--p1));font-size:14px}
+.dl-dup span{flex:1;min-width:200px}
+.dl-dup i{color:var(--mut)}
+.dl-dup[hidden]{display:none}
+/* la frase sotto il titolo sta in una didascalia, il riquadro del narratore nei manga */
+.cp-line{display:inline-block;max-width:100%;padding:5px 11px;background:var(--p1);border:1.5px solid var(--ink);border-radius:1px;box-shadow:2px 2px 0 var(--ink);color:var(--ink2);white-space:normal}
+@media (max-width:699px){.cp-line{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;padding:4px 9px}}
 </style>
 </head>
 <body data-v="oggi">

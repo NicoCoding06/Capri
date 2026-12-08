@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-LTW0+FwSBC0F87Npsk3HbET2NUEI+vOTBSh13UAmFic='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-ejgiov7IHuauZbXGL9sTKdm5ODA7I8rwA/r0xlNLwDw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -1959,6 +1959,19 @@ html.lite .dlj .bar.run i{animation:none}
 .empty .eb.cerca{animation:ebLook 2.6s ease-in-out infinite}
 html.lite .cp-bot,html.lite .empty .eb{animation:none}
 @media (prefers-reduced-motion:reduce){.cp-bot,.empty .eb{animation:none}}
+.pm{--pc:var(--py)}
+.pm[data-ph=s]{--pc:var(--cpg)}
+.pm[data-ph=l]{--pc:var(--cpb)}
+.pm-tr{stroke:rgba(var(--ink-rgb),.1)}
+.pm-tk{stroke:var(--ink);stroke-opacity:.45}
+.pm-ph{font:italic 700 13px/1.2 var(--serif);letter-spacing:.02em;text-transform:none;color:var(--ink);background:color-mix(in srgb,var(--pc) 30%,var(--p1));border:1.5px solid var(--ink)}
+.pm-go{background:var(--pc);border-color:var(--ink);color:var(--py-on);box-shadow:2px 2px 0 var(--ink)}
+.dl-dup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border:1.5px dashed var(--ink);border-radius:3px;background:color-mix(in srgb,var(--py) 14%,var(--p1));font-size:14px}
+.dl-dup span{flex:1;min-width:200px}
+.dl-dup i{color:var(--mut)}
+.dl-dup[hidden]{display:none}
+.cp-line{display:inline-block;max-width:100%;padding:5px 11px;background:var(--p1);border:1.5px solid var(--ink);border-radius:1px;box-shadow:2px 2px 0 var(--ink);color:var(--ink2);white-space:normal}
+@media (max-width:699px){.cp-line{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;padding:4px 9px}}
 </style>
 </head>
 <body data-v="oggi">
@@ -4051,6 +4064,7 @@ function dlRender(body){
     <div class="dl-box dl-in"><div class="dl-ttl"><span class="kicker">Da YouTube al tablet</span><h3>Scarica musica</h3></div>
       <p class="mini">Una canzone per riga, meglio «Artista - Titolo». Il tablet trova l'audio ufficiale e lo aggiunge alla tua musica, anche a pagina chiusa.</p>
       <textarea id="dl-in" class="dl-note" placeholder="Coldplay - Yellow&#10;Daft Punk - One More Time&#10;Lucio Battisti - Emozioni" aria-label="Canzoni da scaricare" spellcheck="false">${esc(DL.draft)}</textarea>
+      <div class="dl-dup" id="dl-dup" hidden></div>
       <div class="dl-row"><button class="btn pri" id="dl-go" type="button">${ico('down')}<span id="dl-gol">Scarica</span></button><button class="btn" id="dl-find" type="button">${ico('search')}<span class="bl">Cerca e scegli</span></button><button class="btn ghost ic-m" id="dl-paste" type="button" aria-label="Incolla">${ico('clip')}<span class="bl">Incolla</span></button><span class="mini" id="dl-msg"></span></div></div>
     <div id="dl-res" class="dl-res"></div>
     <div id="dl-jobs"></div>
@@ -4060,7 +4074,10 @@ function dlRender(body){
   </div>`;
   const inp=$('#dl-in');
   const cnt=()=>{const n=inp.value.split('\n').map(x=>x.trim()).filter(Boolean).length,l=$('#dl-gol');if(l)l.textContent=n>1?`Scarica ${n} canzoni`:n?'Scarica la canzone':'Scarica';};
-  inp.oninput=()=>{DL.draft=inp.value;cnt();};cnt();
+  let dT=0;const dup=()=>{const el=$('#dl-dup');if(!el)return;const d=dlDups(inp.value);el.hidden=!d.length;if(!d.length)return;
+    el.innerHTML=`<span>${d.length===1?'Questa ce l\'hai già':'Queste ce le hai già'}: ${d.slice(0,4).map(x=>`<b>${esc(x.t.t)}</b> <i>· ${esc(x.t.a)}</i>`).join(', ')}${d.length>4?` e altre ${d.length-4}`:''}.</span><button class="btn ghost sm" id="dl-dupx" type="button">Togli dalla lista</button>`;
+    $('#dl-dupx').onclick=()=>{const rm=new Set(d.map(x=>x.n));inp.value=inp.value.split('\n').filter((_,i)=>!rm.has(i)).join('\n').replace(/\n{2,}/g,'\n').trim();DL.draft=inp.value;cnt();dup();};};
+  inp.oninput=()=>{DL.draft=inp.value;cnt();clearTimeout(dT);dT=setTimeout(dup,250);};cnt();dup();
   $('.dl-tools').ontoggle=e=>{DL.toolsOpen=e.target.open;};
   const msg=t=>{const m=$('#dl-msg');if(m)m.textContent=t||'';};
   $('#dl-paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){inp.value=(inp.value.trim()?inp.value.trim()+'\n':'')+t.trim();DL.draft=inp.value;cnt();}}catch(e){inp.focus();toast('Tieni premuto nel riquadro e scegli «Incolla»');}};
@@ -4134,6 +4151,10 @@ function dlTrack(j){if(!j.end||!MU.lib||!MU.lib.length)return null;const w=x=>ne
   const jw=w((j.title||'')+' '+(j.ch||'').replace(/ - Topic$/i,''));let best=null,bs=0;
   for(const t of MU.lib){if(!t.m||Math.abs(t.m*1000-j.end)>10*60e3)continue;const tw=w(t.t+' '+t.a);let k=0;tw.forEach(v=>{if(jw.has(v))k++;});const sc=k/Math.max(1,tw.size);if(sc>bs){bs=sc;best=t;}}
   return bs>=.5?best:null;}
+/* righe del foglio che sono già nella libreria: tutte le parole della riga (almeno 2) stanno in «titolo + artista» di un brano */
+function dlDups(text){const L=MU.lib||[];if(!L.length)return[];const W=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(feat|ft|official|audio|video|lyrics?|testo)\b/g,' ').split(/[^a-z0-9]+/).filter(v=>v.length>1);
+  if(!DL.libW||DL.libW.n!==L.length){DL.libW={n:L.length,l:L.map(t=>({t,w:new Set(W(t.t+' '+t.a))}))};}
+  const out=[];String(text||'').split('\n').forEach((line,n)=>{const w=W(line);if(w.length<2||/^https?:/i.test(line.trim()))return;const hit=DL.libW.l.find(x=>w.every(v=>x.w.has(v)));if(hit)out.push({n,line,t:hit.t});});return out;}
 /* anteprime di YouTube che non arrivano (tablet senza rete, video tolto): niente icona dell'immagine rotta, resta il retino */
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.dlj-th,.dlr-th'))t.classList.add('nope');},true);
 function dlCard(j){const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco',tr=j.st==='fatto'?dlTrack(j):null;
