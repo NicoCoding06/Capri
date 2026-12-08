@@ -1788,15 +1788,25 @@ function mcPick(q){q=mcN(q).replace(/^(?:(?:un po'? ?di|un po|un pochino di|qual
   if(kind==='al'||q.split(' ').length>=2)for(const a of muAlbums(MU.lib))out.push({type:'al',x:a,name:a.al,score:mcSim(q,a.al)-.03+(kind==='al'?.08:0)});
   for(const tr of MU.lib)out.push({type:'tr',t:tr,name:tr.t,score:Math.max(mcSim(q,tr.t),mcSim(q,tr.t+' '+tr.a)-.02)-.05+(kind==='tr'?.08:0)});
   out.sort((a,b)=>b.score-a.score);return out[0]||null;}
+/* «voglio ascoltare qualcosa di Massimo Pericolo»: N brani a caso (5 se non dici un numero) di quell'artista o genere.
+   Se sta già suonando qualcosa vanno in coda (dopo quelli che avevi già messo); altrimenti partono subito. */
+const MC_NUM={un:1,uno:1,una:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10,quindici:15,venti:20};
+function mcCount(nq){const m=nq.match(/\b(\d{1,2}|un|uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|quindici|venti)\s+(?:brani|brano|canzoni|canzone|pezzi|pezzo|tracce)\b/);
+  if(!m)return 5;const n=MC_NUM[m[1]]||parseInt(m[1],10);return Math.max(1,Math.min(30,n||5));}
+function mcSome(pool,n,label){const cur=MU.queue[MU.qi],pick=shuffleArr(pool.filter(i=>MU.by[i]&&i!==cur)).slice(0,n);if(!pick.length)return null;
+  const playing=MU.qi>=0&&!AU.paused;
+  if(playing){pick.forEach(id=>mQAdd(id,false,true));return{n:pick.length,queued:true};}
+  MU.shuffle=false;mPlayList(pick,0,label);return{n:pick.length,queued:false};}
 async function mcMusic(q){if(!MU.lib.length){try{await muLoadLib();}catch(e){}}if(!MU.lib.length)return{say:'Non vedo la musica del tablet in questo momento.'};
   const nq=mcN(q);const p=mPlays().ids||{},byPlays=(a)=>[...a].sort((x,y)=>((p[y.i]||[0])[0]-(p[x.i]||[0])[0]));
   if(!nq||/^(qualcosa|musica|un po'? ?di musica|la mia musica|a caso|casuale|random|quello che vuoi|tu)$/.test(nq.replace(/^(un po'? ?di |della |di )/,''))){MU.shuffle=true;mPlayList(MU.lib.map(t=>t.i),Math.floor(Math.random()*MU.lib.length),'Mascotte');return{say:'Musica in casuale!',close:1800};}
   if(/\b(preferit[ei]|che mi piacciono|mi piace)\b/.test(nq)){const lk=[...muLikes()].filter(i=>MU.by[i]);if(lk.length){MU.shuffle=true;mPlayList(lk,0,'Preferiti');return{say:'Ecco i tuoi preferiti.',close:1800};}}
   if(/\b(piu ascoltat[ei]|le solite|top)\b/.test(nq)){const top=byPlays(MU.lib).slice(0,50).map(t=>t.i);MU.shuffle=true;mPlayList(top,0,'Più ascoltate');return{say:'Le tue più ascoltate.',close:1800};}
   const b=mcPick(q);if(!b||b.score<.55)return{say:`Non trovo «${q}» nella tua musica.`};
-  if(b.type==='genre'){const g=muGenres(MU.lib).find(x=>x.k===b.k);if(!g)return{say:`Non hai ancora brani di ${gFam(b.k).n}.`};MU.shuffle=true;mPlayList(g.tr.map(t=>t.i),Math.floor(Math.random()*g.tr.length),'Genere: '+g.n);return{say:`Ecco un po' di ${g.n}.`,close:1800};}
+  const N=mcCount(nq),some=(pool,lab,nome)=>{const r=mcSome(pool,N,lab);if(!r)return{say:`Non trovo brani di ${nome}.`};const br=r.n===1?'un brano':r.n+' brani';return{say:r.queued?`Ho messo in coda ${br} di ${nome}.`:`Parto con ${br} di ${nome}.`,close:1800};};
+  if(b.type==='genre'){const g=muGenres(MU.lib).find(x=>x.k===b.k);if(!g)return{say:`Non hai ancora brani di ${gFam(b.k).n}.`};return some(g.tr.map(t=>t.i),'Genere: '+g.n,g.n);}
   if(b.type==='pl'){const ids=(b.p.ids||[]).filter(i=>MU.by[i]);if(!ids.length)return{say:`La playlist ${b.p.name} è vuota.`};MU.shuffle=/casual|a caso|mescol/.test(nq);mPlayList(ids,0,b.p.name);return{say:`Playlist ${b.p.name}.`,close:1800};}
-  if(b.type==='art'){const ids=byPlays(b.a.tr).map(t=>t.i);MU.shuffle=true;mPlayList(ids,0,b.a.a);return{say:`Ecco ${b.a.a}.`,close:1800};}
+  if(b.type==='art')return some(b.a.tr.map(t=>t.i),b.a.a,b.a.a);
   if(b.type==='al'){MU.shuffle=false;mPlayList(b.x.tr.map(t=>t.i),0,b.x.al);return{say:`Album ${b.x.al}.`,close:1800};}
   const art=muArtists(MU.lib).find(a=>a.tr.some(x=>x.i===b.t.i)),rest=art?shuffleArr(art.tr.filter(x=>x.i!==b.t.i).map(x=>x.i)):[];MU.shuffle=false;mPlayList([b.t.i,...rest],0,art?art.a:'Mascotte');
   return{say:`«${b.t.t}» di ${b.t.a||'artista sconosciuto'}.`,close:1800};}
@@ -3533,10 +3543,10 @@ function mClose(){const f=$('#mpf');document.body.style.overflow='';if(f.hidden|
 /* coda come su Spotify: i brani che metti in coda suonano subito dopo quello in corso, nell'ordine in cui li aggiungi
    (il 1° dopo il brano attuale, il 2° dopo il 1°…), prima del resto dell'elenco. MU.uqEnd = posizione dell'ultimo aggiunto. */
 const uqN=()=>Math.max(0,(MU.uqEnd??-1)-MU.qi);
-function mQAdd(id,first){if(MU.qi<0){mPlayList([id],0,'');return;}
+function mQAdd(id,first,quiet){if(MU.qi<0){mPlayList([id],0,'');return;}
   const n=uqN(),at=first?MU.qi+1:MU.qi+1+n;MU.queue.splice(at,0,id);MU.uqEnd=MU.qi+n+1;
   const oi=MU.orig.indexOf(MU.queue[MU.qi]);MU.orig.splice(oi<0?MU.orig.length:Math.min(MU.orig.length,oi+1+(first?0:n)),0,id);
-  mSave();mUI();if(!$('#mpf-q').hidden)mQueue();const t=MU.by[id];toast(first?`Suonerà subito dopo: ${t?t.t:'brano'}`:`In coda (${n+1}°): ${t?t.t:'brano'}`,'ok');}
+  mSave();mUI();if(!$('#mpf-q').hidden)mQueue();if(quiet)return;const t=MU.by[id];toast(first?`Suonerà subito dopo: ${t?t.t:'brano'}`:`In coda (${n+1}°): ${t?t.t:'brano'}`,'ok');}
 /* trascina un brano verso sinistra per metterlo in coda (come su Spotify); in verticale la pagina scorre normalmente */
 let SWJUST=0;
 (function(){let S=null;const root=$('#v-musica');
