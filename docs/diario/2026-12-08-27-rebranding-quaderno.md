@@ -113,3 +113,17 @@ Ogni `--c:${…}` e `--u:${…}` nell'HTML generato passa da `cc()`.
 - Se ogni colore passa da una variabile, cambiare tema vuol dire cambiare una riga sola.
 - Le ombre trasparenti vanno pesate in modo diverso su carta e di notte: per questo c'è il moltiplicatore `--shk`.
 - Le variabili CSS entrano anche nelle icone usate con `<use>`: per questo la luna gialla del logo usa `style="fill:var(--py)"`.
+
+## Aggiunta: l'icona su iPhone
+
+Sull'iPhone l'icona restava quella vecchia. Il motivo è che iOS salva l'icona una volta sola, quando aggiungi il sito alla schermata Home, e dopo non la aggiorna più. In più Safari tiene in memoria il vecchio `apple-touch-icon.png`.
+
+Per questo i link alle icone hanno un segno di versione:
+
+```html
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=luna">
+```
+
+- `?v=luna` per il server è lo stesso file, ma per il browser è un indirizzo nuovo: lo scarica di nuovo invece di usare quello in memoria.
+- Stesso trucco nel `manifest.webmanifest` per Android.
+- Sull'iPhone bisogna comunque togliere l'icona dalla Home e aggiungerla di nuovo da Safari.
