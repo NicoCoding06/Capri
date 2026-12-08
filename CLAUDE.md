@@ -3,7 +3,7 @@
 Sito personale di Nico, pubblicato con GitHub Pages da questo repository (ramo `main`, cartella principale):
 https://nicocoding06.github.io/Capri/ . Lingua dell'interfaccia: italiano. Tema (rebranding 8 dic, «Quaderno»): stile da manga malinconico ispirato all'atmosfera
 di Inio Asano (carta e china, retini a puntini, periferie a matita, sprazzi di giallo #f0c229), chiaro (carta) e scuro (notte) in automatico
-o dal menu ⋯ → Tema. Il personaggio del manga NON si disegna (protetto): mascotte originale «Sbaffo» (scarabocchio a matita, `sb-art`).
+o dal menu ⋯ → Tema. Il personaggio del manga NON si disegna (protetto): mascotte originale SENZA NOME (Nico non vuole un nome): una nuvoletta malinconica a matita (`sb-art`, viewBox 6 6 52 52) che fluttua (`sbBob`) e ogni tanto lascia cadere una goccia (`.nv-drop`, `nvDrip`, solo transform/opacity). Nico ha chiesto di usare Punpun o un Punpun modificato: rifiutato, il personaggio è protetto anche ritoccato.
 Logo: luna crescente gialla a matita (`i-logo`). Niente neon/cyberpunk.
 
 ## Struttura
@@ -268,7 +268,7 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Blocchi CSS `QUADERNO` e `GIALLO` in fondo: vignette con bordo a china (`.card,.tk,.nt,.dy,.hero`), pulsanti con bordo storto (`--wob`) e ombra piena
   che sparisce al tocco, `.btn.pri` giallo, pillola della barra gialla, nuvolette `.toast`, fondo delle finestre a retino. Lettore a schermo intero sempre scuro (`#mpf.dk`).
   Colori fissi/categorie: `cc(c)` in app.js li mescola al grigio del tema (`--gry`) su ogni `--c`/`--u` generato. Icone a matita create con `tools/matita.py`
-  (Playwright: campiona i tracciati, li fa tremare, tiene gli angoli): un'icona nuova si disegna pulita e si passa al programma. Stati vuoti con Sbaffo
+  (Playwright: campiona i tracciati, li fa tremare, tiene gli angoli): un'icona nuova si disegna pulita e si passa al programma. Stati vuoti con la nuvoletta
   (`emptyBot`), frasi malinconiche originali `CPL`/`CPBIT` (niente citazioni dal manga). Anche `server/festa.html`, icone dell'app (png, badge) e widget Scriptable.
 - Telefono leggero (8 dic): con `pointer:coarse` niente `.grain` (mix-blend a tutto schermo), niente scanline `body::after`, nessun `backdrop-filter`
   (sfondi quasi pieni), luci `.amb i` = radial-gradient; transizioni tra sezioni `capri-vt` auto|on|off (auto = spente col dito; menu ⋯ → Fluidità).
@@ -300,10 +300,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   «Ascolta» (`dlTrack()`: file nuovo vicino a `job.end` + parole del titolo), anteprime rotte → classe `nope`; numerino `dlBadge()` sulla scheda; strumenti in `<details class="dl-tools">`.
 - Priorità dei ticket (9 dic, chiesto da Nico): colori pieni `--pr1..4` (verde, giallo, arancio, rosso; testo sopra `--pro1..4`, `--prx` tinta extra al buio) in `URG` senza `cc()`; `.tk.u1..u4` con fondo tinto (`--tint`), `--p2` tinto dentro, banda `border-left` (NON box-shadow: la modalità leggera le toglie); blocco CSS «PRIORITÀ DEI TICKET» in fondo.
 - Scarica in playlist (9 dic): menu `#dl-pl` «Poi mettile in» (`dlPlSel`, `dlPlPick`, scelta in localStorage `capri-dl-pl`); `/api/yt/download` accetta `pl` (solo `[\w-]{1,64}`) → `job.pl`; `dlPlSync()` aggiunge i brani finiti (trovati con `dlTrack`) una volta sola (jid in `capri-dl-pld`).
-- Senza copertina (9 dic): nel lettore grande `cvPanel(t)` = vignetta con didascalia (titolo/artista), luna `i-logo` e `--city`; la sostituisce la copertina vera; `.mpf-moon` nascosta. Testi: `lyMsg(testo, riprova)` con Sbaffo.
+- Senza copertina (9 dic): nel lettore grande `cvPanel(t)` = vignetta con didascalia (titolo/artista), luna `i-logo` e `--city`; la sostituisce la copertina vera; `.mpf-moon` nascosta. Testi: `lyMsg(testo, riprova)` con la nuvoletta.
 - Carta ferma (8 dic notte): la grana `--paper` sta su `body::before` fisso (z-index -1), il body ha solo il colore: scorrendo non si ridipinge. Prova libreria grande: `/tmp/rb/big.py` (3200 brani finti via route su `musica-api/library`), varianti CSS `/tmp/rb/var.py`.
 - «Cercala su YouTube» (8 dic notte): `dlFind(q)` apre Scarica con la ricerca già fatta; pulsante quando Brani non trova niente e «Altri suoi brani» nella pagina artista (solo `LOCAL`).
-- Fluidità (8 dic notte): niente animazioni continue sugli SVG (palpebre di Sbaffo tolte, dondolio sul `.cp-bot`); `gpLoop` si ferma senza controller;
+- Fluidità (8 dic notte): niente animazioni continue sugli SVG (palpebre della vecchia mascotte tolte, dondolio sul `.cp-bot`); `gpLoop` si ferma senza controller;
   `navPill` in `requestAnimationFrame`; `cvW` decide la grandezza dal contenitore senza misurare. Misura: `/tmp/ctest/perf.py` (ricalcoli a pagina ferma ≈ 6/3 s).
 - Lettore: niente gestori `seekbackward/seekforward` nella Media Session, così la schermata di blocco mostra brano precedente/successivo.
 

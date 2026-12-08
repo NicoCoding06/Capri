@@ -1846,6 +1846,9 @@ function muArtists(list){const m=new Map(),name=new Map();
 /* data di aggiunta = quando il file è arrivato nella cartella (t.m, in secondi) */
 const MUPER=[['tutto','Sempre'],['1','Oggi'],['7','7 giorni'],['30','30 giorni'],['90','3 mesi'],['365','1 anno']];
 const muPer=list=>{const d=+MU.per||0;if(!d)return list;const lim=Date.now()/1000-d*86400;return list.filter(t=>(+t.m||0)>=lim);};
+/* con una ricerca e l'ordine predefinito: prima i titoli che iniziano con le parole cercate, poi titoli che le contengono, poi artista, poi album */
+function muRank(list){const q=norm(MU.q).trim();if(!q)return list;const sc=t=>{const ti=norm(t.t),ar=norm(t.a+' '+(t.aa||''));return ti===q?0:ti.startsWith(q)?1:ti.includes(q)?2:ar.startsWith(q)?3:ar.includes(q)?4:5;};
+  return list.map((t,i)=>[sc(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);}
 function muFilter(list){list=muPer(list);const q=norm(MU.q).trim();if(!q)return list;const w=q.split(/\s+/);return list.filter(t=>{const h=norm(t.t+' '+t.a+' '+t.al+' '+(t.aa||''));return w.every(x=>h.includes(x));});}
 
 /* ---------- vista ---------- */
@@ -2015,7 +2018,7 @@ function dlJobs(){const el=$('#dl-jobs');if(!el)return;
   [...list.children].forEach(c=>{if(!seen.has(c.dataset.jid))c.remove();});
 }
 async function dlLoad(){try{const j=await dlApi('GET','api/yt/jobs');DL.jobs=j.jobs||[];DL.ok=j.ok;DL.dir=j.dir||'';dlJobs();dlBadge();dlPlSync();}catch(e){}}
-/* ---------- Frasi della sezione (malinconiche, scritte per Capri) e «Sbaffo», lo scarabocchio ---------- */
+/* ---------- Frasi della sezione (malinconiche, scritte per Capri) e la nuvoletta (mascotte senza nome) ---------- */
 const CPL={
   oggi:['Un giorno alla volta, va bene così.','Anche oggi il cielo è grigio chiaro.','Piano. Nessuno ti corre dietro.','Il caffè si fredda, i pensieri no.','Se va storto, domani si ricomincia.'],
   ticket:['Le cose da fare non scappano. Purtroppo.','Una alla volta, senza fretta.','Spunta qualcosa e respira.','Anche un passo piccolo è un passo.'],
@@ -2025,7 +2028,7 @@ const CPL={
   note:['Pensieri sparsi, appoggiati qui.','Scarabocchi che un giorno serviranno.','Meglio scriverlo che dimenticarlo.'],
   libri:['Un capitolo e poi a dormire. Forse.','Le pagine aspettano, pazienti.','Leggere è stare altrove per un po\'.'],
 };
-const CPBIT=['…ciao.','Sono Sbaffo. Uno scarabocchio, più o meno.','Tutto salvato. Anche i pensieri storti.','Hai bevuto un po\' d\'acqua?','Piano, sono fatto a matita.','È già sera? Ah, no.','Va tutto bene. Più o meno.','Se ti serve, sono qui nell\'angolo.'];
+const CPBIT=['…ciao.','Piove piano. Passerà.','Tutto salvato. Anche i pensieri storti.','Hai bevuto un po\' d\'acqua?','Una goccia alla volta, come te.','È già sera? Ah, no.','Va tutto bene. Più o meno.','Se ti serve, sono qui nell\'angolo.'];
 function cpLines(){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate();
   Object.entries(CPL).forEach(([v,L],i)=>{const h=document.querySelector(`#v-${v} .hero-top>div:first-child h1`);if(!h)return;let p=h.parentNode.querySelector('.cp-line');
     if(!p){p=document.createElement('p');p.className='cp-line';h.after(p);}p.textContent=L[(k+i)%L.length];});}
@@ -2077,7 +2080,7 @@ function renderMusic(){
     const offB=OFF.ok()&&tr.length?(()=>{const have=OFF.ids(),miss=tr.filter(t=>!have.has(t.i)).length;return miss?`<button class="btn ghost" data-ma="${A(()=>OFF.add(tr.map(t=>t.i)))}">${ico('down')}Salva sul telefono (${miss})</button>`:`<button class="btn ghost" data-ma="${A(()=>OFF.remove(tr.map(t=>t.i)))}">${ico('check')}Salvata sul telefono</button>`;})():'';
     const extra=offB+(pl.id!=='likes'&&pl.id!=='recent'?`${tr.length>1?`<button class="btn ghost" data-ma="${A(()=>plReorder(pl))}">Riordina</button>`:''}<button class="btn ghost" data-ma="${A(()=>plRename(pl))}">Rinomina</button><button class="btn ghost danger" data-ma="${A(()=>plDelete(pl))}">Elimina</button>`:'');
     html=head(tr.length?cvId(tr):'',pl.id==='likes'?'Raccolta':'Playlist',pl.name,tot(tr)+((pl.ids||[]).length>tr.length?` · ${(pl.ids||[]).length-tr.length} non più sul PC`:''),tr.map(t=>t.i),pl.name,extra)+(tr.length?rows(tr,'sel'):'<div class="mu-empty">Ancora vuota: tocca ⋯ su un brano per aggiungerlo.</div>');}
-  else if(MU.tab==='brani'){let list=muFilter(MU.lib);const gens=muGenres(MU.lib);if(MU.gen&&!gens.some(g=>g.k===MU.gen))MU.gen='';if(MU.gen)list=list.filter(t=>muGenre(t.i)===MU.gen);if(MU.sort==='recenti')list=[...list].sort((a,b)=>(+b.m||0)-(+a.m||0));else if(MU.sort==='titolo')list=[...list].sort((a,b)=>a.t.localeCompare(b.t,'it'));
+  else if(MU.tab==='brani'){let list=muFilter(MU.lib);const gens=muGenres(MU.lib);if(MU.gen&&!gens.some(g=>g.k===MU.gen))MU.gen='';if(MU.gen)list=list.filter(t=>muGenre(t.i)===MU.gen);if(MU.sort==='recenti')list=[...list].sort((a,b)=>(+b.m||0)-(+a.m||0));else if(MU.sort==='titolo')list=[...list].sort((a,b)=>a.t.localeCompare(b.t,'it'));else if(MU.q.trim())list=muRank(list);
     const ch=(k,v,l)=>`<button class="mf-c${MU[k]===v?' on':''}" data-ma="${A(()=>{MU[k]=v;MU.limit=200;try{localStorage.setItem('capri-mu-'+k,v);}catch(e){}renderMusic();})}" type="button">${l}</button>`;
     const act=[MU.sort!=='artista'?{recenti:'Aggiunte di recente',titolo:'Titolo'}[MU.sort]:'',MU.per!=='tutto'?(MUPER.find(x=>x[0]===MU.per)||[,''])[1]:'',MU.gen?((gens.find(g=>g.k===MU.gen)||{}).n||''):''].filter(Boolean);
     /* telefono: le tre righe di filtri si aprono dal pulsante «Filtri», che riassume quelli attivi */
@@ -2596,7 +2599,7 @@ async function lyLoad(force){const el=$('#mpf-ly'),id=MU.queue[MU.qi],t=MU.by[id
     el.innerHTML=LY.lines.length?LY.lines.map((l,i)=>`<button class="ly-l" data-ly="${i}" type="button">${esc(l.x||'♪')}</button>`).join(''):`<div class="ly-plain">${esc(LY.plain)}</div>`;
     el.scrollTop=0;lyTick();
   }catch(e){el.innerHTML=lyMsg(errMsg(e),1);const b=$('#ly-re');if(b)b.onclick=()=>lyLoad(true);}}
-/* messaggio del pannello testi: Sbaffo, una frase e (se serve) «Riprova» */
+/* messaggio del pannello testi: la nuvoletta, una frase e (se serve) «Riprova» */
 function lyMsg(x,re){x=String(x||'');return `<div class="ly-msg">${emptyBot()}<p>${esc(x.charAt(0).toUpperCase()+x.slice(1))}</p>${re?'<button class="btn sm" id="ly-re" type="button">Riprova</button>':''}</div>`;}
 function lyTick(){const el=$('#mpf-ly');if(!el||el.hidden||!LY.lines.length||$('#mpf').hidden)return;const c=(AU.currentTime||0)+.25;let k=-1;for(let i=0;i<LY.lines.length;i++){if(LY.lines[i].t<=c)k=i;else break;}
   if(k===LY.cur)return;LY.cur=k;el.querySelectorAll('.ly-l').forEach((b,i)=>{b.classList.toggle('on',i===k);b.classList.toggle('past',i<k);});
@@ -3181,7 +3184,7 @@ const SCR={};
    - stati vuoti con la mascotte Bit (al posto dell'icona) e il pulsante giusto
    - pillola della barra delle sezioni che scivola da una voce all'altra
    - macchia d'inchiostro dal punto toccato sui pulsanti + vibrazione breve su Android */
-function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}"><svg class="sb" viewBox="0 0 64 64" aria-hidden="true"><use href="#sb-art"/></svg></span>`;}
+function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}"><svg class="sb" viewBox="0 0 64 64" aria-hidden="true"><use href="#sb-art"/></svg><i class="nv-drop" aria-hidden="true"></i></span>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-empty]');if(!b)return;const k=b.dataset.empty;
   if(k==='tfreset'){S.tf={status:S.tf.status,cat:'',urg:0,q:'',sort:S.tf.sort,late:false,soon:false,view:S.tf.view};const q=$('#t-q');if(q)q.value='';['#t-cat','#t-urg'].forEach(x=>{const el=$(x);if(el)el.value=x==='#t-urg'?'0':'';});renderTickets();}
   else if(k==='ticket')ticketModal();else if(k==='nota')noteModal();else if(k==='diary')diaryModal();});
