@@ -1807,6 +1807,8 @@ const CVOK=new Map();
 // grandezza della miniatura decisa dal posto in cui sta (schede, testata, lettore = grande), senza misurare: misurare obbligava il browser a ricalcolare tutta la pagina
 const cvW=el=>el.closest('.mu-card,.mu-head,.mpf-cv,.mu-grid')||(devicePixelRatio||1)>4?480:160;
 function cvPut(el,u){const im=new Image();im.decoding='async';im.alt='';im.src=u;el.textContent='';el.append(im);}
+/* brano senza copertina nel lettore grande: una vignetta con didascalia, luna e periferia al posto della nota grigia */
+const cvPanel=t=>`<span class="cv-pan"><span class="cv-cap"><b>${esc(t.t||'')}</b><i>${esc(t.a||'')}</i></span><svg class="cv-moon" aria-hidden="true"><use href="#i-logo"/></svg></span>`;
 function muFillCover(el){const id=el.dataset.cv;if(!id||el.dataset.cvd)return;el.dataset.cvd=1;CVQ.q.push(el);cvPump();}
 function cvPump(){const max=MU.aLoading?1:4;
   while(CVQ.n<max&&CVQ.q.length){const el=CVQ.q.shift();if(!el.isConnected)continue;const w=cvW(el),u=muCvUrl(el.dataset.cv,w);if(!u)continue;
@@ -2408,7 +2410,7 @@ function mUI(){
   const id=MU.queue[MU.qi],t=MU.by[id],mp=$('#mp');const show=!!t;mp.hidden=!show;document.body.classList.toggle('has-mp',show);if(!t)return;
   const L=muLikes(),playing=!AU.paused&&!AU.ended;
   if(mp.dataset.id!==id){mp.dataset.id=id;
-    for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-cv','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
+    for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-cv','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=c==='#mpf-cv'?cvPanel(t):ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
     mBg(t.cv);
     document.title=`${t.t} · ${t.a} — Capri`;}
   $('#mpf').classList.toggle('playing',playing);
@@ -2568,16 +2570,18 @@ const LY={id:null,lines:[],plain:'',cur:-1,cache:new Map()};
 function lyParse(lrc){const out=[];for(const ln of String(lrc||'').split(/\r?\n/)){const ts=[...ln.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];const tx=ln.replace(/\[[^\]]*\]/g,'').trim();for(const m of ts)out.push({t:+m[1]*60+ +m[2],x:tx});}return out.sort((a,b)=>a.t-b.t);}
 async function lyLoad(force){const el=$('#mpf-ly'),id=MU.queue[MU.qi],t=MU.by[id];if(!el||!t)return;if(!force&&LY.id===id&&el.childElementCount)return;
   LY.id=id;LY.cur=-1;LY.lines=[];LY.plain='';
-  if(!LOCAL){el.innerHTML='<p class="ly-msg">I testi arrivano dal tablet: disponibili con Capri Server.</p>';return;}
-  el.innerHTML='<p class="ly-msg">Cerco il testo…</p>';
+  if(!LOCAL){el.innerHTML=lyMsg('I testi arrivano dal tablet: disponibili con Capri Server.');return;}
+  el.innerHTML='<p class="ly-msg ly-wait">Cerco il testo…</p>';
   try{let j=!force&&LY.cache.get(id);if(!j){j=await dlApi('GET',`api/testi/${encodeURIComponent(id)}?`+new URLSearchParams({t:t.t,a:t.a||'',al:t.al||'',d:Math.round(t.d||AU.duration||0)})+(force?'&rifai=1':''));LY.cache.set(id,j);}
     if(LY.id!==id)return;
-    if(j.inst){el.innerHTML='<p class="ly-msg">🎵 Brano strumentale</p>';return;}
-    if(!j.found){el.innerHTML=`<p class="ly-msg">Testo non trovato per questo brano.<br><button class="btn sm ghost" id="ly-re" type="button" style="margin-top:10px">Riprova</button></p>`;$('#ly-re').onclick=()=>{LY.cache.delete(id);lyLoad(true);};return;}
+    if(j.inst){el.innerHTML=lyMsg('Brano strumentale: qui niente parole, solo musica.');return;}
+    if(!j.found){el.innerHTML=lyMsg('Testo non trovato per questo brano.',1);$('#ly-re').onclick=()=>{LY.cache.delete(id);lyLoad(true);};return;}
     LY.lines=lyParse(j.synced);LY.plain=j.plain||'';
     el.innerHTML=LY.lines.length?LY.lines.map((l,i)=>`<button class="ly-l" data-ly="${i}" type="button">${esc(l.x||'♪')}</button>`).join(''):`<div class="ly-plain">${esc(LY.plain)}</div>`;
     el.scrollTop=0;lyTick();
-  }catch(e){el.innerHTML=`<p class="ly-msg">${esc(errMsg(e))}</p>`;}}
+  }catch(e){el.innerHTML=lyMsg(errMsg(e),1);const b=$('#ly-re');if(b)b.onclick=()=>lyLoad(true);}}
+/* messaggio del pannello testi: Sbaffo, una frase e (se serve) «Riprova» */
+function lyMsg(x,re){x=String(x||'');return `<div class="ly-msg">${emptyBot()}<p>${esc(x.charAt(0).toUpperCase()+x.slice(1))}</p>${re?'<button class="btn sm" id="ly-re" type="button">Riprova</button>':''}</div>`;}
 function lyTick(){const el=$('#mpf-ly');if(!el||el.hidden||!LY.lines.length||$('#mpf').hidden)return;const c=(AU.currentTime||0)+.25;let k=-1;for(let i=0;i<LY.lines.length;i++){if(LY.lines[i].t<=c)k=i;else break;}
   if(k===LY.cur)return;LY.cur=k;el.querySelectorAll('.ly-l').forEach((b,i)=>{b.classList.toggle('on',i===k);b.classList.toggle('past',i<k);});
   const on=el.querySelector('.ly-l.on');if(on)el.scrollTo({top:on.offsetTop-el.clientHeight*0.38,behavior:'smooth'});}

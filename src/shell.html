@@ -1971,6 +1971,7 @@ html.lite .mpf-cv{transform:none}
 .mr.cur .mt b,.mr.cur .mn{color:var(--ink)}
 #mpf:has(#mpf-cv[hidden]) .mpf-moon{display:none}
 .ly-msg{font:italic 16px/1.45 var(--serif)}
+div.ly-msg{display:flex;flex-direction:column;align-items:center;gap:10px;margin:auto 0}div.ly-msg p{margin:0;max-width:30ch}div.ly-msg .eb{width:72px;height:72px;margin:0}
 /* ================= SCARICA (8 dic notte): quaderno a righe, schede di download a vignetta, strumenti raccolti ================= */
 .dl{gap:18px}
 .dl-in{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);position:relative;isolation:isolate}
@@ -2128,6 +2129,15 @@ html.lite .cp-bot,html.lite .empty .eb{animation:none}
 /* mentre suona: tre note disegnate che salgono dall'angolo della copertina, come gli effetti sonori dei fumetti */
 .mpf-main{container-type:size;--cvs:44vh}
 .mpf-cv{width:min(100%,var(--cvs))}
+/* copertina mancante = vignetta disegnata (cvPanel) */
+.mpf-cv{position:relative}
+#mpf:has(#mpf-cv:not([hidden]) .cv-pan) .mpf-moon{display:none}
+.mpf-cv .cv-pan{position:absolute;inset:0;background:var(--city) 50% 100%/auto 32% repeat-x}
+.mpf-cv svg.cv-moon{position:absolute;right:11%;top:34%;width:27%;height:27%;opacity:1;color:var(--ink);transform:rotate(-14deg)}
+.mpf-cv .cv-cap{position:absolute;left:7%;top:7%;max-width:74%;display:flex;flex-direction:column;gap:.25em;padding:.55em .75em;text-align:left;
+  background:var(--p1);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:rotate(.8deg)}
+.mpf-cv .cv-cap b{font:700 clamp(17px,3.3vh,30px)/1.12 var(--serif);color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mpf-cv .cv-cap i{font:italic 400 clamp(12px,1.8vh,16px)/1.2 var(--serif);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mpf-sfx{position:absolute;--side:min(100cqw,100cqh,var(--cvs));right:calc((100cqw - var(--side))/2 - 30px);top:calc((100cqh - var(--side))/2 - 62px);width:60px;height:80px;pointer-events:none}
 .mpf-sfx i{position:absolute;bottom:0;left:0;font:700 26px/1 var(--serif);font-style:normal;color:var(--ink);opacity:0;-webkit-text-stroke:.5px var(--p1)}
 #mpf.playing .mpf-sfx i{animation:sfxUp 3.6s ease-out infinite}
