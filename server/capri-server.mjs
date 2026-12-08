@@ -482,20 +482,22 @@ function ytVersion() {
 }
 // yt-dlp vecchio = YouTube non funziona più. Quando un download fallisce per un motivo «da aggiornamento», Capri aggiorna da solo
 // yt-dlp e yt-dlp-ejs con pip (al massimo una volta ogni 6 ore) e riprova quel brano una volta.
-const YT_STALE = /challenge|signature|nsig|format is not available|JavaScript|Unable to extract|Precondition|HTTP Error 403|player response|no such option|unrecognized arguments/i;
+const YT_STALE = /challenge|signature|nsig|format is not available|formats may be missing|missing a url|needs to be reloaded|JavaScript|Unable to extract|Unable to download API|Precondition|HTTP Error 403|player response|PO Token|po_token|SABR|no such option|unrecognized arguments/i;
 async function ytSelfUpdate() {
-  if (process.env.CAPRI_YT_NOUPD || now() - (YT.upAt || 0) < 6 * 3600e3) return false;
+  if (process.env.CAPRI_YT_NOUPD || now() - (YT.upAt || 0) < 30 * 60e3) return false;
   YT.upAt = now();
   const pip = ['pip', 'pip3'].map((n) => String(process.env.PATH || '').split(path.delimiter).map((d) => path.join(d, n)).find((f) => fs.existsSync(f))).find(Boolean);
   if (!pip) return false;
-  const pipUp = async (pkg) => { for (const extra of [[], ['--break-system-packages']]) { try { await run(pip, ['install', '-U', '--quiet', ...extra, pkg], { timeout: 5 * 60000 }); return true; } catch (e) { log('⚠ Aggiornamento di ' + pkg + ' non riuscito:', e.message); } } return false; };
-  const ok = await pipUp('yt-dlp'); await pipUp('yt-dlp-ejs'); // gli script: se non si installano, yt-dlp li prende da GitHub
+  const pipUp = async (...pkg) => { for (const extra of [[], ['--break-system-packages']]) { try { await run(pip, ['install', '-U', '--quiet', ...extra, ...pkg], { timeout: 5 * 60000 }); return true; } catch (e) { log('⚠ Aggiornamento di ' + pkg.join(' ') + ' non riuscito:', e.message); } } return false; };
+  // --pre = versione «nightly»: quando YouTube cambia, le correzioni arrivano lì giorni prima della versione normale
+  const ok = await pipUp('--pre', 'yt-dlp'); await pipUp('yt-dlp-ejs'); // gli script: se non si installano, yt-dlp li prende da GitHub
   if (ok) { YT.js = null; YT.bin = null; YT.ver = ''; YT.verAt = 0; log('🎵 yt-dlp aggiornato'); }
   return ok;
 }
 function ytWhy(m) {
   if (/Sign in to confirm|not a bot/i.test(m)) return 'YouTube chiede di dimostrare di non essere un robot: riprova tra un po\' (' + m + ')';
   if (/Video unavailable|Private video|removed/i.test(m)) return 'il video non è disponibile (' + m + ')';
+  if (/download fermo|troppo tempo|timed out|Read timed out|bytes read/i.test(m)) return 'YouTube ha rallentato o interrotto il download: riprova tra qualche minuto (' + m + ')';
   if (YT_STALE.test(m)) return 'YouTube è cambiato e yt-dlp va aggiornato: in Termux scrivi  capri aggiorna (' + m + ')';
   return m;
 }
@@ -503,15 +505,22 @@ function ytFolder() {
   const base = musicFolder(), shared = path.join(HOME, 'storage', 'shared');
   return path.resolve(base) === path.resolve(shared) ? path.join(shared, 'Music', 'Capri') : path.join(base, 'Capri');
 }
-function run(bin, args, { timeout = 60000, onLine } = {}) {
+// stall: se il programma non scrive niente per tanti millisecondi lo fermo (un download bloccato a metà non finirebbe mai)
+function run(bin, args, { timeout = 60000, onLine, stall = 0 } = {}) {
   return new Promise((ok, ko) => {
     const pr = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-    let out = '', err = '', buf = '';
-    const t = setTimeout(() => { pr.kill('SIGKILL'); ko(new Error('troppo tempo')); }, timeout);
-    pr.stdout.on('data', (d) => { out += d; if (onLine) { buf += d; const l = buf.split(/[\r\n]/); buf = l.pop(); l.forEach((x) => x && onLine(x)); } });
-    pr.stderr.on('data', (d) => { err += d; });
-    pr.on('error', (e) => { clearTimeout(t); ko(e); });
-    pr.on('close', (code) => { clearTimeout(t); code === 0 ? ok(out) : ko(new Error((err.trim().split('\n').filter((x) => /ERROR/.test(x)).pop() || err.trim().split('\n').pop() || 'errore ' + code).replace(/^ERROR:\s*/, '').slice(0, 240))); });
+    let out = '', err = '', buf = '', why = '';
+    const t = setTimeout(() => { why = 'troppo tempo'; pr.kill('SIGKILL'); }, timeout);
+    let st = null; const poke = () => { if (!stall) return; clearTimeout(st); st = setTimeout(() => { why = 'download fermo da ' + Math.round(stall / 1000) + ' secondi'; pr.kill('SIGKILL'); }, stall); };
+    poke();
+    pr.stdout.on('data', (d) => { poke(); out += d; if (onLine) { buf += d; const l = buf.split(/[\r\n]/); buf = l.pop(); l.forEach((x) => x && onLine(x)); } });
+    pr.stderr.on('data', (d) => { poke(); err += d; if (err.length > 20000) err = err.slice(-10000); });
+    pr.on('error', (e) => { clearTimeout(t); clearTimeout(st); ko(e); });
+    pr.on('close', (code) => { clearTimeout(t); clearTimeout(st);
+      if (code === 0 && !why) return ok(out);
+      const lines = err.trim().split('\n').map((x) => x.trim()).filter(Boolean);
+      const msg = why || (lines.filter((x) => /ERROR/.test(x)).pop() || lines.pop() || 'errore ' + code).replace(/^ERROR:\s*/, '');
+      ko(Object.assign(new Error(msg.slice(0, 300)), { tail: lines.slice(-8).map((x) => x.slice(0, 300)).join('\n') })); });
   });
 }
 async function ytSearch(q) {
@@ -567,6 +576,7 @@ async function ytPump() {
     job.st = 'scarico'; job.pct = 0; ytNotify();
     await fsp.mkdir(dir, { recursive: true });
     const args = ['--ignore-config', '--no-playlist', '--no-warnings', '--newline', '--progress-template', 'download:%(progress._percent_str)s',
+      '--retries', '10', '--fragment-retries', '10', '--socket-timeout', '30', '--http-chunk-size', '10M',
       '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '0',
       '--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg',
       '--parse-metadata', '%(track,title)s:%(meta_title)s', '--parse-metadata', '%(artist,creator,uploader)s:%(meta_artist)s',
@@ -577,18 +587,35 @@ async function ytPump() {
       ...(await ytJsArgs()),
       'https://www.youtube.com/watch?v=' + job.id];
     let file = '';
-    await run(ytBin(), args, { timeout: 15 * 60000, onLine: (l) => {
-      const m = l.match(/^download:\s*([\d.]+)%/); if (m) { const p = Math.round(+m[1]); if (p !== job.pct) { job.pct = p; ytNotify(); } }
-      else if (l.startsWith(dir)) file = l.trim();
-      else if (/\[ExtractAudio\]|\[Metadata\]|\[EmbedThumbnail\]/.test(l)) { job.st = 'converto'; ytNotify(); }
-    } });
+    // Strade diverse per arrivare all'audio: se una si blocca o YouTube la rifiuta (403, formati mancanti), provo la successiva.
+    // «player_client» è il tipo di lettore YouTube che yt-dlp finge di essere (TV, Safari, telefono…): YouTube li tratta in modo diverso.
+    const ways = [[], ['--extractor-args', 'youtube:player_client=tv,web_safari'], ['--extractor-args', 'youtube:player_client=mweb,web_embedded,android_vr']];
+    let last = null; job.tries = [];
+    for (let w = 0; w < ways.length; w++) {
+      if (w) { job.st = 'scarico'; job.pct = 0; job.note = 'riprovo per un\'altra strada (' + (w + 1) + '/' + ways.length + ')'; ytNotify(); }
+      try {
+        await run(ytBin(), [...args.slice(0, -1), ...ways[w], args[args.length - 1]], { timeout: 15 * 60000, stall: +process.env.CAPRI_YT_STALL || 150000, onLine: (l) => {
+          const m = l.match(/^download:\s*([\d.]+)%/); if (m) { const p = Math.round(+m[1]); if (p !== job.pct) { job.pct = p; ytNotify(); } }
+          else if (l.startsWith(dir)) file = l.trim();
+          else if (/\[ExtractAudio\]|\[Metadata\]|\[EmbedThumbnail\]/.test(l)) { job.st = 'converto'; ytNotify(); }
+        } });
+        last = null; break;
+      } catch (e) {
+        last = e; job.tries.push((w + 1) + ': ' + e.message.slice(0, 160)); log('⚠ yt-dlp (strada ' + (w + 1) + '):', e.message);
+        // non ha senso cambiare strada se il video non esiste o se manca proprio yt-dlp
+        if (/Video unavailable|Private video|removed|ENOENT|no such option|unrecognized arguments/i.test(e.message)) break;
+        await fsp.readdir(dir).then((fl) => Promise.all(fl.filter((f) => f.includes('[' + job.id + ']') && /\.(part|ytdl|temp)/.test(f)).map((f) => fsp.rm(path.join(dir, f), { force: true })))).catch(() => {});
+      }
+    }
+    if (last) throw last;
+    job.note = '';
     job.st = 'fatto'; job.pct = 100; job.file = file ? path.basename(file) : ''; job.end = now();
     log('🎵 Scaricata:', job.title || job.id);
     // il programma della musica rilegge subito la cartella
     fetch(`http://127.0.0.1:${MUSIC_PORT}/scan/x?${msig('scan.x', musicKey())}`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
   } catch (e) {
     if (e && YT_STALE.test(e.message) && !job.again && await ytSelfUpdate()) { job.again = true; job.st = 'coda'; job.pct = 0; job.note = 'yt-dlp aggiornato, riprovo'; }
-    else if (e) { job.st = 'errore'; job.err = ytWhy(e.message); job.end = now(); log('⚠ Download non riuscito:', job.title || job.q, e.message); }
+    else if (e) { job.st = 'errore'; job.err = ytWhy(e.message); job.det = [ytVersion() && 'yt-dlp ' + ytVersion(), ...(job.tries || []), e.tail || ''].filter(Boolean).join('\n').slice(0, 1500); job.note = ''; job.end = now(); log('⚠ Download non riuscito:', job.title || job.q, e.message); }
   }
   YT.busy = false; ytNotify();
   YT.jobs = YT.jobs.filter((j) => !j.end || now() - j.end < 6 * 3600e3).slice(-40);
@@ -1495,7 +1522,10 @@ async function api(req, res, u, ip) {
   if (p === '/api/covers' && m === 'POST') { const b = await readJson(req); if (b.stop) { CV.run = false; return send(res, 200, { ok: true }); } await coversRun(!!b.rifai); return send(res, 200, { ok: true }); }
   if (p === '/api/yt/retry' && m === 'POST') {
     const b = await readJson(req), j = YT.jobs.find((x) => x.jid === b.jid);
-    if (j && j.st === 'errore') { Object.assign(j, { st: 'coda', pct: 0, err: '', end: 0 }); if (b.nuova) j.id = null; ytNotify(); ytPump(); }
+    if (j && j.st === 'errore') { const stale = YT_STALE.test(j.err || '') || /fermo|rallentato/.test(j.err || '');
+      Object.assign(j, { st: 'coda', pct: 0, err: '', det: '', end: 0, again: false }); if (b.nuova) j.id = null;
+      if (stale && now() - (YT.upAt || 0) > 10 * 60e3) YT.upAt = 0; // permette subito un nuovo aggiornamento di yt-dlp
+      ytNotify(); ytPump(); }
     return send(res, 200, { ok: true });
   }
   if (p === '/api/yt/clear' && m === 'POST') {
