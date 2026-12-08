@@ -289,6 +289,17 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   Per questo `AU.loop=true` sempre: la fine si riconosce dal salto a 0:00 (`mWrapCheck` su `seeking`/`timeupdate`: ultimi 3 s → indietro) e chiama `mEnd()`
   (ex gestore di `ended`). Gli spostamenti fatti dal codice passano dal setter di `AU.currentTime` ridefinito, che segna `MU.userSeek` (così «indietro»
   vicino alla fine non salta). Ripeti brano = il loop stesso.
+- Lettore «vignetta» (8 dic notte, blocco CSS `LETTORE «VIGNETTA»`): `#mpf` segue il tema (niente più `.dk`), sfondo carta + `.mpf-sky` (cielo a retino,
+  luna `i-logo`, periferia `--city`), copertina con bordo a china e ombra piena, didascalia `.mpf-info`, barra gialla, `mBg` non lavora se `#mpf-bg` è nascosto.
+  `mNextLine()` = riga «Dopo: …» (`#mpf-next`, tocco → coda); copertina: scorri di lato = brano dopo/prima (asse deciso dopo 10 px, `d.ax`), doppio tocco/doppio clic
+  = mi piace + `mBoom()`; nuvoletta del tempo `#mpf-tip` mentre trascini; note che salgono `.mpf-sfx` solo con `#mpf.playing` (container query su `.mpf-main`, `--cvs`).
+  Selezionato = giallo con contorno a china ovunque; `.mr.cur` segno giallo; copertine mancanti/playlist automatiche a retino (`.mu-auto-*` con `--mx`).
+- Scarica (8 dic notte): foglio a righe `.dl-note` con contatore nel pulsante, «Incolla», avviso doppioni `dlDups()` (parole della riga ⊆ titolo+artista,
+  indice `DL.libW`) con «Togli dalla lista»; risultati `.dlr` con anteprime e bollino «audio ufficiale»; lista `dlJobs()` costruita una volta e aggiornata
+  per scheda (`data-jid`, firma `dlSig`, solo barra/percentuale se cambia la percentuale); riepilogo `.dl-sum` con barra totale, «Riprova le non riuscite» (`#dl-rall`),
+  «Ascolta» (`dlTrack()`: file nuovo vicino a `job.end` + parole del titolo), anteprime rotte → classe `nope`; numerino `dlBadge()` sulla scheda; strumenti in `<details class="dl-tools">`.
+- Fluidità (8 dic notte): niente animazioni continue sugli SVG (palpebre di Sbaffo tolte, dondolio sul `.cp-bot`); `gpLoop` si ferma senza controller;
+  `navPill` in `requestAnimationFrame`; `cvW` decide la grandezza dal contenitore senza misurare. Misura: `/tmp/ctest/perf.py` (ricalcoli a pagina ferma ≈ 6/3 s).
 - Lettore: niente gestori `seekbackward/seekforward` nella Media Session, così la schermata di blocco mostra brano precedente/successivo.
 
 ## Sicurezza

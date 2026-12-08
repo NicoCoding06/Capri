@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-w8JOPEEtF5XqwE/QwyX5KRYecsqfmkyvoA3D1MhiDMM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-zoh3AmdBenHpoV2e5GA/PnPx+Ft+mABM1azvOxUWqaI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -3197,7 +3197,7 @@ function renderLibri(){
   box.innerHTML=`${reading.length?`<h2 class="lb-h">Continua a leggere</h2><div class="lb-cont">${reading.map(({b,p})=>`<button class="lb-ct" data-lb="${b.id}" type="button">${lbCover(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'')}</small><span class="lb-bar"><i style="width:${pc(p)}%"></i></span><em>${pc(p)}% · ${relTime(p.at)}</em></div></button>`).join('')}</div>`:''}
     ${L.length?`<div class="lb-tools"><input id="lb-q" type="search" placeholder="Cerca titolo o autore" value="${esc(LB.q)}" aria-label="Cerca libri"><span class="mini">${F.length} ${plural(F.length,'libro','libri')}</span></div>
     <div class="lb-grid">${F.map(b=>{const p=lbProg(b.id),v=pc(p);return `<button class="lb-b" data-lb="${b.id}" type="button" title="${esc(b.title)}">${lbCover(b)}${p&&p.fin?'<span class="lb-ok">✓ letto</span>':v?`<span class="lb-bar abs"><i style="width:${v}%"></i></span>`:''}<b>${esc(b.title)}</b><small>${esc(b.author||b.ext.toUpperCase())}</small></button>`;}).join('')}</div>`
-    :LB.err?`<div class="empty lb-empty"><h3>Non riesco a leggere la cartella dei libri</h3><p><button class="btn" id="lb-retry" type="button">Riprova</button></p></div>`:`<div class="empty lb-empty"><h3>Nessun libro, per ora</h3><p>Copia i libri nella cartella <b>${esc(LB.dir||'Libri')}</b> del tablet, oppure tocca «Aggiungi libri» e scegli i file da questo dispositivo.</p><p class="mini">Formati: EPUB (il migliore), TXT e PDF.</p></div>`}`;
+    :LB.err?`<div class="empty lb-empty">${emptyBot('search')}<h3>Non riesco a leggere la cartella dei libri</h3><p><button class="btn" id="lb-retry" type="button">Riprova</button></p></div>`:`<div class="empty lb-empty">${emptyBot()}<h3>Nessun libro, per ora</h3><p>Copia i libri nella cartella <b>${esc(LB.dir||'Libri')}</b> del tablet, oppure tocca «Aggiungi libri» e scegli i file da questo dispositivo.</p><p class="mini">Formati: EPUB (il migliore), TXT e PDF.</p></div>`}`;
   if(gpKeep){const f=box.querySelector(`${gpKeep[1]?'.lb-ct':'.lb-b'}[data-lb="${gpKeep[0]}"]`);if(f)f.classList.add('gp-f');}
   const rt=$('#lb-retry');if(rt)rt.onclick=()=>{LB.err='';LB.list=null;lbLoad(true);};
   const qi=$('#lb-q');if(qi)qi.oninput=()=>{LB.q=qi.value;const pos=qi.selectionStart;renderLibri();const n=$('#lb-q');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}};
@@ -4240,9 +4240,9 @@ function renderMusic(){
   if(MU.tab==='scarica'){if(LOCAL)return dlRender(body);MU.tab='brani';}
   if(MU.tab==='podcast')MU.tab='brani';
   if(!MU.lib.length&&MU.tab!=='playlist'){
-    body.innerHTML=!muKey()||!muHost()?`<div class="mu-empty"><b>Collega il tuo PC</b>Un piccolo programma sul PC legge la cartella Musica e la fa ascoltare qui, anche fuori casa. Funziona quando il PC è acceso.<br><br><button class="btn pri" data-ma="${A(muSetupModal)}">Collega un dispositivo</button></div>`
-      :on?`<div class="mu-empty"><b>${MU.loading?'Carico la libreria…':'Nessun brano trovato'}</b>${MU.loading?'':'Controlla la cartella scelta sul PC (mp3, m4a, flac, ogg, wav).'}</div>`
-      :`<div class="mu-empty"><b>Nessun dispositivo acceso</b>Accendi il tablet con Capri Musica aperto in Termux: la libreria comparirà qui entro un minuto.</div>`;
+    body.innerHTML=!muKey()||!muHost()?`<div class="mu-empty">${emptyBot()}<b>Collega il tuo PC</b>Un piccolo programma sul PC legge la cartella Musica e la fa ascoltare qui, anche fuori casa. Funziona quando il PC è acceso.<br><br><button class="btn pri" data-ma="${A(muSetupModal)}">Collega un dispositivo</button></div>`
+      :on?`<div class="mu-empty">${emptyBot()}<b>${MU.loading?'Carico la libreria…':'Nessun brano trovato'}</b>${MU.loading?'':'Controlla la cartella scelta sul PC (mp3, m4a, flac, ogg, wav).'}</div>`
+      :`<div class="mu-empty">${emptyBot()}<b>Nessun dispositivo acceso</b>Accendi il tablet con Capri Musica aperto in Termux: la libreria comparirà qui entro un minuto.</div>`;
     return;}
   const rows=(list,ctx,numbered)=>{MU.lists[ctx]=list.map(t=>t.i);const cur=MU.queue[MU.qi];const shown=list.slice(0,MU.limit);
     return `<div class="mu-list">${shown.map((t,i)=>`<div class="mr${t.i===cur?' cur':''}${on?'':' off'}${MSEL.on&&MSEL.ids.has(t.i)?' pk':''}" data-mr="${i}" data-ctx="${ctx}"><span class="mn">${t.i===cur&&!AU.paused?'♪':numbered&&t.n?t.n:i+1}</span>${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span><span class="mal">${esc(t.al)}</span><span class="md2">${t.d?fmtDur(t.d):''}</span><button class="mi${L.has(t.i)?' liked':''}" data-like="${t.i}" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mi" data-more="${t.i}" aria-label="Altro">⋯</button></div>`).join('')}</div>
@@ -4549,7 +4549,7 @@ function muStatsHtml(){const p=mPlays(),ids=p.ids||{},days=p.days||{},art=p.art|
   const wk=[];for(let i=27;i>=0;i--){const d=new Date(d0);d.setDate(d.getDate()-i);const k=isoDay(d);wk.push([k,days[k]||0]);}const maxD=Math.max(1,...wk.map(x=>x[1]));
   const bestDay=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];
   const box=(n,l)=>`<div class="ms-k"><b>${n.toLocaleString('it-IT')}</b><span>${l}</span></div>`;
-  if(!tot)return `<div class="mu-empty"><b>Ancora nessun ascolto</b>Capri conta un brano dopo 30 secondi di ascolto. Torna qui tra qualche giorno.</div>`;
+  if(!tot)return `<div class="mu-empty">${emptyBot()}<b>Ancora nessun ascolto</b>Capri conta un brano dopo 30 secondi di ascolto. Torna qui tra qualche giorno.</div>`;
   return `<div class="ms">${d0.getMonth()===11?`<div class="ms-yr"><span class="mini">Il tuo ${yr} in musica</span><b>${yTot.toLocaleString('it-IT')} ascolti</b>${ta[0]?`<span>Artista dell'anno: <b>${esc(ta[0][0])}</b></span>`:''}${top[0]?`<span>Brano dell'anno: <b>${esc(MU.by[top[0]].t)}</b></span>`:''}</div>`:''}
     <div class="ms-ks">${box(sum(7),'ascolti in 7 giorni')}${box(sum(30),'in 30 giorni')}${box(yTot,'nel '+yr)}${box(Object.keys(ids).length,'brani diversi')}</div>
     <div class="ms-c"><h3>Ultime 4 settimane</h3><div class="ms-bars">${wk.map(([k,v])=>`<i style="height:${Math.max(3,v/maxD*100)}%" title="${k.split('-').reverse().join('/')}: ${v}"></i>`).join('')}</div>${bestDay?`<p class="mini">Giorno record: ${bestDay[0].split('-').reverse().join('/')} con ${bestDay[1]} ${plural(bestDay[1],'ascolto','ascolti')}.</p>`:''}</div>
@@ -5375,7 +5375,7 @@ const SCR={};
 /* ================= DESIGN (8 dic) =================
    - stati vuoti con la mascotte Bit (al posto dell'icona) e il pulsante giusto
    - pillola della barra delle sezioni che scivola da una voce all'altra
-   - lampo neon dal punto toccato sui pulsanti + vibrazione breve su Android */
+   - macchia d'inchiostro dal punto toccato sui pulsanti + vibrazione breve su Android */
 function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}"><svg class="sb" viewBox="0 0 64 64" aria-hidden="true"><use href="#sb-art"/></svg></span>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-empty]');if(!b)return;const k=b.dataset.empty;
   if(k==='tfreset'){S.tf={status:S.tf.status,cat:'',urg:0,q:'',sort:S.tf.sort,late:false,soon:false,view:S.tf.view};const q=$('#t-q');if(q)q.value='';['#t-cat','#t-urg'].forEach(x=>{const el=$(x);if(el)el.value=x==='#t-urg'?'0':'';});renderTickets();}
