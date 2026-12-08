@@ -1621,6 +1621,51 @@ html.lite #mpf,html.lite #mpf .mpf-in{animation:none!important}
 #o-dash .card>h2>a{margin-left:auto}#o-dash .card>h2>a+.o-fold{margin-left:6px}
 #o-dash .card.shut>:not(h2){display:none!important}
 #o-dash .card.shut{padding-bottom:12px}#o-dash .card.shut>h2{margin-bottom:0}
+/* ================= DESIGN (8 dic): pulsanti tonali + angolo tagliato sul principale, pillola che scivola, lampo al tocco,
+   icone delle schede in un riquadro colorato, stati vuoti con la mascotte ================= */
+.btn{border:0;background:rgba(255,255,255,.075);color:#eeeef3;border-radius:14px;box-shadow:none;text-shadow:none}
+.btn:hover{background:rgba(255,255,255,.12);border-color:transparent}
+.btn.ghost{background:rgba(255,255,255,.06);border:0}.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn.pri,.gate .btn.pri{background:var(--acc);color:#05060a;border:0;border-radius:3px;box-shadow:none;
+  clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px)}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc) 86%,#fff);box-shadow:none}
+.btn.pri.sm{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.btn.pri:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #05060a,inset 0 0 0 4px #fff}
+.btn.ok{background:color-mix(in srgb,var(--fn) 15%,transparent);color:var(--fn);border:0}
+.btn.danger{background:color-mix(in srgb,var(--u4) 15%,transparent);color:color-mix(in srgb,var(--u4) 80%,#fff);border:0}
+.btn.sm{border-radius:11px}
+.ibtn{border:0;background:rgba(255,255,255,.07)}.ibtn:hover{background:rgba(255,255,255,.12)}
+/* lampo al tocco: un cerchio del colore della sezione che si allarga e sparisce (solo transform/opacity) */
+.rp-on{position:relative;overflow:hidden;isolation:isolate}
+.rip{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 55%,transparent) 0,transparent 62%);transform:scale(0);opacity:.9;animation:rip .5s cubic-bezier(.2,.8,.2,1) forwards}
+.btn.pri .rip{background:radial-gradient(circle,rgba(255,255,255,.55) 0,transparent 62%)}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+/* barra delle sezioni: la pillola dietro la voce attiva scivola (transform) da una voce all'altra */
+:where(.nav){position:relative} /* :where = specificità zero: sul telefono e in orizzontale la barra resta «fixed» */
+.nav a{position:relative;z-index:1}
+.nav a.on,.nav a.on:hover{background:transparent!important;box-shadow:none!important}
+.nav a.on::after{display:none}
+.nav-pill{position:absolute;left:0;top:0;z-index:0;border-radius:14px;pointer-events:none;opacity:0;
+  background:color-mix(in srgb,var(--acc) 16%,rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent);
+  transition:transform .34s cubic-bezier(.3,1.25,.4,1),width .34s cubic-bezier(.3,1.25,.4,1),height .3s,background-color .3s,box-shadow .3s,opacity .2s}
+@media (min-width:700px){.nav-pill{border-radius:999px}}
+@media (orientation:landscape) and (max-height:500px){.nav-pill{border-radius:12px}}
+.nav a.on{color:#fff}
+.nav a.on svg{color:var(--acc)}
+/* schede: icona del titolo in un riquadro tinto del colore della scheda */
+.card h2 svg{width:32px;height:32px;padding:7px;box-sizing:border-box;border-radius:10px;flex:0 0 auto;
+  background:color-mix(in srgb,var(--c,var(--acc)) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--acc)) 28%,transparent)}
+.card h2{gap:11px}
+/* stati vuoti: la mascotte Bit al posto dell'icona, e un pulsante per fare subito la cosa giusta */
+.empty .eb{display:block;width:84px;height:84px;margin:0 auto 12px;color:var(--cpg)}
+.empty .eb .mc-svg{width:100%;height:100%;opacity:1;margin:0;color:var(--cpg);filter:none;animation:ebBob 3s ease-in-out infinite}
+.empty .eb.cerca .mc-svg{animation:ebLook 2.6s ease-in-out infinite}
+@keyframes ebBob{50%{transform:translateY(-5px)}}
+@keyframes ebLook{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.empty .btn{display:flex;margin:16px auto 0;width:max-content}
+html.lite .empty .eb .mc-svg,html.lite .rip{animation:none}
+html.lite .nav-pill{transition:none}
+@media (prefers-reduced-motion:reduce){.nav-pill{transition:none}.empty .eb .mc-svg{animation:none}}
 </style>
 </head>
 <body data-v="oggi">

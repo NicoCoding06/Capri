@@ -284,6 +284,10 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   localStorage `capri-oggi-chiuse`); programma musica con `ETag`/`Last-Modified` sull'audio + anticipo del successivo senza no-store (`mPrefetch`,
   1,5 s dopo `playing`) → brano dopo in ~0,02 s; Diary a blocchi di 12 (`DYL`, sentinella `#dy-more`, `dyFill` per lo scorrimento ricordato).
   Front matter del diario: `tag: a, b` (il server accetta anche `[a, b]`).
+- Design (8 dic, scelto da Nico: «tonale + dettagli chip»): `.btn` senza bordo con sfondo tinto, `.btn.pri` pieno con angoli tagliati (`clip-path`,
+  focus con `box-shadow: inset`); `.nav-pill` che scivola sotto la voce attiva (`navPill()` in `route`, `:where(.nav){position:relative}` per non
+  rompere la barra fissa); lampo al tocco `.rip` + `vibrate(8)` su Android; icone dei titoli delle schede in riquadro tinto; stati vuoti con la mascotte
+  (`emptyBot`, pulsanti `data-empty` = ticket|nota|diary|tfreset).
 - Fluidità (7 dic, blocco in fondo al CSS): animazioni continue solo con `transform`/`opacity` (keyframes `pulse`/`breathe*`/`muPulse`
   ridefiniti con opacity), luci `.amb i` ferme con maschera radiale al posto di `blur(90px)`, griglia dell'assistente su `.mc-bg i::before`,
   glitch del titolo una volta sola (`glitchOnce`), niente `backdrop-filter` su `.top/.nav/.filters/.toast` con `hover:none`,

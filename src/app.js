@@ -278,7 +278,7 @@ function renderTickets(){try{tFoldUpd();}catch(e){}if(S.view==='ticket'&&matchMe
     act.length?`Hai <b>${act.length} ${plural(act.length,'ticket attivo','ticket attivi')}</b>${crit?`, ${crit} ${plural(crit,'critico','critici')}`:''}${late?` e ${late} ${plural(late,'scaduto','scaduti')}`:''}.${next?` Il prossimo è <b>${esc(next.title)}</b>, ${relDays(daysTo(next.due))}.`:''}`:'Nessun ticket aperto. Tutto fatto!';
   const g=$('#t-grid');const list=tFiltered();
   if(!list.length){
-    g.innerHTML=S.tickets.length?`<div class="empty">${ico('search')}<b>Nessun ticket con questi filtri</b>Cambia i filtri qui sopra per vedere gli altri.</div>`:`<div class="empty">${ico('ticket')}<b>Nessun ticket, per ora</b>Premi “Nuovo ticket” per aprire il primo: titolo, macrocategoria, urgenza, scadenza, descrizione e allegati.</div>`;
+    g.innerHTML=S.tickets.length?`<div class="empty">${emptyBot('search')}<b>Nessun ticket con questi filtri</b>Cambia i filtri qui sopra per vedere gli altri.<button class="btn sm" type="button" data-empty="tfreset">Togli i filtri</button></div>`:`<div class="empty">${emptyBot('ticket')}<b>Nessun ticket, per ora</b>Apri il primo: titolo, categoria, urgenza, scadenza, descrizione e allegati.<button class="btn pri sm" type="button" data-empty="ticket">Nuovo ticket</button></div>`;
     g.dataset.mk='';return;
   }
   if(S.tf.view==='col'){g.classList.add('kbw');g.innerHTML=kanbanHtml();g.dataset.mk='';return;}
@@ -618,7 +618,7 @@ function renderWish(){
   if(!S.loaded.w)return;
   $('#w-sum').innerHTML=want.length?`<b>${want.length} ${plural(want.length,'desiderio','desideri')}</b> per un valore di <b>${eur(tot)}</b>.${under?` ${under} ${plural(under,'è sotto','sono sotto')} il prezzo obiettivo.`:''} Le carte e i mazzi Magic si aggiornano da soli con i prezzi Cardmarket via Scryfall.`:'Aggiungi quello che vuoi comprare: Capri ne segue il prezzo nel tempo. Carte e mazzi Magic si aggiornano da soli.';
   const g=$('#w-grid');const list=wFiltered();
-  if(!list.length){g.innerHTML=S.wish.length?`<div class="empty">${ico('search')}<b>Niente con questi filtri</b>Cambia i filtri qui sopra.</div>`:`<div class="empty">${ico('star')}<b>La wishlist è vuota</b>Aggiungi un desiderio con il suo link: una carta Magic, un mazzo, un gadget.</div>`;return;}
+  if(!list.length){g.innerHTML=S.wish.length?`<div class="empty">${emptyBot('search')}<b>Niente con questi filtri</b>Cambia i filtri qui sopra.</div>`:`<div class="empty">${emptyBot('star')}<b>La wishlist è vuota</b>Aggiungi un desiderio con il suo link: una carta Magic, un mazzo, un gadget.</div>`;return;}
   g.innerHTML=list.map(wCard).join('');
 }
 $('#w-status').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.wf.status=b.dataset.v;$$('#w-status button').forEach(x=>x.classList.toggle('on',x===b));renderWish();});
@@ -1199,7 +1199,7 @@ function renderSpese(){
   const sorted=list.slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||(b.at||0)-(a.at||0));
   const days=new Map();for(const x of sorted){if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x);}
   $('#s-list').innerHTML=sorted.length?[...days.entries()].map(([d,xs])=>`<div class="dayh"><span>${esc(cap(DAYF.format(new Date(d+'T12:00:00'))))}</span><span>${eur(total(xs))}</span></div><div class="rows">${xs.map(x=>`<button class="rowi" data-sp="${esc(x.id)}" style="--c:${esc(scol(x.cat))}"><span class="dot"></span><span class="t">${esc(x.note||x.cat)}</span><span class="s">${x.note?esc(x.cat):''}</span><span class="a">${eur(+x.amt)}</span></button>`).join('')}</div>`).join(''):
-    `<div class="empty">${ico('wallet')}<b>Nessuna spesa registrata a ${esc(monthName(S.month))}</b>Premi “Spesa” (o il + in alto, da qualsiasi pagina) e registrala in due tocchi.</div>`;
+    `<div class="empty">${emptyBot('wallet')}<b>Nessuna spesa registrata a ${esc(monthName(S.month))}</b>Premi “Spesa” (o il + in alto, da qualsiasi pagina) e registrala in due tocchi.</div>`;
 }
 $('#s-prev').onclick=()=>{S.month=shiftMonth(S.month,-1);renderFin();};
 $('#s-next').onclick=()=>{if(S.month<thisMonth()){S.month=shiftMonth(S.month,1);renderFin();}};
@@ -1276,7 +1276,7 @@ function renderAbb(){
     return`<div class="ab${x.active===false?' off':''}" data-ab="${esc(x.id)}">${cdChip(n)}<div class="ai"><b>${esc(x.name)}</b><span>${x.kind==='doc'?'Scadenza':'Pagamento'} ${perLabel(x)} · prossima ${fmtDate(x.next)}${x.cat?` · <span style="color:${esc(c)}">${esc(x.cat)}</span>`:''}${x.active===false?' · in pausa':''}</span>${x.note?`<span style="display:block">${esc(x.note)}</span>`:''}</div>
     ${x.amt?`<div class="aa2"><b>${eur(+x.amt)}</b><span>${perLabel(x)}${(x.u||'m')!=='m'||(+x.n||1)!==1?` · ${eur(monthly(x))}/mese`:''}</span></div>`:''}
     <div class="acts">${x.active===false?'':`<button class="btn sm ok" data-pay>${x.kind==='doc'?'Rinnovato':'Pagato'}</button>`}<button class="btn sm ghost" data-edit>Modifica</button></div></div>`;}).join(''):
-    `<div class="empty">${ico('repeat')}<b>Nessun abbonamento o scadenza</b>Aggiungi Netflix, palestra, assicurazione, bollo, revisione, passaporto…: Capri ti avvisa prima che scadano e ti dice quanto spendi al mese.</div>`;
+    `<div class="empty">${emptyBot('repeat')}<b>Nessun abbonamento o scadenza</b>Aggiungi Netflix, palestra, assicurazione, bollo, revisione, passaporto…: Capri ti avvisa prima che scadano e ti dice quanto spendi al mese.</div>`;
 }
 $('#a-list').addEventListener('click',e=>{const row=e.target.closest('[data-ab]');if(!row)return;const x=S.abb.find(y=>y.id===row.dataset.ab);if(!x)return;if(e.target.closest('[data-pay]'))payModal(x);else abbModal(x);});
 /* ================= FINANZE (hub) ================= */
@@ -1331,7 +1331,7 @@ function renderNotes(){
   $('#n-sum').innerHTML=S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${S.notes.some(n=>n.pin)?`, ${S.notes.filter(n=>n.pin).length} fissate in alto e nella pagina Oggi`:''}. Si salvano da sole mentre scrivi.`:'Appunti, idee e liste (anche quella della spesa). Si salvano da sole.';
   if(!S.ready)return;
   if(list.length)return morphList(g,list.map(n=>({k:n.id,h:nCard(n)})));g.dataset.mk='';
-  g.innerHTML=(S.notes.length?`<div class="empty">${ico('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${ico('note')}<b>Nessuna nota</b>Premi “Nuova nota” per scrivere un appunto o una lista.</div>`);
+  g.innerHTML=(S.notes.length?`<div class="empty">${emptyBot('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${emptyBot('note')}<b>Nessuna nota</b>Scrivi un appunto o una lista.<button class="btn pri sm" type="button" data-empty="nota">Nuova nota</button></div>`);
 }
 /* ---------- intelligenza artificiale locale (llama.cpp sul tablet): stato ---------- */
 const AI={ok:false,stato:null};
@@ -1367,7 +1367,7 @@ function renderLetture(g){const L=LT(),q=norm(S.nf.q||'');const list=q?L.filter(
   $('#n-sum').innerHTML=L.length?`${L.filter(x=>!x.read).length} da leggere · ${L.filter(x=>x.read).length} letti. Il testo è salvato sul tablet, senza pubblicità.`:'Salva qui gli articoli da leggere con calma: il tablet scarica il testo e lo pulisce da pubblicità e distrazioni.';
   g.innerHTML=`<div class="lt-add"><input id="lt-url" type="url" inputmode="url" placeholder="Incolla un link e premi Invio" aria-label="Link da salvare"><button class="btn pri" id="lt-go" type="button">${ico('plus')}Salva</button></div>
   <div class="lt-list">${list.length?list.map(x=>{const min=x.words?Math.max(1,Math.round(x.words/220)):0,st=x.status==='pronto'?(x.read?'letto':min+' min'):x.status==='errore'?'non riuscito':'scarico…';
-    return `<button class="lt${x.read?' read':''}" data-lt="${esc(x.id)}" type="button"><div><b>${esc(x.title||x.url)}</b><small>${esc(x.site||'')}${x.byline?' · '+esc(x.byline):''}${x.hl&&x.hl.length?` · ${x.hl.length} ${plural(x.hl.length,'evidenziazione','evidenziazioni')}`:''}</small>${x.excerpt?`<p>${esc(x.excerpt)}</p>`:x.err?`<p>${esc(x.err)}</p>`:''}</div><span class="st${x.status==='errore'?' err':''}">${st}</span></button>`;}).join(''):`<div class="empty">${ico('book')}<b>Niente da leggere</b>Incolla un link qui sopra, oppure da iPhone dì a Siri «Capri leggi» con un link copiato.</div>`}</div>`;
+    return `<button class="lt${x.read?' read':''}" data-lt="${esc(x.id)}" type="button"><div><b>${esc(x.title||x.url)}</b><small>${esc(x.site||'')}${x.byline?' · '+esc(x.byline):''}${x.hl&&x.hl.length?` · ${x.hl.length} ${plural(x.hl.length,'evidenziazione','evidenziazioni')}`:''}</small>${x.excerpt?`<p>${esc(x.excerpt)}</p>`:x.err?`<p>${esc(x.err)}</p>`:''}</div><span class="st${x.status==='errore'?' err':''}">${st}</span></button>`;}).join(''):`<div class="empty">${emptyBot('book')}<b>Niente da leggere</b>Incolla un link qui sopra, oppure da iPhone dì a Siri «Capri leggi» con un link copiato.</div>`}</div>`;
   const go=async()=>{const i=$('#lt-url'),u=i.value.trim();if(!u)return;try{const j=await dlApi('POST','api/letture',{url:/^https?:\/\//i.test(u)?u:'https://'+u});i.value='';toast(j.dup?'Era già salvato':'Salvato: lo preparo per la lettura','ok');}catch(e){toast(errMsg(e),'err');}};
   $('#lt-go').onclick=go;$('#lt-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
   g.querySelectorAll('[data-lt]').forEach(b=>b.onclick=async()=>{const x=LT().find(y=>y.id===b.dataset.lt);if(!x)return;if(x.status==='pronto')readerOpen(x);else if(x.status==='errore'){if(await uiConfirm(`Non sono riuscito a scaricarlo (${x.err||'errore'}). Aprire il sito originale?`))window.open(x.url,'_blank','noopener');}else toast('Ancora in preparazione…','');});
@@ -2725,7 +2725,7 @@ function renderDiary(){
   $('#dy-tagf').innerHTML=S.df.tag?`<button class="tag on" type="button" data-untag>#${esc(S.df.tag)} ×</button>`:'';
   if(!S.ready)return;
   const list=dFiltered();const g=$('#dy-list');
-  if(!list.length){g.innerHTML=all.length?`<div class="empty">${ico('search')}<b>Nessun appunto trovato</b>Cambia categoria o ricerca.</div>`:`<div class="empty">${ico('book')}<b>Il diario è vuoto</b>Premi “Nuovo appunto” e scrivi la prima cosa che hai imparato oggi.</div>`;return;}
+  if(!list.length){g.innerHTML=all.length?`<div class="empty">${emptyBot('search')}<b>Nessun appunto trovato</b>Cambia categoria o ricerca.</div>`:`<div class="empty">${emptyBot('book')}<b>Il diario è vuoto</b>Scrivi la prima cosa che hai imparato oggi.<button class="btn pri sm" type="button" data-empty="diary">Nuovo appunto</button></div>`;return;}
   let cur='';const parts=[];
   const pins=list.filter(x=>x.pin),rest=list.filter(x=>!x.pin);
   pins.forEach((x,i)=>parts.push((i?'':`<h2 class="dy-m">Fissati</h2>`)+dyCard(x)));
@@ -4207,6 +4207,7 @@ function route(){
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
   if(v==='finanze')renderFin();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
+  navPill();
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='diary'&&sy)dyFill(sy);scrollTo(0,sy);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
   if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
@@ -4215,6 +4216,26 @@ addEventListener('hashchange',route);
 /* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
    Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
 const SCR={};
+/* ================= DESIGN (8 dic) =================
+   - stati vuoti con la mascotte Bit (al posto dell'icona) e il pulsante giusto
+   - pillola della barra delle sezioni che scivola da una voce all'altra
+   - lampo neon dal punto toccato sui pulsanti + vibrazione breve su Android */
+function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}">${mcSvg()}</span>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-empty]');if(!b)return;const k=b.dataset.empty;
+  if(k==='tfreset'){S.tf={status:S.tf.status,cat:'',urg:0,q:'',sort:S.tf.sort,late:false,soon:false,view:S.tf.view};const q=$('#t-q');if(q)q.value='';['#t-cat','#t-urg'].forEach(x=>{const el=$(x);if(el)el.value=x==='#t-urg'?'0':'';});renderTickets();}
+  else if(k==='ticket')ticketModal();else if(k==='nota')noteModal();else if(k==='diary')diaryModal();});
+function navPill(instant){const nav=$('.nav');if(!nav)return;let p=nav.querySelector('.nav-pill');if(!p){p=document.createElement('i');p.className='nav-pill';p.setAttribute('aria-hidden','true');nav.prepend(p);}
+  const a=nav.querySelector('a.on');if(!a||!a.offsetParent){p.style.opacity='0';return;}
+  if(instant||!p.dataset.ok)p.style.transition='none';
+  p.style.width=a.offsetWidth+'px';p.style.height=a.offsetHeight+'px';p.style.transform=`translate(${a.offsetLeft}px,${a.offsetTop}px)`;p.style.opacity='1';
+  if(instant||!p.dataset.ok){p.offsetWidth;p.style.transition='';p.dataset.ok=1;}}
+addEventListener('resize',()=>navPill(true),{passive:true});
+const VIB=/android/i.test(navigator.userAgent)&&'vibrate' in navigator;
+document.addEventListener('pointerdown',e=>{if(FX.lite||e.button>0)return;const b=e.target.closest('.btn,.ibtn,.nav a,.rowi,.seg button,.mp-b');if(!b||b.disabled)return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,i=document.createElement('span');i.className='rip';
+  i.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.classList.add('rp-on');b.append(i);
+  setTimeout(()=>{i.remove();if(!b.querySelector('.rip'))b.classList.remove('rp-on');},520);},{passive:true});
+document.addEventListener('click',e=>{if(VIB&&e.target.closest('.nav a,[data-like],.mp-play,.btn.pri,.btn.ok,[data-empty]'))try{navigator.vibrate(8);}catch(_){}},{passive:true});
 const oShut=()=>{try{return new Set(JSON.parse(localStorage.getItem('capri-oggi-chiuse')||'[]'));}catch(e){return new Set();}};
 document.addEventListener('click',e=>{const h=e.target.closest('#o-dash .card>h2');if(!h||e.target.closest('a,button:not(.o-fold),input,select'))return;
   const c=h.parentElement,k=c.dataset.ok;if(!k)return;const s=oShut(),on=!c.classList.toggle('shut');if(on)s.delete(k);else s.add(k);
