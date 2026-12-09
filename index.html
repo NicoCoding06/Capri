@@ -908,7 +908,7 @@ display:grid;grid-template-rows:auto 1fr auto;padding:calc(var(--sat) + 8px) 10p
 .pm-dots i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid color-mix(in srgb,var(--pc) 70%,transparent)}
 .pm-dots i.y{background:var(--pc);box-shadow:none}
 .pm-dots i.cur{animation:pmBlink 1.2s steps(1) infinite}
-@keyframes pmBlink{50%{border-color:transparent}}
+@keyframes pmBlink{50%{opacity:0}}
 .pm-ctl{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 .pm-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:48px;height:48px;padding:0 14px;border:1px solid var(--line2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));transition:background .2s,border-color .2s,transform .1s}
 .pm-b svg{width:20px;height:20px}
@@ -1565,7 +1565,7 @@ html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;tex
 html.lite body::after{display:none!important}
 html.lite :is(.brand svg,.mc-svg,.cp-bot .b,.cp-bot .r,.cp-bot .g,.mu-go-b){filter:none!important}
 html.lite :is(.brand svg,.gcard .logo svg,.alert .dot,.cp-bot .b,.cp-bot .r,.cp-bot .g,.cp-bot .cpb-eyes,.mu-st.on i,.mc-orbit,.mc-svg,.mc-eye,.hero h1,.nav a svg,.nav [data-nav] svg){animation:none!important}
-html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before{animation:none!important}
+html.lite .hero::before,html.lite .sync.ok::before,html.lite .pm.run .pm-dial::before,html.lite .pm-dots i.cur{animation:none!important}
 html.lite .view.enter *,html.lite .dlg{animation-duration:.16s!important;animation-delay:0s!important}
 html.lite .top{background:var(--bg)!important}
 html.lite .nav{background:var(--bg)!important}
