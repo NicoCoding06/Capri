@@ -792,6 +792,32 @@ function speakMorning(){if(!('speechSynthesis' in window)){toast('Questo browser
 /* ---------- un anno fa oggi ---------- */
 function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
 /* ---------- Claude: connettore (Capri dentro l'app Claude) e mascotte con Claude ---------- */
+/* Indirizzo pubblico (menu ⋯): Capri raggiungibile da tutto internet per un tempo scelto, con password + codice a 6 cifre */
+async function pubModal(){
+  const call=async(b)=>{const r=await fetch('api/pubblico',{method:b?'POST':'GET',headers:{'X-Capri':'1',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined,cache:'no-store'});
+    let j={};try{j=await r.json();}catch(e){}if(!r.ok)throw Object.assign(new Error(j.message||('errore '+r.status)),{link:j.link||''});return j;};
+  let st;try{st=await call();}catch(e){toast(errMsg(e),'err');return;}
+  let dur=(()=>{try{return localStorage.getItem('capri-pub-ore')||'2';}catch(e){return '2';}})();
+  const D=[['1','1 ora'],['2','2 ore'],['8','8 ore'],['24','24 ore'],['sempre','Sempre']];
+  const until=t=>{const d=new Date(t),oggi=new Date().toDateString()===d.toDateString();return (oggi?'oggi':'domani')+' alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});};
+  openModal(`<div class="mh"><h2>Indirizzo pubblico</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div id="pb-b"></div>`);
+  const draw=(st,err)=>{const b=$('#pb-b');if(!b)return;
+    const pub=st.on===true||(st.on===null&&(st.sempre||st.until));
+    b.innerHTML=`<p class="pb-st ${pub?'on':''}"><i></i><span>${pub?(st.sempre?'Raggiungibile da <b>tutti</b>, sempre':st.until?`Raggiungibile da <b>tutti</b> fino a ${until(st.until)}`:'Raggiungibile da <b>tutti</b>'):'Solo dai tuoi dispositivi (casa e Tailscale)'}</span></p>
+      ${st.url?`<div class="pb-url"><code>${esc(st.url)}</code><button class="btn sm" id="pb-cp" type="button">Copia</button></div>`:'<p class="mut small">Indirizzo non ancora noto: riavvia Capri sul tablet.</p>'}
+      ${!st.ok?'<p class="note-box">Si accende solo dal Capri del tablet (Capri Server in Termux).</p>':!st.tfa?`<div class="note-box"><b>Prima serve la verifica in due passaggi.</b><br>Da internet Capri chiede sempre password <i>e</i> codice a 6 cifre: senza codice nessuno potrebbe entrare, neanche tu.<div style="margin-top:10px"><button class="btn sm pri" id="pb-2fa" type="button">${ico('lock')}Attivala adesso</button></div></div>`:`
+      <p class="mini" style="margin:14px 0 6px">${pub?'Cambia la durata':'Per quanto tempo?'}</p>
+      <div class="pb-d" role="radiogroup">${D.map(([k,l])=>`<button type="button" role="radio" aria-checked="${dur===k}" class="${dur===k?'on':''}" data-pd="${k}">${l}</button>`).join('')}</div>
+      <div class="pb-a"><button class="btn pri" id="pb-on" type="button">${ico('logo')}${pub?'Aggiorna':'Rendi raggiungibile'}</button>${pub?`<button class="btn danger" id="pb-off" type="button">Chiudi adesso</button>`:''}</div>`}
+      ${err?`<div class="note-box pb-err">${esc(err.message)}${err.link?`<div style="margin-top:8px"><a class="btn sm" href="${esc(err.link)}" target="_blank" rel="noopener">Apri Tailscale</a></div>`:''}</div>`:''}
+      <p class="mini mut" style="margin-top:14px">Chi apre l'indirizzo da internet deve conoscere la tua password e il codice a 6 cifre dell'app di autenticazione. Con «a tempo» si richiude da solo; «Sempre» resta acceso anche dopo i riavvii.</p>`;
+    const cp=$('#pb-cp');if(cp)cp.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(st.url).then(()=>toast('Indirizzo copiato','ok'),()=>toast('Non riesco a copiare','err'));
+    const f2=$('#pb-2fa');if(f2)f2.onclick=()=>{closeModal();securityModal();};
+    b.querySelectorAll('[data-pd]').forEach(x=>x.onclick=()=>{dur=x.dataset.pd;try{localStorage.setItem('capri-pub-ore',dur);}catch(e){}b.querySelectorAll('[data-pd]').forEach(y=>{y.classList.toggle('on',y===x);y.setAttribute('aria-checked',y===x);});});
+    const on=$('#pb-on');if(on)on.onclick=async()=>{if(dur==='sempre'&&!await uiConfirm('Capri resterà raggiungibile da internet finché non lo chiudi (sempre con password e codice). Vuoi continuare?'))return;
+      on.disabled=true;on.textContent='Apro…';try{draw(await call(dur==='sempre'?{sempre:true}:{ore:+dur}));toast('Capri è raggiungibile da tutti','ok');}catch(e){draw(st,e);}};
+    const off=$('#pb-off');if(off)off.onclick=async()=>{off.disabled=true;try{draw(await call({off:true}));toast('Indirizzo pubblico chiuso','ok');}catch(e){draw(st,e);}};};
+  draw(st);}
 async function claudeModal(){let m={};try{m=await dlApi('GET','api/mcp');}catch(e){toast(errMsg(e),'err');return;}
   const A={ticket:'Ticket',diary:'Diary',note:'Note',letture:'Da leggere'};
   const logH=l=>(l||[]).length?`<ul class="mini" style="margin:6px 0 0;padding-left:18px">${l.slice(0,8).map(x=>`<li>${esc(fmtTime(x.at))} · ${esc(String(x.tool).replace('capri_','').replace('_',' '))}${x.n!=null?` (${x.n} risultati)`:''}</li>`).join('')}</ul>`:'<p class="mini" style="margin:6px 0 0">Claude non l\'ha ancora usato.</p>';
@@ -3073,6 +3099,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
     ${LOCAL?`<button class="btn" id="m-claude" type="button">${ico('masc')}Claude (connettore)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-pub" type="button">${ico('logo')}Indirizzo pubblico</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
       <div style="margin-top:10px"><button class="btn sm" id="m-bk" type="button">${ico('refresh')}Fai una copia adesso</button> <button class="btn sm" id="m-st" type="button">${ico('chart')}Stato del tablet</button> <button class="btn sm" id="m-bkdl" type="button">${ico('down')}Scarica copia cifrata</button></div></div>`:`<div class="note-box"><b>Database sveglio</b><br><span id="m-beat-t">${esc(beatText())}</span><br><span class="mini">Supabase gratuito va in pausa dopo una settimana senza attività: Capri manda un segnale ogni ora e ogni volta che lo apri.</span>
@@ -3092,6 +3119,7 @@ $('#menu-btn').onclick=()=>{
   {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};const mr=$('#m-rot');if(mr)mr.onclick=()=>{closeModal();rotModal();};}
   $('#m-fx').onclick=()=>{closeModal();fxModal();};
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
+  {const mp=$('#m-pub');if(mp)mp.onclick=()=>{closeModal();pubModal();};}
   if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});
     $('#m-st').onclick=()=>tabletModal();
