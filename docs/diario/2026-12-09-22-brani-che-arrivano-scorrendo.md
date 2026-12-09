@@ -48,3 +48,8 @@ Con la libreria finta da 3200 brani: all'inizio 200 righe; dopo 40 colpi di rote
 
 ## Cosa si impara
 Per elenchi lunghi conviene aggiungere a pezzi in fondo invece di ridisegnare tutto. Separare il «disegno di una riga» in una funzione permette di riusarlo in tutti e due i casi.
+
+## Aggiunta: anche gli album
+La griglia degli Album aveva lo stesso pulsante «Mostra altri» che ridisegnava tutto. Ora funziona allo stesso modo: la lista completa degli album resta in `MU.alsNow`, e `moreCards` aggiunge in fondo le schede successive con `albumCard`, quando il pulsante si avvicina allo schermo o quando lo tocchi.
+
+Prova: con 3200 brani finti ci sono 220 album; all'inizio 200 schede, scorrendo diventano 220. Toccando la scheda numero 211 si apre proprio quell'album («Album 9»).
