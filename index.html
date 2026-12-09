@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-AgKJrvek1s613gL1CIn+F27LRHlq/3S3y7wHm4yB0mc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-1Ac2vvaJImq73fmttfi5QLLqlp7ZHyNJXOEQQpqcq8A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -5610,23 +5610,23 @@ async function fxModal(){fxFlush(true);const o=fxRead(),sm=fxSum((o.days||[]).sl
    Dati in coll fitness, doc stato: {start 'AAAA-MM-GG', giorni (allenamenti a settimana), km (obiettivo corsa settimanale),
    log {'AAAA-MM-GG':{min,scheda,giri,ok}}, avvii {'AAAA-MM-GG':n}, corsa {'AAAA-MM-GG':[{km,min}]}}.
    La sessione in corso vive in localStorage capri-fit-run (sopravvive a una ricarica della pagina). */
-const FT_MAX_AVVII=3,FT_DUR=30*60,FT_WARM=180,FT_COOL=120,FT_REST=40;
+const FT_MAX_AVVII=3,FT_DUR=30*60,FT_WARM=180,FT_COOL=120,FT_REST=25; /* 9 dic pomeriggio: Nico l'ha trovato leggero → recupero da 40 a 25 s e ripetizioni di base più alte */
 const FT_EX={
-  push:{n:'Piegamenti',b:8,how:'Mani sotto le spalle, corpo dritto come una tavola. Petto quasi a terra, poi spingi. Troppo duri? Ginocchia a terra.'},
-  squat:{n:'Squat',b:15,how:'Piedi larghi come le spalle, scendi come per sederti. Talloni a terra, schiena dritta.'},
-  dpush:{n:'Piegamenti con piedi rialzati',b:6,how:'Piedi su una sedia o sul divano: lavorano di più la parte alta del petto e le spalle.'},
-  lunge:{n:'Affondi alternati',b:10,pl:'per gamba',how:'Passo lungo in avanti, il ginocchio dietro sfiora il pavimento. Busto dritto.'},
-  dip:{n:'Dip tra due sedie',b:8,how:'Mani sul bordo di una sedia ben ferma dietro di te: scendi piegando i gomiti a 90° e risali. Tricipiti.'},
-  burpee:{n:'Burpee',b:6,how:'Giù, gambe indietro, piegamento, gambe avanti, salto in alto. Il più intenso: tieni il tuo ritmo.'},
-  plank:{n:'Plank',t:1,b:40,how:'Sugli avambracci, corpo dritto, addome stretto. Non lasciare cadere i fianchi.'},
-  pike:{n:'Piegamenti a V (pike)',b:6,how:'Fianchi in alto, corpo a V rovesciata: porta la testa verso il pavimento e spingi. Spalle.'},
-  bulg:{n:'Squat bulgaro',b:8,pl:'per gamba',how:'Piede dietro appoggiato su una sedia, scendi con la gamba davanti fino a 90°.'},
-  diamond:{n:'Piegamenti stretti',b:6,how:'Mani vicine sotto il petto, gomiti lungo i fianchi. Tricipiti e petto.'},
-  bridge:{n:'Ponte per glutei',b:15,how:'Sdraiato, piedi a terra: alza i fianchi stringendo i glutei, un secondo su, poi giù piano.'},
-  sup:{n:'Superman',b:12,how:'A pancia in giù, alza insieme braccia e gambe e tieni un secondo. Schiena e dorsali.'},
-  climb:{n:'Mountain climber',b:20,pl:'in tutto',how:'In posizione di piegamento porta le ginocchia al petto, alternandole veloce.'},
-  bici:{n:'Crunch a bicicletta',b:16,pl:'in tutto',how:'Gomito verso il ginocchio opposto, alternando. Addominali e obliqui.'}};
-const FT_SCHEDE={A:{n:'Spinta e gambe',ex:['push','squat','dpush','lunge','dip','burpee','plank']},B:{n:'Spalle, schiena, gambe e addome',ex:['pike','bulg','diamond','bridge','sup','climb','bici']}};
+  push:{n:'Piegamenti',b:14,how:'Mani sotto le spalle, corpo dritto come una tavola. Petto quasi a terra, poi spingi. Troppo duri? Ginocchia a terra.'},
+  squat:{n:'Squat con salto',b:15,how:'Scendi in squat (cosce parallele al pavimento), poi salta più in alto che puoi e atterra morbido, già pronto per la ripetizione dopo.'},
+  dpush:{n:'Piegamenti con piedi rialzati',b:10,how:'Piedi su una sedia o sul divano: lavorano di più la parte alta del petto e le spalle.'},
+  lunge:{n:'Affondi saltati',b:10,pl:'per gamba',how:'Parti in affondo, salta e cambia gamba in aria, atterra di nuovo in affondo. Il ginocchio dietro sfiora il pavimento.'},
+  dip:{n:'Dip tra due sedie',b:12,how:'Mani sul bordo di una sedia ben ferma dietro di te: scendi piegando i gomiti a 90° e risali. Tricipiti.'},
+  burpee:{n:'Burpee',b:10,how:'Giù, gambe indietro, piegamento, gambe avanti, salto in alto. Il più intenso: tieni il tuo ritmo.'},
+  plank:{n:'Plank',t:1,b:60,how:'Sugli avambracci, corpo dritto, addome stretto. Non lasciare cadere i fianchi.'},
+  pike:{n:'Piegamenti a V (pike)',b:10,how:'Fianchi in alto, corpo a V rovesciata: porta la testa verso il pavimento e spingi. Spalle.'},
+  bulg:{n:'Squat bulgaro',b:12,pl:'per gamba',how:'Piede dietro appoggiato su una sedia, scendi con la gamba davanti fino a 90°.'},
+  diamond:{n:'Piegamenti stretti',b:10,how:'Mani vicine sotto il petto, gomiti lungo i fianchi. Tricipiti e petto.'},
+  bridge:{n:'Ponte a una gamba',b:12,pl:'per gamba',how:'Sdraiato, un piede a terra e l\'altra gamba tesa in alto: alza i fianchi stringendo il gluteo, un secondo su, poi giù piano.'},
+  sup:{n:'Superman',b:16,how:'A pancia in giù, alza insieme braccia e gambe e tieni un secondo. Schiena e dorsali.'},
+  climb:{n:'Mountain climber',b:40,pl:'in tutto',how:'In posizione di piegamento porta le ginocchia al petto, alternandole veloce.'},
+  bici:{n:'Crunch a bicicletta',b:30,pl:'in tutto',how:'Gomito verso il ginocchio opposto, alternando. Addominali e obliqui.'}};
+const FT_SCHEDE={A:{n:'Spinta e gambe',ex:['push','squat','dpush','lunge','dip','burpee','plank']},B:{n:'Spalle, schiena, gambe e addome',ex:['pike','bulg','diamond','bridge','burpee','sup','climb','bici']}};
 const FT_WARMUP=[['Jumping jack',45],['Cerchi con le braccia',30],['Corsa sul posto',45],['Squat lenti',30],['Piegamenti facili',30]];
 const FT_COOLDOWN=[['Allunga il petto contro una porta',30],['Allunga le cosce (tallone al gluteo)',30],['Allunga i polpacci',30],['Respira piano, a terra',30]];
 const ftDay=(d=new Date())=>isoDay(d);

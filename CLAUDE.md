@@ -304,7 +304,7 @@ Notifiche: tipi riepilogo, ticket, scadenze, spese, settimana (lunedì), abitudi
   a tempo `DB.meta.pubblico.until` → `pubTick` ogni minuto; `pubFunnelOff` conferma con `funnel status` (altrimenti `retry`); `pubKillShell` ferma il timer di `capri pubblico` solo se /proc/pid/cmdline ha sleep+funnel.
 - Fitness (9 dic, sezione `#fitness`, icona `i-gym`): doc `fitness/stato` {start, giorni, km, log{giorno:{ok,scheda,min,giri}}, avvii{giorno:n}, corsa{giorno:[{km,min}]}}.
   Schede A/B (`FT_SCHEDE`, `FT_EX`), livello = giorni da `start` / 14 → +3 ripetizioni (+5 s a tempo); «Troppo duro» sposta `start` di 14 giorni. Sessione 30 min (`ftStart/ftOpen/ftDraw/ftStop`,
-  overlay `.ftr` z 85): 3 min riscaldamento, circuito con recupero 40 s, 2 min allungamento; stato in localStorage `capri-fit-run` (at, pt pause, paused, step, restTo, exAt); max 3 avvii al giorno
+  overlay `.ftr` z 85): 3 min riscaldamento, circuito con recupero 25 s (alzato il 9 dic: era leggero), 2 min allungamento; stato in localStorage `capri-fit-run` (at, pt pause, paused, step, restTo, exAt); max 3 avvii al giorno
   (`FT_MAX_AVVII`); conta se ≥ 15 min. `renderFitness` non disegna/salva prima di `S.ready`. Registro = mappa 12 settimane (`ftHeat`, colonne = settimane).
 - PC sveglio: con il Wake Lock attivo (`body.awake`, `paintWake`) la luna del logo gira (`spinlogo` 14 s): è il segnale che Nico usa, non renderlo più discreto.
 - Riproduzione automatica (9 dic): finita la coda `mNext` chiama `mAutoMore()` (punteggio come `muRadio`, esclude ultimi 150 e `MU.bad`, +20 brani, `MU.from='Simili a «…»'`); spunta `#q-auto` in fondo alla coda, localStorage `capri-mu-auto` (predefinito acceso).
