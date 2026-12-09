@@ -526,10 +526,17 @@ async function pubFunnelOn() {
   const link = (r.out.match(/https:\/\/login\.tailscale\.com\/[^\s"']+/) || [])[0];
   if (r.code !== 0 || link) throw Object.assign(new Error(link ? 'Funnel non è ancora permesso nella tua rete Tailscale: apri il link, abilitalo e riprova.' : 'Tailscale non è riuscito ad aprire l’indirizzo pubblico: ' + (r.out.trim().split('\n').pop() || 'errore ' + r.code)), { code: 502, link });
 }
-async function pubFunnelOff() { await ts(['funnel', '--https=443', 'off']).catch(() => {}); await ts(['serve', '--bg', String(PORT)]).catch(() => {}); }
+async function pubFunnelOff() { // vero solo se Tailscale conferma che il Funnel è spento
+  await ts(['funnel', '--https=443', 'off']).catch(() => {}); await ts(['serve', '--bg', String(PORT)]).catch(() => {});
+  const r = await ts(['funnel', 'status'], 8000).catch(() => null);
+  return !!r && r.code === 0 && !/Funnel on/i.test(r.out);
+}
 function pubKillShell() { // il vecchio timer di  capri pubblico  (script) non deve spegnere quello scelto dal sito
   const pf = path.join(os.homedir(), '.capri-pubblico.pid');
-  try { const pid = +fs.readFileSync(pf, 'utf8'); if (pid > 1) process.kill(pid); } catch (e) {}
+  try { // solo se è davvero il timer dello script (sleep … funnel): un pid vecchio può appartenere a un altro processo
+    const pid = +fs.readFileSync(pf, 'utf8');
+    if (Number.isInteger(pid) && pid > 1 && pid !== process.pid) { const cmd = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8'); if (/sleep/.test(cmd) && /funnel/.test(cmd)) process.kill(pid); }
+  } catch (e) {}
   try { fs.unlinkSync(pf); } catch (e) {}
 }
 async function pubOn(ore) {
@@ -542,7 +549,9 @@ async function pubOn(ore) {
 async function pubOff() {
   if (!PUB_OK) throw Object.assign(new Error('Si può fare solo sul tablet (Capri Server in Termux)'), { code: 400 });
   pubKillShell(); try { fs.unlinkSync(pubFile()); } catch (e) {}
-  await pubFunnelOff(); DB.meta.pubblico = { until: 0, at: now(), off: true }; save(); log('🔒 Indirizzo pubblico spento');
+  const ok = await pubFunnelOff(); DB.meta.pubblico = { until: 0, at: now(), off: true }; save();
+  if (!ok) { DB.meta.pubblico.retry = true; save(); throw Object.assign(new Error('Tailscale non ha confermato la chiusura: riprovo da solo ogni minuto. Controlla che Tailscale sia acceso sul tablet.'), { code: 502 }); }
+  log('🔒 Indirizzo pubblico spento');
 }
 async function pubState() {
   const pb = DB.meta.pubblico || {}, sempre = fs.existsSync(pubFile());
@@ -550,10 +559,11 @@ async function pubState() {
   if (PUB_OK) { const r = await ts(['funnel', 'status'], 8000).catch(() => null); if (r && r.code === 0) on = /Funnel on/i.test(r.out); }
   return { ok: PUB_OK, url: DB.meta.url || '', on, sempre, until: !sempre && pb.until > now() ? pb.until : 0, tfa: !!tfa().on };
 }
-async function pubTick() {
-  const pb = DB.meta.pubblico; if (!PUB_OK || !pb || !pb.until || pb.until > now() || fs.existsSync(pubFile())) return;
-  DB.meta.pubblico = { until: 0, at: now(), scaduto: true }; save();
-  await pubFunnelOff(); log('🔒 Indirizzo pubblico richiuso: tempo finito');
+async function pubTick() { // a tempo scaduto (o dopo una chiusura non confermata) richiude; finché Tailscale non conferma, riprova ogni minuto
+  const pb = DB.meta.pubblico; if (!PUB_OK || !pb || fs.existsSync(pubFile())) return;
+  if (!(pb.retry || (pb.until && pb.until <= now()))) return;
+  if (!(await pubFunnelOff())) { if (!pb.retry) { pb.retry = true; save(); } log('⚠ Indirizzo pubblico: Tailscale non conferma la chiusura, riprovo tra un minuto'); return; }
+  DB.meta.pubblico = { until: 0, at: now(), scaduto: !!pb.until }; save(); log('🔒 Indirizzo pubblico richiuso' + (pb.until ? ': tempo finito' : ''));
 }
 setInterval(() => { pubTick().catch((e) => log('⚠ Indirizzo pubblico:', e.message)); }, 60e3);
 
@@ -1374,8 +1384,8 @@ const handler = async (req, res) => {
       if (req.method === 'OPTIONS') return send(res, 204, '');
       return send(res, 200, await capriApi(await readJson(req)));
     }
-    if (p.startsWith('/mcp/')) return MCP.handle(req, res, p.slice(5), readJson, send);
-    if (p.startsWith('/api/')) return api(req, res, u, ip);
+    if (p.startsWith('/mcp/')) return await MCP.handle(req, res, p.slice(5), readJson, send);
+    if (p.startsWith('/api/')) return await api(req, res, u, ip); // await: così un errore dentro api() arriva al catch e riceve una risposta
     if (req.method === 'GET' || req.method === 'HEAD') { if (await serveStatic(req, res, p)) return; }
     fail(res, 404, 'non trovato');
   } catch (e) {
@@ -1437,13 +1447,13 @@ async function api(req, res, u, ip) {
     try {
       if (b.off) await pubOff();
       else {
-        if (!trusted(req)) return fail(res, 403, 'Si accende da casa o con Tailscale acceso (da internet puoi solo spegnerlo)');
+        if (!['lan', 'tailnet', 'locale'].includes(origin(req))) return fail(res, 403, 'Si accende dalla rete di casa o con Tailscale acceso (da internet puoi solo spegnerlo)');
         if (!tfa().on) return fail(res, 409, 'Prima attiva la verifica in due passaggi: da internet Capri chiede sempre password e codice a 6 cifre.');
         const ore = b.sempre ? 0 : Math.round(+b.ore);
         if (!b.sempre && !(ore >= 1 && ore <= 72)) return fail(res, 400, 'Durata non valida (da 1 a 72 ore)');
         await pubOn(ore);
       }
-    } catch (e) { return send(res, e.code || 500, { message: e.message, error: e.message, link: e.link || '' }); }
+    } catch (e) { return send(res, Number.isInteger(e.code) ? e.code : 500, { message: e.message, error: e.message, link: e.link || '' }); }
     return send(res, 200, await pubState());
   }
   if (p === '/api/2fa/inizia' && m === 'POST') {

@@ -190,7 +190,7 @@ case "\${1:-}" in
     if [ "\${2:-}" = off ]; then tailscale funnel --https=443 off >/dev/null 2>&1; tailscale serve --bg $PORTA >/dev/null 2>&1; echo "Capri non è più raggiungibile da internet (solo dai tuoi dispositivi con Tailscale)."; exit 0; fi
     ore="\${2:-2}"; case "\$ore" in *[!0-9]*|'') ore=2 ;; esac
     tailscale funnel --bg $PORTA || { echo "Non riuscito: se compare un link, aprilo, abilita Funnel e riprova."; exit 1; }
-    nohup sh -c "sleep \$((ore*3600)); tailscale funnel --https=443 off; tailscale serve --bg $PORTA" >/dev/null 2>&1 &
+    nohup sh -c "sleep \$((ore*3600)); tailscale funnel --https=443 off; tailscale serve --bg $PORTA; rm -f \"\$pf\"" >/dev/null 2>&1 &
     echo \$! > "\$pf"
     echo "Capri ora si apre da QUALSIASI computer, anche senza Tailscale: $URL"; echo "Si richiude da solo tra \$ore ore. Per chiuderlo prima:  capri pubblico off" ;;
   remoto) [ "\${2:-}" = password ] && { passwd; exit; }; pgrep -x sshd >/dev/null 2>&1 || sshd 2>/dev/null; echo "Accesso da remoto (solo con Tailscale acceso sul telefono o sul PC):"; echo "  indirizzo: $DNS   porta: 2222   utente: capri (va bene qualsiasi nome)"; echo "  da PC:     ssh -p 2222 capri@$DNS"; echo "  da iPhone: app Termius → nuovo host con questi dati"; echo "  poi scrivi:  capri stato   oppure   capri riavvia"; echo "  cambia password:  capri remoto password" ;;

@@ -2492,7 +2492,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt}); /* per le prove automatiche */
+window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
@@ -3229,7 +3229,152 @@ async function fxModal(){fxFlush(true);const o=fxRead(),sm=fxSum((o.days||[]).sl
     if(el&&others.length)el.innerHTML=`<div class="note-box" style="margin-top:10px"><b>Gli altri dispositivi</b>${others.map(([,x])=>{const s=fxSum((x.days||[]).slice(-7));return `<div class="mini" style="margin-top:6px">${esc(x.nome||'?')}${x.lite?' · leggera':''}: ${s.f?`${s.p}% persi, ${s.j} scatti`:'nessuna misura'} <span class="mut">(${esc(new Date(x.at).toLocaleDateString('it-IT'))})</span></div>`;}).join('')}</div>`;}catch(e){}}}
 
 /* ================= ROUTER + BOOT ================= */
-const VIEWS=['oggi','ticket','diary','note','libri','musica','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+/* ---------- Fitness: 30 minuti a corpo libero, progressione ogni 2 settimane, obiettivo di corsa, registro ----------
+   Dati in coll fitness, doc stato: {start 'AAAA-MM-GG', giorni (allenamenti a settimana), km (obiettivo corsa settimanale),
+   log {'AAAA-MM-GG':{min,scheda,giri,ok}}, avvii {'AAAA-MM-GG':n}, corsa {'AAAA-MM-GG':[{km,min}]}}.
+   La sessione in corso vive in localStorage capri-fit-run (sopravvive a una ricarica della pagina). */
+const FT_MAX_AVVII=3,FT_DUR=30*60,FT_WARM=180,FT_COOL=120,FT_REST=40;
+const FT_EX={
+  push:{n:'Piegamenti',b:8,how:'Mani sotto le spalle, corpo dritto come una tavola. Petto quasi a terra, poi spingi. Troppo duri? Ginocchia a terra.'},
+  squat:{n:'Squat',b:15,how:'Piedi larghi come le spalle, scendi come per sederti. Talloni a terra, schiena dritta.'},
+  dpush:{n:'Piegamenti con piedi rialzati',b:6,how:'Piedi su una sedia o sul divano: lavorano di più la parte alta del petto e le spalle.'},
+  lunge:{n:'Affondi alternati',b:10,pl:'per gamba',how:'Passo lungo in avanti, il ginocchio dietro sfiora il pavimento. Busto dritto.'},
+  dip:{n:'Dip tra due sedie',b:8,how:'Mani sul bordo di una sedia ben ferma dietro di te: scendi piegando i gomiti a 90° e risali. Tricipiti.'},
+  burpee:{n:'Burpee',b:6,how:'Giù, gambe indietro, piegamento, gambe avanti, salto in alto. Il più intenso: tieni il tuo ritmo.'},
+  plank:{n:'Plank',t:1,b:40,how:'Sugli avambracci, corpo dritto, addome stretto. Non lasciare cadere i fianchi.'},
+  pike:{n:'Piegamenti a V (pike)',b:6,how:'Fianchi in alto, corpo a V rovesciata: porta la testa verso il pavimento e spingi. Spalle.'},
+  bulg:{n:'Squat bulgaro',b:8,pl:'per gamba',how:'Piede dietro appoggiato su una sedia, scendi con la gamba davanti fino a 90°.'},
+  diamond:{n:'Piegamenti stretti',b:6,how:'Mani vicine sotto il petto, gomiti lungo i fianchi. Tricipiti e petto.'},
+  bridge:{n:'Ponte per glutei',b:15,how:'Sdraiato, piedi a terra: alza i fianchi stringendo i glutei, un secondo su, poi giù piano.'},
+  sup:{n:'Superman',b:12,how:'A pancia in giù, alza insieme braccia e gambe e tieni un secondo. Schiena e dorsali.'},
+  climb:{n:'Mountain climber',b:20,pl:'in tutto',how:'In posizione di piegamento porta le ginocchia al petto, alternandole veloce.'},
+  bici:{n:'Crunch a bicicletta',b:16,pl:'in tutto',how:'Gomito verso il ginocchio opposto, alternando. Addominali e obliqui.'}};
+const FT_SCHEDE={A:{n:'Spinta e gambe',ex:['push','squat','dpush','lunge','dip','burpee','plank']},B:{n:'Spalle, schiena, gambe e addome',ex:['pike','bulg','diamond','bridge','sup','climb','bici']}};
+const FT_WARMUP=[['Jumping jack',45],['Cerchi con le braccia',30],['Corsa sul posto',45],['Squat lenti',30],['Piegamenti facili',30]];
+const FT_COOLDOWN=[['Allunga il petto contro una porta',30],['Allunga le cosce (tallone al gluteo)',30],['Allunga i polpacci',30],['Respira piano, a terra',30]];
+const ftDay=(d=new Date())=>isoDay(d);
+const ftDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+function ftGet(){const d=(CACHE.fitness&&CACHE.fitness.get('stato'))||{};return {start:d.start||ftDay(),giorni:d.giorni||4,km:d.km||6,log:d.log||{},avvii:d.avvii||{},corsa:d.corsa||{},_new:!d.start};}
+function ftSave(f){const {_new,...d}=f;return put('fitness/stato',d);}
+/* livello: +1 ogni 14 giorni dall'inizio del programma → +3 ripetizioni (+5 secondi per gli esercizi a tempo) */
+function ftLevel(f=ftGet()){const days=Math.floor((ftDate(ftDay())-ftDate(f.start))/864e5);return {lv:Math.max(0,Math.floor(days/14)),next:14-(((days%14)+14)%14)};}
+const ftReps=(k,lv)=>{const e=FT_EX[k];return e.t?e.b+5*lv:e.b+3*lv;};
+const ftAmt=(k,lv)=>{const e=FT_EX[k],r=ftReps(k,lv);return e.t?r+' secondi':r+(e.pl?' '+e.pl:' ripetizioni');};
+function ftNextScheda(f=ftGet()){const ks=Object.keys(f.log).sort();for(let i=ks.length-1;i>=0;i--){const l=f.log[ks[i]];if(l&&l.scheda)return ks[i]===ftDay()?l.scheda:(l.scheda==='A'?'B':'A');}return 'A';}
+const ftMonday=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+function ftWeek(f=ftGet(),off=0){const m=ftMonday();m.setDate(m.getDate()+7*off);const days=[...Array(7)].map((_,i)=>{const x=new Date(m);x.setDate(m.getDate()+i);return ftDay(x);});
+  return {days,allen:days.filter(d=>f.log[d]&&f.log[d].ok).length,km:days.reduce((s,d)=>s+(f.corsa[d]||[]).reduce((a,r)=>a+(+r.km||0),0),0)};}
+const ftKm=n=>(Math.round(n*10)/10).toLocaleString('it-IT');
+
+/* ---- schermata della sezione ---- */
+function renderFitness(){const box=$('#ft-main');if(!box||!S.ready)return; /* prima che i dati siano caricati non disegno (e soprattutto non salvo) */const f=ftGet(),{lv,next}=ftLevel(f),oggi=ftDay(),sc=ftNextScheda(f),S1=FT_SCHEDE[sc];
+  const w=ftWeek(f),av=f.avvii[oggi]||0,fatto=f.log[oggi]&&f.log[oggi].ok,run=ftRunGet();
+  const last=Object.keys(f.log).filter(d=>f.log[d].ok).sort().pop(),lastTxt=last?(last===oggi?'oggi':(()=>{const n=Math.round((ftDate(oggi)-ftDate(last))/864e5);return n===1?'ieri':n+' giorni fa';})()):'mai';
+  let streak=0;for(let k=0;k<52;k++){const x=ftWeek(f,-k);if(x.allen>=f.giorni)streak++;else if(k>0||x.days[6]<oggi)break;}
+  $('#ft-sum').innerHTML=`Questa settimana <b>${w.allen}/${f.giorni}</b> allenamenti · corsa <b>${ftKm(w.km)}/${ftKm(f.km)} km</b>`;
+  $('#ft-stats').innerHTML=[[w.allen+'/'+f.giorni,'Allenamenti della settimana'],[ftKm(w.km)+' km','Corsa della settimana'],['Livello '+(lv+1),next===14&&lv?'aumentato oggi':'+3 ripetizioni tra '+next+(next===1?' giorno':' giorni')],[streak,'Settimane complete di fila'],[lastTxt,'Ultimo allenamento']]
+    .map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  box.innerHTML=`<div class="ft-grid">
+  <div class="card ft-today"><h2>${ico('gym')}Allenamento di oggi <span class="ft-tag">Scheda ${sc}</span></h2>
+    <p class="mini">${esc(S1.n)} · 30 minuti: 3 di riscaldamento, il circuito ripetuto finché c'è tempo, 2 di allungamento. Recupero di ${FT_REST} secondi tra un esercizio e l'altro.</p>
+    <ol class="ft-ex">${S1.ex.map(k=>`<li><b>${esc(FT_EX[k].n)}</b><span>${ftAmt(k,lv)}</span></li>`).join('')}</ol>
+    ${run?`<button class="btn pri ft-go" id="ft-resume" type="button">${ico('play')}Riprendi l'allenamento</button>`:fatto?`<p class="ft-done">${ico('check')}Fatto anche oggi. Bravo.</p>${av<FT_MAX_AVVII?`<button class="btn" id="ft-go" type="button">${ico('play')}Allenati ancora</button>`:`<p class="mini">Il timer si può avviare al massimo ${FT_MAX_AVVII} volte al giorno: per oggi basta così.</p>`}`
+      :av>=FT_MAX_AVVII?`<p class="note-box">Hai già avviato il timer ${FT_MAX_AVVII} volte oggi: si riparte domani.</p>`:`<button class="btn pri ft-go" id="ft-go" type="button">${ico('play')}Inizia: 30 minuti</button>`}
+    <p class="mini mut">Avvii del timer oggi: ${av}/${FT_MAX_AVVII}. Se senti dolore (non fatica, dolore) fermati.</p></div>
+  <div class="card ft-run-card"><h2>${ico('repeat')}Corsa della settimana</h2>
+    <div class="ft-bar"><i style="width:${Math.min(100,Math.round(w.km/f.km*100))}%"></i></div>
+    <p class="ft-big"><b>${ftKm(w.km)}</b> di ${ftKm(f.km)} km${w.km>=f.km?' · obiettivo raggiunto':''}</p>
+    <ul class="ft-runs">${w.days.filter(d=>(f.corsa[d]||[]).length).map(d=>(f.corsa[d]).map((r,i)=>`<li><span>${ftDate(d).toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})}</span><b>${ftKm(r.km)} km</b>${r.min?`<span>${r.min} min · ${ftPace(r)}</span>`:''}<button class="x" data-ftdel="${d}|${i}" type="button" aria-label="Togli questa corsa">×</button></li>`).join('')).join('')||'<li class="mut">Nessuna corsa questa settimana.</li>'}</ul>
+    <button class="btn" id="ft-addrun" type="button">${ico('plus')}Aggiungi una corsa</button>
+    <p class="mini mut">Parti piano: corri a un ritmo in cui riesci ancora a parlare. 2 o 3 uscite brevi valgono più di una lunga.</p></div>
+  <div class="card ft-log"><h2>${ico('cal')}Registro</h2>${ftHeat(f)}
+    <p class="ft-leg"><span><i class="on"></i>allenato</span><span><i class="run"></i>corsa</span><span><i class="miss"></i>non allenato</span><span><i class="today"></i>oggi</span></p>
+    <p class="mini">${ftMissText(f)}</p></div>
+  <div class="card ft-prog"><h2>${ico('chart')}Progressione</h2>
+    <p>Ogni 2 settimane ogni esercizio sale di <b>3 ripetizioni</b> (quelli a tempo di 5 secondi). Sei al <b>livello ${lv+1}</b>: ${next===14&&lv?'le ripetizioni sono salite proprio oggi':next===14?'il prossimo aumento arriva tra 2 settimane':`il prossimo aumento è tra ${next} ${next===1?'giorno':'giorni'}`}.</p>
+    <div class="ft-prow"><button class="btn sm" id="ft-down" type="button"${lv?'':' disabled'}>Troppo duro: torna indietro di un livello</button><button class="btn sm" id="ft-set" type="button">${ico('gear')}Obiettivi</button></div></div>
+  </div>`;
+  const go=$('#ft-go');if(go)go.onclick=ftStart;const rs=$('#ft-resume');if(rs)rs.onclick=()=>ftOpen();
+  $('#ft-addrun').onclick=ftRunModal;$('#ft-set').onclick=ftSetModal;
+  $('#ft-down').onclick=async()=>{if(!await uiConfirm('Torno indietro di un livello? Le ripetizioni calano di 3 e il conto delle 2 settimane riparte.'))return;const g=ftGet(),d=ftDate(g.start);d.setDate(d.getDate()+14);g.start=ftDay(d);await ftSave(g);toast('Livello abbassato','ok');};
+  box.querySelectorAll('[data-ftdel]').forEach(b=>b.onclick=async()=>{const [d,i]=b.dataset.ftdel.split('|');const g=ftGet();(g.corsa[d]||[]).splice(+i,1);if(!g.corsa[d].length)delete g.corsa[d];await ftSave(g);});
+  if(run&&ftEl(run)>=FT_DUR)ftOpen(); /* finito mentre la schermata era ridotta: chiudo e segno */
+  if(f._new)ftSave(f); /* il primo giorno in cui apri la sezione diventa l'inizio del programma */
+}
+const ftPace=r=>{if(!r.km||!r.min)return '';const p=r.min/r.km,m=Math.floor(p),s=Math.round((p-m)*60);return `${m}:${String(s).padStart(2,'0')} al km`;};
+/* mappa delle ultime 12 settimane: righe = giorni della settimana, colonne = settimane */
+function ftHeat(f){const m=ftMonday();m.setDate(m.getDate()-7*11);const oggi=ftDay();let h='<div class="ft-heat" role="img" aria-label="Giorni di allenamento delle ultime 12 settimane">';
+  for(let c=0;c<12;c++){for(let r=0;r<7;r++){const x=new Date(m);x.setDate(m.getDate()+c*7+r);const d=ftDay(x),fut=d>oggi,on=f.log[d]&&f.log[d].ok,run=(f.corsa[d]||[]).length,pre=d<f.start&&!on&&!run;
+    h+=`<i class="${fut?'fut':on?'on':pre?'pre':'miss'}${run?' run':''}${d===oggi?' today':''}" title="${x.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}${on?' · allenato':''}${run?' · corsa':''}"></i>`;}}
+  return h+'</div><div class="ft-heat-d"><span>lun</span><span>mer</span><span>ven</span><span>dom</span></div>';}
+function ftMissText(f){const oggi=ftDay(),w=ftWeek(f),passati=w.days.filter(d=>d<oggi&&d>=f.start),fatti=passati.filter(d=>f.log[d]&&f.log[d].ok).length,rest=w.days.filter(d=>d>=oggi).length,serve=Math.max(0,f.giorni-w.allen);
+  if(!serve)return `Settimana completa: ${w.allen} allenamenti su ${f.giorni}.`;
+  const tot=Object.keys(f.log).filter(d=>f.log[d].ok).length;
+  const salt=passati.length-fatti,p=[];if(tot)p.push(`Da quando hai iniziato: ${tot} ${tot===1?'allenamento':'allenamenti'}.`);
+  if(salt)p.push(`Questa settimana hai saltato ${salt} ${salt===1?'giorno':'giorni'}.`);
+  p.push(`Per l'obiettivo ne mancano ${serve} ${serve===1?'allenamento':'allenamenti'} e ${rest===1?'resta 1 giorno':'restano '+rest+' giorni'}${serve>rest?': questa settimana non ci si arriva, va bene ripartire dalla prossima':''}.`);return p.join(' ');}
+async function ftRunModal(){openModal(`<div class="mh"><h2>Aggiungi una corsa</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <form id="ft-rf"><label>Giorno<input type="date" name="d" value="${ftDay()}" max="${ftDay()}" required></label>
+  <div class="row2"><label>Chilometri<input name="km" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" required placeholder="3"></label><label>Minuti (facoltativo)<input name="min" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="20"></label></div>
+  <div class="dlg-foot"><button class="btn pri" type="submit">Salva</button></div></form>`);
+  $('#ft-rf').onsubmit=async e=>{e.preventDefault();const F=e.target,km=+String(F.km.value).replace(',','.'),min=Math.round(+F.min.value)||0,d=F.d.value;if(!(km>0)||!/^\d{4}-\d\d-\d\d$/.test(d))return;
+    const g=ftGet();(g.corsa[d]=g.corsa[d]||[]).push(min?{km,min}:{km});await ftSave(g);closeModal();toast(`Corsa di ${ftKm(km)} km salvata`,'ok');};}
+async function ftSetModal(){const f=ftGet();openModal(`<div class="mh"><h2>Obiettivi</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <form id="ft-sf"><label>Allenamenti a settimana<input name="g" type="number" min="1" max="7" value="${f.giorni}" required></label>
+  <label>Obiettivo di corsa a settimana (km)<input name="km" type="number" inputmode="decimal" min="1" max="100" step="0.5" value="${f.km}" required></label>
+  <p class="mini mut">Programma iniziato il ${ftDate(f.start).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}.</p>
+  <div class="dlg-foot"><button class="btn pri" type="submit">Salva</button></div></form>`);
+  $('#ft-sf').onsubmit=async e=>{e.preventDefault();const g=ftGet();g.giorni=Math.min(7,Math.max(1,Math.round(+e.target.g.value)||4));g.km=Math.min(100,Math.max(1,+String(e.target.km.value).replace(',','.')||6));await ftSave(g);closeModal();toast('Obiettivi salvati','ok');};}
+SUBS.fitness=()=>{if(S.view==='fitness')renderFitness();if(FTR.el)ftDraw();};
+
+/* ---- la sessione di 30 minuti ---- */
+const FTR={el:null,iv:0,wl:null};
+const ftRunGet=()=>{try{const r=JSON.parse(localStorage.getItem('capri-fit-run')||'null');return r&&r.day===ftDay()?r:null;}catch(e){return null;}};
+const ftRunSet=r=>{try{r?localStorage.setItem('capri-fit-run',JSON.stringify(r)):localStorage.removeItem('capri-fit-run');}catch(e){}};
+const ftEl=r=>Math.floor(((r.paused||Date.now())-r.at-r.pt)/1000); /* secondi di allenamento (le pause non contano) */
+async function ftStart(){const f=ftGet(),d=ftDay(),n=f.avvii[d]||0;
+  if(n>=FT_MAX_AVVII){toast(`Hai già avviato il timer ${FT_MAX_AVVII} volte oggi`,'err');return;}
+  f.avvii={...f.avvii,[d]:n+1};for(const k of Object.keys(f.avvii))if(k<ftDay(new Date(Date.now()-30*864e5)))delete f.avvii[k];
+  await ftSave(f);ftRunSet({day:d,at:Date.now(),pt:0,paused:0,scheda:ftNextScheda(f),lv:ftLevel(f).lv,step:0,restTo:0,exAt:0,giri:0});pmAudio();ftOpen();}
+async function ftOpen(){if(FTR.el){ftDraw();return;}if(!ftRunGet())return;FTR.end=false;
+  const el=document.createElement('div');el.className='ftr';el.id='ftr';FTR.el=el;document.body.appendChild(el);document.body.classList.add('lock');
+  try{if('wakeLock' in navigator)FTR.wl=await navigator.wakeLock.request('screen');}catch(e){}if(!FTR.wl)wakeVideo(true);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;const a=b.dataset.ft,r=ftRunGet();if(!r)return ftClose();
+    if(a==='done'){ftRest(r);}else if(a==='skip'){if(r.restTo){r.restTo=0;ftNext(r);}else ftRest(r);}
+    else if(a==='pause'){if(r.paused){r.pt+=Date.now()-r.paused;if(r.restTo)r.restTo+=Date.now()-r.paused;if(r.exAt)r.exAt+=Date.now()-r.paused;r.paused=0;}else r.paused=Date.now();ftRunSet(r);ftDraw();}
+    else if(a==='stop')ftStop(false);else if(a==='min')ftClose();});
+  FTR.iv=setInterval(ftDraw,250);ftDraw();}
+function ftClose(){if(!FTR.el)return;FTR.end=false;clearInterval(FTR.iv);FTR.el.remove();FTR.el=null;document.body.classList.remove('lock');try{FTR.wl&&FTR.wl.release();}catch(e){}FTR.wl=null;if(!wakeWanted())wakeVideo(false);if(S.view==='fitness')renderFitness();}
+document.addEventListener('visibilitychange',async()=>{if(FTR.el&&document.visibilityState==='visible'&&'wakeLock' in navigator){try{FTR.wl=await navigator.wakeLock.request('screen');}catch(e){}}});
+function ftRest(r){r.restTo=Date.now()+FT_REST*1000;r.exAt=0;ftRunSet(r);pmBeep(true);ftDraw();}
+function ftNext(r){r.step++;r.restTo=0;r.exAt=0;const n=FT_SCHEDE[r.scheda].ex.length;if(r.step%n===0)r.giri++;ftRunSet(r);pmBeep(false);ftDraw();}
+async function ftStop(fine){const r=ftRunGet();if(!r){ftClose();return;}const sec=Math.min(FT_DUR,ftEl(r));
+  if(!fine&&!await uiConfirm(sec>=15*60?`Termino adesso? Con ${Math.round(sec/60)} minuti l'allenamento conta comunque.`:`Termino adesso? Sotto i 15 minuti l'allenamento non viene segnato (questo avvio resta contato).`))return;
+  FTR.end=true;ftRunSet(null);clearInterval(FTR.iv);const ok=sec>=15*60;
+  if(ok){const f=ftGet(),prev=f.log[r.day];f.log={...f.log,[r.day]:{ok:true,scheda:r.scheda,min:Math.max(Math.round(sec/60),(prev&&prev.min)||0),giri:Math.max(r.giri+(r.step%FT_SCHEDE[r.scheda].ex.length?1:0),(prev&&prev.giri)||0)}};await ftSave(f);}
+  if(FTR.el)FTR.el.innerHTML=`<div class="ftr-end">${emptyBot()}<h2>${ok?'Allenamento fatto':'Allenamento interrotto'}</h2><p>${ok?`${Math.round(sec/60)} minuti, scheda ${r.scheda}. Domani ${r.scheda==='A'?'tocca alla B':'tocca alla A'} (o riposo).`:'Va bene così: anche fermarsi fa parte del programma.'}</p><button class="btn pri" data-ft="min" type="button">Chiudi</button></div>`;
+  if(ok)pmBeep(true);}
+function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!r){if(!el.querySelector('.ftr-end'))ftClose();return;}
+  const sec=ftEl(r),left=Math.max(0,FT_DUR-sec);if(left<=0){ftStop(true);return;}
+  const S1=FT_SCHEDE[r.scheda],n=S1.ex.length,mm=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;let phase,body;
+  if(sec<FT_WARM){let t=sec,i=0;while(i<FT_WARMUP.length-1&&t>=FT_WARMUP[i][1]){t-=FT_WARMUP[i][1];i++;}const[w,d]=FT_WARMUP[i];
+    phase='Riscaldamento';body=`<p class="ftr-k">${i+1} di ${FT_WARMUP.length}</p><h2 class="ftr-n">${esc(w)}</h2><p class="ftr-big">${mm(Math.max(0,d-t))}</p><p class="ftr-how">Muoviti con calma: il circuito parte da solo tra ${mm(FT_WARM-sec)}.</p>`;}
+  else if(left<=FT_COOL){let t=FT_COOL-left,i=0;while(i<FT_COOLDOWN.length-1&&t>=FT_COOLDOWN[i][1]){t-=FT_COOLDOWN[i][1];i++;}const[w,d]=FT_COOLDOWN[i];
+    phase='Allungamento';body=`<p class="ftr-k">Ultimi 2 minuti</p><h2 class="ftr-n">${esc(w)}</h2><p class="ftr-big">${mm(Math.max(0,d-t))}</p><p class="ftr-how">Respira lento. Hai quasi finito.</p>`;}
+  else{const k=S1.ex[r.step%n],E=FT_EX[k],nx=FT_EX[S1.ex[(r.step+1)%n]],giro=Math.floor(r.step/n)+1;
+    if(r.restTo){const rl=Math.ceil((r.restTo-(r.paused||Date.now()))/1000);if(rl<=0&&!r.paused){ftNext(r);return;}
+      phase='Recupero';body=`<p class="ftr-k">Giro ${giro} · poi: ${esc(nx.n)}</p><p class="ftr-big ftr-rest">${Math.max(0,rl)}</p><p class="ftr-how">${esc(ftAmt(S1.ex[(r.step+1)%n],r.lv))} di ${esc(nx.n.toLowerCase())}. Bevi un sorso d'acqua.</p>`;}
+    else{if(E.t&&!r.exAt){r.exAt=Date.now();ftRunSet(r);}const tl=E.t?Math.ceil((r.exAt+ftReps(k,r.lv)*1000-(r.paused||Date.now()))/1000):0;if(E.t&&tl<=0&&!r.paused){ftRest(r);return;}
+      phase='Circuito';body=`<p class="ftr-k">Giro ${giro} · esercizio ${r.step%n+1} di ${n}</p><h2 class="ftr-n">${esc(E.n)}</h2><p class="ftr-big">${E.t?mm(Math.max(0,tl)):'× '+ftReps(k,r.lv)}</p>${E.pl&&!E.t?`<p class="ftr-k">${esc(E.pl)}</p>`:''}<p class="ftr-how">${esc(E.how)}</p>`;}}
+  const prog=Math.min(100,sec/FT_DUR*100),circ=sec>=FT_WARM&&left>FT_COOL&&!r.restTo;
+  const sig=[phase,body,!!r.paused,circ].join('|'),top=`<div class="ftr-top"><span class="ftr-ph">${phase}${r.paused?' · in pausa':''}</span><b class="ftr-clock">${mm(left)}</b><span class="ftr-sc">Scheda ${r.scheda}</span></div><div class="ftr-bar"><i style="width:${prog.toFixed(2)}%"></i></div>`;
+  if(el._sig===sig){const c=el.querySelector('.ftr-clock');if(c)c.textContent=mm(left);const b=el.querySelector('.ftr-bar i');if(b)b.style.width=prog.toFixed(2)+'%';return;} /* stesso momento: aggiorno solo orologio e barra */
+  el._sig=sig;el.innerHTML=`${top}<div class="ftr-body${r.paused?' paused':''}">${body}</div>
+    <div class="ftr-act">${circ?`<button class="btn pri ftr-done" data-ft="done" type="button">${ico('check')}Fatto</button>`:''}${r.restTo?`<button class="btn" data-ft="skip" type="button">Salta il recupero</button>`:circ?`<button class="btn" data-ft="skip" type="button">Salta</button>`:''}
+      <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
+    <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
+
+const VIEWS=['oggi','ticket','diary','note','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
 function route(){
   let hh=location.hash.slice(1);
@@ -3254,7 +3399,7 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
-  if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}
+  if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='diary'&&sy)dyFill(sy);scrollTo(0,sy);};
@@ -3408,7 +3553,7 @@ async function start(session){
   try{await loadAll();syncState();}
   catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderNotes();renderDiary();return;}
   $('#errbar').hidden=true;
-  S.loaded={t:1,w:1,s:1};S.ready=true;renderOggi();renderNotes();renderDiary();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  S.loaded={t:1,w:1,s:1};S.ready=true;renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
