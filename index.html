@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-IYO8ArCXjYZ7gyQ7p0K9EFgsNPBCO8wMf0bMPsc0q6o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-wm9g69Kr9o99Pe84kB1eTbGil4m6Uv6wv08iEzJ+Qmg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -2071,6 +2071,12 @@ html.lite .nv-drop{display:none}
 .lb-gen small{font:italic 11px/1.2 var(--serif);color:var(--mut);background:var(--p1);padding:0 4px;width:max-content;max-width:100%}
 .lb-gen i{font:italic 700 10px/1 var(--serif);letter-spacing:.04em;color:var(--ink);background:color-mix(in srgb,var(--py) 70%,transparent);padding:2px 4px}
 .lb-ct .lb-gen b{font-size:9px}
+.cev{border-radius:2px;border-left-width:3px}
+.cev.late{background:color-mix(in srgb,var(--c) 22%,transparent);border-left-color:var(--c);outline:1.5px dashed var(--pr4);outline-offset:-1.5px}
+.cdots i{border:1px solid rgba(var(--ink-rgb),.35)}.cdots i.late{outline:1.5px solid var(--pr4);outline-offset:1px}
+.rowi.al-tk{background:color-mix(in oklab,var(--c) calc(10% + var(--prx,0%)),var(--p1))}
+.cal-leg .cl-tk::before,.cal-leg .cl-late::before{display:none}.cal-leg .cl-tk{display:inline-flex;align-items:center;gap:3px}.cal-leg .cl-tk i{width:7px;height:7px;border-radius:50%;background:var(--c);border:1px solid rgba(var(--ink-rgb),.35)}.cal-leg .cl-tk i:last-of-type{margin-right:4px}
+.cal-leg .cl-late{display:inline-flex;align-items:center;gap:5px}.cal-leg .cl-late::after{content:"";order:-1;width:7px;height:7px;border-radius:50%;outline:1.5px solid var(--pr4);outline-offset:1px}
 </style>
 </head>
 <body data-v="oggi">
@@ -2236,7 +2242,7 @@ html.lite .nv-drop{display:none}
     </div>
     <div class="cal-wrap">
       <div class="cal-main"><h2 class="cal-title" id="c-title"></h2><div class="cal" id="c-grid"></div>
-        <div class="cal-leg"><span style="--c:var(--tk)">Ticket</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:var(--dy)">Diary</span></div></div>
+        <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:var(--dy)">Diary</span></div></div>
       <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
   </section>
@@ -5110,7 +5116,7 @@ const MONTHF=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'});
 function calEvents(from,to){
   const ev={},add=(d,e)=>{if(d>=from&&d<=to)(ev[d]=ev[d]||[]).push(e);},t=isoDay();
   for(const k of S.tickets){if(k.status==='fatto'||!k.due)continue;const c=URG[k.urg||2].c;
-    add(k.due,{k:'t',o:0,c:k.due<t?'var(--u4)':c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
+    add(k.due,{k:'t',o:0,c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
     if(k.rep&&REP[k.rep]){let d=k.due;for(let i=0;i<60;i++){d=addPeriod(d,+k.rep.slice(1)||1,k.rep[0]);if(d>to)break;add(d,{k:'t',o:0,c,ghost:true,l:'↻ '+(k.title||'Ticket'),s:'si ripete',a:()=>ticketModal(k)});}}}
   for(const x of S.diary){const d=String(x.date||'').slice(0,10);if(d)add(d,{k:'d',o:2,c:'var(--dy)',l:'📒 '+(x.title||'Appunto'),s:'',a:()=>diaryModal(x)});}
   for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'var(--og)',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
@@ -5128,14 +5134,14 @@ function renderCal(){
     const e=ev[d]||[],out=d.slice(0,7)!==S.calMonth;
     return`<button class="cday${out?' out':''}${d===t?' today':''}${d===S.calSel?' sel':''}" data-cd="${d}" type="button" aria-label="${esc(DAYF.format(new Date(d+'T12:00')))}${e.length?`, ${e.length} ${plural(e.length,'evento','eventi')}`:''}">
       <span class="n">${+d.slice(8)}</span>
-      ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${cc(x.c)}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
-      ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i style="--c:${cc(x.c)}"></i>`).join('')}</span>`:''}</button>`;}).join('');
+      ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
+      ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i class="${x.late?'late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}"></i>`).join('')}</span>`:''}</button>`;}).join('');
   const inMonth=Object.entries(ev).filter(([d])=>d.slice(0,7)===S.calMonth),nT=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='t'&&!x.ghost).length,0),nP=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='p').length,0);
   const nR=inMonth.reduce((s2,[,e])=>s2+e.filter(x=>x.k==='r').length,0);
   $('#c-sum').innerHTML=`In ${esc(MONTHF.format(first).split(' ')[0])}: <b>${nT}</b> ${plural(nT,'ticket in scadenza','ticket in scadenza')}${nR?` e <b>${nR}</b> ${plural(nR,'ricorrenza','ricorrenze')}`:''}.`;
   // giorno scelto
   const sd=S.calSel,se=calEvents(sd,sd)[sd]||[];
-  const rows=se.map(x=>`<button class="rowi" data-ca="${A(x.a)}" style="--c:${cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`);
+  const rows=se.map(x=>`<button class="rowi${x.k==='t'?' al-tk':''}" data-ca="${A(x.a)}" style="--c:${x.k==='t'?x.c:cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.late?'scaduto · '+x.s:x.s)}</span></button>`);
   const rel=daysTo(sd);
   $('#c-day').innerHTML=`<h2>${ico('cal')}<span style="text-transform:capitalize">${esc(DAYF.format(new Date(sd+'T12:00')))}</span></h2>
     <p class="mini" style="margin:-8px 0 12px">${rel===0?'Oggi':rel===1?'Domani':rel===-1?'Ieri':rel>0?`Tra ${rel} giorni`:`${-rel} giorni fa`}</p>

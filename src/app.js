@@ -2814,7 +2814,7 @@ const MONTHF=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'});
 function calEvents(from,to){
   const ev={},add=(d,e)=>{if(d>=from&&d<=to)(ev[d]=ev[d]||[]).push(e);},t=isoDay();
   for(const k of S.tickets){if(k.status==='fatto'||!k.due)continue;const c=URG[k.urg||2].c;
-    add(k.due,{k:'t',o:0,c:k.due<t?'var(--u4)':c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
+    add(k.due,{k:'t',o:0,c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
     if(k.rep&&REP[k.rep]){let d=k.due;for(let i=0;i<60;i++){d=addPeriod(d,+k.rep.slice(1)||1,k.rep[0]);if(d>to)break;add(d,{k:'t',o:0,c,ghost:true,l:'↻ '+(k.title||'Ticket'),s:'si ripete',a:()=>ticketModal(k)});}}}
   for(const x of S.diary){const d=String(x.date||'').slice(0,10);if(d)add(d,{k:'d',o:2,c:'var(--dy)',l:'📒 '+(x.title||'Appunto'),s:'',a:()=>diaryModal(x)});}
   for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'var(--og)',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
@@ -2832,14 +2832,14 @@ function renderCal(){
     const e=ev[d]||[],out=d.slice(0,7)!==S.calMonth;
     return`<button class="cday${out?' out':''}${d===t?' today':''}${d===S.calSel?' sel':''}" data-cd="${d}" type="button" aria-label="${esc(DAYF.format(new Date(d+'T12:00')))}${e.length?`, ${e.length} ${plural(e.length,'evento','eventi')}`:''}">
       <span class="n">${+d.slice(8)}</span>
-      ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${cc(x.c)}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
-      ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i style="--c:${cc(x.c)}"></i>`).join('')}</span>`:''}</button>`;}).join('');
+      ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
+      ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i class="${x.late?'late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}"></i>`).join('')}</span>`:''}</button>`;}).join('');
   const inMonth=Object.entries(ev).filter(([d])=>d.slice(0,7)===S.calMonth),nT=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='t'&&!x.ghost).length,0),nP=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='p').length,0);
   const nR=inMonth.reduce((s2,[,e])=>s2+e.filter(x=>x.k==='r').length,0);
   $('#c-sum').innerHTML=`In ${esc(MONTHF.format(first).split(' ')[0])}: <b>${nT}</b> ${plural(nT,'ticket in scadenza','ticket in scadenza')}${nR?` e <b>${nR}</b> ${plural(nR,'ricorrenza','ricorrenze')}`:''}.`;
   // giorno scelto
   const sd=S.calSel,se=calEvents(sd,sd)[sd]||[];
-  const rows=se.map(x=>`<button class="rowi" data-ca="${A(x.a)}" style="--c:${cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`);
+  const rows=se.map(x=>`<button class="rowi${x.k==='t'?' al-tk':''}" data-ca="${A(x.a)}" style="--c:${x.k==='t'?x.c:cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.late?'scaduto · '+x.s:x.s)}</span></button>`);
   const rel=daysTo(sd);
   $('#c-day').innerHTML=`<h2>${ico('cal')}<span style="text-transform:capitalize">${esc(DAYF.format(new Date(sd+'T12:00')))}</span></h2>
     <p class="mini" style="margin:-8px 0 12px">${rel===0?'Oggi':rel===1?'Domani':rel===-1?'Ieri':rel>0?`Tra ${rel} giorni`:`${-rel} giorni fa`}</p>

@@ -2228,6 +2228,13 @@ html.lite .nv-drop{display:none}
 .lb-gen small{font:italic 11px/1.2 var(--serif);color:var(--mut);background:var(--p1);padding:0 4px;width:max-content;max-width:100%}
 .lb-gen i{font:italic 700 10px/1 var(--serif);letter-spacing:.04em;color:var(--ink);background:color-mix(in srgb,var(--py) 70%,transparent);padding:2px 4px}
 .lb-ct .lb-gen b{font-size:9px}
+/* calendario: i ticket col colore della priorità; scaduti col contorno rosso tratteggiato (la priorità resta leggibile) */
+.cev{border-radius:2px;border-left-width:3px}
+.cev.late{background:color-mix(in srgb,var(--c) 22%,transparent);border-left-color:var(--c);outline:1.5px dashed var(--pr4);outline-offset:-1.5px}
+.cdots i{border:1px solid rgba(var(--ink-rgb),.35)}.cdots i.late{outline:1.5px solid var(--pr4);outline-offset:1px}
+.rowi.al-tk{background:color-mix(in oklab,var(--c) calc(10% + var(--prx,0%)),var(--p1))}
+.cal-leg .cl-tk::before,.cal-leg .cl-late::before{display:none}.cal-leg .cl-tk{display:inline-flex;align-items:center;gap:3px}.cal-leg .cl-tk i{width:7px;height:7px;border-radius:50%;background:var(--c);border:1px solid rgba(var(--ink-rgb),.35)}.cal-leg .cl-tk i:last-of-type{margin-right:4px}
+.cal-leg .cl-late{display:inline-flex;align-items:center;gap:5px}.cal-leg .cl-late::after{content:"";order:-1;width:7px;height:7px;border-radius:50%;outline:1.5px solid var(--pr4);outline-offset:1px}
 </style>
 </head>
 <body data-v="oggi">
@@ -2393,7 +2400,7 @@ html.lite .nv-drop{display:none}
     </div>
     <div class="cal-wrap">
       <div class="cal-main"><h2 class="cal-title" id="c-title"></h2><div class="cal" id="c-grid"></div>
-        <div class="cal-leg"><span style="--c:var(--tk)">Ticket</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:var(--dy)">Diary</span></div></div>
+        <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:var(--dy)">Diary</span></div></div>
       <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
   </section>
