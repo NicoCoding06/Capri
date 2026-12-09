@@ -2083,6 +2083,11 @@ html.lite .nv-drop{display:none}
 @keyframes gateRain{to{transform:translate(-20px,180px)}}
 html.lite .gate::before{animation:none}
 @media (prefers-reduced-motion:reduce){.gate::before{animation:none}}
+:root{--chk:45%}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--chk:100%}}
+:root[data-th=d],.dk{--chk:100%}
+:root[data-th=l],.lt{--chk:45%}
+.chip{color:color-mix(in oklab,var(--c) var(--chk),var(--ink))}
 </style>
 </head>
 <body data-v="oggi">
