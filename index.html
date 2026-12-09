@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-wm9g69Kr9o99Pe84kB1eTbGil4m6Uv6wv08iEzJ+Qmg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-jhBKSxgc3M5MFr8roBtrErttIpFKhBzZYPunoT8CnHs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -4723,7 +4723,30 @@ function mRepeat(){MU.repeat=MU.repeat==='off'?'all':MU.repeat==='all'?'one':'of
 function mSave(){try{localStorage.setItem('capri-mstate',JSON.stringify({queue:MU.queue.slice(0,2000),orig:MU.orig.slice(0,2000),qi:MU.qi,uqEnd:MU.uqEnd??-1,pos:Math.floor(AU.currentTime||0),shuffle:MU.shuffle,repeat:MU.repeat,from:MU.from,vol:AU.volume}));}catch(e){}}
 try{const st=JSON.parse(localStorage.getItem('capri-mstate')||'null');if(st&&Array.isArray(st.queue)){Object.assign(MU,{queue:st.queue,orig:st.orig||st.queue,qi:st.qi??-1,uqEnd:st.uqEnd??-1,shuffle:!!st.shuffle,repeat:st.repeat||'off',from:st.from||''});MU.restorePos=st.pos||0;if(st.vol!=null)AU.volume=st.vol;}}catch(e){}
 function mSession(t){if(!('mediaSession' in navigator))return;mSessionActions();try{const cu=t.cv?muCvUrl(t.cv,480):'';
-  navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
+  navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  if(!cu)mArt(t).then(u=>{if(u&&MU.queue[MU.qi]===t.i)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:[{src:u,sizes:'512x512',type:'image/png'}]});}).catch(()=>{});}catch(e){}}
+/* copertina per la schermata di blocco dei brani senza copertina: la stessa vignetta del lettore (cvPanel) disegnata su un canvas 512×512.
+   Colori fissi del tema chiaro (la schermata di blocco non conosce il nostro tema); ultime 8 tenute in memoria come blob: */
+const ARTC=new Map();
+function mArt(t){if(ARTC.has(t.i))return Promise.resolve(ARTC.get(t.i));
+  return new Promise(res=>{try{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+    g.fillStyle='#ebe7de';g.fillRect(0,0,S,S);
+    g.fillStyle='rgba(29,28,26,.14)';for(let y=4;y<S;y+=9)for(let x=(y/9|0)%2?8:4;x<S;x+=9){g.beginPath();g.arc(x,y,1.6,0,7);g.fill();}
+    g.strokeStyle='#1d1c1a';g.lineWidth=3;g.lineJoin='round';g.lineCap='round';
+    // periferia: case e pali in fondo
+    g.fillStyle='#ebe7de';let x=-10;const hs=[70,110,58,140,84,62,120,76];let k=0;while(x<S){const w=48+(k*37%40),h=hs[k%hs.length];g.fillRect(x,S-h,w,h);g.strokeRect(x,S-h,w,h);
+      for(let wy=S-h+16;wy<S-18;wy+=26)for(let wx=x+10;wx<x+w-14;wx+=18)g.strokeRect(wx,wy,8,10);x+=w+6+(k*13%18);k++;}
+    g.beginPath();g.moveTo(0,S-150);g.quadraticCurveTo(S/2,S-128,S,S-152);g.lineWidth=1.6;g.stroke();g.lineWidth=3;
+    // luna gialla
+    g.save();g.translate(S*.75,S*.6);g.rotate(-.25);g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.arc(23,-13,43,0,Math.PI*2,true);g.fillStyle='#f0c229';g.fill('evenodd');
+    g.beginPath();g.arc(0,0,50,.9,5.4);g.stroke();g.restore();
+    // didascalia
+    const fit=(txt,max,font)=>{g.font=font;const w=txt.split(' '),L=[];let cur='';for(const v of w){const tt=cur?cur+' '+v:v;if(g.measureText(tt).width>max&&cur){L.push(cur);cur=v;}else cur=tt;}if(cur)L.push(cur);return L.slice(0,3);};
+    const tl=fit(t.t||'',300,'700 40px Georgia,serif'),al=(t.a||'').slice(0,40),bh=24+tl.length*46+(al?52:0);
+    g.save();g.translate(40,40);g.rotate(.012);g.fillStyle='#1d1c1a';g.fillRect(7,7,350,bh);g.fillStyle='#faf8f3';g.fillRect(0,0,350,bh);g.strokeRect(0,0,350,bh);
+    g.fillStyle='#1d1c1a';g.font='700 40px Georgia,serif';tl.forEach((l,i)=>g.fillText(l,22,58+i*46));
+    if(al){g.font='italic 26px Georgia,serif';g.fillStyle='#5f5b53';g.fillText(al,22,58+tl.length*46+4);}g.restore();
+    c.toBlob(b=>{if(!b)return res('');const u=URL.createObjectURL(b);ARTC.set(t.i,u);if(ARTC.size>8){const [k0,u0]=ARTC.entries().next().value;ARTC.delete(k0);URL.revokeObjectURL(u0);}res(u);},'image/png');}catch(e){res('');}});}
 /* iPhone a volte dimentica i gestori quando cambia brano: li registro di nuovo a ogni brano (vedi mSession) */
 function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   set('play',()=>mToggle());set('pause',()=>AU.pause());set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
@@ -4732,7 +4755,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls}); /* per le prove automatiche */
+window.capriTest=()=>({AU,MU,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
