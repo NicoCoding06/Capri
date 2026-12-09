@@ -53,3 +53,10 @@ Per elenchi lunghi conviene aggiungere a pezzi in fondo invece di ridisegnare tu
 La griglia degli Album aveva lo stesso pulsante «Mostra altri» che ridisegnava tutto. Ora funziona allo stesso modo: la lista completa degli album resta in `MU.alsNow`, e `moreCards` aggiunge in fondo le schede successive con `albumCard`, quando il pulsante si avvicina allo schermo o quando lo tocchi.
 
 Prova: con 3200 brani finti ci sono 220 album; all'inizio 200 schede, scorrendo diventano 220. Toccando la scheda numero 211 si apre proprio quell'album («Album 9»).
+
+## Aggiunta: gli artisti oltre il 200°
+Controllando le altre schede ho trovato un difetto vero: in **Artisti** si vedevano solo i primi 200 e non c'era nessun pulsante per gli altri. Chi aveva più di 200 artisti poteva raggiungere i restanti solo cercandoli.
+
+Ora la scheda Artisti si comporta come Brani e Album: la lista completa resta in `MU.arsNow`, il disegno di un artista è nella funzione `artBtn`, e `moreArts` aggiunge in fondo i successivi quando ti avvicini (o tocchi «Mostra altri … artisti»).
+
+Prova: con la libreria finta da 3200 brani ci sono 220 artisti. All'inizio 200, scorrendo 220; toccando uno di quelli aggiunti dopo si apre la pagina dell'artista giusto («Artista 90»).
