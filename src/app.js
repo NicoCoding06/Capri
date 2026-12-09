@@ -1985,6 +1985,10 @@ function dlDups(text){const L=MU.lib||[];if(!L.length)return[];const W=x=>String
 /* anteprime di YouTube che non arrivano (tablet senza rete, video tolto): niente icona dell'immagine rotta, resta il retino */
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.dlj-th,.dlr-th'))t.classList.add('nope');},true);
 /* con «Dettagli» il messaggio tecnico tra parentesi è già lì sotto: nella scheda resta solo la frase chiara */
+/* tempo che manca: ritmo degli ultimi download finiti (intervalli tra le fine, ultima ora), per quelli ancora in coda o in corso */
+function dlEta(left){const T=Date.now(),e=DL.jobs.filter(j=>j.end&&j.st!=='coda').map(j=>+j.end).filter(x=>T-x<3600e3).sort((a,b)=>a-b);if(e.length<2)return '';
+  const gaps=[];for(let i=1;i<e.length;i++){const g=e[i]-e[i-1];if(g>2e3&&g<15*60e3)gaps.push(g);}if(!gaps.length)return '';gaps.sort((a,b)=>a-b);
+  const med=gaps[gaps.length>>1],m=Math.round(med*left/60e3);return m<1?'manca meno di un minuto':`mancano circa ${m} min`;}
 const dlErrShort=j=>{const e=String(j.err||'errore'),c=j.det?e.replace(/\s*\([\s\S]*\)\s*$/,''):e;return c||e;};
 const ucf=x=>(x=String(x||''))&&x.charAt(0).toUpperCase()+x.slice(1);
 function dlCard(j){const act=j.st==='scarico'||j.st==='converto'||j.st==='cerco',tr=j.st==='fatto'?dlTrack(j):null;
@@ -2011,7 +2015,7 @@ function dlJobs(){const el=$('#dl-jobs');if(!el)return;
       if(b.dataset.dlp){const id=b.dataset.dlp;if(MU.by&&MU.by[id])mPlayList([id],0,'Appena scaricata');return;}
       if(b.dataset.dlcp){const j=DL.jobs.find(x=>x.jid===b.dataset.dlcp);if(!j)return;const t=`Download non riuscito: ${j.title||j.q}\n${j.err||''}\n${j.det||''}`;
         navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Copiato: incollalo a Claude','ok'),()=>toast('Non riesco a copiare','err'));}});}
-  $('#dl-sumx').textContent=[run&&`${run} in corso`,fin&&`${fin} ${fin===1?'pronta':'pronte'}`,ko&&`${ko} non ${ko===1?'riuscita':'riuscite'}`].filter(Boolean).join(' · ');
+  $('#dl-sumx').textContent=[run&&`${run} in corso`,fin&&`${fin} ${fin===1?'pronta':'pronte'}`,ko&&`${ko} non ${ko===1?'riuscita':'riuscite'}`,run&&dlEta(run)].filter(Boolean).join(' · ');
   $('#dl-totb').style.width=pct+'%';$('.dl-tot').classList.toggle('done',!run);
   const sa=$('#dl-suma'),sig=`${ko}|${fin+ko}`;if(sa._s!==sig){sa._s=sig;sa.innerHTML=`${ko?`<button class="btn sm" id="dl-rall" type="button">${ico('refresh')}Riprova ${ko>1?'le '+ko:'quella'} non riuscit${ko>1?'e':'a'}</button>`:''}${fin+ko?`<button class="btn ghost sm" id="dl-clr" type="button">Togli le finite</button>`:''}`;}
   const list=$('#dl-list'),seen=new Set();
