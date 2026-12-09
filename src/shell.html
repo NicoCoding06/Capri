@@ -388,8 +388,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
 .req{font-style:normal;font-weight:400;color:var(--u2);margin-left:6px}
 .chips.need b{animation:need .5s ease-in-out 3}
 @keyframes need{50%{border-color:var(--u4);box-shadow:none}}
-/* schermo sempre acceso: la luna dondola piano (prima girava su se stessa) */
-body.awake .brand svg{animation:moonSway 5s ease-in-out infinite!important;transform-origin:50% 60%}
+/* schermo sempre acceso (PC sveglio): la luna del logo gira piano su se stessa, come prima del cambio di tema. È il segnale che Capri sta tenendo sveglio il computer */
+body.awake .brand svg{animation:spinlogo 14s linear infinite!important;transform-origin:50% 50%}
 @keyframes moonSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes spinlogo{to{transform:rotate(360deg)}}
 /* gate */
