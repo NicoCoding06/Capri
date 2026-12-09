@@ -1415,7 +1415,7 @@ async function api(req, res, u, ip) {
     const from = +(u.searchParams.get('from') || 0), to = +(u.searchParams.get('to') || list.length - 1);
     return sendZ(req, res, 200, list.slice(from, to + 1));
   }
-  const dm = p.match(/^\/api\/docs\/([\w-]{1,40})\/([\w.-]{1,120})$/);
+  const dm = p.match(/^\/api\/docs\/([\w-]{1,40})\/([\w.~-]{1,120})$/);
   if (dm && m === 'PUT') { const b = await readJson(req); if (!b || typeof b.data !== 'object' || b.data === null) return fail(res, 400, 'dati mancanti'); setDoc(dm[1], dm[2], b.data); return send(res, 200, { ok: true }); }
   if (dm && m === 'DELETE') { delDoc(dm[1], dm[2]); return send(res, 200, { ok: true }); }
   if (p === '/api/files' && m === 'POST') {
