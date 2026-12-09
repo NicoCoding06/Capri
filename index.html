@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-jhBKSxgc3M5MFr8roBtrErttIpFKhBzZYPunoT8CnHs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-Vrx83uNWjp6uzfJeFyTCzkdDfhJFlZZj193KJssY9XQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -4361,9 +4361,14 @@ function renderMusic(){
       :on?`<div class="mu-empty">${emptyBot()}<b>${MU.loading?'Carico la libreria…':'Nessun brano trovato'}</b>${MU.loading?'':'Controlla la cartella scelta sul PC (mp3, m4a, flac, ogg, wav).'}</div>`
       :`<div class="mu-empty">${emptyBot()}<b>Nessun dispositivo acceso</b>Accendi il tablet con Capri Musica aperto in Termux: la libreria comparirà qui entro un minuto.</div>`;
     return;}
+  const rowH=(t,i,ctx,numbered,cur)=>`<div class="mr${t.i===cur?' cur':''}${on?'':' off'}${MSEL.on&&MSEL.ids.has(t.i)?' pk':''}" data-mr="${i}" data-ctx="${ctx}"><span class="mn">${t.i===cur&&!AU.paused?'♪':numbered&&t.n?t.n:i+1}</span>${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span><span class="mal">${esc(t.al)}</span><span class="md2">${t.d?fmtDur(t.d):''}</span><button class="mi${L.has(t.i)?' liked':''}" data-like="${t.i}" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mi" data-more="${t.i}" aria-label="Altro">⋯</button></div>`;
   const rows=(list,ctx,numbered)=>{MU.lists[ctx]=list.map(t=>t.i);const cur=MU.queue[MU.qi];const shown=list.slice(0,MU.limit);
-    return `<div class="mu-list">${shown.map((t,i)=>`<div class="mr${t.i===cur?' cur':''}${on?'':' off'}${MSEL.on&&MSEL.ids.has(t.i)?' pk':''}" data-mr="${i}" data-ctx="${ctx}"><span class="mn">${t.i===cur&&!AU.paused?'♪':numbered&&t.n?t.n:i+1}</span>${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span><span class="mal">${esc(t.al)}</span><span class="md2">${t.d?fmtDur(t.d):''}</span><button class="mi${L.has(t.i)?' liked':''}" data-like="${t.i}" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mi" data-more="${t.i}" aria-label="Altro">⋯</button></div>`).join('')}</div>
-      ${list.length>shown.length?`<button class="btn ghost mu-more" data-ma="${A(()=>{MU.limit+=400;renderMusic();})}">Mostra altri ${Math.min(400,list.length-shown.length)} (${list.length-shown.length} in tutto)</button>`:''}`;};
+    return `<div class="mu-list">${shown.map((t,i)=>rowH(t,i,ctx,numbered,cur)).join('')}</div>
+      ${list.length>shown.length?`<button class="btn ghost mu-more" data-mm="${ctx}" data-num="${numbered?1:0}" type="button">Mostra altri ${Math.min(200,list.length-shown.length)} (${list.length-shown.length} in tutto)</button>`:''}`;};
+  /* altri brani: aggiunti in fondo all'elenco quando ti avvicini (o tocchi il pulsante), senza ridisegnare tutta la pagina */
+  const moreRows=btn=>{const ctx=btn.dataset.mm,ids=MU.lists[ctx]||[],ul=btn.previousElementSibling;if(!ul||!ul.classList.contains('mu-list'))return;const n=ul.children.length,cur=MU.queue[MU.qi];
+    const add=ids.slice(n,n+200).map(id=>MU.by[id]).filter(Boolean);ul.insertAdjacentHTML('beforeend',add.map((t,k)=>rowH(t,n+k,ctx,btn.dataset.num==='1',cur)).join(''));MU.limit=Math.max(MU.limit,n+add.length);muCovers(ul);
+    const left=ids.length-n-add.length;if(left<=0)btn.remove();else btn.textContent=`Mostra altri ${Math.min(200,left)} (${left} in tutto)`;};
   const head=(cv,kick,title,sub,ids,from,extra='')=>`<button class="btn ghost sm mu-back" data-ma="${A(()=>{MU.sel=null;MU.limit=200;renderMusic();scrollTo(0,0);})}">‹ Indietro</button>
     <div class="mu-head">${mcv(cv)}<div><p class="mini">${esc(kick)}</p><h2>${esc(title)}</h2><p>${sub}</p><div class="mu-acts">${on&&ids.length?`<button class="btn pri" data-ma="${A(()=>{MU.shuffle=false;mPlayList(ids,0,from);})}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${A(()=>{MU.shuffle=true;mPlayList(ids,Math.floor(Math.random()*ids.length),from);})}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:''}${extra}</div></div></div>`;
   const tot=list=>{const s=list.reduce((a,t)=>a+(+t.d||0),0);return `${list.length} ${plural(list.length,'brano','brani')}${s?' · '+(s>=3600?Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min':Math.round(s/60)+' min'):''}`;};
@@ -4411,6 +4416,7 @@ function renderMusic(){
       <button class="mu-card" data-ma="${A(()=>plNew())}"><span class="mcv" style="background:var(--p2)">${ico('plus')}</span><b>Nuova playlist</b><span>Crea una raccolta</span></button>
       ${Object.keys(muDeleted()).length?`<button class="mu-card" data-ma="${A(()=>{MU.sel={k:'trash'};renderMusic();scrollTo(0,0);})}"><span class="mcv" style="background:var(--p2)">${ico('trash')}</span><b>Cestino</b><span>${Object.keys(muDeleted()).length} eliminati</span></button>`:''}</div>`;}
   body.innerHTML=html;muCovers(body);
+  body.querySelectorAll('.mu-more[data-mm]').forEach(btn=>{btn.onclick=()=>moreRows(btn);if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(!btn.isConnected){io.disconnect();return;}if(es.some(e=>e.isIntersecting))requestAnimationFrame(()=>moreRows(btn));},{rootMargin:'600px 0px'});io.observe(btn);}});
 }
 function albumCard(a,A){const ids=a.tr.map(t=>t.i);return `<div class="mu-card" role="button" tabindex="0" data-ma="${A(()=>{MU.sel={k:'album',id:a.k};MU.limit=200;renderMusic();scrollTo(0,0);})}">${mcv(a.cv)}<b>${esc(a.al)}</b><span>${esc(a.a)}${a.y?' · '+esc(a.y):''}</span>${muOnline()?`<button class="mu-fab" type="button" aria-label="Riproduci ${esc(a.al)}" data-ma="${A(()=>{MU.shuffle=false;mPlayList(ids,0,a.al);})}"><svg><use href="#i-mplay"/></svg></button>`:''}</div>`;}
 
