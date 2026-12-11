@@ -93,18 +93,31 @@ const CACHE={tickets:new Map(),wishlist:new Map(),sheets:new Map(),config:new Ma
 const SUBS={};
 const wq={},pend={};let pendN=0;
 function emit(coll){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));}
-function syncState(){if(pendN>0)setSync('Salvataggio…','warn');else setSync('Sincronizzato','ok');}
-function queue(path,fn){
+/* 11 dic: una modifica che non arriva al server per colpa della rete (tablet che si riavvia per l'aggiornamento, Tailscale che cade)
+   non si perde più: resta in UNS (percorso → ultimi dati, o cancellazione) e si rimanda da sola appena il server risponde.
+   Prima restava solo nella pagina e il ricaricamento dopo il ricollegamento (RESYNC) la cancellava. */
+const UNS=new Map();let unsT=0;
+const netErr=e=>/fetch|network|load|non risponde|timeout|errore 50[234]/i.test(errMsg(e));
+function unsFlush(){clearTimeout(unsT);unsT=0;if(!SB||!UID)return Promise.resolve();
+  return Promise.all([...UNS].map(([path,x])=>(pend[path]?Promise.resolve():queue(path,x.del?delFn(path):putFn(path,x.d),x))));}
+function unsLater(){if(!unsT&&UNS.size)unsT=setTimeout(()=>{unsT=0;unsFlush();},20000);}
+addEventListener('online',()=>{if(UNS.size)setTimeout(unsFlush,1500);});
+function syncState(){if(UNS.size&&!pendN)setSync(`${UNS.size===1?'Una modifica':UNS.size+' modifiche'} da salvare`,'err');else if(pendN>0)setSync('Salvataggio…',UNS.size?'busy':'warn');else setSync('Sincronizzato','ok');} /* 'busy': mentre riprova non dice «Di nuovo collegato» */
+function queue(path,fn,retry){
   pend[path]=(pend[path]||0)+1;pendN++;syncState();
-  const p=(wq[path]||Promise.resolve()).then(fn).then(()=>true,e=>{toast('Salvataggio non riuscito: '+errMsg(e),'err');return false;}).finally(()=>{pend[path]--;pendN--;syncState();});
+  const p=(wq[path]||Promise.resolve()).then(fn).then(()=>{UNS.delete(path);return true;},e=>{
+    if(retry&&netErr(e)){const first=!UNS.size;UNS.set(path,retry);unsLater();if(first)toast('Il server non risponde: tengo le modifiche e le salvo appena torna','err');return false;}
+    toast('Salvataggio non riuscito: '+errMsg(e),'err');return false;}).finally(()=>{pend[path]--;pendN--;syncState();});
   wq[path]=p;return p;
 }
 function put(path,data){
   const[coll,id]=path.split('/');
   if(!SB||!UID){toast('Non sei collegato','err');return Promise.resolve(false);}
   (CACHE[coll]=CACHE[coll]||new Map()).set(id,clone(data));emit(coll);
-  return queue(path,async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;});
+  return queue(path,putFn(path,data),{d:clone(data)});
 }
+function putFn(path,data){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;};}
+function delFn(path){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;};}
 const TRASH={tickets:'Ticket',note:'Nota',diary:'Diary',playlists:'Playlist',habits:'Abitudine',letture:'Da leggere',ricorrenze:'Ricorrenza'};
 function trashTitle(c,d){d=d||{};return d.title||d.name||d.nome||d.t||(d.text||d.body||'').slice(0,60)||'Senza titolo';}
 function drop(path,opt={}){
@@ -112,7 +125,7 @@ function drop(path,opt={}){
   if(!SB||!UID)return Promise.resolve(false);
   if(TRASH[coll]&&!opt.hard&&CACHE[coll]&&CACHE[coll].get(id)){const data=CACHE[coll].get(id);put('cestino/'+coll+'~'+id,{coll,id,data,at:Date.now(),t:trashTitle(coll,data)});}
   if(CACHE[coll])CACHE[coll].delete(id);emit(coll);
-  return queue(path,async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;});
+  return queue(path,delFn(path),{del:true});
 }
 /* elimina con «Annulla» per qualche secondo; resta comunque nel cestino per 30 giorni */
 async function dropUndo(path,msg){const[coll,id]=path.split('/');const ok=await drop(path);if(ok!==false)toast(msg,'ok',{label:'Annulla',fn:()=>trashRestore(coll+'~'+id)});return ok;}
@@ -139,6 +152,7 @@ async function loadAll(){
   }
   for(const k in CACHE)CACHE[k]=new Map();
   for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);}
+  for(const [path,x] of UNS){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
   for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
@@ -146,7 +160,7 @@ function onRealtime(pl){
     // app del Thor: aggiornamento forzato, si ricarica subito (se non stai leggendo; altrimenti appena chiudi il lettore o torni sull'app)
     if(NATIVE&&!RD.el&&OV.hidden){location.reload();return;}
     toast('Capri è stato aggiornato','ok',{label:'Ricarica',fn:()=>location.reload()});}return;}
-  if(pl&&pl.eventType==='RESYNC'){clearTimeout(S.rsT);S.rsT=setTimeout(()=>{loadAll().then(()=>{if(MU.reach===false)MU.reach=null;}).catch(()=>{});},300);return;}
+  if(pl&&pl.eventType==='RESYNC'){clearTimeout(S.rsT);S.rsT=setTimeout(()=>{unsFlush().then(loadAll).then(()=>{if(MU.reach===false)MU.reach=null;}).catch(()=>{});},300);return;}
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
   if(pl&&pl.eventType==='RELAY'){duoRecv(pl.m);return;}
   if(pl&&pl.eventType==='REMIND'){toast(`⏰ ${pl.title} · alle ${pl.time}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===pl.id);if(t)ticketModal(t);}});if(navigator.vibrate)navigator.vibrate([80,60,80]);return;}
