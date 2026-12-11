@@ -597,10 +597,46 @@ function nFiltered(){
   if(f.q){const q=f.q.toLowerCase();a=a.filter(n=>[n.title,n.body,...(n.items||[]).map(i=>i.t)].join(' ').toLowerCase().includes(q));}
   return a.sort((x,y)=>(!!y.pin-!!x.pin)||(y.upd||0)-(x.upd||0));
 }
+/* editor semplice delle note (11 dic): grassetto, 4 grandezze, 7 colori. Il testo semplice resta in `body` (ricerca, Oggi, copia,
+   ticket, notifiche, server lo usano come prima); la versione formattata sta in `rt`, ripulita da rtClean: solo <b>, <br>, <div>
+   e <span class="rc-x rs-n">. Niente HTML preso così com'è: tutto il testo passa da esc(). I colori sono nomi (rc-r…) e il tema
+   decide la tinta, così si leggono in chiaro e in scuro. execCommand scrive <font color="#a0000x">: i colori finti fanno da segnaposto. */
+const RT_C={n:'#a00000',r:'#a00001',a:'#a00002',g:'#a00003',v:'#a00004',b:'#a00005',p:'#a00006'};
+const RT_N={n:'Colore normale',r:'Rosso',a:'Arancio',g:'Giallo',v:'Verde',b:'Blu',p:'Viola'};
+const RT_HEX=Object.fromEntries(Object.entries(RT_C).map(([k,v])=>[v,k]));
+const rtHex=v=>{v=String(v||'').trim().toLowerCase();const m=v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);return m?'#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join(''):v;};
+let RT_PROBE=null;
+function rtColor(v){const h=rtHex(v);if(RT_HEX[h])return RT_HEX[h];
+  if(!RT_PROBE){RT_PROBE={};try{const w=document.createElement('span');w.className='rt';w.hidden=true;document.body.append(w);
+    for(const k in RT_C){w.innerHTML=`<span class="rc-${k}"></span>`;RT_PROBE[rtHex(getComputedStyle(w.firstChild).color)]=RT_PROBE[rtHex(getComputedStyle(w.firstChild).color)]||k;}w.remove();}catch(e){}setTimeout(()=>{RT_PROBE=null;},3000);}
+  return RT_PROBE[h]||'';}
+const RT_CACHE=new Map();
+function rtClean(html){
+  html=String(html||'');if(RT_CACHE.has(html))return RT_CACHE.get(html);
+  const doc=new DOMParser().parseFromString('<div>'+html+'</div>','text/html');
+  const walk=n=>{let o='';for(const c of n.childNodes){
+    if(c.nodeType===3){o+=esc(c.nodeValue.replace(/​/g,''));continue;}
+    if(c.nodeType!==1)continue;const t=c.tagName;
+    if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|NOSCRIPT|SVG|MATH|HEAD|TITLE|META|LINK|IMG|VIDEO|AUDIO|CANVAS|INPUT|BUTTON|SELECT|TEXTAREA)$/.test(t))continue;
+    if(t==='BR'){o+='<br>';continue;}
+    let inner=walk(c);const st=c.getAttribute('style')||'',cl=c.getAttribute('class')||'';let col='',sz='';
+    const bold=t==='B'||t==='STRONG'||/font-weight\s*:\s*(bold|[6-9]00)/i.test(st);
+    if(t==='FONT'){if(c.getAttribute('color'))col=rtColor(c.getAttribute('color'));const z=+c.getAttribute('size');if(z)sz=z<=2?'1':z===3?'':z<=5?'3':'4';}
+    const cm=st.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);if(cm)col=rtColor(cm[1])||col;
+    const fm=st.match(/font-size\s*:\s*([\d.]+)(px|em|rem)/i);if(fm){const r=fm[2]==='px'?+fm[1]/16:+fm[1];sz=r<.9?'1':r>=1.5?'4':r>=1.15?'3':'';}
+    const ck=cl.match(/\brc-([a-z])\b/);if(ck&&RT_C[ck[1]])col=ck[1];const sk=cl.match(/\brs-([134])\b/);if(sk)sz=sk[1];
+    if(bold&&inner)inner='<b>'+inner+'</b>';
+    if((col||sz)&&inner)inner=`<span class="${[col&&'rc-'+col,sz&&'rs-'+sz].filter(Boolean).join(' ')}">${inner}</span>`;
+    o+=/^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE|UL|OL|SECTION|ARTICLE)$/.test(t)?'<div>'+(inner||'<br>')+'</div>':inner;}
+    return o;};
+  const out=walk(doc.body.firstChild||doc.body);if(RT_CACHE.size>400)RT_CACHE.clear();RT_CACHE.set(html,out);return out;}
+const rtPlain=h=>String(h||'').replace(/<br>/g,'\n').replace(/<\/?div>/g,'\n').replace(/<[^>]*>/g,'').replace(/&(amp|lt|gt|quot|#39);/g,(m,x)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[x]));
+/* la versione formattata vale solo se dice le stesse cose di `body` (se il testo è stato cambiato altrove, per esempio dall'iPhone, vince body) */
+const rtOk=n=>!!(n&&n.rt&&n.kind!=='lista'&&rtPlain(rtClean(n.rt)).replace(/\s/g,'')===String(n.body||'').replace(/\s/g,''));
 function nCard(n,mini){
   const items=n.items||[],lista=n.kind==='lista',done=items.filter(i=>i.d).length,max=mini?4:12;
   return`<div class="nt" role="button" tabindex="0" data-nid="${esc(n.id)}" style="--c:${cc(esc(n.color||NCOL[0]))}"><h3>${esc(n.title||(lista?'Lista':'Nota'))}${n.pin?'<span class="pin" title="Fissata">●</span>':''}${(n.att||[]).length?`<span class="mic" title="${n.att.length} ${plural(n.att.length,'nota vocale','note vocali')}">🎙</span>`:''}</h3>
-  ${lista&&items.length?`<i class="nt-prog"><b style="width:${done/items.length*100}%"></b></i>`:''}${lista?items.map((it,i)=>({it,i})).sort((a,b)=>(a.it.d?1:0)-(b.it.d?1:0)).slice(0,max).map(({it,i})=>`<label class="ck${it.d?' done':''}" data-stop><input type="checkbox" data-ck="${i}" ${it.d?'checked':''}><span>${esc(it.t)}</span></label>`).join('')+(items.length>max?`<small style="margin-top:4px">+ altre ${items.length-max}</small>`:''):n.body?`<p${mini?' style="-webkit-line-clamp:4"':''}>${esc(n.body)}</p>`:''}
+  ${lista&&items.length?`<i class="nt-prog"><b style="width:${done/items.length*100}%"></b></i>`:''}${lista?items.map((it,i)=>({it,i})).sort((a,b)=>(a.it.d?1:0)-(b.it.d?1:0)).slice(0,max).map(({it,i})=>`<label class="ck${it.d?' done':''}" data-stop><input type="checkbox" data-ck="${i}" ${it.d?'checked':''}><span>${esc(it.t)}</span></label>`).join('')+(items.length>max?`<small style="margin-top:4px">+ altre ${items.length-max}</small>`:''):n.body?(rtOk(n)?`<div class="nt-rt rt${mini?' mini':''}">${rtClean(n.rt)}</div>`:`<p${mini?' style="-webkit-line-clamp:4"':''}>${esc(n.body)}</p>`):''}
   <small>${fmtTime(n.upd||n.created)}${lista&&items.length?` · ${done}/${items.length} fatte`:''}</small></div>`;
 }
 function renderNotes(){
@@ -694,7 +730,8 @@ function noteModal(n,kind){
   <div style="display:grid;gap:14px">
    <input id="nm-title" placeholder="Titolo" value="${esc(d.title)}" maxlength="140" style="font-size:20px;font-weight:700" ${isNew?'autofocus':''} aria-label="Titolo">
    <div class="seg" id="nm-kind" style="justify-self:start"><button data-v="testo" type="button">Testo</button><button data-v="lista" type="button">Lista con spunte</button></div>
-   <textarea id="nm-body" rows="11" placeholder="Scrivi qui…" aria-label="Testo della nota">${esc(d.body)}</textarea>
+   <div class="nm-txt"><div class="rt-bar rt" id="nm-rt" role="toolbar" aria-label="Formattazione"><span class="rt-g"><button type="button" data-rt="b" title="Grassetto (Ctrl+B)" aria-label="Grassetto"><b>G</b></button></span><span class="rt-g"><button type="button" data-rs="2" title="Piccolo" aria-label="Testo piccolo" style="font-size:12px">A</button><button type="button" data-rs="3" title="Normale" aria-label="Testo normale" style="font-size:15px">A</button><button type="button" data-rs="5" title="Grande" aria-label="Testo grande" style="font-size:19px">A</button><button type="button" data-rs="6" title="Molto grande" aria-label="Testo molto grande" style="font-size:23px">A</button></span><span class="rt-g">${Object.keys(RT_C).map(k=>`<button type="button" class="rt-dot rc-${k}" data-rc="${k}" title="${RT_N[k]}" aria-label="${RT_N[k]}"></button>`).join('')}</span></div>
+   <div id="nm-body" class="rt-ed rt" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-ph="Scrivi qui…" aria-label="Testo della nota">${rtOk(d)?rtClean(d.rt):esc(d.body)}</div></div>
    <div id="nm-list"></div>
    <div class="f"><span>Colore</span><div class="swatches">${NCOL.map(c=>`<label><input type="radio" name="nc" value="${c}" ${c===d.color?'checked':''}><i style="--c:${cc(c)}"></i></label>`).join('')}</div></div>
    <div class="nv" id="nm-voice"></div>
@@ -710,18 +747,31 @@ function noteModal(n,kind){
   let nmT=0;NM_SAVE=()=>{if(mine())saveN();};
   const nmTouch=()=>{if(NM_CUR!==nmAC){nmAC.abort();return;}if(!mine())return;try{read();localStorage.setItem('capri-bozza-nota',JSON.stringify({id:d.id,at:Date.now(),d:body(d)}));}catch(e){}clearTimeout(nmT);nmT=setTimeout(()=>{if(mine())saveN();},1500);};
   const sig={signal:nmAC.signal};DLG.addEventListener('input',nmTouch,sig);DLG.addEventListener('change',nmTouch,sig);DLG.addEventListener('click',e=>{if(e.target.closest('#nm-list'))setTimeout(nmTouch,0);},sig);
+  {const ed=$('#nm-body'),bar=$('#nm-rt');let rng=null;
+   const upBar=()=>{let on=false;try{on=document.activeElement===ed&&document.queryCommandState('bold');}catch(e){}bar.querySelector('[data-rt]').classList.toggle('on',on);};
+   document.addEventListener('selectionchange',()=>{if(NM_CUR!==nmAC)return;const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))rng=s.getRangeAt(0).cloneRange();upBar();},sig);
+   /* la barra non deve togliere la selezione dal testo: niente fuoco ai pulsanti */
+   ['pointerdown','mousedown'].forEach(ev=>bar.addEventListener(ev,e=>e.preventDefault()));
+   bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ed.focus();
+     if(rng&&ed.contains(rng.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(rng);}
+     try{document.execCommand('styleWithCSS',false,false);}catch(x){}
+     if(b.dataset.rt)document.execCommand('bold');else if(b.dataset.rs)document.execCommand('fontSize',false,b.dataset.rs);else if(b.dataset.rc)document.execCommand('foreColor',false,RT_C[b.dataset.rc]);
+     nmTouch();upBar();});
+   /* incollando arriva solo il testo: niente immagini, link o stili di altri siti */
+   ed.addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();document.execCommand('insertText',false,t);});
+   ed.addEventListener('drop',e=>{const t=e.dataTransfer&&e.dataTransfer.getData('text/plain');e.preventDefault();if(t)document.execCommand('insertText',false,t);});}
   const noteText=()=>{read();return (d.title?d.title+'\n\n':'')+(d.kind==='lista'?d.items.map(i=>(i.d?'☑ ':'☐ ')+i.t).join('\n'):d.body);};
   $('#nm-cp').onclick=()=>copyText(noteText());
   $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
   $('#nm-tk').onclick=()=>{read();const p=parseQuick(d.title||'',cfg().tcats);const desc=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>'- '+i.t).join('\n'):d.body;const sub=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>({x:i.t,ok:false})):[];
     closeModal();ticketModal(null);setTimeout(()=>{const f=$('#tf');if(!f)return;const ti=f.querySelector('[name=title]');ti.value=d.title||'Dalla nota';ti.dispatchEvent(new Event('input'));f.querySelector('[name=desc]').value=desc;if(sub.length){const inp=$('#t-subin');sub.forEach(x=>{inp.value=x.x;$('#t-subadd').click();});}},60);};
   const syncTools=()=>{$('#nm-clr').hidden=d.kind!=='lista';};syncTools();$('#nm-kind').addEventListener('click',()=>setTimeout(syncTools,0));
-  const read=()=>{d.title=$('#nm-title').value.trim();d.body=$('#nm-body').value;d.color=(DLG.querySelector('[name=nc]:checked')||{}).value||d.color;d.pin=$('#nm-pin').checked;
+  const read=()=>{d.title=$('#nm-title').value.trim();const ed=$('#nm-body');if(d.kind==='lista'){delete d.rt;}else{d.body=ed.innerText.replace(/\u200b/g,'').replace(/\n+$/,'');const h=rtClean(ed.innerHTML);if(/<(b|span)[ >]/.test(h))d.rt=h;else delete d.rt;}d.color=(DLG.querySelector('[name=nc]:checked')||{}).value||d.color;d.pin=$('#nm-pin').checked;
     d.items=$$('#nm-list .cl-row').map(r=>({t:r.querySelector('[type=text]').value.trim(),d:r.querySelector('[type=checkbox]').checked})).filter(i=>i.t);};
   const drawList=()=>{$('#nm-list').innerHTML=d.items.map((it,i)=>`<div class="cl-row"><input type="checkbox" ${it.d?'checked':''} aria-label="Fatto"><input type="text" value="${esc(it.t)}" placeholder="Elemento"><button class="btn sm ghost" data-rm="${i}" type="button" aria-label="Rimuovi">×</button></div>`).join('')+`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="nm-add" type="button">${ico('plus')}Aggiungi elemento</button>${d.items.some(i=>i.d)?'<button class="btn ghost sm" id="nm-clean" type="button">Togli quelli fatti</button>':''}</div>`;};
-  const setKind=k=>{if(d.kind!==k){read();if(k==='lista'&&!d.items.length&&d.body.trim()){d.items=d.body.split('\n').map(t=>t.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).map(t=>({t,d:false}));d.body='';$('#nm-body').value='';}
-      else if(k==='testo'&&!d.body.trim()&&d.items.length){d.body=d.items.map(i=>'- '+i.t).join('\n');d.items=[];$('#nm-body').value=d.body;}}
-    d.kind=k;$$('#nm-kind button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));$('#nm-body').hidden=k!=='testo';$('#nm-list').hidden=k!=='lista';if(k==='lista'){if(!d.items.length)d.items=[{t:'',d:false}];drawList();}};
+  const setKind=k=>{if(d.kind!==k){read();if(k==='lista'&&!d.items.length&&d.body.trim()){d.items=d.body.split('\n').map(t=>t.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).map(t=>({t,d:false}));d.body='';delete d.rt;$('#nm-body').innerHTML='';}
+      else if(k==='testo'&&!d.body.trim()&&d.items.length){d.body=d.items.map(i=>'- '+i.t).join('\n');d.items=[];$('#nm-body').textContent=d.body;}}
+    d.kind=k;$$('#nm-kind button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));$('.nm-txt').hidden=k!=='testo';$('#nm-list').hidden=k!=='lista';if(k==='lista'){if(!d.items.length)d.items=[{t:'',d:false}];drawList();}};
   setKind(d.kind);
   /* note vocali: registrate dal microfono, salvate come allegati della nota */
   d.att=d.att||[];const V={rec:null,chunks:[],t0:0,iv:0,busy:false};
