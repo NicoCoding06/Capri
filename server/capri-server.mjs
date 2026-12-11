@@ -1921,6 +1921,40 @@ if (process.env.CAPRI_HOMEIP) HOMEIP = { ip: process.env.CAPRI_HOMEIP, at: now()
 setTimeout(async function nomiAuto(tries = 0) { if ((DB.meta.nomiAuto || 0) >= 2) return;
   try { await musicLib(); } catch (e) { if (tries < 20) setTimeout(() => nomiAuto(tries + 1), 60000); return; }
   DB.meta.nomiAuto = 2; save(); nomiRun(true).catch((e) => log('Pulizia automatica:', e.message)); }, 45000);
+// 11 dic: riparazione una tantum delle note rovinate dal salvataggio automatico (dalle 15:31): una nota chiusa restava in ascolto
+// e si salvava con il testo della finestra successiva. Le note sovrascritte tornano come nella copia notturna di oggi; le copie
+// identiche di note nuove vanno nel Cestino. Prima di toccare qualcosa salvo tutte le note in note-prima-della-riparazione.json.
+async function riparaNote() {
+  const T0 = Date.parse('2026-12-11T15:25:00+01:00');
+  if (DB.meta.riparaNote1 || now() > T0 + 5 * 864e5 || !DB.docs.note) return;
+  const notes = DB.docs.note;
+  const key = (n) => JSON.stringify([n.title || '', n.body || '', n.kind || 'testo', (n.items || []).map((i) => [i.t, !!i.d])]);
+  const groups = {};
+  for (const [id, n] of Object.entries(notes)) (groups[key(n)] ||= []).push(id);
+  const bad = Object.values(groups).filter((g) => g.length > 1 && g.some((id) => (notes[id].upd || 0) >= T0));
+  if (!bad.length) { DB.meta.riparaNote1 = { at: now(), rip: [], dup: 0 }; save(); return; }
+  const dir = backupDir();
+  const files = (await fsp.readdir(dir).catch(() => [])).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
+  let old = null;
+  for (const f of files) { try { const st = await fsp.stat(path.join(dir, f)); if (st.mtimeMs < T0) { old = JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')); break; } } catch (e) {} }
+  const bn = (old && old.docs && old.docs.note) || {};
+  await fsp.writeFile(path.join(DATA, 'note-prima-della-riparazione.json'), JSON.stringify(notes), { mode: 0o600 });
+  const rip = [], tc = (DB.docs.cestino ||= {}); let dup = 0;
+  for (const g of bad) {
+    // la nota «vera» è quella che ha ancora il suo titolo (stessa della copia notturna) o, se nessuna, quella nuova creata per ultima
+    const same = g.filter((id) => bn[id] && (bn[id].title || '') === (notes[id].title || ''));
+    const nuove = g.filter((id) => !bn[id]).sort((a, b) => (notes[b].created || 0) - (notes[a].created || 0));
+    const owner = same.length === 1 ? same[0] : nuove[0] || same[0] || g[0];
+    for (const id of g) {
+      if (id === owner || (notes[id].upd || 0) < T0) continue;
+      if (bn[id]) { notes[id] = { ...bn[id], upd: now() }; rip.push(bn[id].title || (bn[id].body || '').slice(0, 40) || 'Nota'); }
+      else if ((notes[id].created || 0) >= T0) { const d = notes[id]; tc['note~' + id] = { coll: 'note', id, data: d, at: now(), t: d.title || (d.body || '').slice(0, 60) || 'Senza titolo' }; delete notes[id]; dup++; }
+    }
+  }
+  DB.meta.riparaNote1 = { at: now(), rip, dup, copia: old ? 'sì' : 'no' };
+  save(); log(`🩹 Note riparate: ${rip.length} riportate come nella copia notturna${rip.length ? ' (' + rip.join(', ') + ')' : ''}, ${dup} copie doppie nel Cestino`);
+}
+await riparaNote().catch((e) => log('⚠ Riparazione delle note:', e.message));
 setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });

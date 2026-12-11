@@ -675,7 +675,7 @@ $('#n-q').addEventListener('input',e=>{S.nf.q=e.target.value.trim();renderNotes(
 $('#n-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.nf.f=b.dataset.v;$$('#n-filter button').forEach(x=>x.classList.toggle('on',x===b));renderNotes();});
 if(LOCAL){const b=$('#n-leggi');if(b)b.hidden=false;}
 /* nota aperta: chi la salva se l'app va in sottofondo o si chiude */
-let NM_SAVE=null;
+let NM_SAVE=null,NM_CUR=null;
 const bozzaClear=id=>{try{const b=JSON.parse(localStorage.getItem('capri-bozza-nota')||'null');if(b&&b.id===id)localStorage.removeItem('capri-bozza-nota');}catch(e){}};
 addEventListener('pagehide',()=>{if(NM_SAVE)NM_SAVE();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&NM_SAVE)NM_SAVE();});
@@ -701,11 +701,15 @@ function noteModal(n,kind){
    <label class="f row"><input type="checkbox" id="nm-pin" ${d.pin?'checked':''}><span>Fissa in alto e nella pagina Oggi</span></label>
   </div>
   <div class="nm-tools"><button class="btn sm ghost" id="nm-tk" type="button">${ico('ticket')}Crea un ticket</button><button class="btn sm ghost" id="nm-cp" type="button">Copia testo</button><button class="btn sm ghost" id="nm-clr" type="button">Togli le spuntate</button></div>
-  <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{NM_SAVE=null;clearTimeout(nmT);if(!deleted)saveN();}});
+  <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{clearTimeout(nmT);if(!deleted&&NM_CUR===nmAC)saveN();NM_SAVE=null;NM_CUR=null;nmAC.abort();}});
   /* salvataggio automatico (11 dic): bozza nel dispositivo a ogni tasto, salvataggio sul tablet 1,5 s dopo l'ultimo tasto e quando esci dall'app */
-  let nmT=0;NM_SAVE=()=>{if(!deleted)saveN();};
-  const nmTouch=()=>{if(deleted)return;try{read();localStorage.setItem('capri-bozza-nota',JSON.stringify({id:d.id,at:Date.now(),d:body(d)}));}catch(e){}clearTimeout(nmT);nmT=setTimeout(()=>{if(!deleted&&NM_SAVE)saveN();},1500);};
-  DLG.addEventListener('input',nmTouch);DLG.addEventListener('change',nmTouch);DLG.addEventListener('click',e=>{if(e.target.closest('#nm-list'))setTimeout(nmTouch,0);});
+  /* 11 dic, correzione: gli ascoltatori stanno su DLG, che resta lo stesso per tutte le finestre. Senza toglierli, la nota chiusa
+     continuava a sentire i tasti della finestra successiva e si salvava con il suo testo (note doppie, note sovrascritte).
+     nmAC li toglie alla chiusura; NM_CUR dice qual è la nota aperta adesso: le altre non leggono e non salvano più niente. */
+  const nmAC=new AbortController();NM_CUR=nmAC;const mine=()=>NM_CUR===nmAC&&!deleted&&!!$('#nm-title');
+  let nmT=0;NM_SAVE=()=>{if(mine())saveN();};
+  const nmTouch=()=>{if(NM_CUR!==nmAC){nmAC.abort();return;}if(!mine())return;try{read();localStorage.setItem('capri-bozza-nota',JSON.stringify({id:d.id,at:Date.now(),d:body(d)}));}catch(e){}clearTimeout(nmT);nmT=setTimeout(()=>{if(mine())saveN();},1500);};
+  const sig={signal:nmAC.signal};DLG.addEventListener('input',nmTouch,sig);DLG.addEventListener('change',nmTouch,sig);DLG.addEventListener('click',e=>{if(e.target.closest('#nm-list'))setTimeout(nmTouch,0);},sig);
   const noteText=()=>{read();return (d.title?d.title+'\n\n':'')+(d.kind==='lista'?d.items.map(i=>(i.d?'☑ ':'☐ ')+i.t).join('\n'):d.body);};
   $('#nm-cp').onclick=()=>copyText(noteText());
   $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
