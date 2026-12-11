@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-tZomKTGVShdGFOXAJQClcUIaPGfAzDzTTjCFRuv3lR0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-9JzETTpv7uJ0MBS4QJCX4e1ZmcoyhpNRpnAR9FNXG+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -3051,9 +3051,22 @@ $('#n-new').onclick=()=>noteModal(null);
 $('#n-q').addEventListener('input',e=>{S.nf.q=e.target.value.trim();renderNotes();});
 $('#n-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.nf.f=b.dataset.v;$$('#n-filter button').forEach(x=>x.classList.toggle('on',x===b));renderNotes();});
 if(LOCAL){const b=$('#n-leggi');if(b)b.hidden=false;}
+/* nota aperta: chi la salva se l'app va in sottofondo o si chiude */
+let NM_SAVE=null;
+const bozzaClear=id=>{try{const b=JSON.parse(localStorage.getItem('capri-bozza-nota')||'null');if(b&&b.id===id)localStorage.removeItem('capri-bozza-nota');}catch(e){}};
+addEventListener('pagehide',()=>{if(NM_SAVE)NM_SAVE();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&NM_SAVE)NM_SAVE();});
+/* all'avvio: una bozza rimasta nel dispositivo e più nuova della nota sul tablet → proponi di recuperarla */
+async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-bozza-nota')||'null');}catch(e){return;}if(!b||!b.d||NM_SAVE)return;
+  if(Date.now()-b.at>30*864e5){localStorage.removeItem('capri-bozza-nota');return;}
+  const cur=CACHE.note&&CACHE.note.get(b.id),same=cur&&JSON.stringify(body(cur))===JSON.stringify(b.d);
+  if(same||(cur&&(cur.upd||0)>=b.at)||(!b.d.title&&!(b.d.body||'').trim()&&!(b.d.items||[]).length)){localStorage.removeItem('capri-bozza-nota');return;}
+  const t=b.d.title||(b.d.body||'').trim().split('\n')[0].slice(0,60)||'senza titolo';
+  if(!await uiConfirm(`C'è una nota non salvata (${new Date(b.at).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}, ${new Date(b.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}): «${t}». La recupero?`)){localStorage.removeItem('capri-bozza-nota');return;}
+  const data={...(cur?body(cur):{created:b.at}),...b.d,upd:Date.now()};if(await put('note/'+b.id,data)!==false){localStorage.removeItem('capri-bozza-nota');toast('Nota recuperata','ok');location.hash='#note';setTimeout(()=>{const n=S.notes.find(x=>x.id===b.id);if(n)noteModal(n);},400);}}
 function noteModal(n,kind){
   const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now()};
-  d.items=d.items||[];const orig=JSON.stringify(body(d));let deleted=false;
+  d.items=d.items||[];let orig=JSON.stringify(body(d));let deleted=false;
   openModal(`<div class="mh"><h2>${isNew?'Nuova nota':'Nota'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div style="display:grid;gap:14px">
    <input id="nm-title" placeholder="Titolo" value="${esc(d.title)}" maxlength="140" style="font-size:20px;font-weight:700" ${isNew?'autofocus':''} aria-label="Titolo">
@@ -3065,7 +3078,11 @@ function noteModal(n,kind){
    <label class="f row"><input type="checkbox" id="nm-pin" ${d.pin?'checked':''}><span>Fissa in alto e nella pagina Oggi</span></label>
   </div>
   <div class="nm-tools"><button class="btn sm ghost" id="nm-tk" type="button">${ico('ticket')}Crea un ticket</button><button class="btn sm ghost" id="nm-cp" type="button">Copia testo</button><button class="btn sm ghost" id="nm-clr" type="button">Togli le spuntate</button></div>
-  <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)saveN();}});
+  <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{NM_SAVE=null;clearTimeout(nmT);if(!deleted)saveN();}});
+  /* salvataggio automatico (11 dic): bozza nel dispositivo a ogni tasto, salvataggio sul tablet 1,5 s dopo l'ultimo tasto e quando esci dall'app */
+  let nmT=0;NM_SAVE=()=>{if(!deleted)saveN();};
+  const nmTouch=()=>{if(deleted)return;try{read();localStorage.setItem('capri-bozza-nota',JSON.stringify({id:d.id,at:Date.now(),d:body(d)}));}catch(e){}clearTimeout(nmT);nmT=setTimeout(()=>{if(!deleted&&NM_SAVE)saveN();},1500);};
+  DLG.addEventListener('input',nmTouch);DLG.addEventListener('change',nmTouch);DLG.addEventListener('click',e=>{if(e.target.closest('#nm-list'))setTimeout(nmTouch,0);});
   const noteText=()=>{read();return (d.title?d.title+'\n\n':'')+(d.kind==='lista'?d.items.map(i=>(i.d?'☑ ':'☐ ')+i.t).join('\n'):d.body);};
   $('#nm-cp').onclick=()=>copyText(noteText());
   $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
@@ -3108,8 +3125,8 @@ function noteModal(n,kind){
   function saveN(){
     read();const b=body(d);if(V.rec)try{V.rec.stop();}catch(e){}
     if(isNew&&!b.title&&!b.body.trim()&&!b.items.length&&!(b.att||[]).length)return;
-    if(JSON.stringify(b)===orig)return;
-    b.upd=Date.now();put('note/'+d.id,b);
+    const js=JSON.stringify(b);if(js===orig){bozzaClear(d.id);return;}
+    orig=js;b.upd=Date.now();put('note/'+d.id,b).then(ok=>{if(ok!==false)bozzaClear(d.id);});
   }
   const del=$('#nm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('note/'+d.id,'Nota eliminata');};
 }
@@ -5947,7 +5964,7 @@ async function start(session){
   try{await loadAll();syncState();}
   catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderNotes();renderDiary();return;}
   $('#errbar').hidden=true;
-  S.loaded={t:1,w:1,s:1};S.ready=true;renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
