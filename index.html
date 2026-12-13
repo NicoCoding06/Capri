@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-j9PDmMNg3SIIw+a8J8Y3W67rgEQGSJgqjDr8A8CMWJY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-GEaoECP4Vge6vfM6rz9sDubO+CJQS6frcMI5tU8Iz+A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -2275,7 +2275,7 @@ html.lite .gate::before{animation:none}
       <svg class="hero-art" id="o-art" viewBox="0 0 24 24"><use href="#i-home"/></svg>
       <button class="cp-bot" type="button" aria-label="La nuvoletta di Capri"><svg class="b" viewBox="0 0 64 64"><use href="#sb-art"/></svg><i class="nv-drop" aria-hidden="true"></i></button><div class="cp-say" id="cp-say" role="status"></div>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1 id="o-hi">Ciao</h1><p class="sum" id="o-sum">&nbsp;</p></div>
-        <div class="right qa"><button class="btn ghost" data-quick="voce" title="Ti leggo il riepilogo del giorno"><svg><use href="#i-bell"/></svg>Ascolta</button><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
+        <div class="right qa"><button class="btn ghost" data-quick="voce" title="Ti leggo il riepilogo del giorno"><svg><use href="#i-vol"/></svg>Ascolta</button><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
     </div>
     <div class="alerts" id="o-alerts"></div>
     <div class="dash" id="o-dash"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
@@ -3183,7 +3183,7 @@ function noteModal(n,kind){
   d.att=d.att||[];const V={rec:null,chunks:[],t0:0,iv:0,busy:false};
   const drawV=async()=>{const el=$('#nm-voice');if(!el)return;const can=!!(navigator.mediaDevices&&window.MediaRecorder&&isSecureContext);
     el.innerHTML=`${d.att.map((a,i)=>`<div class="nv-row"><audio controls preload="none" data-va="${i}"></audio><button class="btn sm ghost" data-vr="${i}" type="button" aria-label="Elimina registrazione">×</button></div>`).join('')}
-      ${can?`<div><button class="btn sm nv-rec${V.rec?' on':''}" id="nm-rec" type="button">${ico('bell')}${V.rec?'Ferma ('+Math.round((Date.now()-V.t0)/1000)+' s)':V.busy?'Salvo…':'Registra una nota vocale'}</button></div>`:(d.att.length?'':'<p class="mini" style="margin:0">Le note vocali si registrano dall\'indirizzo con il lucchetto (Tailscale).</p>')}`;
+      ${can?`<div><button class="btn sm nv-rec${V.rec?' on':''}" id="nm-rec" type="button">${ico('mic')}${V.rec?'Ferma ('+Math.round((Date.now()-V.t0)/1000)+' s)':V.busy?'Salvo…':'Registra una nota vocale'}</button></div>`:(d.att.length?'':'<p class="mini" style="margin:0">Le note vocali si registrano dall\'indirizzo con il lucchetto (Tailscale).</p>')}`;
     if(d.att.length){try{const{data}=await SB.storage.from('allegati').createSignedUrls(d.att.map(a=>a.p),3600);(data||[]).forEach((x,i)=>{const a=el.querySelector(`[data-va="${i}"]`);if(a&&x.signedUrl)a.src=x.signedUrl;});}catch(e){}}};
   $('#nm-voice').addEventListener('click',async e=>{
     const rm=e.target.closest('[data-vr]');if(rm){if(!armed(rm,'Elimina'))return;const a=d.att.splice(+rm.dataset.vr,1)[0];if(!isNew)await put('note/'+d.id,{...body(d),upd:Date.now()});removeStored([a.p]);drawV();return;}

@@ -777,7 +777,7 @@ function noteModal(n,kind){
   d.att=d.att||[];const V={rec:null,chunks:[],t0:0,iv:0,busy:false};
   const drawV=async()=>{const el=$('#nm-voice');if(!el)return;const can=!!(navigator.mediaDevices&&window.MediaRecorder&&isSecureContext);
     el.innerHTML=`${d.att.map((a,i)=>`<div class="nv-row"><audio controls preload="none" data-va="${i}"></audio><button class="btn sm ghost" data-vr="${i}" type="button" aria-label="Elimina registrazione">×</button></div>`).join('')}
-      ${can?`<div><button class="btn sm nv-rec${V.rec?' on':''}" id="nm-rec" type="button">${ico('bell')}${V.rec?'Ferma ('+Math.round((Date.now()-V.t0)/1000)+' s)':V.busy?'Salvo…':'Registra una nota vocale'}</button></div>`:(d.att.length?'':'<p class="mini" style="margin:0">Le note vocali si registrano dall\'indirizzo con il lucchetto (Tailscale).</p>')}`;
+      ${can?`<div><button class="btn sm nv-rec${V.rec?' on':''}" id="nm-rec" type="button">${ico('mic')}${V.rec?'Ferma ('+Math.round((Date.now()-V.t0)/1000)+' s)':V.busy?'Salvo…':'Registra una nota vocale'}</button></div>`:(d.att.length?'':'<p class="mini" style="margin:0">Le note vocali si registrano dall\'indirizzo con il lucchetto (Tailscale).</p>')}`;
     if(d.att.length){try{const{data}=await SB.storage.from('allegati').createSignedUrls(d.att.map(a=>a.p),3600);(data||[]).forEach((x,i)=>{const a=el.querySelector(`[data-va="${i}"]`);if(a&&x.signedUrl)a.src=x.signedUrl;});}catch(e){}}};
   $('#nm-voice').addEventListener('click',async e=>{
     const rm=e.target.closest('[data-vr]');if(rm){if(!armed(rm,'Elimina'))return;const a=d.att.splice(+rm.dataset.vr,1)[0];if(!isNew)await put('note/'+d.id,{...body(d),upd:Date.now()});removeStored([a.p]);drawV();return;}
