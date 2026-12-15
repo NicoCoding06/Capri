@@ -60,7 +60,7 @@ function netBar(on,txt){let b=document.getElementById('netbar');if(!on){if(b){b.
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.append(b);}b.className='';b.innerHTML=`<span class="nb-dot"></span>${esc(txt||'Senza collegamento')}<span class="mut"> · riprovo da solo</span>`;}
 addEventListener('offline',()=>netBar(true,navigator.onLine?'Collegamento perso':'Sei offline'));addEventListener('online',()=>{if(!NETBAD)netBar(false);});
 const OV=$('#ov'),DLG=$('#dlg');let onClose=null;
-function openModal(html,{wide=false,close=null}={}){try{if(!(history.state&&history.state.cm))history.pushState({cm:1},'');}catch(e){}DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'');OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
+function openModal(html,{wide=false,close=null}={}){hintsAway();try{if(!(history.state&&history.state.cm))history.pushState({cm:1},'');}catch(e){}DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'');OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
 function uiAsk(msg,{input=null,ok='OK',cancel='Annulla',danger=false}={}){return new Promise(res=>{
   const w=document.createElement('div');w.className='uia';w.innerHTML=`<div class="uia-b" role="dialog" aria-modal="true"><p>${esc(msg).replace(/\n/g,'<br>')}</p>${input!==null?`<input class="uia-i" value="${esc(input)}" maxlength="120">`:''}<div class="uia-f"><button class="btn ghost" data-r="0" type="button">${esc(cancel)}</button><button class="btn ${danger?'danger':'pri'}" data-r="1" type="button">${esc(ok)}</button></div></div>`;
   document.body.append(w);const i=w.querySelector('.uia-i');setTimeout(()=>{if(i){i.focus();i.select();}else w.querySelector('[data-r="1"]').focus();},40);
@@ -395,7 +395,9 @@ const HINTS={};
 function hintOnce(k,msg){const v=S.view;try{if(localStorage.getItem('capri-hint-'+k))return;}catch(e){return;}
   // il suggerimento compare solo se sei ancora nella sezione a cui si riferisce (altrimenti riprova la prossima volta)
   // …e non sopra una finestra aperta (copriva i campi del nuovo ticket)
-  setTimeout(()=>{if(S.view!==v||!OV.hidden)return;try{if(localStorage.getItem('capri-hint-'+k))return;localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');HINTS[k]=$('#toasts').lastElementChild;},900);}
+  setTimeout(()=>{if(S.view!==v||!OV.hidden)return;try{if(localStorage.getItem('capri-hint-'+k))return;localStorage.setItem('capri-hint-'+k,'1');}catch(e){}toast('💡 '+msg,'');const t=$('#toasts').lastElementChild;if(t)t._at=Date.now();HINTS[k]=t;},900);}
+/* una finestra che si apre toglie i suggerimenti della sezione sotto (sul telefono salivano in alto e coprivano titolo e ×); se erano appena comparsi, torneranno la prossima volta */
+function hintsAway(){for(const k in HINTS){const t=HINTS[k];if(!t||!t.isConnected)continue;if(Date.now()-(t._at||0)<3000)try{localStorage.removeItem('capri-hint-'+k);}catch(e){}t.remove();}}
 /* rimanda un ticket: scelte rapide */
 function snoozeSheet(t){const d0=new Date(),wd=d0.getDay(),mon=((8-wd)%7)||7,sat=((6-wd+7)%7)||7;
   const opts=[[1,'Domani'],[2,'Dopodomani'],[sat,'Sabato'],[mon,'Lunedì prossimo'],[7,'Tra una settimana'],[30,'Tra un mese']];
