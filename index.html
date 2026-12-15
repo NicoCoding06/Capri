@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-HkwdemivGK0mvBajuLGy4HSG1dGfYjll9Rw3xG+bTcw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-czsOySxVrIE5ekTamzm3MIx7xNiRdVapK2UBDqOh7Fc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -348,11 +348,80 @@ html{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
 .md ul{margin:0 0 6px;padding-left:18px}
 .md li{margin:2px 0}
 .md h4{margin:8px 0 4px;font-size:14px;color:var(--ink)}
+.md h5{margin:8px 0 3px;font-size:13.5px;color:var(--ink);font-style:italic}
+.md blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid var(--py);background:rgba(var(--ink-rgb),.05);border-radius:0 4px 4px 0}
+.md blockquote p{margin:0 0 4px}.md blockquote p:last-child{margin:0}
+.md hr{border:0;border-top:1.5px dashed var(--line2);margin:14px 0}
+.md .md-tw{overflow-x:auto;margin:8px 0;-webkit-overflow-scrolling:touch}
+.md table{border-collapse:collapse;font-size:13px;min-width:60%;overflow-wrap:normal;word-break:normal}
+.md th,.md td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.md th{background:rgba(var(--ink-rgb),.07);color:var(--ink);font-weight:700}
+.md td code,.md th code{white-space:nowrap}
+.md mark{background:color-mix(in oklab,var(--py) 45%,transparent);color:inherit;padding:0 3px;border-radius:2px}
+.md .co{border-left-color:var(--mc2,var(--py));background:color-mix(in oklab,var(--mc2,var(--py)) 10%,transparent)}
+.md .co-t{font-weight:800;color:var(--mc2,var(--ink));text-transform:uppercase;letter-spacing:.06em;font-size:12px;margin-bottom:4px!important}
+.md .co-attenzione{--mc2:var(--pr4)}.md .co-consiglio{--mc2:var(--pr1)}.md .co-esempio{--mc2:var(--rtb)}.md .co-nota{--mc2:var(--pr2)}
+.mc-r{--mc:var(--pr4)}.mc-a{--mc:var(--pr3)}.mc-g{--mc:var(--pr2)}.mc-v{--mc:var(--pr1)}.mc-b{--mc:var(--rtb)}.mc-p{--mc:var(--rtv)}.mc-n{--mc:var(--gry)}.mc-m{--mc:#9a6232}
+.md .dg{overflow-x:auto;margin:10px 0;padding:12px 8px;border:1.5px dashed var(--line2);border-radius:4px;-webkit-overflow-scrolling:touch}
+.md .dg-r{display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;min-width:100%;margin:2px 0}
+.md .dg-n{display:inline-flex;flex-direction:column;align-items:center;text-align:center;padding:6px 10px;border:2px solid var(--mc,var(--ink));border-radius:4px;background:color-mix(in oklab,var(--mc,var(--ink)) 12%,var(--p1));color:var(--ink);font-size:13px;line-height:1.25;max-width:180px}
+.md .dg-n b{font-weight:700}.md .dg-n small{font-size:11.5px;color:var(--ink2);font-family:Menlo,Consolas,monospace}
+.md .dg-g{display:inline-flex;flex-direction:column;gap:4px;padding:4px;border:1.5px dotted var(--line2);border-radius:6px}
+.md .dg-g .dg-n{max-width:none}
+.md .dg-cloud{border-radius:999px;border-style:dashed;padding:6px 16px}
+.md .dg-hi{--mc:var(--py);border-width:2.5px}.md .dg-hi[class*=" mc-"]{border-width:2.5px}
+.md .dg-a{display:inline-flex;flex-direction:column;align-items:stretch;min-width:54px;padding:0 2px;font-size:11px;color:var(--ink2);text-align:center}
+.md .dg-a i{font-style:normal;margin-bottom:2px;max-width:170px;line-height:1.25}
+.md .dg-a u{display:block;position:relative;height:2px;background:var(--ink);margin:0 6px}
+.md .dg-a.r u::after,.md .dg-a.l u::before{content:"";position:absolute;top:-4px;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.md .dg-a.r u::after{right:-7px;border-left:8px solid var(--ink)}
+.md .dg-a.l u::before{left:-7px;border-right:8px solid var(--ink)}
+.md .dg-a.t u{height:6px;background:none;border-top:2px solid var(--rtb);border-bottom:2px solid var(--rtb)}
+.md .dg-a.t.r u::after{border-left-color:var(--rtb);top:-3px}.md .dg-a.t.l u::before{border-right-color:var(--rtb);top:-3px}.md .dg-a.t i{color:var(--rtb);font-weight:700}
+.md .dg-a.x u{background:repeating-linear-gradient(90deg,var(--pr4) 0 6px,transparent 6px 10px)}.md .dg-a.x i{color:var(--pr4);font-weight:800}
+.md .dg-a.x.r u::after{border-left-color:var(--pr4)}.md .dg-a.x.l u::before{border-right-color:var(--pr4)}
+.md .dg-v{display:flex;flex-direction:column;align-items:center;margin:2px 0;font-size:11px;color:var(--ink2)}
+.md .dg-v i{display:block;width:2px;height:16px;background:var(--ink);position:relative;margin-bottom:6px}
+.md .dg-v i::after{content:"";position:absolute;left:-4px;bottom:-6px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--ink)}
+.md .dg-v.up i{margin:6px 0 0}.md .dg-v.up i::after{bottom:auto;top:-6px;border-top:0;border-bottom:7px solid var(--ink)}
+.md .pl{margin:10px 0;display:grid;gap:3px}
+.md .pl-r{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:10px;align-items:center;padding:7px 10px;border-left:6px solid var(--mc,var(--ink));background:color-mix(in oklab,var(--mc,var(--ink)) 13%,var(--p1));border-radius:2px;font-size:13px}
+.md .pl-r b{color:var(--ink)}.md .pl-r span{color:var(--ink2)}
+.md .cp{margin:10px 0}
+.md .cp-s{display:flex;flex-wrap:wrap;gap:2px}
+.md .cp-g{padding:6px 8px;background:color-mix(in oklab,var(--mc) 22%,var(--p1));border-bottom:4px solid var(--mc);border-radius:2px}
+.md .cp-g code{background:none;border:0;padding:0;font-size:13px;color:var(--ink);white-space:pre}
+.md .cp-l{list-style:none;padding:0;margin:8px 0 0}
+.md .cp-l li{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;margin:3px 0;font-size:13px}
+.md .cp-l li code{flex:none}
+.md .cp-l li i{flex:none;width:11px;height:11px;border-radius:2px;background:var(--mc);transform:translateY(1px)}
+.md .cp-l li code{white-space:nowrap}
+.md .mc-st.dg-n,.md .mc-st.pl-r,.md .cp-g.mc-st{background:repeating-linear-gradient(135deg,var(--mc) 0 6px,#f4f1ea 6px 12px)}
+.md .cp-g.mc-st code{background:var(--p1);padding:0 4px;border-radius:2px}
+.md .cp-l li i.mc-st{background:repeating-linear-gradient(135deg,var(--mc) 0 3px,#f4f1ea 3px 6px)}
+@media (max-width:560px){.md .pl-r{grid-template-columns:1fr;gap:2px}
+.md .dg-r.dg-lg{flex-direction:column;width:auto;min-width:0}
+.md .dg-lg .dg-g{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.md .dg-lg .dg-n{max-width:100%}
+.md .dg-r:not(.dg-lg) .dg-n{max-width:130px}
+.md .dg-r:not(.dg-lg) .dg-a{min-width:70px}
+.md .dg-r:not(.dg-lg) .dg-a i{max-width:110px}
+.md .dg-lg .dg-a{min-width:0;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:2px 0}
+.md .dg-lg .dg-a i{order:2;margin:0}
+.md .dg-lg .dg-a u{width:2px;height:24px;margin:7px 0}
+.md .dg-lg .dg-a.r u::after{right:auto;top:auto;left:-4px;bottom:-7px;border:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--ink)}
+.md .dg-lg .dg-a.l u::before{left:-4px;top:-7px;border:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--ink)}
+.md .dg-lg .dg-a.t u{width:6px;height:24px;border:0;border-left:2px solid var(--rtb);border-right:2px solid var(--rtb)}
+.md .dg-lg .dg-a.t.r u::after{left:-2px;bottom:-7px;top:auto;border-top-color:var(--rtb)}.md .dg-lg .dg-a.t.l u::before{left:-2px;border-bottom-color:var(--rtb)}
+.md .dg-lg .dg-a.x u{background:repeating-linear-gradient(180deg,var(--pr4) 0 6px,transparent 6px 10px)}
+.md .dg-lg .dg-a.x.r u::after{border-top-color:var(--pr4)}.md .dg-lg .dg-a.x.l u::before{border-bottom-color:var(--pr4)}}
 .md ol{margin:6px 0;padding-left:22px}
 .md ol li{margin:3px 0}
 .dm-read #dm-cat,.dm-read .f:not(.dm-keep),.dm-read .form,.dm-read .nm-tools{display:none!important}
 .dm-read #dm-prev{font-size:15.5px;line-height:1.6}
 .dm-read #dm-prev h4{font-size:17px;margin-top:18px;color:var(--g,var(--cpg))}
+.dm-read #dm-prev h5{font-size:15.5px;margin-top:12px}
+.dm-read #dm-prev table{font-size:14px}
 .md code{font-family:Menlo,Consolas,monospace;font-size:12.5px;background:rgba(var(--ink-rgb),.08);border:1px solid rgba(var(--ink-rgb),.08);border-radius:6px;padding:1px 5px}
 .md pre{margin:6px 0;padding:10px 12px;border-radius:3px;background:var(--bg);border:1px solid var(--line);overflow-x:auto}
 .md pre code{background:none;border:0;padding:0;font-size:12.5px;color:var(--cpg)}
@@ -3283,7 +3352,7 @@ function speakMorning(){if(!('speechSynthesis' in window)){toast('Questo browser
   const ss=speechSynthesis;if(ss.speaking){ss.cancel();return;}
   const u=new SpeechSynthesisUtterance(morningText());u.lang='it-IT';u.rate=1.02;const v=ss.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;ss.speak(u);}
 /* ---------- un anno fa oggi ---------- */
-function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{if(dAuto(x))return false;const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
 /* ---------- Claude: connettore (Capri dentro l'app Claude) e mascotte con Claude ---------- */
 /* Indirizzo pubblico (menu ⋯): Capri raggiungibile da tutto internet per un tempo scelto, con password + codice a 6 cifre */
 async function pubModal(){
@@ -4104,26 +4173,64 @@ function notifModal(){
 /* ================= DIARY ================= */
 S.diary=[];S.df={cat:'',q:'',tag:''};
 const dcatCol=n=>(cfg().dcats.find(c=>c.n===n)||{}).c||'#9a9aa3';
-function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');}
+function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/==([^=\s][^=]*)==/g,'<mark>$1</mark>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');}
 const DEV_CAT='Sviluppo Capri'; // categoria del Diary con le spiegazioni passo passo delle modifiche (docs/diario/)
+const MAN_CAT='Manuale networking'; // manuali importati da docs/manuali/ (15 dic)
+const dAuto=x=>!!(x&&(x.dev||x.man)); // appunti scritti da Capri, non da Nico: fuori dalle statistiche
+/* 15 dic: diagrammi disegnati da Capri dentro il testo (niente immagini da fuori, si adattano a chiaro/scuro).
+   ```schema  una riga = una fila: [riquadro]  (nuvola)  {evidenziato}  [[a;b;c]] gruppo in colonna, frecce -->  <-->  --testo-->  ==tunnel==>  --x--> (bloccato);
+              «[PC|192.168.1.10]» = due righe; «v testo» = freccia in giù tra le file.
+   ```pila    «Titolo | descrizione» (con gli spazi attorno a |) = strati uno sopra l'altro.
+   ```campi   «valore | spiegazione» = striscia a pezzi colorati con la legenda sotto.
+   In tutti: «!colore» in fondo (rosso arancio giallo verde blu viola grigio marrone; «!arancio+bianco» = a righe). Il testo passa da esc(). */
+const MD_COLS={rosso:'r',arancio:'a',giallo:'g',verde:'v',blu:'b',viola:'p',grigio:'n',marrone:'m'};
+function mdCol(t){const m=String(t).match(/\s*!([a-z]+)(\+bianco)?\s*$/i);const k=m&&MD_COLS[m[1].toLowerCase()];return k?[t.slice(0,m.index),' mc-'+k+(m[2]?' mc-st':'')]:[t,''];}
+function mdNode(t,kind){const[x,c]=mdCol(t.trim());const p=x.split('|');return`<span class="dg-n dg-${kind}${c}"><b>${inl(esc(p[0].trim()))}</b>${p.slice(1).map(y=>`<small>${inl(esc(y.trim()))}</small>`).join('')}</span>`;}
+const MD_DRAW={
+  schema(src){
+    const RX=/\[\[([^\]]*)\]\]|\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}|(<?)(--|==)(?:([^<>\[\]{}()\-=][^<>\[\]{}()]*?)\6)?(>?)/g;
+    return'<div class="dg" role="img">'+src.split('\n').filter(l=>l.trim()).map(l=>{
+      const v=l.match(/^\s*([v^])(?:\s+(.*))?$/);if(v)return`<div class="dg-v${v[1]==='^'?' up':''}"><i></i>${v[2]?`<span>${inl(esc(v[2]))}</span>`:''}</div>`;
+      let o='',m,nn=0;RX.lastIndex=0;
+      while((m=RX.exec(l))){
+        if(m[1]!==undefined||m[2]!==undefined||m[3]!==undefined||m[4]!==undefined)nn++;
+        if(m[1]!==undefined)o+='<span class="dg-g">'+m[1].split(';').filter(x=>x.trim()).map(x=>mdNode(x,'box')).join('')+'</span>';else if(m[2]!==undefined)o+=mdNode(m[2],'box');else if(m[3]!==undefined)o+=mdNode(m[3],'cloud');else if(m[4]!==undefined)o+=mdNode(m[4],'hi');
+        else{const lab=(m[7]||'').trim(),x=/^x$/i.test(lab);o+=`<span class="dg-a${m[5]?' l':''}${m[8]?' r':''}${m[6]==='=='?' t':''}${x?' x':''}">${lab&&!x?`<i>${inl(esc(lab))}</i>`:x?'<i>✕</i>':''}<u></u></span>`;}}
+      return`<div class="dg-r${nn>2?' dg-lg':''}">${o}</div>`;}).join('')+'</div>';}, /* dg-lg: catena di 3 o più riquadri, sul telefono va in verticale */
+  pila(src){return'<div class="pl">'+src.split('\n').filter(l=>l.trim()).map(l=>{const[x,c]=mdCol(l);const p=x.split(/\s\|\s/);return`<div class="pl-r${c}"><b>${inl(esc(p[0].trim()))}</b>${p[1]!==undefined?`<span>${inl(esc(p.slice(1).join(' | ').trim()))}</span>`:''}</div>`;}).join('')+'</div>';},
+  campi(src){const R=src.split('\n').filter(l=>l.trim()).map(l=>{const[x,c]=mdCol(l);const m=x.match(/\s\|\s/);const i=m?m.index:-1;return{v:(i<0?x:x.slice(0,i)).trim(),d:i<0?'':x.slice(i+3).trim(),c:c||' mc-n'};});
+    return`<div class="cp"><div class="cp-s">${R.map(r=>`<span class="cp-g${r.c}"><code>${esc(r.v)}</code></span>`).join('')}</div><ul class="cp-l">${R.filter(r=>r.d).map(r=>`<li><i class="${r.c.trim()}"></i><code>${esc(r.v)}</code> ${inl(esc(r.d))}</li>`).join('')}</ul></div>`;}
+};
 function md(t){
+  /* 15 dic: oltre a liste, titoli e codice, il Diary sa disegnare quello che serve a un manuale:
+     «## » titolo di sezione, «### » sottotitolo, «> » riquadro (nota, attenzione), tabelle con «|» («\\|» = barra dentro una cella), «---» linea. Tutto passa da esc(). */
   return String(t||'').split('```').map((b,i)=>{
-    if(i%2)return`<pre><code>${esc(b.replace(/^[\w-]*\n/,'').replace(/\n$/,''))}</code></pre>`;
-    let out='',list='';
+    if(i%2){const lg=(b.match(/^([\w-]*)\n/)||[])[1]||'',src=b.replace(/^[\w-]*\n/,'').replace(/\n$/,'');if(MD_DRAW[lg])return MD_DRAW[lg](src);return`<pre><code>${esc(src)}</code></pre>`;}
+    let out='',list='',quote=[],table=[];
+    const flushQ=()=>{if(!quote.length)return;const k=quote[0].match(/^\s*\[!(nota|attenzione|consiglio|esempio)\]\s*(.*)$/i);let cls='',tt='';
+      if(k){const t=k[1].toLowerCase();cls=' class="co co-'+t+'"';tt='<p class="co-t">'+(k[2]?inl(k[2]):{nota:'Nota',attenzione:'Attenzione',consiglio:'Consiglio',esempio:'Esempio'}[t])+'</p>';quote=quote.slice(1);}
+      out+='<blockquote'+cls+'>'+tt+quote.map(q=>q.trim()?'<p>'+inl(q)+'</p>':'').join('')+'</blockquote>';quote=[];};
+    const cells=r=>r.trim().replace(/\\\|/g,'\u0001').replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>inl(c.trim().replace(/\u0001/g,'|')));
+    const flushT=()=>{if(!table.length)return;const rows=table.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r));const sep=table.length>1&&/^\s*\|?\s*:?-{2,}/.test(table[1]);
+      const head=sep?rows.shift():null;out+='<div class="md-tw"><table>'+(head?'<thead><tr>'+cells(head).map(c=>'<th>'+c+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+rows.map(r=>'<tr>'+cells(r).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';table=[];};
+    const closeList=()=>{if(list){out+=`</${list}>`;list='';}};
     for(const l of esc(b).split('\n')){
+      const q=l.match(/^\s*&gt;\s?(.*)$/);if(q){closeList();flushT();quote.push(q[1]);continue;}flushQ();
+      if(/^\s*\|.*\|\s*$/.test(l)){closeList();table.push(l);continue;}flushT();
       const m=l.match(/^\s*[-*•]\s+(.*)$/),o=!m&&l.match(/^\s*\d{1,3}[.)]\s+(.*)$/);
-      if(m||o){const t=m?'ul':'ol';if(list!==t){if(list)out+=`</${list}>`;out+=`<${t}>`;list=t;}out+='<li>'+inl((m||o)[1])+'</li>';continue;}
-      if(list){out+=`</${list}>`;list='';}
-      const h=l.match(/^#{1,3}\s+(.*)$/);
-      if(h){out+='<h4>'+inl(h[1])+'</h4>';continue;}
+      if(m||o){const t=m?'ul':'ol';if(list!==t){closeList();out+=`<${t}>`;list=t;}out+='<li>'+inl((m||o)[1])+'</li>';continue;}
+      closeList();
+      if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){out+='<hr>';continue;}
+      const h=l.match(/^(#{1,3})\s+(.*)$/);
+      if(h){out+=(h[1].length===3?'<h5>':'<h4>')+inl(h[2])+(h[1].length===3?'</h5>':'</h4>');continue;}
       if(l.trim())out+='<p>'+inl(l)+'</p>';
     }
-    if(list)out+=`</${list}>`;return out;
+    closeList();flushQ();flushT();return out;
   }).join('');
 }
 const dTags=x=>(x.tags||[]).filter(Boolean);
 function dStreak(){
-  const days=new Set(S.diary.map(x=>x.date).filter(Boolean));let n=0;const d=new Date();
+  const days=new Set(S.diary.filter(x=>!dAuto(x)).map(x=>x.date).filter(Boolean));let n=0;const d=new Date();
   if(!days.has(isoDay(d)))d.setDate(d.getDate()-1);
   while(days.has(isoDay(d))){n++;d.setDate(d.getDate()-1);}
   return n;
@@ -4151,10 +4258,10 @@ function dyCard(x){
 }
 function renderDiary(){
   const all=S.diary,now=new Date(),wk=new Date(now);wk.setDate(now.getDate()-6);const wks=isoDay(wk);
-  const week=all.filter(x=>String(x.date||'')>=wks).length,streak=dStreak();
+  const week=all.filter(x=>!dAuto(x)&&String(x.date||'')>=wks).length,streak=dStreak();
   const used=new Set(all.map(x=>x.cat).filter(Boolean)).size;
   $('#dy-stats').innerHTML=[[all.length,'Appunti in totale','var(--dy)'],[week,'Negli ultimi 7 giorni','var(--ink)'],[streak,streak===1?'Giorno di fila':'Giorni di fila','var(--cpg)'],[used,'Categorie usate','var(--mut)']].map(([n,l,c])=>`<div class="stat static" style="--c:${cc(c)}"><b>${n}</b><span>${l}</span></div>`).join('');
-  const last=all.slice().sort((a,b)=>(b.created||0)-(a.created||0))[0];
+  const last=all.filter(x=>!dAuto(x)).sort((a,b)=>(b.created||0)-(a.created||0))[0];
   $('#dy-sum').innerHTML=all.length?`${week?`Negli ultimi 7 giorni hai annotato <b>${week} ${plural(week,'cosa','cose')}</b>.`:'Questa settimana non hai ancora annotato niente.'}${last?` L'ultima: <b>${esc(last.title||'senza titolo')}</b>${last.cat?` in ${esc(last.cat)}`:''}.`:''}`:'Annota quello che impari al lavoro: comandi, procedure, consigli, errori da non ripetere. Tutto diviso per macrocategorie e sempre ricercabile.';
   const counts=new Map();all.forEach(x=>counts.set(x.cat||'',(counts.get(x.cat||'')||0)+1));
   const cats=cfg().dcats.slice();for(const k of counts.keys())if(k&&!cats.some(c=>c.n===k))cats.push({n:k,c:'#9a9aa3'});
@@ -4217,8 +4324,8 @@ function diaryModal(x){
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
     if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
-  $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!(d.cat===DEV_CAT&&$('#dm-body').hidden)));
-  if(!isNew&&d.cat===DEV_CAT)DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
+  $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!((d.cat===DEV_CAT||d.cat===MAN_CAT)&&$('#dm-body').hidden)));
+  if(!isNew&&(d.cat===DEV_CAT||d.cat===MAN_CAT))DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
   const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,'Appunto eliminato');};
 }

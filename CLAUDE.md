@@ -47,6 +47,9 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 
 ## Sezioni (nomi chiave nel codice)
 - Oggi, Ticket (scrittura veloce `parseQuick` = copia in `server/quick.mjs`, tenerle uguali), Diary, Note (+ «Da leggere»), Calendario, Cestino.
+- Diary: il server importa `docs/diario/` («Sviluppo Capri») e `docs/manuali/` («Manuale networking», capitoli 01-27 in ordine) con `devDiary`/`DIARY_SRC`;
+  appunti di Capri (`dev`/`man`) fuori dalle statistiche (`dAuto`). `md()` sa fare tabelle (`\|` = barra in cella), riquadri `> [!nota|attenzione|consiglio|esempio]`,
+  `==evidenziato==` e diagrammi nei blocchi ```schema / ```pila / ```campi (`MD_DRAW`, colori `!rosso`…). Niente lookbehind nelle regex: rompe i vecchi iPhone.
 - Note: `body` è sempre testo semplice (lo usano ricerca, Oggi, server, iPhone); la formattazione (grassetto, grandezze, colori) sta in `rt`,
   mostrata solo se `rtOk` (stesso testo di `body`) e sempre ripulita da `rtClean`. Salvataggio automatico: ascoltatori legati a `nmAC`, mai lasciarli su `DLG`.
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.

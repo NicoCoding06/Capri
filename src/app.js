@@ -877,7 +877,7 @@ function speakMorning(){if(!('speechSynthesis' in window)){toast('Questo browser
   const ss=speechSynthesis;if(ss.speaking){ss.cancel();return;}
   const u=new SpeechSynthesisUtterance(morningText());u.lang='it-IT';u.rate=1.02;const v=ss.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;ss.speak(u);}
 /* ---------- un anno fa oggi ---------- */
-function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{if(dAuto(x))return false;const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
 /* ---------- Claude: connettore (Capri dentro l'app Claude) e mascotte con Claude ---------- */
 /* Indirizzo pubblico (menu ⋯): Capri raggiungibile da tutto internet per un tempo scelto, con password + codice a 6 cifre */
 async function pubModal(){
@@ -1698,26 +1698,64 @@ function notifModal(){
 /* ================= DIARY ================= */
 S.diary=[];S.df={cat:'',q:'',tag:''};
 const dcatCol=n=>(cfg().dcats.find(c=>c.n===n)||{}).c||'#9a9aa3';
-function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');}
+function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/==([^=\s][^=]*)==/g,'<mark>$1</mark>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');}
 const DEV_CAT='Sviluppo Capri'; // categoria del Diary con le spiegazioni passo passo delle modifiche (docs/diario/)
+const MAN_CAT='Manuale networking'; // manuali importati da docs/manuali/ (15 dic)
+const dAuto=x=>!!(x&&(x.dev||x.man)); // appunti scritti da Capri, non da Nico: fuori dalle statistiche
+/* 15 dic: diagrammi disegnati da Capri dentro il testo (niente immagini da fuori, si adattano a chiaro/scuro).
+   ```schema  una riga = una fila: [riquadro]  (nuvola)  {evidenziato}  [[a;b;c]] gruppo in colonna, frecce -->  <-->  --testo-->  ==tunnel==>  --x--> (bloccato);
+              «[PC|192.168.1.10]» = due righe; «v testo» = freccia in giù tra le file.
+   ```pila    «Titolo | descrizione» (con gli spazi attorno a |) = strati uno sopra l'altro.
+   ```campi   «valore | spiegazione» = striscia a pezzi colorati con la legenda sotto.
+   In tutti: «!colore» in fondo (rosso arancio giallo verde blu viola grigio marrone; «!arancio+bianco» = a righe). Il testo passa da esc(). */
+const MD_COLS={rosso:'r',arancio:'a',giallo:'g',verde:'v',blu:'b',viola:'p',grigio:'n',marrone:'m'};
+function mdCol(t){const m=String(t).match(/\s*!([a-z]+)(\+bianco)?\s*$/i);const k=m&&MD_COLS[m[1].toLowerCase()];return k?[t.slice(0,m.index),' mc-'+k+(m[2]?' mc-st':'')]:[t,''];}
+function mdNode(t,kind){const[x,c]=mdCol(t.trim());const p=x.split('|');return`<span class="dg-n dg-${kind}${c}"><b>${inl(esc(p[0].trim()))}</b>${p.slice(1).map(y=>`<small>${inl(esc(y.trim()))}</small>`).join('')}</span>`;}
+const MD_DRAW={
+  schema(src){
+    const RX=/\[\[([^\]]*)\]\]|\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}|(<?)(--|==)(?:([^<>\[\]{}()\-=][^<>\[\]{}()]*?)\6)?(>?)/g;
+    return'<div class="dg" role="img">'+src.split('\n').filter(l=>l.trim()).map(l=>{
+      const v=l.match(/^\s*([v^])(?:\s+(.*))?$/);if(v)return`<div class="dg-v${v[1]==='^'?' up':''}"><i></i>${v[2]?`<span>${inl(esc(v[2]))}</span>`:''}</div>`;
+      let o='',m,nn=0;RX.lastIndex=0;
+      while((m=RX.exec(l))){
+        if(m[1]!==undefined||m[2]!==undefined||m[3]!==undefined||m[4]!==undefined)nn++;
+        if(m[1]!==undefined)o+='<span class="dg-g">'+m[1].split(';').filter(x=>x.trim()).map(x=>mdNode(x,'box')).join('')+'</span>';else if(m[2]!==undefined)o+=mdNode(m[2],'box');else if(m[3]!==undefined)o+=mdNode(m[3],'cloud');else if(m[4]!==undefined)o+=mdNode(m[4],'hi');
+        else{const lab=(m[7]||'').trim(),x=/^x$/i.test(lab);o+=`<span class="dg-a${m[5]?' l':''}${m[8]?' r':''}${m[6]==='=='?' t':''}${x?' x':''}">${lab&&!x?`<i>${inl(esc(lab))}</i>`:x?'<i>✕</i>':''}<u></u></span>`;}}
+      return`<div class="dg-r${nn>2?' dg-lg':''}">${o}</div>`;}).join('')+'</div>';}, /* dg-lg: catena di 3 o più riquadri, sul telefono va in verticale */
+  pila(src){return'<div class="pl">'+src.split('\n').filter(l=>l.trim()).map(l=>{const[x,c]=mdCol(l);const p=x.split(/\s\|\s/);return`<div class="pl-r${c}"><b>${inl(esc(p[0].trim()))}</b>${p[1]!==undefined?`<span>${inl(esc(p.slice(1).join(' | ').trim()))}</span>`:''}</div>`;}).join('')+'</div>';},
+  campi(src){const R=src.split('\n').filter(l=>l.trim()).map(l=>{const[x,c]=mdCol(l);const m=x.match(/\s\|\s/);const i=m?m.index:-1;return{v:(i<0?x:x.slice(0,i)).trim(),d:i<0?'':x.slice(i+3).trim(),c:c||' mc-n'};});
+    return`<div class="cp"><div class="cp-s">${R.map(r=>`<span class="cp-g${r.c}"><code>${esc(r.v)}</code></span>`).join('')}</div><ul class="cp-l">${R.filter(r=>r.d).map(r=>`<li><i class="${r.c.trim()}"></i><code>${esc(r.v)}</code> ${inl(esc(r.d))}</li>`).join('')}</ul></div>`;}
+};
 function md(t){
+  /* 15 dic: oltre a liste, titoli e codice, il Diary sa disegnare quello che serve a un manuale:
+     «## » titolo di sezione, «### » sottotitolo, «> » riquadro (nota, attenzione), tabelle con «|» («\\|» = barra dentro una cella), «---» linea. Tutto passa da esc(). */
   return String(t||'').split('```').map((b,i)=>{
-    if(i%2)return`<pre><code>${esc(b.replace(/^[\w-]*\n/,'').replace(/\n$/,''))}</code></pre>`;
-    let out='',list='';
+    if(i%2){const lg=(b.match(/^([\w-]*)\n/)||[])[1]||'',src=b.replace(/^[\w-]*\n/,'').replace(/\n$/,'');if(MD_DRAW[lg])return MD_DRAW[lg](src);return`<pre><code>${esc(src)}</code></pre>`;}
+    let out='',list='',quote=[],table=[];
+    const flushQ=()=>{if(!quote.length)return;const k=quote[0].match(/^\s*\[!(nota|attenzione|consiglio|esempio)\]\s*(.*)$/i);let cls='',tt='';
+      if(k){const t=k[1].toLowerCase();cls=' class="co co-'+t+'"';tt='<p class="co-t">'+(k[2]?inl(k[2]):{nota:'Nota',attenzione:'Attenzione',consiglio:'Consiglio',esempio:'Esempio'}[t])+'</p>';quote=quote.slice(1);}
+      out+='<blockquote'+cls+'>'+tt+quote.map(q=>q.trim()?'<p>'+inl(q)+'</p>':'').join('')+'</blockquote>';quote=[];};
+    const cells=r=>r.trim().replace(/\\\|/g,'\u0001').replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>inl(c.trim().replace(/\u0001/g,'|')));
+    const flushT=()=>{if(!table.length)return;const rows=table.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r));const sep=table.length>1&&/^\s*\|?\s*:?-{2,}/.test(table[1]);
+      const head=sep?rows.shift():null;out+='<div class="md-tw"><table>'+(head?'<thead><tr>'+cells(head).map(c=>'<th>'+c+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+rows.map(r=>'<tr>'+cells(r).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';table=[];};
+    const closeList=()=>{if(list){out+=`</${list}>`;list='';}};
     for(const l of esc(b).split('\n')){
+      const q=l.match(/^\s*&gt;\s?(.*)$/);if(q){closeList();flushT();quote.push(q[1]);continue;}flushQ();
+      if(/^\s*\|.*\|\s*$/.test(l)){closeList();table.push(l);continue;}flushT();
       const m=l.match(/^\s*[-*•]\s+(.*)$/),o=!m&&l.match(/^\s*\d{1,3}[.)]\s+(.*)$/);
-      if(m||o){const t=m?'ul':'ol';if(list!==t){if(list)out+=`</${list}>`;out+=`<${t}>`;list=t;}out+='<li>'+inl((m||o)[1])+'</li>';continue;}
-      if(list){out+=`</${list}>`;list='';}
-      const h=l.match(/^#{1,3}\s+(.*)$/);
-      if(h){out+='<h4>'+inl(h[1])+'</h4>';continue;}
+      if(m||o){const t=m?'ul':'ol';if(list!==t){closeList();out+=`<${t}>`;list=t;}out+='<li>'+inl((m||o)[1])+'</li>';continue;}
+      closeList();
+      if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){out+='<hr>';continue;}
+      const h=l.match(/^(#{1,3})\s+(.*)$/);
+      if(h){out+=(h[1].length===3?'<h5>':'<h4>')+inl(h[2])+(h[1].length===3?'</h5>':'</h4>');continue;}
       if(l.trim())out+='<p>'+inl(l)+'</p>';
     }
-    if(list)out+=`</${list}>`;return out;
+    closeList();flushQ();flushT();return out;
   }).join('');
 }
 const dTags=x=>(x.tags||[]).filter(Boolean);
 function dStreak(){
-  const days=new Set(S.diary.map(x=>x.date).filter(Boolean));let n=0;const d=new Date();
+  const days=new Set(S.diary.filter(x=>!dAuto(x)).map(x=>x.date).filter(Boolean));let n=0;const d=new Date();
   if(!days.has(isoDay(d)))d.setDate(d.getDate()-1);
   while(days.has(isoDay(d))){n++;d.setDate(d.getDate()-1);}
   return n;
@@ -1745,10 +1783,10 @@ function dyCard(x){
 }
 function renderDiary(){
   const all=S.diary,now=new Date(),wk=new Date(now);wk.setDate(now.getDate()-6);const wks=isoDay(wk);
-  const week=all.filter(x=>String(x.date||'')>=wks).length,streak=dStreak();
+  const week=all.filter(x=>!dAuto(x)&&String(x.date||'')>=wks).length,streak=dStreak();
   const used=new Set(all.map(x=>x.cat).filter(Boolean)).size;
   $('#dy-stats').innerHTML=[[all.length,'Appunti in totale','var(--dy)'],[week,'Negli ultimi 7 giorni','var(--ink)'],[streak,streak===1?'Giorno di fila':'Giorni di fila','var(--cpg)'],[used,'Categorie usate','var(--mut)']].map(([n,l,c])=>`<div class="stat static" style="--c:${cc(c)}"><b>${n}</b><span>${l}</span></div>`).join('');
-  const last=all.slice().sort((a,b)=>(b.created||0)-(a.created||0))[0];
+  const last=all.filter(x=>!dAuto(x)).sort((a,b)=>(b.created||0)-(a.created||0))[0];
   $('#dy-sum').innerHTML=all.length?`${week?`Negli ultimi 7 giorni hai annotato <b>${week} ${plural(week,'cosa','cose')}</b>.`:'Questa settimana non hai ancora annotato niente.'}${last?` L'ultima: <b>${esc(last.title||'senza titolo')}</b>${last.cat?` in ${esc(last.cat)}`:''}.`:''}`:'Annota quello che impari al lavoro: comandi, procedure, consigli, errori da non ripetere. Tutto diviso per macrocategorie e sempre ricercabile.';
   const counts=new Map();all.forEach(x=>counts.set(x.cat||'',(counts.get(x.cat||'')||0)+1));
   const cats=cfg().dcats.slice();for(const k of counts.keys())if(k&&!cats.some(c=>c.n===k))cats.push({n:k,c:'#9a9aa3'});
@@ -1811,8 +1849,8 @@ function diaryModal(x){
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
     if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
-  $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!(d.cat===DEV_CAT&&$('#dm-body').hidden)));
-  if(!isNew&&d.cat===DEV_CAT)DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
+  $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!((d.cat===DEV_CAT||d.cat===MAN_CAT)&&$('#dm-body').hidden)));
+  if(!isNew&&(d.cat===DEV_CAT||d.cat===MAN_CAT))DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
   const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,'Appunto eliminato');};
 }

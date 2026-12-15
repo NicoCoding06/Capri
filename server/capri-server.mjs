@@ -1868,34 +1868,46 @@ if (LAN_ON) {
 }
 startMusic();
 setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
-// ------------------------------------------------------------------ diario dello sviluppo
+// ------------------------------------------------------------------ diario dello sviluppo e manuali
 // Ogni modifica fatta da Claude ha una spiegazione passo passo in docs/diario/*.md: all'avvio diventano appunti del Diary
-// (categoria «Sviluppo Capri»). Un appunto che Nico ha modificato o cancellato non viene più toccato.
+// (categoria «Sviluppo Capri»). Dal 15 dic lo stesso vale per i manuali in docs/manuali/*.md (categoria «Manuale networking»),
+// numerati 01-, 02-…: il primo capitolo risulta il più recente, così nel Diary si leggono in ordine dall'alto.
+// Un appunto che Nico ha modificato o cancellato non viene più toccato.
+const DIARY_SRC = [
+  { dir: ['docs', 'diario'], pre: 'dev-', cat: 'Sviluppo Capri', tag: 'sviluppo', col: '#3dff9a', seen: 'devDiary', key: 'dev', ordine: false },
+  { dir: ['docs', 'manuali'], pre: 'man-', cat: 'Manuale networking', tag: 'manuale', col: '#4d8dff', seen: 'manuali', key: 'man', ordine: true },
+];
 function devDiary() {
-  const dir = path.join(SITE, 'docs', 'diario'); let files = [];
-  try { files = fs.readdirSync(dir).filter((f) => /^[\w.-]+\.md$/.test(f)).sort(); } catch (e) { return; }
-  const seen = DB.meta.devDiary || (DB.meta.devDiary = {}); let n = 0;
-  for (const f of files) {
-    let raw; try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { continue; }
-    const hash = sha(raw).slice(0, 16), slug = f.replace(/\.md$/, ''), id = 'dev-' + slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 80);
-    const prev = seen[slug], cur = getDoc('diary', id);
-    if (prev && prev.hash === hash) continue;
-    if (prev && (!cur || (cur.upd || 0) > prev.at)) continue; // cancellato o modificato da Nico: resta com'è
-    const fm = {}; let body = raw.replace(/\r/g, '');
-    const m = body.match(/^---\n([\s\S]*?)\n---\n/);
-    if (m) { body = body.slice(m[0].length); for (const l of m[1].split('\n')) { const i = l.indexOf(':'); if (i > 0) fm[l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
-    const h1 = body.match(/^#\s+(.+)\n+/); let title = fm.titolo || slug;
-    if (h1) { title = fm.titolo || h1[1].trim(); body = body.slice(h1[0].length); }
-    const at = now(), date = /^\d{4}-\d{2}-\d{2}$/.test(fm.data || '') ? fm.data : (slug.match(/^\d{4}-\d{2}-\d{2}/) || [new Date().toISOString().slice(0, 10)])[0];
-    const tags = String(fm.tag || '').replace(/^\s*\[|\]\s*$/g, '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '').replace(/^["']|["']$/g, '')).filter(Boolean).slice(0, 12); // accetta anche «tag: [a, b]» (lista YAML)
-    setDoc('diary', id, { ...(cur || {}), title: title.slice(0, 160), body: body.trim(), cat: 'Sviluppo Capri', tags: [...new Set(['sviluppo', ...tags])], date, pin: !!(cur && cur.pin), created: (cur && cur.created) || at, dev: slug });
-    seen[slug] = { hash, at: now() + 1 }; n++;
+  let tot = 0; const conf0 = getDoc('config', 'main'); let conf = conf0;
+  for (const S of DIARY_SRC) {
+    const dir = path.join(SITE, ...S.dir); let files = [];
+    try { files = fs.readdirSync(dir).filter((f) => /^[\w.-]+\.md$/.test(f)).sort(); } catch (e) { continue; }
+    const seen = DB.meta[S.seen] || (DB.meta[S.seen] = {}); let n = 0;
+    const base = Date.parse('2026-12-15T12:00:00Z');
+    files.forEach((f, idx) => {
+      let raw; try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return; }
+      const hash = sha('v2' + raw).slice(0, 16), slug = f.replace(/\.md$/, ''), id = S.pre + slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 80);
+      const prev = seen[slug], cur = getDoc('diary', id);
+      if (prev && prev.hash === hash) return;
+      if (prev && (!cur || (cur.upd || 0) > prev.at)) return; // cancellato o modificato da Nico: resta com'è
+      const fm = {}; let body = raw.replace(/\r/g, '');
+      const m = body.match(/^---\n([\s\S]*?)\n---\n/);
+      if (m) { body = body.slice(m[0].length); for (const l of m[1].split('\n')) { const i = l.indexOf(':'); if (i > 0) fm[l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
+      body = body.replace(/^\s*\n/, ''); // la riga vuota dopo l'intestazione nascondeva il titolo «# …»
+      const h1 = body.match(/^#\s+(.+)\n+/); let title = fm.titolo || slug;
+      if (h1) { title = fm.titolo || h1[1].trim(); body = body.slice(h1[0].length); }
+      const at = now(), date = /^\d{4}-\d{2}-\d{2}$/.test(fm.data || '') ? fm.data : (slug.match(/^\d{4}-\d{2}-\d{2}/) || [new Date().toISOString().slice(0, 10)])[0];
+      const tags = String(fm.tag || '').replace(/^\s*\[|\]\s*$/g, '').split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '').replace(/^["']|["']$/g, '')).filter(Boolean).slice(0, 12); // accetta anche «tag: [a, b]» (lista YAML)
+      const created = S.ordine ? base - idx * 60000 : (cur && cur.created) || at;
+      setDoc('diary', id, { ...(cur || {}), title: title.slice(0, 160), body: body.trim(), cat: S.cat, tags: [...new Set([S.tag, ...tags])], date, pin: !!(cur && cur.pin), created, [S.key]: slug });
+      seen[slug] = { hash, at: now() + 1 }; n++;
+    });
+    if (n) {
+      if (conf && Array.isArray(conf.dcats) && !conf.dcats.some((c) => c.n === S.cat)) { conf = { ...conf, dcats: [...conf.dcats, { n: S.cat, c: S.col }] }; setDoc('config', 'main', conf); }
+      log(`📘 ${S.cat}: ${n} ${n === 1 ? 'pagina nuova o aggiornata' : 'pagine nuove o aggiornate'} nel Diary`); tot += n;
+    }
   }
-  if (n) {
-    const conf = getDoc('config', 'main');
-    if (conf && Array.isArray(conf.dcats) && !conf.dcats.some((c) => c.n === 'Sviluppo Capri')) setDoc('config', 'main', { ...conf, dcats: [...conf.dcats, { n: 'Sviluppo Capri', c: '#3dff9a' }] });
-    save(); log(`📘 Diario dello sviluppo: ${n} ${n === 1 ? 'spiegazione nuova' : 'spiegazioni nuove'} nel Diary`);
-  }
+  if (tot) save();
 }
 setTimeout(devDiary, 3000);
 
