@@ -3578,6 +3578,15 @@ body::before{opacity:var(--paper-o)}
 @media (prefers-reduced-motion:reduce){#sky *{animation-play-state:paused!important}}
 html.lite #sky{display:none}
 @media print{#sky{display:none}}
+/* Menu più colorato (16 dic sera): ogni riquadro ha la tinta della sua sezione, a velatura d'acquerello e linguetta in alto */
+:root{--hs-oggi:#d4805c;--hs-ticket:#c9655a;--hs-quaderni:#a8823f;--hs-calendario:#4f86b8;--hs-libri:#3f9396;--hs-musica:#8770c2;--hs-fitness:#6f9c4a}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--hs-oggi:#e39b7c;--hs-ticket:#e08b80;--hs-quaderni:#d2ad69;--hs-calendario:#7fb0dc;--hs-libri:#74bcbf;--hs-musica:#a796db;--hs-fitness:#9cc479}}
+:root[data-th=d]{--hs-oggi:#e39b7c;--hs-ticket:#e08b80;--hs-quaderni:#d2ad69;--hs-calendario:#7fb0dc;--hs-libri:#74bcbf;--hs-musica:#a796db;--hs-fitness:#9cc479}
+.hm-t[data-s=oggi]{--tc:var(--hs-oggi)}.hm-t[data-s=ticket]{--tc:var(--hs-ticket)}.hm-t[data-s=quaderni]{--tc:var(--hs-quaderni)}.hm-t[data-s=calendario]{--tc:var(--hs-calendario)}
+.hm-t[data-s=libri]{--tc:var(--hs-libri)}.hm-t[data-s=musica]{--tc:var(--hs-musica)}.hm-t[data-s=fitness]{--tc:var(--hs-fitness)}
+.hm-t[data-s]:not(.hot){background:linear-gradient(var(--tc),var(--tc)) 0 0/100% 6px no-repeat,radial-gradient(130% 100% at 100% 0%,color-mix(in oklab,var(--tc) 30%,transparent),transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in oklab,var(--tc) 14%,transparent),transparent 70%),var(--p1)}
+.hm-t[data-s]:not(.hot) .hm-i::after{background:color-mix(in oklab,var(--tc) 55%,var(--py))}
+.hm-t[data-s]:not(.hot) b{color:color-mix(in oklab,var(--tc) 45%,var(--ink))}
 </style>
 </head>
 <body data-v="oggi">

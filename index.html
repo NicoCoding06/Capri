@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-LEqmkci8Bx8IQJ2hSihYSXKT8NDorQutivW9zCqj8BM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zTZ4nxpI9xVT+R8MlT4/onNxR0Q+3ES5EzQXDILHvjk=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-YdIqykgW3PJgExg1qMRfOjaWdCO7GTUV/Rsl+tlWQRo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -3236,6 +3236,14 @@ body::before{opacity:var(--paper-o)}
 @media (prefers-reduced-motion:reduce){#sky *{animation-play-state:paused!important}}
 html.lite #sky{display:none}
 @media print{#sky{display:none}}
+:root{--hs-oggi:#d4805c;--hs-ticket:#c9655a;--hs-quaderni:#a8823f;--hs-calendario:#4f86b8;--hs-libri:#3f9396;--hs-musica:#8770c2;--hs-fitness:#6f9c4a}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--hs-oggi:#e39b7c;--hs-ticket:#e08b80;--hs-quaderni:#d2ad69;--hs-calendario:#7fb0dc;--hs-libri:#74bcbf;--hs-musica:#a796db;--hs-fitness:#9cc479}}
+:root[data-th=d]{--hs-oggi:#e39b7c;--hs-ticket:#e08b80;--hs-quaderni:#d2ad69;--hs-calendario:#7fb0dc;--hs-libri:#74bcbf;--hs-musica:#a796db;--hs-fitness:#9cc479}
+.hm-t[data-s=oggi]{--tc:var(--hs-oggi)}.hm-t[data-s=ticket]{--tc:var(--hs-ticket)}.hm-t[data-s=quaderni]{--tc:var(--hs-quaderni)}.hm-t[data-s=calendario]{--tc:var(--hs-calendario)}
+.hm-t[data-s=libri]{--tc:var(--hs-libri)}.hm-t[data-s=musica]{--tc:var(--hs-musica)}.hm-t[data-s=fitness]{--tc:var(--hs-fitness)}
+.hm-t[data-s]:not(.hot){background:linear-gradient(var(--tc),var(--tc)) 0 0/100% 6px no-repeat,radial-gradient(130% 100% at 100% 0%,color-mix(in oklab,var(--tc) 30%,transparent),transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in oklab,var(--tc) 14%,transparent),transparent 70%),var(--p1)}
+.hm-t[data-s]:not(.hot) .hm-i::after{background:color-mix(in oklab,var(--tc) 55%,var(--py))}
+.hm-t[data-s]:not(.hot) b{color:color-mix(in oklab,var(--tc) 45%,var(--ink))}
 </style>
 </head>
 <body data-v="oggi">
@@ -5184,7 +5192,7 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
-    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>
+    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}" data-s="${t.href.slice(1)}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>
     <p class="hm-foot">Tocca la luna in alto per tornare qui da ogni sezione.</p>`;
   const f=$('#hm-find');if(f)f.onclick=()=>{const b=$('#find-btn');if(b)b.click();};}
 /* 16 dic: «+» nei riquadri del Menu iniziale: apre subito il modulo, senza passare dalla sezione (un tocco invece di due o tre).
