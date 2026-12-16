@@ -1513,6 +1513,8 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* elenchi lunghi: il browser non disegna le righe fuori schermo */
 .mu-list>.mr{content-visibility:auto;contain-intrinsic-size:auto 64px}
 #t-grid>.tk{content-visibility:auto;contain-intrinsic-size:auto 230px}
+/* note su telefono (una sola colonna): stesse regole. Con più colonne no, le schede cambierebbero colonna mentre scorri */
+@media (max-width:600px){#n-grid>.nt{content-visibility:auto;contain-intrinsic-size:auto 220px}}
 .nav a.on svg{animation:navPop .35s var(--spring)}
 /* scorrimento morbido e niente «rimbalzo» che trascina la pagina sotto le finestre */
 body.lock{overscroll-behavior:none}
