@@ -1461,14 +1461,14 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* entrata delle sezioni: gli elementi arrivano in cascata (solo all'apertura, non a ogni aggiornamento) */
 .view.enter .hero{animation:rise2 .45s var(--ease) both}
 /* 16 dic: solo i primi 8 elementi entrano in cascata (sono quelli sullo schermo): animarne centinaia fuori vista costava 100 ms e più */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-t{animation:rise2 .42s var(--ease) both}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
 .view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
 .view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
 .view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
 .view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
 .view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
 .view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
-.view.enter .hm-t:nth-child(2){animation-delay:.03s}.view.enter .hm-t:nth-child(3){animation-delay:.06s}.view.enter .hm-t:nth-child(4){animation-delay:.09s}.view.enter .hm-t:nth-child(5){animation-delay:.12s}.view.enter .hm-t:nth-child(6){animation-delay:.15s}.view.enter .hm-t:nth-child(7){animation-delay:.18s}.view.enter .hm-t:nth-child(8){animation-delay:.21s}
+.view.enter .hm-grid>:nth-child(2){animation-delay:.03s}.view.enter .hm-grid>:nth-child(3){animation-delay:.06s}.view.enter .hm-grid>:nth-child(4){animation-delay:.09s}.view.enter .hm-grid>:nth-child(5){animation-delay:.12s}.view.enter .hm-grid>:nth-child(6){animation-delay:.15s}.view.enter .hm-grid>:nth-child(7){animation-delay:.18s}.view.enter .hm-grid>:nth-child(8){animation-delay:.21s}
 .view:not([hidden]){animation:vin .32s var(--ease)}
 /* finestre: entrata morbida; sul telefono diventano pannelli dal basso */
 @keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
@@ -2570,6 +2570,14 @@ svg.fx{width:64px;height:44px;flex:none;color:var(--ink);stroke-width:1.6}
 .hm-t{position:relative;display:flex;flex-direction:column;gap:3px;min-height:128px;padding:14px;border:2px solid var(--ink);border-radius:4px;background:var(--p1);color:var(--ink);text-decoration:none;overflow:hidden;transition:transform .15s var(--ease,ease)}
 .hm-t:active{transform:scale(.97)}
 @media (hover:hover){.hm-t:hover{transform:translateY(-2px)}}
+/* 16 dic: «+» nei riquadri (apre subito il modulo). Il riquadro sta in .hm-c insieme al «+», che non è dentro il collegamento */
+.hm-c{position:relative;display:flex;min-width:0}.hm-c>.hm-t{flex:1;min-width:0}
+.hm-nw{position:absolute;top:10px;right:10px;width:40px;height:40px;display:grid;place-items:center;padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--p1);color:var(--ink);cursor:pointer;transition:transform .14s var(--ease,ease)}
+.hm-nw svg{width:20px;height:20px}.hm-nw:active{transform:scale(.88)}
+@media (hover:hover){.hm-nw:hover{background:var(--py);color:#1d1c1a}}
+.hm-c.np .hm-t em{right:54px;top:17px}
+.quick .q-k{position:absolute;top:12px;right:12px;font:600 11px ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:3px;border:1px solid var(--line2);color:var(--mut);font-weight:600}
+.quick button{position:relative}.quick button:last-child:nth-child(odd){grid-column:1/-1}
 .hm-i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--py);margin-bottom:auto;color:#1d1c1a}
 .hm-i svg{width:24px;height:24px}
 .hm-t b{font-family:var(--serif);font-size:20px;line-height:1.1;margin-top:10px}
