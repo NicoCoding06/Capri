@@ -1762,7 +1762,48 @@ const WMO={0:['☀️','Sereno'],1:['🌤️','Quasi sereno'],2:['⛅','Parz. nu
 const wmo=(c,night)=>{const w=WMO[c]||['🌡️','—'];return night&&c<=1?['🌙',w[1]]:w;};
 const MT={data:null,at:0,busy:false,err:'',tried:0};
 async function meteoLoad(force){if(!LOCAL||!cfg().meteo||MT.busy)return;if(!force&&Date.now()-(MT.tried||0)<15*6e4)return;MT.busy=true;MT.tried=Date.now();
-  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;if(S.view==='oggi')renderOggi();}
+  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;if(S.view==='oggi')renderOggi();skySet();}
+/* ---------- Cielo (16 dic sera): sfondo animato discreto dietro alle schede ----------
+   Si sceglie dal meteo attuale (se la città è impostata e il dato ha meno di 3 ore), altrimenti dalla stagione:
+   inverno neve, primavera petali, estate pulviscolo (di sera lucciole), autunno foglie; pioggia, nuvole, stelle di notte.
+   Pochi elementi (10-20), mossi solo con transform/opacity in CSS; spento in modalità leggera, fermo con «riduci movimento»,
+   in pausa a pagina nascosta. Menu ⋯ → Sfondo animato lo spegne (localStorage «capri-cielo»). */
+const SKY={k:'',el:null};
+const SKY_SEA={inverno:'neve',primavera:'petali',estate:'pulviscolo',autunno:'foglie'};
+function skyOn(){try{return localStorage.getItem('capri-cielo')!=='off';}catch(e){return true;}}
+function skySeason(d=new Date()){const m=d.getMonth();return m===11||m<2?'inverno':m<5?'primavera':m<8?'estate':'autunno';}
+function skyKind(){const d=new Date(),sea=skySeason(d),h=d.getHours();let night=h<7||h>=19;
+  const cu=MT.data&&MT.data.current&&Date.now()-MT.at<3*36e5?MT.data.current:null;
+  if(cu){const c=+cu.weather_code;if(cu.is_day===0||cu.is_day===1)night=cu.is_day===0;
+    if((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)return 'pioggia';
+    if((c>=71&&c<=77)||c===85||c===86)return 'neve';
+    if(c>=2)return 'nuvole';
+    if(night)return sea==='estate'?'lucciole':'stelle';
+    return sea==='inverno'?'pulviscolo':SKY_SEA[sea];}   // sereno d'inverno: niente neve finta, solo pulviscolo freddo
+  if(night&&sea==='estate')return 'lucciole';
+  return SKY_SEA[sea];}
+function skyItems(k){const r=(a,b)=>a+Math.random()*(b-a),f=(v,n=1)=>+v.toFixed(n),L=[];
+  const add=(n,fn)=>{for(let i=0;i<n;i++)L.push(fn(i,n));};
+  const st=(o)=>Object.entries(o).map(([a,v])=>`--${a}:${v}`).join(';');
+  const it=(cls,sym,o)=>{const d=o.d;o.dl=f(-Math.random()*d)+'s';o.d=d+'s';return `<i class="${cls}" style="${st(o)}"><b${sym?'':' class="g"'}>${sym?`<svg viewBox="0 0 ${sym==='cloud'?'48 24':'24 24'}"><use href="#sk-${sym}"/></svg>`:''}</b></i>`;};
+  const xs=(i,n)=>f((i+r(.1,.9))/n*100)+'%';   // sparsi su tutta la larghezza, senza mucchi
+  if(k==='neve')add(16,(i,n)=>it('fall sway','flake',{x:xs(i,n),s:f(r(10,18),0)+'px',d:f(r(16,28)),dx:f(r(-8,8))+'vw',sw:f(r(3,6))+'s',o:f(r(.45,.8),2),c:'var(--sk-snow)'}));
+  if(k==='petali')add(12,(i,n)=>it('fall sway','petal',{x:xs(i,n),s:f(r(13,20),0)+'px',d:f(r(18,30)),dx:f(r(8,24))+'vw',sw:f(r(2.5,4.5))+'s',o:f(r(.55,.85),2),c:'var(--sk-petal)'}));
+  if(k==='foglie')add(10,(i,n)=>it('fall spin','leaf',{x:xs(i,n),s:f(r(17,26),0)+'px',d:f(r(16,26)),dx:f(r(-14,14))+'vw',sw:f(r(2.2,3.8))+'s',o:f(r(.55,.85),2),c:i%2?'var(--sk-leaf2)':'var(--sk-leaf1)'}));
+  if(k==='pioggia')add(18,(i,n)=>it('rain','drop',{x:f((i+r(.1,.9))/n*130)+'%',s:f(r(14,24),0)+'px',d:f(r(1.1,1.9),2),o:f(r(.3,.55),2),c:'var(--sk-rain)'}));
+  if(k==='nuvole')add(5,(i,n)=>it('drift','cloud',{y:f(r(3,60))+'%',s:f(r(110,220),0)+'px',d:f(r(90,160)),o:f(r(.35,.6),2),c:'var(--sk-cloud)'}));
+  if(k==='stelle')add(12,(i,n)=>it('still tw','star',{x:xs(i,n),y:f(r(3,55))+'%',s:f(r(9,15),0)+'px',d:1,sw:f(r(2.5,5))+'s',o:f(r(.5,.9),2),c:'var(--sk-star)'}));
+  if(k==='pulviscolo')add(14,(i,n)=>it('rise tw','',{x:xs(i,n),s:f(r(7,11),0)+'px',d:f(r(30,50)),dx:f(r(-10,10))+'vw',sw:f(r(3,6))+'s',o:f(r(.45,.8),2),c:'var(--sk-mote)'}));
+  if(k==='lucciole')add(12,(i,n)=>it('wander tw','',{x:xs(i,n),y:f(r(15,95))+'%',s:f(r(10,16),0)+'px',d:f(r(14,24)),sw:f(r(1.6,3))+'s',o:f(r(.6,.95),2),c:'var(--sk-fly)'}));
+  return L.join('');}
+function skySet(force,prova){document.documentElement.dataset.sea=skySeason();
+  if(prova)SKY.p=prova;const k=SKY.p||(skyOn()?skyKind():'');if(k===SKY.k&&!force)return;SKY.k=k;
+  if(!k){if(SKY.el){SKY.el.remove();SKY.el=null;}return;}
+  if(!SKY.el){SKY.el=document.createElement('div');SKY.el.id='sky';SKY.el.setAttribute('aria-hidden','true');document.body.prepend(SKY.el);}
+  SKY.el.dataset.k=k;SKY.el.classList.toggle('zz',document.hidden);SKY.el.innerHTML=skyItems(k);}
+function skyTick(){if(S.ready&&LOCAL&&cfg().meteo&&(!MT.data||Date.now()-MT.at>30*6e4))meteoLoad();skySet();}
+document.addEventListener('visibilitychange',()=>{if(SKY.el)SKY.el.classList.toggle('zz',document.hidden);if(!document.hidden)skySet();});
+skySet();setTimeout(skyTick,4000);setInterval(skyTick,10*6e4);
 /* 16 dic: riquadro «Tablet» in Oggi: batteria, spazio, ultima copia notturna, ultimo aggiornamento. Gli stessi dati della finestra
    «Stato del tablet» (api/stato/tablet), richiesti al massimo ogni 5 minuti. Un valore preoccupante diventa rosso. */
 const TS={at:0,data:null,busy:false,err:''};
@@ -2987,7 +3028,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay}); /* per le prove automatiche */
+window.capriTest=()=>({qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
@@ -3592,6 +3633,7 @@ $('#menu-btn').onclick=()=>{
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn ic-m" id="m-name-ok" type="button" aria-label="Salva nome">${ico('check')}<span class="bl">Salva nome</span></button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-tema" type="button">${ico('moon')}<span>Tema: ${TEMA_L[temaGet()]}</span></button>
+    <button class="btn" id="m-sky" type="button">${ico('star')}<span>Sfondo animato: ${skyOn()?'sì':'no'}</span></button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
     <button class="btn" id="m-fx" type="button">${ico('chart')}Fluidità: ${FX.lite?'modalità leggera':'completa'}${FX.mode==='auto'?' (automatica)':''}</button>
@@ -3614,6 +3656,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-name-ok').onclick=async()=>{const n=$('#m-name').value.trim();await put('config/main',{...(S.cfg||{}),...cfg(),name:n});toast('Nome salvato','ok');renderOggi();};
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
   $('#m-tema').onclick=()=>{const o=['auto','l','d'],t=o[(o.indexOf(temaGet())+1)%3];temaSet(t);$('#m-tema span').textContent='Tema: '+TEMA_L[t];};
+  $('#m-sky').onclick=()=>{const on=!skyOn();try{if(on)localStorage.removeItem('capri-cielo');else localStorage.setItem('capri-cielo','off');}catch(e){}skySet(true);$('#m-sky span').textContent='Sfondo animato: '+(on?'sì':'no');};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
   {const mi=$('#m-inst');if(mi)mi.onclick=()=>{closeModal();installModal();};const mr=$('#m-rot');if(mr)mr.onclick=()=>{closeModal();rotModal();};}
