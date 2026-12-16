@@ -70,6 +70,7 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
   (tranne le priorità). Nuove icone: disegnale pulite e passale a `tools/matita.py`.
 - Fluidità: sezioni nascoste preparate a telefono libero (`warmViews`), `md`/`rtOk` con memoria, animazione d'ingresso solo sui primi 8 elementi,
   service worker con rete prima ma copia salvata dopo 2,5 s, libreria musicale compressa in `proxyMusic`.
+  Libreria musicale con `ETag` (304 se uguale, versione `at` cambia solo se cambiano i file). Dati chiesti già in testa alla pagina (`capri-pre`, usati da `loadAll` entro 15 s).
 - Animazioni continue solo con `transform`/`opacity`, mai dentro gli SVG. Niente `box-shadow` per cose che devono vedersi: la modalità leggera
   (`html.lite`) le toglie. La grana `--paper` sta su `body::before` fisso. Sotto 700 px pulsanti `ic-m` solo icona.
 - Deve funzionare su iPhone, telefono Android, PC e Thor, in chiaro e in scuro.
