@@ -7,6 +7,7 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 ## Regole fisse (decisioni di Nico)
 - Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
   Niente sottolineature/evidenziatori gialli sotto i titoli: Nico vuole il testo giallo (`--pyt`, ocra scuro in chiaro). Calendario: solo ticket, appuntamenti, ricorrenze (niente Diary/Note).
+  Colore in più con tinte ad acquerello (`--wc-*`, `--sec` per sezione, `--sea` di stagione), mai neon. Sfondo animato stagione/meteo (`SKY`, `skyKind`, spegnibile dal menu ⋯).
   Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
 - Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte: nuvoletta malinconica originale a matita, **senza nome**
   (`sb-art`, fluttua `sbBob`, goccia `.nv-drop`). Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
@@ -48,7 +49,8 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 
 ## Sezioni (nomi chiave nel codice)
 - Menu iniziale `#home` (`renderHome`): si apre senza hash e dall'app installata (`start_url`); la luna e il primo pulsante della barra ci tornano.
-- Oggi, Ticket (scrittura veloce `parseQuick` = copia in `server/quick.mjs`, tenerle uguali), Diary, Note (+ «Da leggere»), Calendario, Cestino.
+- Oggi, Ticket (scrittura veloce `parseQuick` = copia in `server/quick.mjs`, tenerle uguali), Quaderni (= Note + Diary, `#quaderni`; `#note`/`#diary` ci portano), Calendario, Cestino.
+- Quaderni: `renderQuaderni` (elenco unico, a blocchi `qMore`), scaffale `nShelf` con copertine `qc-…` (`qCover`), pagine `qPage`; creare/spostare `qAdd`/`qNew`/`qMove`; statistiche Diary in `.q-stats`.
 - Diary: il server importa `docs/diario/` («Sviluppo Capri») e `docs/manuali/` («Manuale networking», capitoli 01-27 in ordine) con `devDiary`/`DIARY_SRC`;
   appunti di Capri (`dev`/`man`) fuori dalle statistiche (`dAuto`). `md()` sa fare tabelle (`\|` = barra in cella), riquadri `> [!nota|attenzione|consiglio|esempio]`,
   `==evidenziato==` e diagrammi nei blocchi ```schema / ```pila / ```campi (`MD_DRAW`, colori `!rosso`…). Niente lookbehind nelle regex: rompe i vecchi iPhone.
