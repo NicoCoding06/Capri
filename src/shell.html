@@ -2592,6 +2592,50 @@ svg.fx{width:64px;height:44px;flex:none;color:var(--ink);stroke-width:1.6}
 body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
 @media (min-width:701px) and (max-width:1440px){.sync{font-size:0;gap:0;padding:12px 6px}.nav a{padding:8px 10px;gap:6px}}
 @media (min-width:701px) and (max-width:1180px){.nav a{padding:8px 6px;gap:5px;font-size:13.5px}.nav a svg{width:17px;height:17px}}
+/* 16 dic (grafica, componenti di lavoro): schede, finestre e pagine del Diary più ordinate */
+/* ticket: se la scheda è stretta (3 colonne sul PC) i pulsanti secondari mostrano solo l'icona, come sul telefono: prima «Completa» usciva dal bordo */
+.tk-f{container-type:inline-size}
+@container (max-width:400px){
+  .tk-f .btn.ic-m{flex:0 0 46px;min-width:40px;padding:0 10px;gap:0}
+  .tk-f .btn.ic-m .bl{display:none}
+  .tk-f .btn:not(.ic-m){flex:1 1 auto}
+}
+/* note: la tinta della nota torna visibile come un pezzetto di nastro adesivo in cima alla scheda */
+.nt{position:relative}
+.nt::before{content:"";position:absolute;top:-6px;left:16px;width:58px;height:13px;background:color-mix(in srgb,var(--c) 62%,transparent);border:1px solid color-mix(in srgb,var(--c) 70%,var(--ink));border-radius:1px;transform:rotate(-2.5deg);pointer-events:none;opacity:.9}
+.nt h3{font-size:18px;line-height:1.25}
+/* colonne dei ticket: pulsanti «sposta» leggibili anche sul nero e sulle schede tinte, colonna vuota = riquadro tratteggiato */
+.kb-k{border:1.5px solid color-mix(in srgb,var(--u) 55%,var(--ink))}
+.kb-k b{font-family:var(--serif);font-weight:700;font-size:16.5px;line-height:1.25}
+.kb-mv button{border:1.5px solid color-mix(in srgb,var(--ink) 32%,transparent);color:var(--ink2);font-weight:700;min-height:32px;border-radius:var(--wob-s)}
+.kb-mv button:hover{border-color:var(--ink);background:var(--tone-i) 0 0/5px 5px}
+.kb-mv button:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+@supports selector(:has(a)){.kb-c:not(:has(.kb-k))::after{content:"";display:block;height:110px;margin:0 2px;border:1.5px dashed var(--line2);border-radius:4px;background:var(--tone-i) 0 0/6px 6px;opacity:.6}}
+/* finestre: sul telefono il pulsante principale resta a destra anche quando va a capo, pulsanti un po' più stretti per stare in una riga */
+@media (max-width:700px){
+  .dlg .mf .btn{padding:0 13px}
+  .dlg .mf .btn.pri{margin-left:auto}
+}
+.mh h2{letter-spacing:-.015em}
+.f>span,.f>label>span{letter-spacing:.01em}
+/* Diary in lettura: titolo come intestazione di pagina, titoletti con le grazie e un tratto di evidenziatore giallo, tabelle con la riga di testa a retino */
+.dm-read #dm-title{font-family:var(--serif);font-size:clamp(22px,3.6vw,28px)!important;line-height:1.2;border:0;border-bottom:1.5px dashed var(--line2);border-radius:0;background:transparent;padding:2px 0 10px;box-shadow:none!important}
+.dm-read #dm-title:focus{border-bottom-color:var(--ink)}
+.dm-read #dm-prev{padding:18px clamp(14px,3vw,28px) 22px;border:1.5px solid var(--ink);background:var(--p1)}
+.dm-read #dm-prev h4{font-family:var(--serif);font-size:20px;line-height:1.25;color:var(--ink);margin:22px 0 8px;display:table;padding:0 4px 1px 2px;background:linear-gradient(transparent 58%,color-mix(in srgb,var(--py) 55%,transparent) 58%,color-mix(in srgb,var(--py) 55%,transparent) 92%,transparent 92%)}
+.dm-read #dm-prev>h4:first-child{margin-top:4px}
+.dm-read #dm-prev h5{font-family:var(--serif);font-size:16.5px;color:var(--ink)}
+.md h4,.md h5{font-family:var(--serif)}
+.md .md-tw{border:1.5px solid var(--ink);border-radius:3px}
+.md .md-tw table{min-width:100%}
+.md .md-tw th,.md .md-tw td{border:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.md .md-tw tr:last-child td{border-bottom:0}.md .md-tw th:last-child,.md .md-tw td:last-child{border-right:0}
+.md .md-tw th{background:var(--tone-i) 0 0/5px 5px,var(--p2);border-bottom:1.5px solid var(--ink)}
+.md .co{border-radius:0 3px 3px 0}
+/* calendario: nel giorno scelto il titolo dell'appuntamento sta intero, orario e luogo vanno sotto (prima il titolo restava «1…») */
+#c-day .rowi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:center}
+#c-day .rowi .dot{grid-row:1/3}
+#c-day .rowi .s{white-space:normal;font-size:12.5px}
 </style>
 </head>
 <body data-v="oggi">
