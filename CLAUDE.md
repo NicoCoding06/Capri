@@ -50,8 +50,9 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 - Diary: il server importa `docs/diario/` («Sviluppo Capri») e `docs/manuali/` («Manuale networking», capitoli 01-27 in ordine) con `devDiary`/`DIARY_SRC`;
   appunti di Capri (`dev`/`man`) fuori dalle statistiche (`dAuto`). `md()` sa fare tabelle (`\|` = barra in cella), riquadri `> [!nota|attenzione|consiglio|esempio]`,
   `==evidenziato==` e diagrammi nei blocchi ```schema / ```pila / ```campi (`MD_DRAW`, colori `!rosso`…). Niente lookbehind nelle regex: rompe i vecchi iPhone.
-- Note: `body` è sempre testo semplice (lo usano ricerca, Oggi, server, iPhone); la formattazione (grassetto, grandezze, colori) sta in `rt`,
-  mostrata solo se `rtOk` (stesso testo di `body`) e sempre ripulita da `rtClean`. Salvataggio automatico: ascoltatori legati a `nmAC`, mai lasciarli su `DLG`.
+- Note: si aprono a schermo intero (`openModal(…,{full:true})`). `body` è sempre testo semplice, fatto da `rtText` (elenchi con • e 1.: lo usano ricerca, Oggi, server, iPhone);
+  la formattazione sta in `rt`, mostrata solo se `rtOk` e sempre ripulita da `rtClean` (b i u s, colori `rc-`, grandezze `rs-`, evidenziatore `rb-`, h2 h3, liste,
+  citazioni, hr, link solo http/https/mailto/tel, allineamento `ra-`). Barra: `data-cmd` / `data-pop`, comandi con `execCommand`. Salvataggio automatico: ascoltatori legati a `nmAC`, mai lasciarli su `DLG`.
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.
 - Libri: EPUB/PDF/TXT dalla cartella `Libri` del tablet; lettore `rdOpen`; doppio schermo Thor `#sotto` (`DUO`); joystick (`GP_MAP`, `padBtn`).
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
