@@ -58,8 +58,7 @@ svg{flex:none}
 .nav a{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;min-height:42px}
 .nav a svg{width:19px;height:19px}
 .nav a.on{background:var(--p3)}
-.nav a[data-nav=note].on svg{color:var(--nt)}
-.nav a[data-nav=diary].on svg{color:var(--dy)}
+.nav a[data-nav=quaderni].on svg{color:var(--dy)}
 .nav a[data-nav=ticket].on svg{color:var(--tk)}
 .nav a[data-nav=wishlist].on svg{color:var(--wl)}
 .nav a[data-nav=finanze].on svg{color:var(--fn)}
@@ -1461,13 +1460,13 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* entrata delle sezioni: gli elementi arrivano in cascata (solo all'apertura, non a ogni aggiornamento) */
 .view.enter .hero{animation:rise2 .45s var(--ease) both}
 /* 16 dic: solo i primi 8 elementi entrano in cascata (sono quelli sullo schermo): animarne centinaia fuori vista costava 100 ms e più */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
 .view.enter .hm-grid>:nth-child(2){animation-delay:.03s}.view.enter .hm-grid>:nth-child(3){animation-delay:.06s}.view.enter .hm-grid>:nth-child(4){animation-delay:.09s}.view.enter .hm-grid>:nth-child(5){animation-delay:.12s}.view.enter .hm-grid>:nth-child(6){animation-delay:.15s}.view.enter .hm-grid>:nth-child(7){animation-delay:.18s}.view.enter .hm-grid>:nth-child(8){animation-delay:.21s}
 .view:not([hidden]){animation:vin .32s var(--ease)}
 /* finestre: entrata morbida; sul telefono diventano pannelli dal basso */
@@ -1514,7 +1513,7 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 .mu-list>.mr{content-visibility:auto;contain-intrinsic-size:auto 64px}
 #t-grid>.tk{content-visibility:auto;contain-intrinsic-size:auto 230px}
 /* note su telefono (una sola colonna): stesse regole. Con più colonne no, le schede cambierebbero colonna mentre scorri */
-@media (max-width:600px){#n-grid>.nt{content-visibility:auto;contain-intrinsic-size:auto 220px}}
+@media (max-width:600px){#n-grid>.nt,#q-list>.q-item{content-visibility:auto;contain-intrinsic-size:auto 220px}}
 .nav a.on svg{animation:navPop .35s var(--spring)}
 /* scorrimento morbido e niente «rimbalzo» che trascina la pagina sotto le finestre */
 body.lock{overscroll-behavior:none}
@@ -1533,8 +1532,8 @@ body.lock{overscroll-behavior:none}
 .uia-f .btn{min-width:96px}
 @media(max-width:700px){
   #v-ticket .hero .right .btn:not(.pri){flex:1 1 calc(33.3% - 6px);font-size:14px;padding:0 6px;gap:5px}
-  #v-diary .hero .right .btn{flex:1 1 calc(50% - 4px);min-height:46px;font-size:15px}
-  #v-diary .hero .right .btn.pri{flex-basis:calc(50% - 4px)}
+  #v-quaderni .hero .right .btn{flex:1 1 calc(50% - 4px);min-height:46px;font-size:15px}
+  #v-quaderni .hero .right .btn.pri{flex-basis:calc(50% - 4px)}
 }
 .tk.leave-ok{animation:tkDone .25s ease forwards}
 .tk.leave{animation:tkOut .25s ease forwards}
@@ -1688,11 +1687,11 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 .view.enter>*{animation-duration:.28s!important;animation-timing-function:cubic-bezier(.2,.8,.2,1)!important}
 .view.enter .hero{animation-duration:.3s!important}
 /* elenchi: comparsa a cascata breve (max 6 elementi ritardati, poi tutti insieme) */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
+.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
 /* barra in basso: l'icona della sezione attiva «salta» appena, così si vede subito dove sei */
 .nav [data-nav].on svg{animation:navPop .32s cubic-bezier(.3,1.6,.5,1)}
 @keyframes navPop{0%{transform:scale(.8)}100%{transform:scale(1)}}
@@ -2814,7 +2813,16 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
 .nq b{font:700 14.5px/1.2 var(--serif);overflow-wrap:anywhere}
 .nq small{font-size:12px;opacity:.75}
 .nq.on{transform:translateY(-4px);outline:2px solid var(--pyt);outline-offset:2px}
-.nq-h{font:700 17px/1.3 var(--serif);margin:18px 0 8px;color:var(--pyt)}
+/* Quaderni (agente 4, struttura): elenco unico di note e pagine in ordine di data. L'aspetto fine lo dà il blocco dei quaderni in fondo */
+.q-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
+.q-head>div{flex:1;min-width:0}.q-head b{display:block;font:700 22px/1.2 var(--serif);color:var(--pyt);overflow-wrap:anywhere}.q-head small{color:var(--mut);font-size:13px}
+.q-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+.q-list>.q-item{margin:0}
+.q-list>:is(.dy-m,.empty,.skel,.dy-more,.lt-add,.lt-list){grid-column:1/-1}.q-list>.dy-m{margin-bottom:0}
+.q-list.ltw{display:block}
+.q-stats{margin:0 0 16px;border:1.5px solid var(--line2);border-radius:4px;background:var(--p1);padding:0 12px}
+.q-stats>summary{cursor:pointer;padding:10px 0;font-weight:700;color:var(--mut);list-style-position:inside}
+.q-stats[open]{padding-bottom:12px}.q-stats>.sum{margin:0 0 10px}
 </style>
 </head>
 <body data-v="oggi">
@@ -2918,8 +2926,7 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
     <a href="#home" data-nav="home"><svg><use href="#i-grid"/></svg><span>Menu</span></a>
     <a href="#oggi" data-nav="oggi"><svg><use href="#i-home"/></svg><span>Oggi</span></a>
     <a href="#ticket" data-nav="ticket"><svg><use href="#i-ticket"/></svg><span>Ticket</span></a>
-    <a href="#diary" data-nav="diary"><svg><use href="#i-book"/></svg><span>Diary</span></a>
-    <a href="#note" data-nav="note"><svg><use href="#i-note"/></svg><span>Note</span></a>
+    <a href="#quaderni" data-nav="quaderni"><svg><use href="#i-book"/></svg><span>Quaderni</span></a>
     <a href="#libri" data-nav="libri"><svg><use href="#i-books"/></svg><span>Libri</span></a>
     <a href="#musica" data-nav="musica"><svg><use href="#i-music"/></svg><span>Musica</span></a>
     <a href="#fitness" data-nav="fitness"><svg><use href="#i-gym"/></svg><span>Fitness</span></a>
@@ -2975,20 +2982,20 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
     </div>
     <div id="lb-main"></div>
   </section>
-  <section class="view" id="v-diary" hidden>
+  <section class="view" id="v-quaderni" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-book"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Diary</h1><p class="sum" id="dy-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost" id="dy-exp"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="dy-new"><svg><use href="#i-plus"/></svg>Nuovo appunto</button></div></div>
-      <div class="stats" id="dy-stats"></div>
+      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Quaderni</h1><p class="sum" id="n-sum">&nbsp;</p></div>
+        <div class="right"><button class="btn ghost" id="dy-exp" type="button"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="q-new" type="button"><svg><use href="#i-plus"/></svg>Nuova</button></div></div>
     </div>
-    <div class="dy-wrap">
-      <aside class="dy-side"><div class="dy-cats" id="dy-cats"></div></aside>
-      <div>
-        <div class="filters" style="margin-bottom:14px"><label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="dy-q" placeholder="Cerca negli appunti, anche nei tag" aria-label="Cerca nel diary"></label><span id="dy-tagf"></span></div>
-        <div class="dy-list" id="dy-list"><div class="skel"></div></div>
-      </div>
+    <div class="nshelf" id="n-shelf"></div>
+    <div class="q-head" id="q-head"></div>
+    <div class="filters">
+      <div class="seg" id="n-filter"><button data-v="tutte" class="on" type="button">Tutto</button><button data-v="note" type="button">Note</button><button data-v="pagine" type="button">Pagine</button><button data-v="pin" type="button">Fissate</button><button data-v="liste" type="button">Liste</button><button data-v="leggi" id="n-leggi" type="button" hidden>Da leggere</button></div>
+      <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="n-q" placeholder="Cerca in note e pagine, anche nei tag" aria-label="Cerca nei quaderni"></label><span id="dy-tagf"></span>
     </div>
+    <details class="q-stats" id="q-stats"><summary>Statistiche del Diary</summary><p class="sum" id="dy-sum"></p><div class="stats" id="dy-stats"></div></details>
+    <div class="q-list" id="q-list"><div class="skel"></div></div>
   </section>
   <section class="view" id="v-musica" hidden>
     <div class="hero">
@@ -3011,20 +3018,6 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
         <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:var(--dy)">Diary</span></div></div>
       <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
-  </section>
-  <section class="view" id="v-note" hidden>
-    <div class="hero">
-      <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-note"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Note</h1><p class="sum" id="n-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn pri" id="n-new"><svg><use href="#i-plus"/></svg>Nuova nota</button></div></div>
-    </div>
-    <div class="filters">
-      <div class="seg" id="n-filter"><button data-v="tutte" class="on">Tutte</button><button data-v="pin">Fissate</button><button data-v="liste">Liste</button><button data-v="leggi" id="n-leggi" hidden>Da leggere</button></div>
-      <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="n-q" placeholder="Cerca nelle note" aria-label="Cerca nelle note"></label>
-    </div>
-    <div class="nshelf" id="n-shelf"></div>
-    <div class="ngrid" id="n-grid"><div class="skel"></div></div>
-    <div id="n-dy"></div>
   </section>
 </main>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>

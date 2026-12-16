@@ -267,6 +267,7 @@ function catManager(key){
     await put('config/main',next);
     const targets=key==='tcats'?[['tickets',S.tickets]]:key==='wcats'?[['wishlist',S.wish]]:key==='dcats'?[['diary',S.diary]]:[['spese',S.spese],['abbonamenti',S.abb]];
     for(const[coll,arr]of targets)for(const it of arr){if(ren[it.cat]){const b=body(it);b.cat=ren[it.cat];await put(coll+'/'+it.id,b);}}
+    if(key==='dcats')for(const n of S.notes)if(n.fald&&ren[n.fald]){const b=body(n);b.fald=ren[n.fald];await put('note/'+n.id,b);} /* 16 dic: rinominare un quaderno sposta anche le sue note */
     toast('Categorie salvate','ok');
   };
 }
@@ -729,25 +730,18 @@ function nCard(n,mini){
   ${lista&&items.length?`<i class="nt-prog"><b style="width:${done/items.length*100}%"></b></i>`:''}${lista?items.map((it,i)=>({it,i})).sort((a,b)=>(a.it.d?1:0)-(b.it.d?1:0)).slice(0,max).map(({it,i})=>`<label class="ck${it.d?' done':''}" data-stop><input type="checkbox" data-ck="${i}" ${it.d?'checked':''}><span>${esc(it.t)}</span></label>`).join('')+(items.length>max?`<small style="margin-top:4px">+ altre ${items.length-max}</small>`:''):n.body?(rtOk(n)?`<div class="nt-rt rt${mini?' mini':''}">${rtClean(n.rt)}</div>`:`<p${mini?' style="-webkit-line-clamp:4"':''}>${esc(n.body)}</p>`):''}
   <small>${fmtTime(n.upd||n.created)}${lista&&items.length?` · ${done}/${items.length} fatte`:''}</small></div>`;
 }
-function renderNotes(){
-  const g=$('#n-grid');if(S.nf.f==='leggi'&&LOCAL){g.classList.add('ltw');g.dataset.mk='';return renderLetture(g);}g.classList.remove('ltw');const list=nFiltered();
-  $('#n-sum').innerHTML=S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${S.notes.some(n=>n.pin)?`, ${S.notes.filter(n=>n.pin).length} fissate in alto e nella pagina Oggi`:''}. Si salvano da sole mentre scrivi.`:'Appunti, idee e liste (anche quella della spesa). Si salvano da sole.';
-  if(!S.ready)return;nShelf();
-  if(list.length)return morphList(g,list.map(n=>({k:n.id,h:nCard(n)})));g.dataset.mk='';
-  if(S.nf.fald&&$('#n-dy').innerHTML){g.innerHTML='';return;} /* faldone con solo pagine del Diary: niente «Nessuna nota» */
-  g.innerHTML=(S.notes.length?`<div class="empty">${emptyBot('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${emptyBot('note')}<b>Nessuna nota</b>Scrivi un appunto o una lista.<button class="btn pri sm" type="button" data-empty="nota">Nuova nota</button></div>`);
-}
-/* faldoni (16 dic): quaderni = macro categorie del Diary. Dentro: le note messe lì alla creazione + le pagine del Diary della stessa categoria */
-function nShelf(){const sh=$('#n-shelf');if(!sh)return;const F=S.nf.fald,cats=(cfg().dcats||[]).slice();for(const x of S.diary)if(x.cat&&!cats.some(c=>c.n===x.cat))cats.push({n:x.cat,c:x.cat==='Manuale networking'?'#3b82c4':x.cat==='Sviluppo Capri'?'var(--py)':'#9a9aa3'}); /* anche Manuale, Sviluppo Capri e categorie vecchie */
-  const q=(v,l,c,n)=>`<button type="button" class="nq${F===v?' on':''}" data-fald="${esc(v)}" style="--c:${cc(c)}"><b>${esc(l)}</b><small>${n}</small></button>`;
-  sh.innerHTML=q('','Tutte','var(--ink)',S.notes.length)+q('~','Sparsi','#9a9aa3',S.notes.filter(n=>!n.fald).length)+cats.map(c=>q(c.n,c.n,c.c,S.notes.filter(n=>n.fald===c.n).length+S.diary.filter(x=>x.cat===c.n).length)).join('');
-  const dy=$('#n-dy'),pg=F&&F!=='~'?S.diary.filter(x=>x.cat===F).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
-  dy.innerHTML=pg.length?`<h3 class="nq-h">Pagine del Diary in «${esc(F)}»</h3><div class="rows">${pg.slice(0,60).map(x=>`<button type="button" class="rowi" data-dyid="${esc(x.id)}"><span class="t">📒 ${esc(x.title||'Appunto')}</span><span class="s">${esc(fmtDate(x.date))}</span></button>`).join('')}</div>`:'';}
-$('#n-shelf').addEventListener('click',e=>{const b=e.target.closest('[data-fald]');if(!b)return;S.nf.fald=b.dataset.fald;renderNotes();});
-$('#n-dy').addEventListener('click',e=>{const b=e.target.closest('[data-dyid]');if(!b)return;const x=S.diary.find(d=>d.id===b.dataset.dyid);if(x)diaryModal(x);});
+function renderNotes(){renderQuaderni();} /* 16 dic: Note e Diary sono una sezione sola, «Quaderni» (sotto, dopo il Diary) */
+/* faldoni (16 dic): quaderni = macro categorie del Diary + quelle usate dalle pagine + quaderni rimasti a qualche nota. Dentro: note messe lì alla creazione + pagine della stessa categoria */
+function qCats(){const cats=(cfg().dcats||[]).slice();for(const x of S.diary)if(x.cat&&!cats.some(c=>c.n===x.cat))cats.push({n:x.cat,c:x.cat==='Manuale networking'?'#3b82c4':x.cat==='Sviluppo Capri'?'var(--py)':'#9a9aa3'}); /* anche Manuale, Sviluppo Capri e categorie vecchie */
+  for(const n of S.notes)if(n.fald&&!cats.some(c=>c.n===n.fald))cats.push({n:n.fald,c:'#9a9aa3'});return cats;}
+function nShelf(){const sh=$('#n-shelf');if(!sh)return;const F=S.nf.fald,cats=qCats(),cn=new Map(),cd=new Map();
+  for(const n of S.notes)cn.set(n.fald||'',(cn.get(n.fald||'')||0)+1);for(const x of S.diary)cd.set(x.cat||'',(cd.get(x.cat||'')||0)+1); /* conteggi in un giro solo */
+  const q=(v,l,c,n)=>`<button type="button" class="nq${F===v?' on':''}" data-fald="${esc(v)}" style="--c:${cc(c)}" aria-pressed="${F===v}"><b>${esc(l)}</b><small>${n}</small></button>`;
+  sh.innerHTML=q('','Tutte','var(--ink)',S.notes.length+S.diary.length)+q('~','Sparsi','#9a9aa3',(cn.get('')||0)+(cd.get('')||0))+cats.map(c=>q(c.n,c.n,c.c,(cn.get(c.n)||0)+(cd.get(c.n)||0))).join('');}
+$('#n-shelf').addEventListener('click',e=>{const b=e.target.closest('[data-fald]');if(!b)return;S.nf.fald=b.dataset.fald;if(S.nf.f==='leggi')S.nf.f='tutte';renderQuaderni();});
 /* ---------- leggi dopo: articoli salvati, testo pulito con Readability, senza pubblicità ---------- */
 const LT=()=>[...(CACHE.letture||new Map()).entries()].map(([id,d])=>({...d,id})).sort((a,b)=>(a.read?1:0)-(b.read?1:0)||(b.created||0)-(a.created||0));
-SUBS.letture=()=>{ltExtract();if(S.view==='note'&&S.nf.f==='leggi')renderNotes();const b=$('#n-leggi');if(b){const n=LT().filter(x=>!x.read&&x.status==='pronto').length;b.textContent='Da leggere'+(n?' · '+n:'');}};
+SUBS.letture=()=>{ltExtract();if(S.view==='quaderni'&&S.nf.f==='leggi')renderNotes();const b=$('#n-leggi');if(b){const n=LT().filter(x=>!x.read&&x.status==='pronto').length;b.textContent='Da leggere'+(n?' · '+n:'');}};
 function renderLetture(g){const L=LT(),q=norm(S.nf.q||'');const list=q?L.filter(x=>norm([x.title,x.site,x.text].join(' ')).includes(q)):L;
   $('#n-sum').innerHTML=L.length?`${L.filter(x=>!x.read).length} da leggere · ${L.filter(x=>x.read).length} letti. Il testo è salvato sul tablet, senza pubblicità.`:'Salva qui gli articoli da leggere con calma: il tablet scarica il testo e lo pulisce da pubblicità e distrazioni.';
   g.innerHTML=`<div class="lt-add"><input id="lt-url" type="url" inputmode="url" placeholder="Incolla un link e premi Invio" aria-label="Link da salvare"><button class="btn pri" id="lt-go" type="button">${ico('plus')}Salva</button></div>
@@ -804,11 +798,8 @@ function onNoteClick(e){
   if(e.target.closest('[data-stop]'))return;
   const n=S.notes.find(x=>x.id===card.dataset.nid);if(n)noteModal(n);
 }
-$('#n-grid').addEventListener('click',onNoteClick);
-$('#n-grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.nid){const n=S.notes.find(x=>x.id===e.target.dataset.nid);if(n)noteModal(n);}});
-$('#n-new').onclick=()=>noteModal(null);
 $('#n-q').addEventListener('input',e=>{S.nf.q=e.target.value.trim();afterTyping(e,()=>renderNotes());});
-$('#n-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.nf.f=b.dataset.v;$$('#n-filter button').forEach(x=>x.classList.toggle('on',x===b));renderNotes();});
+$('#n-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.nf.f=b.dataset.v;renderQuaderni();});
 if(LOCAL){const b=$('#n-leggi');if(b)b.hidden=false;}
 /* nota aperta: chi la salva se l'app va in sottofondo o si chiude */
 let NM_SAVE=null,NM_CUR=null;
@@ -822,7 +813,7 @@ async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-b
   if(same||(cur&&(cur.upd||0)>=b.at)||(!b.d.title&&!(b.d.body||'').trim()&&!(b.d.items||[]).length)){localStorage.removeItem('capri-bozza-nota');return;}
   const t=b.d.title||(b.d.body||'').trim().split('\n')[0].slice(0,60)||'senza titolo';
   if(!await uiConfirm(`C'è una nota non salvata (${new Date(b.at).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}, ${new Date(b.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}): «${t}». La recupero?`)){localStorage.removeItem('capri-bozza-nota');return;}
-  const data={...(cur?body(cur):{created:b.at}),...b.d,upd:Date.now()};if(await put('note/'+b.id,data)!==false){localStorage.removeItem('capri-bozza-nota');toast('Nota recuperata','ok');location.hash='#note';setTimeout(()=>{const n=S.notes.find(x=>x.id===b.id);if(n)noteModal(n);},400);}}
+  const data={...(cur?body(cur):{created:b.at}),...b.d,upd:Date.now()};if(await put('note/'+b.id,data)!==false){localStorage.removeItem('capri-bozza-nota');toast('Nota recuperata','ok');location.hash='#quaderni';setTimeout(()=>{const n=S.notes.find(x=>x.id===b.id);if(n)noteModal(n);},400);}}
 function noteModal(n,kind){
   const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now(),fald:S.nf.fald&&S.nf.fald!=='~'?S.nf.fald:''}; /* nel faldone solo se creata dentro un faldone, altrimenti Sparsi */
   d.items=d.items||[];let orig=JSON.stringify(body(d));let deleted=false;
@@ -1631,9 +1622,9 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   add('#oggi','home','Oggi',[today?`${today} ${plural(today,'ticket scade','ticket scadono')} oggi`:'',neToday?`${ne.time||''} ${ne.title}`.trim():''].filter(Boolean).join(' · ')||'Il riepilogo della giornata');
   add('#ticket','ticket','Ticket',act.length?`${act.length} ${plural(act.length,'aperto','aperti')}${late?`, ${late} ${plural(late,'scaduto','scaduti')}`:''}`:'Niente da fare: goditela',{badge:late||'',bad:!!late,hot:late>0,nw:'ticket'});
   add('#calendario','cal','Calendario',ne?`${neToday?'Oggi':relDays(daysTo(ne.date)).replace(/^tra /,'Tra ')}: ${ne.title}${ne.time?' alle '+ne.time:''}`:'Nessun appuntamento in arrivo',{hot:!!(neToday&&ne.time&&ne.time>=nowHM&&(()=>{const [hh,mm]=ne.time.split(':').map(Number);const m=hh*60+mm-(new Date().getHours()*60+new Date().getMinutes());return m<=60;})()),nw:'evento'});
-  const pins=S.notes.filter(n=>n.pin).length;add('#note','note','Note',S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${pins?`, ${pins} ${plural(pins,'fissata','fissate')}`:''}`:'Scrivi la prima',{nw:'nota'});
-  const dl=S.diary.filter(x=>!dAuto(x)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
-  {const n=dl?-daysTo(dl.date):0;add('#diary','book','Diary',dl?(n<=0?'Hai già scritto oggi':`Ultima pagina ${n===1?'ieri':n+' giorni fa'}`):'Com\'è andata oggi?',{nw:'diary'});}
+  /* 16 dic: un riquadro solo per Note e Diary, i «Quaderni» */
+  {const pins=S.notes.filter(n=>n.pin).length,dl=S.diary.filter(x=>!dAuto(x)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0],n=dl?-daysTo(dl.date):0;
+  add('#quaderni','book','Quaderni',[S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${pins?`, ${pins} ${plural(pins,'fissata','fissate')}`:''}`:'',dl?(n<=0?'pagina di oggi scritta':`ultima pagina ${n===1?'ieri':n+' giorni fa'}`):''].filter(Boolean).join(' · ')||'Note, liste e pagine',{nw:'quaderni'});}
   const bk=[...(CACHE.libri||new Map()).values()].filter(x=>x&&x.t&&(x.pct||0)<99).sort((a,b)=>(b.at||0)-(a.at||0))[0];
   add('#libri','books','Libri',bk?`Stai leggendo «${bk.t}»${(bk.pct||0)>=1?' · '+Math.round(bk.pct)+'%':''}`:'La tua libreria');
   const cur=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],play=cur&&AU.src&&!AU.paused;
@@ -1646,9 +1637,9 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   const f=$('#hm-find');if(f)f.onclick=()=>{const b=$('#find-btn');if(b)b.click();};}
 /* 16 dic: «+» nei riquadri del Menu iniziale: apre subito il modulo, senza passare dalla sezione (un tocco invece di due o tre).
    Il «+» è fratello del collegamento, non dentro: il tocco non attiva anche il riquadro. NEWK = nome e tasto (computer). */
-const NEWK={ticket:['Nuovo ticket','N'],nota:['Nuova nota','Shift N'],evento:['Nuovo appuntamento','E'],diary:['Nuovo appunto nel Diary','D']};
+const NEWK={quaderni:['Nuova nota, lista o pagina','Shift N / D'],ticket:['Nuovo ticket','N'],nota:['Nuova nota','Shift N'],evento:['Nuovo appuntamento','E'],diary:['Nuovo appunto nel Diary','D']};
 const PCK=()=>matchMedia('(pointer:fine)').matches;
-$('#h-main').addEventListener('click',e=>{const b=e.target.closest('[data-nw]');if(!b)return;e.preventDefault();quickAdd(b.dataset.nw);});
+$('#h-main').addEventListener('click',e=>{const b=e.target.closest('[data-nw]');if(!b)return;e.preventDefault();if(b.dataset.nw==='quaderni')qPlus(true);else quickAdd(b.dataset.nw);});
 function renderOggi(){
   if(!S.ready)return;
   OACT=[];const A=fn=>{OACT.push(fn);return OACT.length-1;};
@@ -1701,7 +1692,7 @@ $('#add-btn').onclick=()=>{const kq=k=>PCK()?`<kbd class="q-k">${NEWK[k][1]}</kb
     <button style="--c:#ffb020" data-q="ric">${ico('star')}Ricorrenza<span>Compleanno, anniversario</span></button>
     ${LOCAL?`<button style="--c:#3aa0ff" data-q="link">${ico('note')}Da leggere<span>Salva un articolo per dopo</span></button>`:''}
   </div>`);
-  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;closeModal();if(k==='ric')ricModal(null);else if(k==='link'){location.hash='#note';setTimeout(()=>{const b=$('#n-leggi')||$('#n-filter [data-v=leggi]');if(b)b.click();setTimeout(()=>{const i=$('#lt-url');if(i)i.focus();},150);},150);}else if(k==='diary')diaryModal(null);else quickAdd(k);});
+  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;closeModal();if(k==='ric')ricModal(null);else if(k==='link'){location.hash='#quaderni';setTimeout(()=>{const b=$('#n-leggi')||$('#n-filter [data-v=leggi]');if(b)b.click();setTimeout(()=>{const i=$('#lt-url');if(i)i.focus();},150);},150);}else if(k==='diary')diaryModal(null);else quickAdd(k);});
 };
 
 /* ================= METEO (Open-Meteo, chiesto dal tablet) ================= */
@@ -2012,11 +2003,12 @@ function dStreak(){
   while(days.has(isoDay(d))){n++;d.setDate(d.getDate()-1);}
   return n;
 }
+/* pagine del quaderno aperto (S.nf.fald: '' tutte, '~' senza categoria), con ricerca e tag */
 function dFiltered(){
-  const f=S.df;let a=S.diary.slice();
-  if(f.cat)a=a.filter(x=>x.cat===f.cat);
-  if(f.tag)a=a.filter(x=>dTags(x).includes(f.tag));
-  if(f.q){const q=f.q.toLowerCase();a=a.filter(x=>[x.title,x.body,x.cat,...dTags(x)].join(' ').toLowerCase().includes(q));}
+  const F=S.nf.fald,tag=S.df.tag,q=(S.nf.q||'').toLowerCase();let a=S.diary.slice();
+  if(F==='~')a=a.filter(x=>!x.cat);else if(F)a=a.filter(x=>x.cat===F);
+  if(tag)a=a.filter(x=>dTags(x).includes(tag));
+  if(q)a=a.filter(x=>[x.title,x.body,x.cat,...dTags(x)].join(' ').toLowerCase().includes(q));
   return a.sort((x,y)=>(!!y.pin-!!x.pin)||String(y.date||'').localeCompare(String(x.date||''))||(y.created||0)-(x.created||0));
 }
 /* anteprima della card: la card mostra al massimo 240 px, quindi preparo solo l'inizio del testo (le pagine lunghe del diario
@@ -2024,61 +2016,102 @@ function dFiltered(){
 function dyPrev(b){b=String(b||'');if(b.length<=900)return b;const L=b.split('\n'),out=[];let n=0;
   for(const l of L){out.push(l);n+=l.length+1;if(n>900)break;}
   if(out.filter(l=>/^\s*```/.test(l)).length%2)out.push('```');return out.join('\n');}
-function dyCard(x){
+/* scheda di una pagina nell'elenco dei Quaderni (data in .q-date; la categoria si vede solo fuori dal suo quaderno) */
+function dyCard(x,noCat){
   const c=dcatCol(x.cat),tags=dTags(x);
-  return`<article class="dy" style="--c:${cc(esc(c))}" data-did="${esc(x.id)}" tabindex="0">
-    <div class="dy-h">${x.cat?`<span class="chip" style="--c:${cc(esc(c))}">${esc(x.cat)}</span>`:''}<time>${fmtDate(x.date)}</time>${x.pin?'<span class="pin" title="Fissato">●</span>':''}</div>
+  return`<article class="dy q-item pagina" style="--c:${cc(esc(c))}" data-did="${esc(x.id)}" data-id="d:${esc(x.id)}" tabindex="0">
+    <div class="dy-h">${x.cat&&!noCat?`<span class="chip" style="--c:${cc(esc(c))}">${esc(x.cat)}</span>`:''}<time class="q-date" datetime="${esc(x.date||'')}">${fmtDate(x.date)}</time>${x.pin?'<span class="pin" title="Fissata">●</span>':''}</div>
     <h3>${esc(x.title||'Senza titolo')}</h3>
     ${x.body?`<div class="dy-body md">${md(dyPrev(x.body))}</div>`:''}
     ${tags.length?`<div class="dy-tags">${tags.map(t=>`<button class="tag" type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
   </article>`;
 }
-function renderDiary(){
-  const all=S.diary,now=new Date(),wk=new Date(now);wk.setDate(now.getDate()-6);const wks=isoDay(wk);
+function renderDiary(){renderQuaderni();} /* 16 dic: il Diary è dentro i Quaderni */
+/* statistiche del Diary (riquadro richiudibile dei Quaderni): si calcolano solo a riquadro aperto */
+function dyStats(){const all=S.diary,now=new Date(),wk=new Date(now);wk.setDate(now.getDate()-6);const wks=isoDay(wk);
   const week=all.filter(x=>!dAuto(x)&&String(x.date||'')>=wks).length,streak=dStreak();
   const used=new Set(all.map(x=>x.cat).filter(Boolean)).size;
-  $('#dy-stats').innerHTML=[[all.length,'Appunti in totale','var(--dy)'],[week,'Negli ultimi 7 giorni','var(--ink)'],[streak,streak===1?'Giorno di fila':'Giorni di fila','var(--cpg)'],[used,'Categorie usate','var(--mut)']].map(([n,l,c])=>`<div class="stat static" style="--c:${cc(c)}"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#dy-stats').innerHTML=[[all.length,'Pagine in totale','var(--dy)'],[week,'Negli ultimi 7 giorni','var(--ink)'],[streak,streak===1?'Giorno di fila':'Giorni di fila','var(--cpg)'],[used,'Quaderni usati','var(--mut)']].map(([n,l,c])=>`<div class="stat static" style="--c:${cc(c)}"><b>${n}</b><span>${l}</span></div>`).join('');
   const last=all.filter(x=>!dAuto(x)).sort((a,b)=>(b.created||0)-(a.created||0))[0];
-  $('#dy-sum').innerHTML=all.length?`${week?`Negli ultimi 7 giorni hai annotato <b>${week} ${plural(week,'cosa','cose')}</b>.`:'Questa settimana non hai ancora annotato niente.'}${last?` L'ultima: <b>${esc(last.title||'senza titolo')}</b>${last.cat?` in ${esc(last.cat)}`:''}.`:''}`:'Annota quello che impari al lavoro: comandi, procedure, consigli, errori da non ripetere. Tutto diviso per macrocategorie e sempre ricercabile.';
-  const counts=new Map();all.forEach(x=>counts.set(x.cat||'',(counts.get(x.cat||'')||0)+1));
-  const cats=cfg().dcats.slice();for(const k of counts.keys())if(k&&!cats.some(c=>c.n===k))cats.push({n:k,c:'#9a9aa3'});
-  $('#dy-cats').innerHTML=`<button class="dc${!S.df.cat?' on':''}" data-dc="" style="--c:var(--dy)"><i></i><span>Tutte</span><b>${all.length}</b></button>`+cats.map(c=>`<button class="dc${S.df.cat===c.n?' on':''}" data-dc="${esc(c.n)}" style="--c:${cc(esc(c.c))}"><i></i><span>${esc(c.n)}</span><b>${counts.get(c.n)||0}</b></button>`).join('')+`<button class="dc dc-m" id="dy-cm" type="button">${ico('tag')}<span>Gestisci categorie</span></button>`;
+  $('#dy-sum').innerHTML=all.length?`${week?`Negli ultimi 7 giorni hai annotato <b>${week} ${plural(week,'cosa','cose')}</b>.`:'Questa settimana non hai ancora annotato niente.'}${last?` L'ultima: <b>${esc(last.title||'senza titolo')}</b>${last.cat?` in ${esc(last.cat)}`:''}.`:''}`:'Annota quello che impari al lavoro: comandi, procedure, consigli, errori da non ripetere. Tutto diviso per quaderni e sempre ricercabile.';}
+
+/* ================= QUADERNI (16 dic): Note e Diary in una sezione sola =================
+   Quaderno aperto = S.nf.fald ('' tutti, '~' sparsi, nome). Filtro = S.nf.f (tutte, note, pagine, pin, liste, leggi). Ricerca = S.nf.q. Tag di una pagina = S.df.tag.
+   I dati non cambiano raccolta: note in `note` (campo fald), pagine in `diary` (campo cat). Elenco unico in ordine di data, fissate prima. */
+/* data di una pagina come momento: l'ora di creazione se è dello stesso giorno, altrimenti mezzogiorno della sua data */
+const qPgTs=x=>{const d=String(x.date||''),c=x.created||0;if(c&&isoDay(new Date(c))===d)return c;const t=Date.parse(d+'T12:00:00');return isNaN(t)?c:t;};
+function qItems(){const f=S.nf.f,tag=S.df.tag;
+  const ns=f==='pagine'||tag?[]:nFiltered().map(n=>({t:'n',k:n.id,x:n,pin:n.pin?1:0,ts:n.upd||n.created||0}));
+  const ps=f==='note'||f==='liste'?[]:dFiltered().filter(x=>f!=='pin'||x.pin).map(x=>({t:'d',k:'d:'+x.id,x,pin:x.pin?1:0,ts:qPgTs(x)}));
+  return ns.concat(ps).sort((a,b)=>(b.pin-a.pin)||(b.ts-a.ts));}
+/* righe dell'elenco: «Fissate» e un titolo per mese (come nel Diary). La chiave serve a morphList per non rifare le schede uguali */
+function qRows(items){const out=[];let cur='',pinH=false;
+  for(const it of items){if(it.pin){if(!pinH){pinH=true;out.push({k:'m:pin',h:'<h2 class="dy-m" data-id="m:pin">Fissate</h2>'});}out.push(it);continue;}
+    const m=it.ts?isoDay(new Date(it.ts)).slice(0,7):'';if(m&&m!==cur){cur=m;out.push({k:'m:'+m,h:`<h2 class="dy-m" data-id="m:${esc(m)}">${esc(monthLabel(m))}</h2>`});}out.push(it);}
+  return out;}
+const qHtml=r=>r.h||(r.h=r.t==='n'?nCard(r.x).replace('class="nt','class="q-item nota nt'):dyCard(r.x,!!S.nf.fald&&S.nf.fald!=='~'));
+function qHead(){const h=$('#q-head');if(!h)return;const F=S.nf.fald;
+  const nn=F==='~'?S.notes.filter(n=>!n.fald).length:F?S.notes.filter(n=>n.fald===F).length:S.notes.length;
+  const np=F==='~'?S.diary.filter(x=>!x.cat).length:F?S.diary.filter(x=>x.cat===F).length:S.diary.length;
+  const c=F&&F!=='~'?(qCats().find(x=>x.n===F)||{}).c:'';h.style.setProperty('--c',cc(c||'var(--ink)'));
+  h.innerHTML=`<div><b>${esc(F==='~'?'Sparsi':F||'Tutti i quaderni')}</b><small>${nn} ${plural(nn,'nota','note')} · ${np} ${plural(np,'pagina','pagine')}${F==='~'?' · qui finiscono le note nuove se non scegli un quaderno':''}</small></div><button class="btn ghost sm" id="q-cm" type="button">${ico('tag')}Gestisci quaderni</button>`;}
+const QL={L:[],i:0,io:null,key:''};
+function renderQuaderni(){
+  const g=$('#q-list');if(!g)return;const f=S.nf.f;
+  $$('#n-filter button').forEach(b=>{const on=b.dataset.v===f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  const pn=S.notes.filter(n=>n.pin).length;
+  $('#n-sum').innerHTML=S.notes.length||S.diary.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')} e ${S.diary.length} ${plural(S.diary.length,'pagina','pagine')}${pn?`; ${pn} ${plural(pn,'nota fissata','note fissate')} anche in Oggi`:''}. Si salvano da sole mentre scrivi.`:'Appunti, liste e pagine di quello che impari, divisi per quaderni. Si salvano da sole.';
   $('#dy-tagf').innerHTML=S.df.tag?`<button class="tag on" type="button" data-untag>#${esc(S.df.tag)} ×</button>`:'';
-  if(!S.ready)return;
-  const list=dFiltered();const g=$('#dy-list');
-  if(!list.length){g.innerHTML=all.length?`<div class="empty">${emptyBot('search')}<b>Nessun appunto trovato</b>Cambia categoria o ricerca.</div>`:`<div class="empty">${emptyBot('book')}<b>Il diario è vuoto</b>Scrivi la prima cosa che hai imparato oggi.<button class="btn pri sm" type="button" data-empty="diary">Nuovo appunto</button></div>`;return;}
-  let cur='';const parts=[];
-  const pins=list.filter(x=>x.pin),rest=list.filter(x=>!x.pin);
-  pins.forEach((x,i)=>parts.push((i?'':`<h2 class="dy-m">Fissati</h2>`)+dyCard(x)));
-  for(const x of rest){const m=String(x.date||'').slice(0,7);let h='';if(m&&m!==cur){cur=m;h=`<h2 class="dy-m">${esc(monthLabel(m))}</h2>`;}parts.push(h+dyCard(x));}
-  /* giro 17: si disegnano i primi 12 appunti, gli altri arrivano a blocchi di 12 quando ti avvicini alla fine (1500 px prima):
-     aprire il Diary non costruisce più decine di appunti lunghi che non vedi */
-  DYL.parts=parts;DYL.i=Math.min(parts.length,12);g.innerHTML=parts.slice(0,DYL.i).join('');dySent();
+  if($('#q-stats').open)dyStats();
+  if(!S.ready)return;nShelf();qHead();
+  if(f==='leggi'&&LOCAL){QL.key='';QL.L=[];QL.i=0;if(QL.io)QL.io.disconnect();g.classList.add('ltw');g.dataset.mk='';return renderLetture(g);}g.classList.remove('ltw');
+  const rows=qRows(qItems()),key=[S.nf.fald,f,S.nf.q,S.df.tag].join('\u0001'),keep=key===QL.key?QL.i:0;QL.key=key;
+  if(!rows.length){QL.L=[];QL.i=0;if(QL.io)QL.io.disconnect();g.dataset.mk='';const any=S.notes.length||S.diary.length,flt=S.nf.q||S.df.tag||f!=='tutte';
+    g.innerHTML=!any?`<div class="empty">${emptyBot('note')}<b>I quaderni sono vuoti</b>Scrivi una nota, una lista o una pagina.<button class="btn pri sm" type="button" data-qplus>Nuova</button></div>`
+      :flt?`<div class="empty">${emptyBot('search')}<b>Niente trovato</b>Cambia filtro o ricerca.</div>`
+      :`<div class="empty">${emptyBot('note')}<b>Quaderno vuoto</b>Una nota entra qui solo se la crei da questo quaderno.<button class="btn pri sm" type="button" data-qplus>Scrivi qui</button></div>`;return;}
+  /* si disegnano le prime 14 righe (o quante ne vedevi già, se è cambiato solo un dato): le altre arrivano a blocchi scorrendo */
+  QL.L=rows;QL.i=Math.min(rows.length,Math.max(14,keep));
+  morphList(g,rows.slice(0,QL.i).map(r=>({k:r.k,h:qHtml(r)})));qSent();
 }
-const DYL={parts:[],i:0,io:null};
-function dyMore(n){if(DYL.i>=DYL.parts.length)return false;const e=Math.min(DYL.parts.length,DYL.i+n),s=$('#dy-more');const h=DYL.parts.slice(DYL.i,e).join('');DYL.i=e;
-  if(s)s.insertAdjacentHTML('beforebegin',h);else $('#dy-list').insertAdjacentHTML('beforeend',h);dySent();return true;}
+function qMore(n){if(QL.i>=QL.L.length)return false;const g=$('#q-list'),s=$('#q-more'),e=Math.min(QL.L.length,QL.i+n),tpl=document.createElement('template');
+  for(const r of QL.L.slice(QL.i,e)){const h=qHtml(r);tpl.innerHTML=h;const el=tpl.content.firstElementChild;if(!el)continue;el._h=h;g.insertBefore(el,s&&s.parentNode===g?s:null);}
+  QL.i=e;qSent();return true;}
 /* per tornare a un punto lontano (scorrimento ricordato): aggiunge blocchi finché la pagina è abbastanza lunga */
-function dyFill(y){let k=0;while(k++<40&&document.documentElement.scrollHeight<y+innerHeight*2&&dyMore(12));}
-function dySent(){const g=$('#dy-list');let s=$('#dy-more');if(DYL.i>=DYL.parts.length){if(s)s.remove();return;}
-  if(!s){s=document.createElement('div');s.id='dy-more';s.className='dy-more';s.setAttribute('aria-hidden','true');}g.append(s);
-  if(!('IntersectionObserver' in window)){dyMore(DYL.parts.length);return;}
-  if(!DYL.io)DYL.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))dyMore(12);},{rootMargin:'1500px 0px'});DYL.io.disconnect();DYL.io.observe(s);}
-$('#dy-cats').addEventListener('click',e=>{if(e.target.closest('#dy-cm')){catManager('dcats');return;}const b=e.target.closest('[data-dc]');if(!b)return;S.df.cat=b.dataset.dc;renderDiary();});
-$('#dy-q').addEventListener('input',e=>{S.df.q=e.target.value.trim();afterTyping(e,()=>renderDiary());});
-$('#dy-tagf').addEventListener('click',e=>{if(e.target.closest('[data-untag]')){S.df.tag='';renderDiary();}});
-$('#dy-list').addEventListener('click',e=>{
-  const t=e.target.closest('[data-tag]');if(t){e.stopPropagation();S.df.tag=t.dataset.tag;renderDiary();scrollTo(0,0);return;}
+function qFill(y){let k=0;while(k++<40&&document.documentElement.scrollHeight<y+innerHeight*2&&qMore(14));}
+function qSent(){const g=$('#q-list');let s=$('#q-more');if(QL.i>=QL.L.length){if(s)s.remove();if(QL.io)QL.io.disconnect();return;}
+  if(!s){s=document.createElement('div');s.id='q-more';s.className='dy-more';s.setAttribute('aria-hidden','true');}g.append(s);
+  if(!('IntersectionObserver' in window)){qMore(QL.L.length);return;}
+  if(!QL.io)QL.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))qMore(14);},{rootMargin:'1500px 0px'});QL.io.disconnect();QL.io.observe(s);}
+/* «+»: nota, lista o pagina nel quaderno aperto (dal Menu: Sparsi). qNew/qMove arrivano dal lavoro sui moduli; finché mancano uso i moduli di prima */
+function qPlus(menu){const F=menu?'':S.nf.fald&&S.nf.fald!=='~'?S.nf.fald:'';
+  const mk=k=>{if(typeof qNew==='function')return qNew(k,F);if(k==='pagina')return diaryModal(null);const o=S.nf.fald;if(menu)S.nf.fald='';try{noteModal(null,k==='lista'?'lista':undefined);}finally{S.nf.fald=o;}};
+  openModal(`<div class="mh"><h2>${F?'Nuova in «'+esc(F)+'»':'Nuova'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <div class="quick">
+    <button style="--c:var(--nt)" data-qk="testo" type="button">${ico('note')}Nota<span>Un appunto veloce</span></button>
+    <button style="--c:var(--nt)" data-qk="lista" type="button">${ico('note')}Lista<span>Spesa, cose da comprare…</span></button>
+    <button style="--c:var(--dy)" data-qk="pagina" type="button">${ico('book')}Pagina<span>Una cosa imparata al lavoro</span></button>
+  </div>`);
+  DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-qk]');if(!b)return;closeModal();mk(b.dataset.qk);});}
+$('#q-new').onclick=()=>qPlus();
+$('#q-head').addEventListener('click',e=>{if(e.target.closest('#q-cm'))catManager('dcats');});
+$('#q-stats').open=lsGet('capri-q-stats')==='1';
+$('#q-stats').addEventListener('toggle',()=>{const o=$('#q-stats').open;lsSet('capri-q-stats',o?'1':'');if(o)dyStats();});
+$('#dy-tagf').addEventListener('click',e=>{if(e.target.closest('[data-untag]')){S.df.tag='';renderQuaderni();}});
+$('#q-list').addEventListener('click',e=>{
+  if(e.target.closest('[data-qplus]')){qPlus();return;}
+  if(e.target.closest('[data-nid]')){onNoteClick(e);return;}
+  const t=e.target.closest('[data-tag]');if(t){e.stopPropagation();S.df.tag=t.dataset.tag;renderQuaderni();scrollTo(0,0);return;}
   if(e.target.closest('a'))return;
   const c=e.target.closest('[data-did]');if(!c)return;const x=S.diary.find(y=>y.id===c.dataset.did);if(x)diaryModal(x);
 });
-$('#dy-list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.did){const x=S.diary.find(y=>y.id===e.target.dataset.did);if(x)diaryModal(x);}});
+$('#q-list').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const d=e.target.dataset||{};
+  if(d.nid){const n=S.notes.find(x=>x.id===d.nid);if(n)noteModal(n);}else if(d.did){const x=S.diary.find(y=>y.id===d.did);if(x)diaryModal(x);}});
 /* esporta il Diary (quello che vedi, con i filtri) in un file Markdown */
 function diaryExport(){const L=dFiltered().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));if(!L.length){toast('Niente da esportare','err');return;}
-  const txt=`# Diary\n\nEsportato il ${fmtDate(Date.now())} · ${L.length} ${plural(L.length,'appunto','appunti')}\n\n`+L.map(x=>`## ${x.title||'Appunto'}\n\n_${fmtDate(x.date)}${x.cat?' · '+x.cat:''}${(x.tags||[]).length?' · '+x.tags.map(t=>'#'+t).join(' '):''}_\n\n${x.body||''}\n`).join('\n---\n\n');
+  const txt=`# ${S.nf.fald&&S.nf.fald!=='~'?S.nf.fald:'Diary'}\n\nEsportato il ${fmtDate(Date.now())} · ${L.length} ${plural(L.length,'appunto','appunti')}\n\n`+L.map(x=>`## ${x.title||'Appunto'}\n\n_${fmtDate(x.date)}${x.cat?' · '+x.cat:''}${(x.tags||[]).length?' · '+x.tags.map(t=>'#'+t).join(' '):''}_\n\n${x.body||''}\n`).join('\n---\n\n');
   saveBlob(`diary-${isoDay()}.md`,new Blob([txt],{type:'text/markdown;charset=utf-8'}));toast('Diary esportato','ok');}
 $('#dy-exp').onclick=()=>diaryExport();
-$('#dy-new').onclick=()=>diaryModal(null);
 function diaryModal(x){
   const isNew=!x;
   const d=x?clone(x):{id:uid(),title:'',body:'',cat:(c=>c&&cfg().dcats.some(y=>y.n===c)?c:'')(lsGet('capri-dy-cat')),tags:[],date:isoDay(),pin:false,created:Date.now()}; /* 16 dic: nuovo appunto con l'ultima macrocategoria usata */
@@ -3814,12 +3847,14 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
       <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
-const VIEWS=['home','oggi','ticket','diary','note','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
 function route(){
   let hh=location.hash.slice(1);
   const qs=/(^|[?&])casuale\b/.test(location.search);
   if(hh==='casuale'||hh==='musica-casuale'||qs){hh='musica';try{history.replaceState(null,'',location.pathname+'#musica');}catch(e){}muAutoShuffle();}
+  /* 16 dic: Note e Diary sono i Quaderni. I vecchi indirizzi (notifiche, iPhone, segnalibri) portano lì; #diary apre «Tutte» */
+  if(hh==='note'||hh==='diary'){if(hh==='diary'){S.nf.fald='';S.nf.f='tutte';S.df.tag='';S.qDirty=true;}hh='quaderni';try{history.replaceState(null,'',location.pathname+location.search+'#quaderni');}catch(e){}}
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
   if(!hh||hh==='capri'||hh==='menu')v='home'; // 16 dic: all'apertura il Menu chiede dove andare
@@ -3840,10 +3875,10 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&(k==='oggi'?Date.now()-LAZY[k].at<60e3:isoDay(new Date(LAZY[k].at))===isoDay()); // 16 dic: Note e Diary non hanno orari: si ridisegnano solo se cambia qualcosa o il giorno
-  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();
+  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
-  const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='diary'&&sy)dyFill(sy);scrollTo(0,sy);};
+  const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='quaderni'&&sy)qFill(sy);scrollTo(0,sy);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
   if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{const t=document.startViewTransition(swap);/* cambi di sezione ravvicinati: la transizione saltata non è un errore */t.ready.catch(()=>{});t.finished.catch(()=>{});}catch(e){swap();}}else swap();
 }
@@ -3908,23 +3943,23 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(
 /* le sezioni nascoste non si ridisegnano a ogni modifica: si segnano «da rifare» e si aggiornano quando le apri (meno lavoro = niente scatti) */
 const LAZY={};
 {const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(S.view&&S.view!==v){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;LAZY[v].at=Date.now();return f.apply(this,arguments);};};
-  renderTickets=wrap('ticket',renderTickets);renderOggi=wrap('oggi',renderOggi);renderNotes=wrap('note',renderNotes);renderDiary=wrap('diary',renderDiary);}
+  renderTickets=wrap('ticket',renderTickets);renderOggi=wrap('oggi',renderOggi);renderQuaderni=wrap('quaderni',renderQuaderni);} /* renderNotes e renderDiary chiamano renderQuaderni */
 /* 16 dic: quando il telefono è libero preparo le sezioni nascoste rimaste «da rifare», una per volta: entrandoci sono già pronte.
    requestIdleCallback dove c'è (Chrome, Android), altrimenti un piccolo ritardo (Safari). Mai durante un trascinamento o con una finestra aperta. */
 const idle=(fn,t)=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:t}):setTimeout(()=>fn({timeRemaining:()=>16}),Math.min(t,400));
 let WARM_T=0;
-function warmViews(){clearTimeout(WARM_T);WARM_T=setTimeout(()=>{const step=()=>{if(!S.ready)return;const v=['oggi','ticket','note','diary'].find(k=>LAZY[k]&&LAZY[k].dirty&&S.view!==k);if(!v)return;
+function warmViews(){clearTimeout(WARM_T);WARM_T=setTimeout(()=>{const step=()=>{if(!S.ready)return;const v=['oggi','ticket','quaderni'].find(k=>LAZY[k]&&LAZY[k].dirty&&S.view!==k);if(!v)return;
     idle(dl=>{if(!LAZY[v].dirty||S.view===v||!OV.hidden){if(LAZY[v].dirty)warmViews();return;}if(dl.timeRemaining&&dl.timeRemaining()<6&&!dl.didTimeout){step();return;}
       try{LAZY[v].dirty=false;LAZY[v].at=Date.now();LAZY[v].f();}catch(e){LAZY[v].dirty=true;}step();},3000);};step();},1200);} /* chiamo la funzione vera (f), non quella «rimandata»: S.view resta quello reale, quindi niente suggerimenti a schermo per sezioni nascoste */
 /* scorciatoie da tastiera (computer) */
 document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(!S.ready)return;
   const k=e.key;const go=h=>{e.preventDefault();location.hash=h;};
-  if(k==='0')go('#home');else if(k==='1')go('#oggi');else if(k==='2')go('#ticket');else if(k==='3')go('#diary');else if(k==='4')go('#note');else if(k==='5')go('#musica');else if(k==='6')go('#calendario');
+  if(k==='0')go('#home');else if(k==='1')go('#oggi');else if(k==='2')go('#ticket');else if(k==='3')go('#quaderni');else if(k==='4')go('#libri');else if(k==='5')go('#musica');else if(k==='6')go('#calendario');
   else if((k==='n'||k==='N')&&e.shiftKey){e.preventDefault();noteModal(null);}else if(k==='n'||k==='N'){e.preventDefault();ticketModal(null);}
   else if(k==='e'||k==='E'){e.preventDefault();eventModal(null);}else if(k==='d'||k==='D'){e.preventDefault();diaryModal(null);}else if(k==='/'){e.preventDefault();findModal();}
   else if(k==='a'||k==='A'){e.preventDefault();$('#add-btn').click();}
   else if(k===' '&&MU.qi>=0&&AU.src){e.preventDefault();mToggle();}else if(k==='ArrowRight'&&e.shiftKey&&MU.qi>=0){mNext();}else if(k==='ArrowLeft'&&e.shiftKey&&MU.qi>=0){mPrev();}
-  else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kbs">${[['0','Menu iniziale'],['1 … 6','Oggi, Ticket, Diary, Note, Musica, Calendario'],['N','Nuovo ticket'],['Shift N','Nuova nota'],['E','Nuovo appuntamento'],['D','Nuovo appunto nel Diary'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
+  else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kbs">${[['0','Menu iniziale'],['1 … 6','Oggi, Ticket, Quaderni, Libri, Musica, Calendario'],['N','Nuovo ticket'],['Shift N','Nuova nota'],['E','Nuovo appuntamento'],['D','Nuova pagina nei Quaderni'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
 /* trascina in giù per aggiornare (telefono) */
 (function(){let y0=null,dy=0,el=null;const can=()=>(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)&&OV.hidden&&scrollY<=0&&$('#mpf').hidden&&!document.body.classList.contains('lock');
   addEventListener('touchstart',e=>{if(!can()||e.touches.length>1||e.target.closest('.mpf-in,input,textarea,.mu-list .mr.sw,.swr'))return;y0=e.touches[0].clientY;dy=0;},{passive:true});
@@ -4000,9 +4035,9 @@ $('#g-mfa-out').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}await a
 async function start(session){
   UID=session.user.id;EMAIL=session.user.email||'';gate.hidden=true;setSync('Caricamento…','warn');
   try{await loadAll();syncState();}
-  catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderNotes();renderDiary();return;}
+  catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderQuaderni();return;}
   $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
-  S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
