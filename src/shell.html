@@ -2724,6 +2724,57 @@ body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
 #c-day .rowi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:center}
 #c-day .rowi .dot{grid-row:1/3}
 #c-day .rowi .s{white-space:normal;font-size:12.5px}
+/* ================= CORNICE (16 dic, grafica): menu iniziale a vignette, barra delle sezioni, nuvolette, luna ================= */
+/* menu iniziale: la vignetta grande ha retino in alto a destra, periferia a matita in basso e il sole (di notte una falce di luna) a china */
+.hm-top{isolation:isolate;background:var(--city) left bottom/auto 56px repeat-x,var(--p1)}
+.hm-top::before{z-index:-1;border:2px solid var(--ink);opacity:1}
+.hm-top::after{content:"";position:absolute;inset:0 0 0 auto;width:65%;z-index:-2;pointer-events:none;background:var(--tone-i) 0 0/6px 6px;opacity:.8;
+  -webkit-mask-image:radial-gradient(120% 100% at 100% 0,#000 0,rgba(0,0,0,.45) 30%,transparent 65%);mask-image:radial-gradient(120% 100% at 100% 0,#000 0,rgba(0,0,0,.45) 30%,transparent 65%)}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]) .hm-top::before{background:radial-gradient(circle 74px at 74% 26%,var(--p1) 0 72px,var(--ink) 72px 74px,transparent 74.5px),var(--py)}}
+:root[data-th=d] .hm-top::before{background:radial-gradient(circle 74px at 74% 26%,var(--p1) 0 72px,var(--ink) 72px 74px,transparent 74.5px),var(--py)}
+.hm-top h1{text-wrap:balance}
+.hm-q{display:inline-block;margin:10px 0 16px;padding:3px 10px;border:1.5px solid var(--ink);border-radius:2px;background:var(--p1);font:italic 400 16.5px/1.35 var(--serif);color:var(--ink2)}
+.hm-find{border-width:2px;box-shadow:2px 2px 0 var(--ink);transition:transform .08s,box-shadow .08s,background-color .15s}
+.hm-find:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+@media (hover:hover){.hm-find:hover{background:var(--tone-i) 0 0/5px 5px,var(--p1);color:var(--ink2)}}
+/* riquadri = vignette: retino che sfuma dall'angolo, cerchio giallo ripassato a china, ombra piena quando ci passi sopra */
+.hm-t{isolation:isolate;transition:transform .15s var(--ease,ease),box-shadow .15s}
+.hm-t::before{content:"";position:absolute;inset:auto 0 0 auto;width:70%;height:75%;z-index:-1;pointer-events:none;background:var(--tone-i) 0 0/5px 5px;opacity:.55;
+  -webkit-mask-image:radial-gradient(100% 100% at 100% 100%,#000,transparent 70%);mask-image:radial-gradient(100% 100% at 100% 100%,#000,transparent 70%)}
+.hm-i{border:1.5px solid var(--ink);color:var(--py-on)}
+.hm-t b{letter-spacing:-.01em}
+@media (hover:hover){.hm-t:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}}
+.hm-t em{border:1.5px solid var(--ink)}
+.hm-t em.bad{background:var(--pr4);color:var(--pro4)}
+/* stato «hot»: giallo pieno con retino a china, la vignetta si stacca dalla pagina */
+.hm-t.hot{color:var(--py-on);box-shadow:4px 4px 0 var(--ink)}
+.hm-t.hot::before{width:100%;height:100%;opacity:1;background:radial-gradient(color-mix(in srgb,var(--py-on) 30%,transparent) 1px,transparent 1.35px) 0 0/5px 5px}
+.hm-t.hot small{color:color-mix(in srgb,var(--py-on) 82%,transparent)}
+.hm-t.hot .hm-i{background:var(--py-on);color:var(--py);border-color:var(--py-on)}
+.hm-t.hot b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.hm-foot{font:italic 13.5px/1.4 var(--serif)}
+/* barra delle sezioni: la pillola gialla ha il bordo a china vero (resta anche in modalità leggera, che toglie le ombre) */
+.nav-pill{box-shadow:none;border:1.5px solid var(--ink)}
+.nav a.on{font-weight:800}
+@media (hover:hover){.nav a:not(.on):hover{background:var(--tone-i) 0 0/4px 4px,transparent;border-radius:4px}}
+/* barra in alto: doppia riga a china e matita, come il bordo di una tavola */
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:1px;background:var(--ink);opacity:.3;pointer-events:none}
+/* niente glitch al passaggio sulla luna (era un resto del vecchio tema neon): si inclina appena */
+.brand svg{transition:transform .4s var(--ease,ease)}
+.brand:hover svg{animation:none!important;transform:rotate(-14deg)}
+body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
+/* indicatore di sincronizzazione: pallino ripassato a china, fermo quando va tutto bene, pulsa solo mentre lavora */
+.sync::before{box-sizing:border-box;width:10px;height:10px;border:1.5px solid var(--ink)}
+.sync.ok::before{animation:none}
+.sync.busy::before{animation:pulse 1.4s ease-in-out infinite}
+/* nuvolette: banda gialla col bordo (non col gradiente, che la modalità leggera toglie), pulsante d'azione giallo; in alto la punta guarda su */
+.toast.ok{background:var(--p1);border-left:8px solid var(--py)}
+.toast.err{border-left-width:8px}
+.toast-act{background:var(--py);color:var(--py-on);border:1.5px solid var(--ink);border-radius:var(--wob-s)}
+@media (max-width:700px){body.lock .toast::after{bottom:auto;top:-8px;transform:rotate(225deg) skew(8deg,8deg)}}
+/* menu ⋯: titolo con l'evidenziatore, voci con il retino al passaggio */
+.dlg:has(.menu) .mh h2{background:linear-gradient(transparent 64%,color-mix(in oklab,var(--py) 78%,transparent) 64%,color-mix(in oklab,var(--py) 78%,transparent) 92%,transparent 92%);padding:0 .08em}
+@media (hover:hover){.menu .btn:hover{background:var(--tone-i) 0 0/5px 5px,var(--p1)}}
 </style>
 </head>
 <body data-v="oggi">
