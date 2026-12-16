@@ -5,7 +5,7 @@ La copia su GitHub Pages (https://nicocoding06.github.io/Capri/, ramo `main`) us
 I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttura, regole e decisioni. Tieni questo file corto.
 
 ## Regole fisse (decisioni di Nico)
-- Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `#f0c229`.
+- Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
   Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
 - Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte: nuvoletta malinconica originale a matita, **senza nome**
   (`sb-art`, fluttua `sbBob`, goccia `.nv-drop`). Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
@@ -46,6 +46,7 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
   Variabili per le prove: `CAPRI_YT_NOUPD`, `CAPRI_YT_STALL`, `CAPRI_PUB_PROVA` + `CAPRI_TAILSCALE` (finto tailscale), `CAPRI_UPD_PROVA`, `CAPRI_CASA_PROVA`, `CAPRI_HOMEIP`.
 
 ## Sezioni (nomi chiave nel codice)
+- Menu iniziale `#home` (`renderHome`): si apre senza hash e dall'app installata (`start_url`); la luna e il primo pulsante della barra ci tornano.
 - Oggi, Ticket (scrittura veloce `parseQuick` = copia in `server/quick.mjs`, tenerle uguali), Diary, Note (+ «Da leggere»), Calendario, Cestino.
 - Diary: il server importa `docs/diario/` («Sviluppo Capri») e `docs/manuali/` («Manuale networking», capitoli 01-27 in ordine) con `devDiary`/`DIARY_SRC`;
   appunti di Capri (`dev`/`man`) fuori dalle statistiche (`dAuto`). `md()` sa fare tabelle (`\|` = barra in cella), riquadri `> [!nota|attenzione|consiglio|esempio]`,
@@ -67,6 +68,8 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 ## Grafica e fluidità
 - Tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
   (tranne le priorità). Nuove icone: disegnale pulite e passale a `tools/matita.py`.
+- Fluidità: sezioni nascoste preparate a telefono libero (`warmViews`), `md`/`rtOk` con memoria, animazione d'ingresso solo sui primi 8 elementi,
+  service worker con rete prima ma copia salvata dopo 2,5 s, libreria musicale compressa in `proxyMusic`.
 - Animazioni continue solo con `transform`/`opacity`, mai dentro gli SVG. Niente `box-shadow` per cose che devono vedersi: la modalità leggera
   (`html.lite`) le toglie. La grana `--paper` sta su `body::before` fisso. Sotto 700 px pulsanti `ic-m` solo icona.
 - Deve funzionare su iPhone, telefono Android, PC e Thor, in chiaro e in scuro.

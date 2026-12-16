@@ -2,7 +2,7 @@
   "name": "Capri",
   "short_name": "Capri",
   "description": "Ticket, diary, note, libri, musica e Pomodoro: tutto il tuo Capri",
-  "start_url": "./#oggi",
+  "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ebe7de",

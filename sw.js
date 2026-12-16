@@ -20,19 +20,30 @@ self.addEventListener('fetch', function (e) {
   if (!same && !cdn) return;
   // Capri Server: dati, allegati, musica e aggiornamenti in tempo reale non passano mai dalla cache
   if (same && /^\/(api|musica-api|cal|rest)\//.test(u.pathname)) return;
-  e.respondWith(fetch(r).then(function (res) {
+  // 16 dic: rete prima, ma senza aspettare all'infinito. Se la rete non risponde entro 2,5 s (pagina) o 4 s (resto) e c'è una copia
+  // salvata, apro subito quella: con un collegamento lento Capri parte lo stesso. La rete intanto finisce e aggiorna la copia.
+  var net = fetch(r).then(function (res) {
     if (res && (res.ok || res.type === 'opaque')) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(r, copy); }).catch(function () {});
     }
     return res;
-  }).catch(function () {
+  });
+  var saved = function () {
     return caches.match(r, { ignoreSearch: same }).then(function (m) {
       if (m) return m;
-      if (r.mode === 'navigate') return caches.match(self.registration.scope).then(function (x) { return x || Response.error(); });
-      return Response.error();
+      if (r.mode === 'navigate') return caches.match(self.registration.scope);
+      return undefined;
+    });
+  };
+  e.respondWith(new Promise(function (ok) {
+    var done = false, fin = function (x) { if (!done) { done = true; ok(x); } };
+    var t = setTimeout(function () { saved().then(function (m) { if (m) fin(m); }); }, r.mode === 'navigate' ? 2500 : 4000);
+    net.then(function (res) { clearTimeout(t); fin(res); }, function () {
+      clearTimeout(t); saved().then(function (m) { fin(m || Response.error()); });
     });
   }));
+  e.waitUntil(net.then(function () {}, function () {}));
 });
 
 self.addEventListener('push', function (e) {

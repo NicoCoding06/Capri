@@ -92,7 +92,7 @@ const LOCAL=!!(window.CAPRI_CONFIG&&window.CAPRI_CONFIG.local); /* Capri Server 
 const CACHE={tickets:new Map(),wishlist:new Map(),sheets:new Map(),config:new Map(),spese:new Map(),abbonamenti:new Map(),note:new Map(),diary:new Map(),push:new Map(),pushkeys:new Map(),pushstate:new Map()};
 const SUBS={};
 const wq={},pend={};let pendN=0;
-function emit(coll){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));}
+function emit(coll){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));if(S.view==='home'&&typeof homeSoon==='function')homeSoon();if(typeof warmViews==='function')warmViews();}
 /* 11 dic: una modifica che non arriva al server per colpa della rete (tablet che si riavvia per l'aggiornamento, Tailscale che cade)
    non si perde più: resta in UNS (percorso → ultimi dati, o cancellazione) e si rimanda da sola appena il server risponde.
    Prima restava solo nella pagina e il ricaricamento dopo il ricollegamento (RESYNC) la cancellava. */
@@ -708,7 +708,8 @@ function rtText(h){const doc=new DOMParser().parseFromString('<div>'+String(h||'
     walk(c,ol);}};
   walk(doc.body.firstChild||doc.body,null);return o.replace(/​/g,'').replace(/\n{3,}/g,'\n\n').replace(/\n+$/,'');}
 const rtPlain=h=>rtText(h);
-const rtOk=n=>!!(n&&n.rt&&n.kind!=='lista'&&rtText(rtClean(n.rt)).replace(/\s/g,'')===String(n.body||'').replace(/\s/g,''));
+const RT_OK=new Map(); // 16 dic: il confronto testo/formattazione usava DOMParser per ogni nota a ogni disegno; ora lo ricordo
+const rtOk=n=>{if(!(n&&n.rt&&n.kind!=='lista'))return false;const k=n.rt+'\u0000'+(n.body||'');let v=RT_OK.get(k);if(v===undefined){v=rtText(rtClean(n.rt)).replace(/\s/g,'')===String(n.body||'').replace(/\s/g,'');if(RT_OK.size>500)RT_OK.clear();RT_OK.set(k,v);}return v;};
 function nCard(n,mini){
   const items=n.items||[],lista=n.kind==='lista',done=items.filter(i=>i.d).length,max=mini?4:12;
   return`<div class="nt" role="button" tabindex="0" data-nid="${esc(n.id)}" style="--c:${cc(esc(n.color||NCOL[0]))}"><h3>${esc(n.title||(lista?'Lista':'Nota'))}${n.pin?'<span class="pin" title="Fissata">●</span>':''}${(n.att||[]).length?`<span class="mic" title="${n.att.length} ${plural(n.att.length,'nota vocale','note vocali')}">🎙</span>`:''}</h3>
@@ -1588,6 +1589,33 @@ setTimeout(()=>{try{if(NATIVE||!isAndroid()||isStandalone()||localStorage.getIte
 
 /* ================= OGGI ================= */
 let OACT=[];
+/* 16 dic: Menu iniziale. All'apertura Capri chiede dove andare, come la schermata principale di un'app: un riquadro grande per sezione,
+   ognuno con l'informazione che serve prima di entrare. Il riquadro con qualcosa di urgente diventa tutto giallo. */
+let HOME_T=0;const homeSoon=()=>{clearTimeout(HOME_T);HOME_T=setTimeout(()=>{if(S.view==='home')renderHome();},250);};
+function renderHome(){const el=$('#h-main');if(!el)return;
+  const c=cfg();let name=(c.name||'').trim();if(!name&&EMAIL){name=EMAIL.split('@')[0].replace(/[._\d]+/g,' ').trim().split(' ')[0]||'';name=cap(name);}
+  const h=new Date().getHours(),greet=h<5?'Buonanotte':h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera',td=isoDay(),nowHM=new Date().toTimeString().slice(0,5);
+  const T=[];const add=(href,ico_,n,sub,extra={})=>T.push({href,ico:ico_,n,sub,...extra});
+  if(!S.ready){el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p></div><div class="hm-grid">${'<div class="hm-t skel"></div>'.repeat(8)}</div>`;return;}
+  const act=S.tickets.filter(t=>t.status!=='fatto'),late=act.filter(t=>t.due&&daysTo(t.due)<0).length,today=act.filter(t=>t.due===td).length;
+  const evs=evList().filter(e=>e.date>td||(e.date===td&&(!e.time||(e.end||e.time)>=nowHM))).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||'')));
+  const ne=evs[0],neToday=ne&&ne.date===td;
+  add('#oggi','home','Oggi',[today?`${today} ${plural(today,'ticket scade','ticket scadono')} oggi`:'',neToday?`${ne.time||''} ${ne.title}`.trim():''].filter(Boolean).join(' · ')||'Il riepilogo della giornata');
+  add('#ticket','ticket','Ticket',act.length?`${act.length} ${plural(act.length,'aperto','aperti')}${late?`, ${late} ${plural(late,'scaduto','scaduti')}`:''}`:'Niente da fare: goditela',{badge:late||'',bad:!!late,hot:late>0});
+  add('#calendario','cal','Calendario',ne?`${neToday?'Oggi':relDays(daysTo(ne.date)).replace(/^tra /,'Tra ')}: ${ne.title}${ne.time?' alle '+ne.time:''}`:'Nessun appuntamento in arrivo',{hot:!!(neToday&&ne.time&&ne.time>=nowHM&&(()=>{const [hh,mm]=ne.time.split(':').map(Number);const m=hh*60+mm-(new Date().getHours()*60+new Date().getMinutes());return m<=60;})())});
+  const pins=S.notes.filter(n=>n.pin).length;add('#note','note','Note',S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${pins?`, ${pins} ${plural(pins,'fissata','fissate')}`:''}`:'Scrivi la prima');
+  const dl=S.diary.filter(x=>!dAuto(x)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  {const n=dl?-daysTo(dl.date):0;add('#diary','book','Diary',dl?(n<=0?'Hai già scritto oggi':`Ultima pagina ${n===1?'ieri':n+' giorni fa'}`):'Com\'è andata oggi?');}
+  const bk=[...(CACHE.libri||new Map()).values()].filter(x=>x&&x.t&&(x.pct||0)<99).sort((a,b)=>(b.at||0)-(a.at||0))[0];
+  add('#libri','books','Libri',bk?`Stai leggendo «${bk.t}»${(bk.pct||0)>=1?' · '+Math.round(bk.pct)+'%':''}`:'La tua libreria');
+  const cur=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],play=cur&&AU.src&&!AU.paused;
+  add('#musica','music','Musica',cur?`${play?'▶ ':'⏸ '}${cur.t}${cur.a?' · '+cur.a:''}`:'Metti su qualcosa');
+  {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
+  el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>
+    <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
+    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<a class="hm-t${t.hot?' hot':''}" href="${t.href}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>`).join('')}</nav>
+    <p class="hm-foot">Tocca la luna in alto per tornare qui da ogni sezione.</p>`;
+  const f=$('#hm-find');if(f)f.onclick=()=>{const b=$('#find-btn');if(b)b.click();};}
 function renderOggi(){
   if(!S.ready)return;
   OACT=[];const A=fn=>{OACT.push(fn);return OACT.length-1;};
@@ -1910,7 +1938,11 @@ const MD_DRAW={
   campi(src){const R=src.split('\n').filter(l=>l.trim()).map(l=>{const[x,c]=mdCol(l);const m=x.match(/\s\|\s/);const i=m?m.index:-1;return{v:(i<0?x:x.slice(0,i)).trim(),d:i<0?'':x.slice(i+3).trim(),c:c||' mc-n'};});
     return`<div class="cp"><div class="cp-s">${R.map(r=>`<span class="cp-g${r.c}"><code>${esc(r.v)}</code></span>`).join('')}</div><ul class="cp-l">${R.filter(r=>r.d).map(r=>`<li><i class="${r.c.trim()}"></i><code>${esc(r.v)}</code> ${inl(esc(r.d))}</li>`).join('')}</ul></div>`;}
 };
-function md(t){
+/* 16 dic: md è una funzione pura (stesso testo → stesso HTML): tengo in memoria gli ultimi risultati.
+   Il Diary ridisegnava a ogni ingresso le anteprime di tutte le pagine, compresi tabelle e diagrammi dei manuali. */
+const MD_MEMO=new Map();
+function md(t){t=String(t||'');const k=MD_MEMO.get(t);if(k!==undefined)return k;const h=mdRaw(t);if(MD_MEMO.size>400)MD_MEMO.clear();MD_MEMO.set(t,h);return h;}
+function mdRaw(t){
   /* 15 dic: oltre a liste, titoli e codice, il Diary sa disegnare quello che serve a un manuale:
      «## » titolo di sezione, «### » sottotitolo, «> » riquadro (nota, attenzione), tabelle con «|» («\\|» = barra dentro una cella), «---» linea. Tutto passa da esc(). */
   return String(t||'').split('```').map((b,i)=>{
@@ -2831,7 +2863,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay}); /* per le prove automatiche */
+window.capriTest=()=>({LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
@@ -3662,7 +3694,7 @@ function ftChart(f){const W=[];for(let k=11;k>=0;k--){const w=ftWeek(f,-k);W.pus
 /* mappa delle ultime 12 settimane: righe = giorni della settimana, colonne = settimane */
 function ftHeat(f){const m=ftMonday();m.setDate(m.getDate()-7*11);const oggi=ftDay();let h='<div class="ft-heat" role="img" aria-label="Giorni di allenamento delle ultime 12 settimane">';
   for(let c=0;c<12;c++){for(let r=0;r<7;r++){const x=new Date(m);x.setDate(m.getDate()+c*7+r);const d=ftDay(x),fut=d>oggi,on=f.log[d]&&f.log[d].ok,run=(f.corsa[d]||[]).length,pre=d<f.start&&!on&&!run;
-    h+=`<i class="${fut?'fut':on?'on':pre?'pre':'miss'}${run?' run':''}${d===oggi?' today':''}" title="${x.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}${on?' · allenato':''}${run?' · corsa':''}"></i>`;}}
+    h+=`<i class="${fut?'fut':on?'on':pre?'pre':'miss'}${run?' run':''}${d===oggi?' today':''}" title="${DAYF.format(x)}${on?' · allenato':''}${run?' · corsa':''}"></i>`;}}
   return h+'</div><div class="ft-heat-d"><span>lun</span><span>mer</span><span>ven</span><span>dom</span></div>';}
 function ftMissText(f){const oggi=ftDay(),w=ftWeek(f),passati=w.days.filter(d=>d<oggi&&d>=f.start),fatti=passati.filter(d=>f.log[d]&&f.log[d].ok).length,rest=w.days.filter(d=>d>=oggi).length,serve=Math.max(0,f.giorni-w.allen);
   if(!serve)return `Settimana completa: ${w.allen} allenamenti su ${f.giorni}.`;
@@ -3731,7 +3763,7 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
       <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
-const VIEWS=['oggi','ticket','diary','note','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+const VIEWS=['home','oggi','ticket','diary','note','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
 function route(){
   let hh=location.hash.slice(1);
@@ -3739,12 +3771,13 @@ function route(){
   if(hh==='casuale'||hh==='musica-casuale'||qs){hh='musica';try{history.replaceState(null,'',location.pathname+'#musica');}catch(e){}muAutoShuffle();}
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
-  if(!hh||hh==='capri'||hh==='mascotte'||hh==='voce'||hh==='assistente')v='oggi'; // l'assistente è stato tolto (8 dic): si parte da Oggi
+  if(!hh||hh==='capri'||hh==='menu')v='home'; // 16 dic: all'apertura il Menu chiede dove andare
+  else if(hh==='mascotte'||hh==='voce'||hh==='assistente')v='oggi'; // l'assistente è stato tolto (8 dic)
   if(hh==='sotto'){v='libri';setTimeout(()=>{if(S.ready)duoOpen();},0);}
   else if(DUO.el)duoClose();
   if(BC.el&&hh!=='bacheca'&&hh!=='focus')bachecaClose();
   if(hh==='bacheca'||hh==='focus'){v=S.view&&VIEWS.includes(S.view)?S.view:'oggi';setTimeout(bachecaOpen,0);}
-  if(!VIEWS.includes(v))v='oggi';
+  if(!VIEWS.includes(v))v='home';
   const prevV=document.body.dataset.pv,vt=!!prevV&&prevV!==v&&S.ready&&fxVT();
   if(prevV&&prevV!==v)SCR[prevV]={y:scrollY,at:Date.now()}; /* ricordo dove eri arrivato nella sezione che lasci */
   if(prevV&&prevV!==v)for(const k in HINTS){const t=HINTS[k];if(t&&t.isConnected)t.remove();} /* i suggerimenti valgono per la sezione che lasci */
@@ -3755,8 +3788,8 @@ function route(){
   document.body.dataset.pv=v;if(prevV!==v&&!vt){const el=$('#v-'+v);el.classList.add('enter'); /* la sezione era nascosta: l'animazione d'ingresso riparte da sola, senza forzare un'impaginazione (void offsetWidth costava ~10 ms) */clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
-  const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&Date.now()-LAZY[k].at<60e3;
-  if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();
+  const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&(k==='oggi'?Date.now()-LAZY[k].at<60e3:isoDay(new Date(LAZY[k].at))===isoDay()); // 16 dic: Note e Diary non hanno orari: si ridisegnano solo se cambia qualcosa o il giorno
+  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='note'){if(!fresh('note'))renderNotes();}else if(v==='diary'){if(!fresh('diary'))renderDiary();}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='diary'&&sy)dyFill(sy);scrollTo(0,sy);};
@@ -3825,10 +3858,17 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(
 const LAZY={};
 {const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(S.view&&S.view!==v){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;LAZY[v].at=Date.now();return f.apply(this,arguments);};};
   renderTickets=wrap('ticket',renderTickets);renderOggi=wrap('oggi',renderOggi);renderNotes=wrap('note',renderNotes);renderDiary=wrap('diary',renderDiary);}
+/* 16 dic: quando il telefono è libero preparo le sezioni nascoste rimaste «da rifare», una per volta: entrandoci sono già pronte.
+   requestIdleCallback dove c'è (Chrome, Android), altrimenti un piccolo ritardo (Safari). Mai durante un trascinamento o con una finestra aperta. */
+const idle=(fn,t)=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:t}):setTimeout(()=>fn({timeRemaining:()=>16}),Math.min(t,400));
+let WARM_T=0;
+function warmViews(){clearTimeout(WARM_T);WARM_T=setTimeout(()=>{const step=()=>{if(!S.ready)return;const v=['oggi','ticket','note','diary'].find(k=>LAZY[k]&&LAZY[k].dirty&&S.view!==k);if(!v)return;
+    idle(dl=>{if(!LAZY[v].dirty||S.view===v||!OV.hidden){if(LAZY[v].dirty)warmViews();return;}if(dl.timeRemaining&&dl.timeRemaining()<6&&!dl.didTimeout){step();return;}
+      try{LAZY[v].dirty=false;LAZY[v].at=Date.now();LAZY[v].f();}catch(e){LAZY[v].dirty=true;}step();},3000);};step();},1200);} /* chiamo la funzione vera (f), non quella «rimandata»: S.view resta quello reale, quindi niente suggerimenti a schermo per sezioni nascoste */
 /* scorciatoie da tastiera (computer) */
 document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(!S.ready)return;
   const k=e.key;const go=h=>{e.preventDefault();location.hash=h;};
-  if(k==='1')go('#oggi');else if(k==='2')go('#ticket');else if(k==='3')go('#diary');else if(k==='4')go('#note');else if(k==='5')go('#musica');else if(k==='6')go('#calendario');
+  if(k==='0')go('#home');else if(k==='1')go('#oggi');else if(k==='2')go('#ticket');else if(k==='3')go('#diary');else if(k==='4')go('#note');else if(k==='5')go('#musica');else if(k==='6')go('#calendario');
   else if(k==='n'||k==='N'){e.preventDefault();ticketModal(null);}else if(k==='/'){e.preventDefault();findModal();}
   else if(k==='a'||k==='A'){e.preventDefault();$('#add-btn').click();}
   else if(k===' '&&MU.qi>=0&&AU.src){e.preventDefault();mToggle();}else if(k==='ArrowRight'&&e.shiftKey&&MU.qi>=0){mNext();}else if(k==='ArrowLeft'&&e.shiftKey&&MU.qi>=0){mPrev();}
@@ -3910,7 +3950,7 @@ async function start(session){
   try{await loadAll();syncState();}
   catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderNotes();renderDiary();return;}
   $('#errbar').hidden=true;
-  S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}

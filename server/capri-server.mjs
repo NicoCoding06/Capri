@@ -401,6 +401,13 @@ function proxyMusic(req, res, rest) {
   const up = http.request({ host: '127.0.0.1', port: MUSIC_PORT, path: rest, method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: h }, (r) => {
     const out = { ...SEC };
     for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'cache-control', 'etag', 'last-modified']) if (r.headers[k]) out[k] = r.headers[k];
+    // 16 dic: la libreria (JSON con tutti i brani) viaggiava senza compressione: con qualche migliaio di brani sono centinaia di KB.
+    // Compressa (brotli veloce o gzip) pesa 6-10 volte meno: la musica si apre prima, soprattutto da fuori casa.
+    const z = r.statusCode === 200 && /^\/library\b/.test(rest) && req.method !== 'HEAD' ? enc(req) : '';
+    if (z) {
+      delete out['content-length']; out['content-encoding'] = z; out.vary = 'Accept-Encoding'; res.writeHead(200, out);
+      r.pipe(z === 'br' ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) : zlib.createGzip({ level: 5 })).pipe(res); return;
+    }
     res.writeHead(r.statusCode, out); r.pipe(res);
   });
   up.on('error', (e) => { log('⚠ Musica non raggiungibile:', e.code || e.message, rest.split('?')[0]); if (!res.headersSent) fail(res, 502, 'la musica non risponde'); else res.destroy(); });
