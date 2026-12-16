@@ -2815,6 +2815,216 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
 .nq small{font-size:12px;opacity:.75}
 .nq.on{transform:translateY(-4px);outline:2px solid var(--pyt);outline-offset:2px}
 .nq-h{font:700 17px/1.3 var(--serif);margin:18px 0 8px;color:var(--pyt)}
+/* ================= LAVORO (16 dic sera, grafica): Ticket, Calendario, Cestino, finestre e moduli =================
+   Idea: ogni scheda è una vignetta con il suo retino nell'angolo; dentro, niente scatole nelle scatole ma righe a matita
+   (tratteggi) come su un quaderno a margini. Etichette in corsivo come le didascalie, scadenze come timbri. */
+/* --- campi: incassati nella carta (un tono sotto il foglio), bordo a china quando li tocchi --- */
+:root{--fld:color-mix(in oklab,var(--p1) 45%,var(--bg));--pyt2:color-mix(in oklab,var(--pyt) 72%,var(--ink));--dim2:color-mix(in oklab,var(--dim) 38%,var(--mut))}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{background-color:var(--fld)}
+@media (hover:hover){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):hover,select:hover,textarea:hover{border-color:var(--ink2)}}
+input:focus,select:focus,textarea:focus{background-color:var(--p1)}
+::placeholder{color:var(--dim2);opacity:1}
+/* tendine tutte uguali (anche su Android e Windows): freccia disegnata con due triangoli a china */
+select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 19px) 52%,calc(100% - 14px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;text-overflow:ellipsis;cursor:pointer}
+select:not([multiple]):focus{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%)}
+/* etichette: didascalia in corsivo, più leggibile del grigio piccolo di prima */
+.form .f>span,.dlg .f>span{font:italic 600 14.5px/1.25 var(--serif);color:var(--ink2);letter-spacing:0}
+.f>span .mut{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px}
+.f>span .req{font:600 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;color:var(--pyt2);margin-left:6px}
+.form{row-gap:16px}
+/* scelte rapide (scadenza, ecc.): bottoncini a matita, retino al passaggio */
+.snz{gap:7px}
+.snz button{border:1.5px solid var(--line2);border-radius:var(--wob-s);background:var(--p1);color:var(--ink);min-height:36px;padding:0 13px;font-size:13.5px;transition:transform .08s,border-color .15s,background-color .15s}
+@media (hover:hover){.snz button:hover{border-color:var(--ink);background:var(--tone-i) 0 0/5px 5px,var(--p1);color:var(--ink)}}
+.snz button:active{transform:translate(1px,1px)}
+.snz button:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+/* pulsanti: stati più chiari (fuoco tratteggiato, pericolo che si tinge al passaggio) */
+.btn:focus-visible,.x:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+@media (hover:hover){.btn.danger:hover{background:color-mix(in oklab,var(--u4) 10%,var(--p1));border-color:var(--u4)}
+  .btn.ok:hover{background:color-mix(in oklab,var(--fn) 10%,var(--p1));border-color:var(--fn)}}
+.btn.ghost.danger{box-shadow:none;border-color:color-mix(in srgb,var(--u4) 55%,transparent)}
+/* --- finestre: intestazione con la doppia riga a china (come la barra in alto), piede tratteggiato --- */
+.x{border:1.5px solid var(--line2);border-radius:var(--wob-s);background:transparent;color:var(--ink);transition:border-color .15s,background-color .15s,transform .08s}
+@media (hover:hover){.x:hover{border-color:var(--ink);background:var(--tone-i) 0 0/4px 4px,transparent}}
+.x:active{transform:translate(1px,1px)}
+.dlg>.mh{position:relative;padding-bottom:14px;border-bottom:2px solid var(--ink);margin-bottom:20px}
+.dlg>.mh::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--ink);opacity:.28;pointer-events:none}
+.dlg>.mh>.mut{font:700 13px/1 var(--serif);color:var(--ink2);padding:5px 7px 4px;border:1.5px solid var(--line2);border-radius:var(--wob-s);font-variant-numeric:tabular-nums;flex:none}
+.mh h2{font-size:26px;line-height:1.15}
+.dlg>.mf{padding-top:16px;border-top:1.5px dashed var(--line2)}
+.dlg .sec{border-top:1.5px dashed var(--line2);padding-top:18px;margin-top:24px}
+.dlg .sec h3{font-size:19px;letter-spacing:-.01em}
+.dlg .sec .sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.dlg .sec{gap:10px}
+.subl:empty{display:none}
+@media (min-width:701px){.note-add{align-items:center}.note-add:has(textarea){align-items:flex-end}}
+@media (max-width:700px){.note-add:not(:has(textarea)){flex-direction:row;align-items:center}.note-add:not(:has(textarea)) input{flex:1 1 0;min-width:0}}
+/* passi del ticket: lista a righe tratteggiate, la × si vede bene solo quando serve */
+.dlg .sec .subl{margin:0;gap:0}
+.subl .cl-row{margin:0;padding:5px 0;border-bottom:1px dashed var(--line);grid-template-columns:24px 1fr 36px;column-gap:12px;cursor:pointer}
+.subl .cl-row span{font-size:15.5px}
+.subl .cl-row .btn{border-color:transparent;box-shadow:none;width:36px;padding:0;color:var(--mut)}
+@media (hover:hover){.subl .cl-row .btn:hover{border-color:var(--u4);color:var(--u4)}}
+.subl .cl-row:focus-within .btn{border-color:var(--line2)}
+.subq{background:color-mix(in srgb,var(--p1) 70%,transparent);border-style:dashed}
+.drop{border:1.5px dashed var(--line2);background:var(--tone-i) 0 0/7px 7px,transparent;color:var(--ink2);font:italic 14.5px/1.4 var(--serif);padding:18px}
+/* aggiornamenti del ticket: appunti a margine, non scatole */
+.notes{gap:4px}
+.notes li{background:transparent;border:0;border-left:3px solid var(--line2);border-radius:0;padding:6px 46px 8px 14px;font:16px/1.45 var(--serif);color:var(--ink)}
+.notes li:first-child{border-left-color:var(--ink)}
+.notes li time{font:600 12px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--mut);letter-spacing:.02em}
+.notes li.mut{border-left-style:dashed;font-style:italic;color:var(--mut)}
+.notes li button{top:4px;min-height:32px;width:32px;padding:0;box-shadow:none}
+/* modelli: chip a matita */
+.tpl-c{border-radius:999px}
+/* --- stati vuoti ed errori --- */
+.empty{border:1.5px dashed var(--line2);background:radial-gradient(color-mix(in srgb,var(--tone) 40%,transparent) 1px,transparent 1.35px) 0 0/7px 7px,transparent;padding:44px 20px 40px}
+.empty>b,.empty>.btn{position:relative}
+.empty b{font-size:21px;margin-bottom:6px}
+.empty-s{font:italic 16px/1.4 var(--serif);color:var(--mut)}
+.toast.err{color:var(--ink);background:color-mix(in oklab,var(--u4) 8%,var(--p1))}
+
+/* --- TICKET: la scheda --- */
+.tk{isolation:isolate;gap:12px;padding:18px 20px 16px 22px}
+.tk::after{content:"";position:absolute;top:0;right:0;width:58%;height:150px;z-index:-1;pointer-events:none;
+  background:radial-gradient(color-mix(in srgb,var(--u) 62%,transparent) 1px,transparent 1.4px) 0 0/6px 6px;opacity:.55;
+  -webkit-mask-image:radial-gradient(110% 100% at 100% 0,#000 0,rgba(0,0,0,.4) 34%,transparent 70%);mask-image:radial-gradient(110% 100% at 100% 0,#000 0,rgba(0,0,0,.4) 34%,transparent 70%)}
+.tk.u4::after{opacity:.85;height:180px}.tk.u3::after{opacity:.7}
+.tk.done::after{opacity:.25}
+.tk-h{align-items:flex-start;gap:12px}
+.tk-tags{gap:6px;padding-top:2px}
+.tk .st{background:color-mix(in srgb,var(--p1) 70%,transparent);font-weight:600;font-size:12.5px;padding:3px 10px}
+.tk .chip{border-radius:var(--wob-s);font-size:12.5px;padding:3px 9px}
+/* titolo: grande, a china, niente sottolineature (anche nei critici: bastano il colore e il timbro) */
+.tk h3{font-size:22px;line-height:1.2;letter-spacing:-.012em;text-wrap:pretty;margin-top:2px}
+.tk.u4:not(.done) h3{text-decoration:none}
+/* scadenza come un timbro storto */
+.tk .cd{position:relative;min-width:66px;padding:7px 9px 6px;border:2px solid currentColor;border-radius:var(--wob-s);background:color-mix(in srgb,var(--p1) 82%,transparent);color:var(--ink2);transform:rotate(-3deg);line-height:1}
+.tk .cd b{font:800 25px/1 var(--serif);color:inherit;letter-spacing:-.02em}
+.tk .cd small{font:800 9.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:inherit;margin-top:4px;opacity:.9}
+.tk .cd.late{color:var(--u4);border-color:var(--u4);background:color-mix(in srgb,var(--p1) 82%,transparent)}
+.tk .cd.soon{color:var(--u3)}
+.tk .cd.ok{color:var(--fn)}
+.tk .cd.late b,.tk .cd.soon b,.tk .cd.ok b{color:inherit}
+/* dati: righe a matita al posto del riquadro grigio */
+.tk .meta{background:none;border:0;border-radius:0;border-top:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent);border-bottom:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent);padding:10px 0;gap:6px 18px;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.tk .meta>.nil{display:none}
+.tk .meta dt{font:700 10.5px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin-bottom:3px}
+.tk .meta dd{font-size:14.5px;line-height:1.35}
+.tk .meta dd .mut{color:var(--mut)}
+.tk .desc{font-size:15px;line-height:1.5;color:var(--ink2)}
+/* ultimo aggiornamento: un appunto a margine in corsivo */
+.tk .lastnote{background:none;border:0;border-left:3px solid color-mix(in srgb,var(--u) 70%,var(--ink));border-radius:0;padding:1px 0 1px 12px;font:italic 15px/1.4 var(--serif);color:var(--ink2)}
+.tk .lastnote time{font:600 11.5px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;color:var(--mut);margin-bottom:3px}
+.tk-f{padding-top:2px}
+.tk:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+@media (max-width:699px){
+  .tk{padding:14px 14px 13px 16px;gap:9px}
+  .tk::after{height:120px;width:65%}
+  .tk h3{font-size:19px}
+  .tk .cd{min-width:58px;padding:6px 7px 5px}
+  .tk .cd b{font-size:21px}
+  .tk .meta{padding:7px 0;border-bottom:0}
+  .tk .meta dd{font-size:14px}
+  .tk .lastnote{padding:0 0 0 10px;font-size:14.5px}
+}
+/* barra dei filtri: su PC tutto in una riga (la ricerca cede un po' di posto) */
+@media (min-width:1100px){#v-ticket .filters .srch{flex:1 1 170px}}
+
+/* --- TICKET: vista a colonne --- */
+.kb{gap:14px}
+.kb-c{background:var(--p2);border:1.5px solid var(--line2);padding:0 10px 10px;border-radius:4px}
+.kb-c h3{margin:0 -10px 12px;padding:12px 14px 10px;border-bottom:2px solid var(--ink);background:var(--p1);border-radius:3px 3px 0 0;font:700 14px/1.2 var(--serif);color:var(--ink);letter-spacing:.08em;align-items:center}
+.kb-c h3 span:last-child{min-width:26px;height:24px;padding:0 7px;display:inline-grid;place-items:center;border:1.5px solid var(--ink);border-radius:var(--wob-s);font:800 12.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;background:var(--p1)}
+.kb-c[data-kc=corso] h3 span:last-child{background:var(--py);color:var(--py-on)}
+.kb-c.over{border-color:var(--ink);background:var(--tone-i) 0 0/6px 6px,var(--p2)}
+.kb-k{padding:11px 12px 10px 13px;margin-bottom:10px;transition:transform .12s var(--ease,ease),box-shadow .12s}
+@media (hover:hover){.kb-k:hover{transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink)}}
+.kb-k:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+.kb-k small{color:var(--ink2);font-size:12.5px}
+.kb-mv{gap:6px;margin-top:9px}
+.kb-mv button{min-height:32px;border:1.5px dashed color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink2);font-size:12.5px}
+@media (hover:hover){.kb-mv button:hover{border-color:var(--ink);color:var(--ink);background:var(--tone-i) 0 0/5px 5px,var(--p1)}}
+
+/* --- CALENDARIO: il mese è una tavola a vignette con le gabbie a china --- */
+.cal-main{border:2px solid var(--ink);padding:18px 18px 16px}
+.cal-title{font-size:28px;margin:0 0 14px;letter-spacing:-.02em}
+.cal{gap:0;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden;background:var(--p1)}
+.cal .dow{padding:8px 0 7px;font:italic 700 13.5px/1 var(--serif);letter-spacing:0;color:var(--ink2);border-bottom:1.5px solid var(--ink);background:var(--p2)}
+.cday{border:0;border-radius:0;border-right:1px solid var(--line);border-top:1px solid var(--line);background:transparent;min-height:104px;padding:6px 6px 7px;gap:3px}
+.cal>:nth-child(-n+14).cday{border-top:0}
+.cal>:nth-child(7n){border-right:0}
+/* sabato e domenica col retino, come le pagine di riposo */
+.cal>:nth-child(7n+6).cday,.cal>:nth-child(7n).cday{background:radial-gradient(color-mix(in srgb,var(--tone) 45%,transparent) 1px,transparent 1.35px) 0 0/6px 6px,transparent}
+.cday .n{font:700 15px/1 var(--serif);color:var(--ink2);width:26px;height:26px;font-variant-numeric:tabular-nums}
+.cday.out{opacity:1}
+.cday.out .n{color:var(--dim2);font-weight:400}
+.cday.out .cev,.cday.out .cdots{opacity:.45}
+@media (hover:hover){.cday:hover{background:color-mix(in srgb,var(--py) 9%,transparent);border-color:var(--line)}}
+.cday.today{background:color-mix(in srgb,var(--py) 14%,transparent)}
+.cday.today .n{border-radius:50%;box-shadow:none;border:1.5px solid var(--ink)}
+.cday.sel{outline:2.5px solid var(--ink);outline-offset:-2.5px;box-shadow:none;border-color:var(--line);z-index:1}
+.cday:focus-visible{outline:2.5px dashed var(--ink);outline-offset:-3px}
+.cev{font-size:11.5px;padding:3px 6px;background:color-mix(in srgb,var(--c) 18%,var(--p1));color:var(--ink)}
+.cev.ghost{background:transparent;color:var(--mut)}
+.cmore{font:italic 600 12px/1 var(--serif);color:var(--ink2);padding:2px 4px}
+.cal-leg{gap:8px 16px;margin-top:14px;font-size:12.5px;color:var(--ink2)}
+@media (max-width:699px){
+  .cal-main{padding:12px 10px 12px}
+  .cal-title{font-size:23px;margin-bottom:10px}
+  .cal .dow{font-size:12.5px;padding:7px 0 6px}
+  .cday{min-height:56px;padding:4px 3px 5px;align-items:center}
+  .cday .n{font-size:14px;width:25px;height:25px}
+}
+/* giorno scelto: righe con la banda del loro colore (niente pallino isolato) */
+#c-day .rows{gap:8px}
+#c-day .rowi{grid-template-columns:minmax(0,1fr);row-gap:2px;border:1.5px solid var(--line2);border-left:5px solid var(--c);border-radius:3px;padding:9px 12px 10px}
+#c-day .rowi .dot{display:none}
+#c-day .rowi .t{font-weight:700}
+#c-day .rowi .s{color:var(--ink2);font-size:13px}
+@media (hover:hover){#c-day .rowi:hover{border-color:var(--ink);border-left-color:var(--c)}}
+#c-day h2+.mini{font:italic 600 14.5px/1.3 var(--serif);color:var(--pyt2)}
+
+/* --- CESTINO: registro con le righe tratteggiate --- */
+.tr-r{gap:10px;padding:12px 2px;border-bottom:1.5px dashed var(--line2)}
+.tr-r>div{display:flex;flex-direction:column-reverse;gap:3px}
+.tr-r b{font:700 17px/1.3 var(--serif)}
+.tr-r small{font-size:12.5px;color:var(--mut)}
+.tr-r .btn.ghost.danger{width:40px;padding:0}
+.tr-r:first-child{border-top:1.5px dashed var(--line2)}
+@media (max-width:420px){.dlg>.mf .btn{padding:0 11px;font-size:14px}}
+
+/* scrittura veloce del nuovo ticket: l'anteprima occupa tutta la riga (prima stava in una colonna e andava a capo a ogni chip) */
+.form>.qp{grid-column:1/-1;margin:-6px 0 0}
+.qp .mini{font:italic 14px/1.4 var(--serif);color:var(--mut)}
+.qp-t{font:italic 700 16px/1.3 var(--serif);color:var(--ink)}
+.qp-c{border-radius:var(--wob-s);font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--cpg) 12%,var(--p1));border:1.5px solid color-mix(in srgb,var(--cpg) 45%,transparent)}
+.qp-c svg{color:var(--cpg)}
+.qp-c i{border:1px solid rgba(var(--ink-rgb),.4)}
+/* domande e conferme (uiAsk): anche loro sono vignette, con il retino dietro */
+.uia{background:var(--tone-i) 0 0/4px 4px,rgba(var(--sh),calc(.5*var(--shk)))}
+.uia-b{border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 rgba(var(--sh),calc(.55*var(--shk)));padding:22px 22px 18px}
+.uia-b p{font:17px/1.45 var(--serif);color:var(--ink);padding-bottom:14px;border-bottom:1.5px dashed var(--line2)}
+/* «Rimanda»: ogni scelta è un bigliettino con il giorno sotto */
+.sz-grid{gap:10px}
+.sz-grid .btn{min-height:64px;padding:11px 14px;gap:3px;box-shadow:none;border-color:var(--line2)}
+.sz-grid .btn b{font:700 16px/1.2 var(--serif)}
+.sz-grid small{font-size:12.5px;color:var(--ink2)}
+@media (hover:hover){.sz-grid .btn:hover{border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}}
+
+/* «Aggiungi al volo»: vignette a china con il retino del loro colore nell'angolo, icona dentro un cerchio ripassato */
+.quick{gap:12px}
+.quick button{isolation:isolate;overflow:hidden;background:var(--p1);border:1.5px solid var(--ink);border-radius:4px;padding:14px 16px 15px;gap:6px;font:700 18px/1.2 var(--serif);letter-spacing:-.01em}
+.quick button::after{content:"";position:absolute;top:0;right:0;width:70%;height:100%;z-index:-1;pointer-events:none;background:radial-gradient(color-mix(in srgb,var(--c) 70%,transparent) 1px,transparent 1.4px) 0 0/6px 6px;opacity:.6;
+  -webkit-mask-image:radial-gradient(100% 100% at 100% 0,#000 0,transparent 75%);mask-image:radial-gradient(100% 100% at 100% 0,#000 0,transparent 75%)}
+.quick button svg{width:34px;height:34px;padding:6px;box-sizing:border-box;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,var(--p1));border:1.5px solid var(--ink);color:var(--ink);margin-bottom:2px}
+.quick button span{font:400 13.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink2);letter-spacing:0}
+@media (hover:hover){.quick button:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);border-color:var(--ink)}}
+.quick button:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+.quick .q-k{font-family:ui-monospace,Menlo,monospace;background:var(--p1)}
+
+/* modalità leggera: via i retini mascherati delle schede (sono solo decorazione) */
+html.lite .tk::after,html.lite .quick button::after{display:none}
 </style>
 </head>
 <body data-v="oggi">
@@ -3008,7 +3218,7 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
     </div>
     <div class="cal-wrap">
       <div class="cal-main"><h2 class="cal-title" id="c-title"></h2><div class="cal" id="c-grid"></div>
-        <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:var(--dy)">Diary</span></div></div>
+        <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:color-mix(in oklab,#3b82c4 58%,var(--gry))">Appuntamenti</span></div></div>
       <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
   </section>
