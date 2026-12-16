@@ -6,6 +6,7 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 
 ## Regole fisse (decisioni di Nico)
 - Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
+  Niente sottolineature/evidenziatori gialli sotto i titoli: Nico vuole il testo giallo (`--pyt`, ocra scuro in chiaro). Calendario: solo ticket, appuntamenti, ricorrenze (niente Diary/Note).
   Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
 - Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte: nuvoletta malinconica originale a matita, **senza nome**
   (`sb-art`, fluttua `sbBob`, goccia `.nv-drop`). Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.

@@ -3301,7 +3301,6 @@ function calEvents(from,to){
     add(k.due,{k:'t',o:0,c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
     if(k.rep&&REP[k.rep]){let d=k.due;for(let i=0;i<60;i++){d=addPeriod(d,+k.rep.slice(1)||1,k.rep[0]);if(d>to)break;add(d,{k:'t',o:0,c,ghost:true,l:'↻ '+(k.title||'Ticket'),s:'si ripete',a:()=>ticketModal(k)});}}}
   for(const e of evList())add(e.date,{k:'e',o:-2,c:'#3b82c4',t:e.time||'',l:'📅 '+(e.time?e.time+' ':'')+(e.title||'Appuntamento'),s:evWhen(e)+(e.luogo?' · '+e.luogo:''),a:()=>eventModal(e)});
-  for(const x of S.diary){const d=String(x.date||'').slice(0,10);if(d)add(d,{k:'d',o:2,c:'var(--dy)',l:'📒 '+(x.title||'Appunto'),s:'',a:()=>diaryModal(x)});}
   for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'var(--og)',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
   for(const d in ev)ev[d].sort((a,b)=>a.o-b.o||String(a.t||'').localeCompare(String(b.t||''))||(b.late?1:0)-(a.late?1:0));
   return ev;
