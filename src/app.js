@@ -36,6 +36,8 @@ function temaApply(){const t=temaGet(),h=document.documentElement;if(t==='auto')
 function temaSet(t){try{if(t==='auto')localStorage.removeItem('capri-tema');else localStorage.setItem('capri-tema',t);}catch(e){}temaApply();}
 temaApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaApply);}catch(e){}
 /* colori vivi (categorie, generi, note): mescolati al grigio del tema, così stanno bene su carta e di notte */
+/* 16 dic: piccole preferenze del dispositivo (ultime scelte nei moduli); mai errori se localStorage è bloccato */
+const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},lsSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(e){}};
 function cc(c){c=String(c||'');return !c||c.startsWith('var(')||c.startsWith('color-mix')?c:`color-mix(in oklab,${c} 58%,var(--gry))`;}
 const URG=[null,{n:'Bassa',c:'var(--pr1)',o:'var(--pro1)'},{n:'Media',c:'var(--pr2)',o:'var(--pro2)'},{n:'Alta',c:'var(--pr3)',o:'var(--pro3)'},{n:'Critica',c:'var(--pr4)',o:'var(--pro4)'}];
 const STAT={aperto:'Aperto',corso:'In corso',attesa:'In attesa',fatto:'Completato'};
@@ -530,6 +532,7 @@ function parseQuick(text,cats,base){
 function ticketModal(t,opt={}){
   const isNew=!t;
   const d=t?clone(t):{id:uid(),title:'',cat:null,urg:2,status:'aperto',due:'',desc:'',att:[],notes:[],created:Date.now()};
+  if(isNew&&LOCAL){const r=+lsGet('capri-tk-rem');if(r>0)d.remBefore=r;} /* 16 dic: l'ultimo «Avvisami» scelto */
   d.att=d.att||[];d.notes=d.notes||[];d.sub=d.sub||[];
   const ed={busy:0};
   const cats=cfg().tcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
@@ -576,6 +579,8 @@ function ticketModal(t,opt={}){
   $('#t-sub').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(!b)return;e.preventDefault();d.sub.splice(+b.dataset.sr,1);saveSub();});
   const addSub=()=>{const i=$('#t-subin'),x=i.value.trim();if(!x)return;d.sub.push({x,ok:false});i.value='';saveSub();i.focus();};
   $('#t-subadd').onclick=addSub;
+  /* 16 dic: Invio nel titolo = Crea / Salva (come Ctrl+Invio); se manca la macrocategoria il salvataggio la indica */
+  $('#tf [name=title]').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('#t-save').click();}});
   $('#t-subin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub();}});
   drawAtt();drawNotes();drawSub();S.redraw=drawAtt;
   /* scrittura veloce: riempie i campi mentre scrivi, solo quelli che non hai toccato a mano */
@@ -626,6 +631,7 @@ function ticketModal(t,opt={}){
     if(nx)setTimeout(()=>toast(`Il prossimo (#${nx.num}) scade il ${fmtDate(nx.due)}`,'ok'),300);
     if(prev&&prev.status!==b.status)b.notes=(b.notes||[]).concat({t:Date.now(),x:`Stato: ${STAT[prev.status]||'Aperto'} → ${STAT[b.status]}`});
     b.upd=Date.now();
+    if(isNew&&LOCAL&&b.time)lsSet('capri-tk-rem',String(b.remBefore||0));
     closeModal();
     if(await put('tickets/'+d.id,b))toast(isNew?`Ticket #${b.num} creato`:'Ticket salvato','ok');
   };
@@ -833,6 +839,8 @@ function noteModal(n,kind){
      nmAC li toglie alla chiusura; NM_CUR dice qual è la nota aperta adesso: le altre non leggono e non salvano più niente. */
   const nmAC=new AbortController();NM_CUR=nmAC;const mine=()=>NM_CUR===nmAC&&!deleted&&!!$('#nm-title');
   let nmT=0;NM_SAVE=()=>{if(mine())saveN();};
+  /* 16 dic: Invio nel titolo porta al testo (o alla prima voce della lista) */
+  $('#nm-title').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const x=d.kind==='lista'?$('#nm-list [type=text]'):$('#nm-body');if(x)x.focus();},{signal:nmAC.signal});
   const nmSt=t=>{const e=$('#nm-st');if(e&&NM_CUR===nmAC)e.textContent=t;};
   const nmTouch=()=>{if(NM_CUR!==nmAC){nmAC.abort();return;}if(!mine())return;nmSt('Modifiche…');try{read();localStorage.setItem('capri-bozza-nota',JSON.stringify({id:d.id,at:Date.now(),d:body(d)}));}catch(e){}clearTimeout(nmT);nmT=setTimeout(()=>{if(mine())saveN();},1500);};
   const sig={signal:nmAC.signal};DLG.addEventListener('input',nmTouch,sig);DLG.addEventListener('change',nmTouch,sig);DLG.addEventListener('click',e=>{if(e.target.closest('#nm-list'))setTimeout(nmTouch,0);},sig);
@@ -1601,11 +1609,11 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   const evs=evList().filter(e=>e.date>td||(e.date===td&&(!e.time||(e.end||e.time)>=nowHM))).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||'')));
   const ne=evs[0],neToday=ne&&ne.date===td;
   add('#oggi','home','Oggi',[today?`${today} ${plural(today,'ticket scade','ticket scadono')} oggi`:'',neToday?`${ne.time||''} ${ne.title}`.trim():''].filter(Boolean).join(' · ')||'Il riepilogo della giornata');
-  add('#ticket','ticket','Ticket',act.length?`${act.length} ${plural(act.length,'aperto','aperti')}${late?`, ${late} ${plural(late,'scaduto','scaduti')}`:''}`:'Niente da fare: goditela',{badge:late||'',bad:!!late,hot:late>0});
-  add('#calendario','cal','Calendario',ne?`${neToday?'Oggi':relDays(daysTo(ne.date)).replace(/^tra /,'Tra ')}: ${ne.title}${ne.time?' alle '+ne.time:''}`:'Nessun appuntamento in arrivo',{hot:!!(neToday&&ne.time&&ne.time>=nowHM&&(()=>{const [hh,mm]=ne.time.split(':').map(Number);const m=hh*60+mm-(new Date().getHours()*60+new Date().getMinutes());return m<=60;})())});
-  const pins=S.notes.filter(n=>n.pin).length;add('#note','note','Note',S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${pins?`, ${pins} ${plural(pins,'fissata','fissate')}`:''}`:'Scrivi la prima');
+  add('#ticket','ticket','Ticket',act.length?`${act.length} ${plural(act.length,'aperto','aperti')}${late?`, ${late} ${plural(late,'scaduto','scaduti')}`:''}`:'Niente da fare: goditela',{badge:late||'',bad:!!late,hot:late>0,nw:'ticket'});
+  add('#calendario','cal','Calendario',ne?`${neToday?'Oggi':relDays(daysTo(ne.date)).replace(/^tra /,'Tra ')}: ${ne.title}${ne.time?' alle '+ne.time:''}`:'Nessun appuntamento in arrivo',{hot:!!(neToday&&ne.time&&ne.time>=nowHM&&(()=>{const [hh,mm]=ne.time.split(':').map(Number);const m=hh*60+mm-(new Date().getHours()*60+new Date().getMinutes());return m<=60;})()),nw:'evento'});
+  const pins=S.notes.filter(n=>n.pin).length;add('#note','note','Note',S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${pins?`, ${pins} ${plural(pins,'fissata','fissate')}`:''}`:'Scrivi la prima',{nw:'nota'});
   const dl=S.diary.filter(x=>!dAuto(x)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
-  {const n=dl?-daysTo(dl.date):0;add('#diary','book','Diary',dl?(n<=0?'Hai già scritto oggi':`Ultima pagina ${n===1?'ieri':n+' giorni fa'}`):'Com\'è andata oggi?');}
+  {const n=dl?-daysTo(dl.date):0;add('#diary','book','Diary',dl?(n<=0?'Hai già scritto oggi':`Ultima pagina ${n===1?'ieri':n+' giorni fa'}`):'Com\'è andata oggi?',{nw:'diary'});}
   const bk=[...(CACHE.libri||new Map()).values()].filter(x=>x&&x.t&&(x.pct||0)<99).sort((a,b)=>(b.at||0)-(a.at||0))[0];
   add('#libri','books','Libri',bk?`Stai leggendo «${bk.t}»${(bk.pct||0)>=1?' · '+Math.round(bk.pct)+'%':''}`:'La tua libreria');
   const cur=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],play=cur&&AU.src&&!AU.paused;
@@ -1613,9 +1621,14 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
-    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<a class="hm-t${t.hot?' hot':''}" href="${t.href}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>`).join('')}</nav>
+    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>
     <p class="hm-foot">Tocca la luna in alto per tornare qui da ogni sezione.</p>`;
   const f=$('#hm-find');if(f)f.onclick=()=>{const b=$('#find-btn');if(b)b.click();};}
+/* 16 dic: «+» nei riquadri del Menu iniziale: apre subito il modulo, senza passare dalla sezione (un tocco invece di due o tre).
+   Il «+» è fratello del collegamento, non dentro: il tocco non attiva anche il riquadro. NEWK = nome e tasto (computer). */
+const NEWK={ticket:['Nuovo ticket','N'],nota:['Nuova nota','Shift N'],evento:['Nuovo appuntamento','E'],diary:['Nuovo appunto nel Diary','D']};
+const PCK=()=>matchMedia('(pointer:fine)').matches;
+$('#h-main').addEventListener('click',e=>{const b=e.target.closest('[data-nw]');if(!b)return;e.preventDefault();quickAdd(b.dataset.nw);});
 function renderOggi(){
   if(!S.ready)return;
   OACT=[];const A=fn=>{OACT.push(fn);return OACT.length-1;};
@@ -1656,14 +1669,15 @@ $('#v-oggi').addEventListener('click',e=>{
   const b=e.target.closest('[data-oa]');if(b){const f=OACT[+b.dataset.oa];if(f)f();return;}
   const q=e.target.closest('[data-quick]');if(q)quickAdd(q.dataset.quick);
 });
-function quickAdd(k){if(k==='voce'){speakMorning();return;}if(k==='ticket')ticketModal(null);else if(k==='nota')noteModal(null);else if(k==='lista')noteModal(null,'lista');}
-$('#add-btn').onclick=()=>{
+function quickAdd(k){if(k==='voce'){speakMorning();return;}if(k==='ticket')ticketModal(null);else if(k==='nota')noteModal(null);else if(k==='lista')noteModal(null,'lista');else if(k==='evento')eventModal(null);else if(k==='diary')diaryModal(null);}
+$('#add-btn').onclick=()=>{const kq=k=>PCK()?`<kbd class="q-k">${NEWK[k][1]}</kbd>`:'';
   openModal(`<div class="mh"><h2>Aggiungi</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="quick">
-    <button style="--c:var(--tk)" data-q="ticket">${ico('ticket')}Ticket<span>Qualcosa da fare, con scadenza</span></button>
-    <button style="--c:var(--nt)" data-q="nota">${ico('note')}Nota<span>Un appunto veloce</span></button>
+    <button style="--c:var(--tk)" data-q="ticket">${ico('ticket')}Ticket${kq('ticket')}<span>Qualcosa da fare, con scadenza</span></button>
+    <button style="--c:${cc('#3b82c4')}" data-q="evento">${ico('cal')}Appuntamento${kq('evento')}<span>Dentista, riunione, cena</span></button>
+    <button style="--c:var(--nt)" data-q="nota">${ico('note')}Nota${kq('nota')}<span>Un appunto veloce</span></button>
     <button style="--c:var(--nt)" data-q="lista">${ico('note')}Lista<span>Spesa, cose da comprare…</span></button>
-    <button style="--c:var(--dy)" data-q="diary">${ico('book')}Diary<span>Una cosa imparata al lavoro</span></button>
+    <button style="--c:var(--dy)" data-q="diary">${ico('book')}Diary${kq('diary')}<span>Una cosa imparata al lavoro</span></button>
     <button style="--c:#ffb020" data-q="ric">${ico('star')}Ricorrenza<span>Compleanno, anniversario</span></button>
     ${LOCAL?`<button style="--c:#3aa0ff" data-q="link">${ico('note')}Da leggere<span>Salva un articolo per dopo</span></button>`:''}
   </div>`);
@@ -1740,7 +1754,7 @@ function ricAll(){const L=ricList().map(r=>({r,d:ricNext(r)})).sort((a,b)=>a.d.l
 const EV_AV=[[-1,'Nessun avviso'],[0,"All'ora dell'appuntamento"],[5,'5 minuti prima'],[10,'10 minuti prima'],[15,'15 minuti prima'],[30,'30 minuti prima'],[60,"Un'ora prima"],[120,'Due ore prima'],[1440,'Il giorno prima']];
 const evList=()=>[...(CACHE.eventi||new Map()).entries()].map(([id,x])=>({id,...x})).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date||''));
 const evWhen=e=>e.time?(e.end?`${e.time}–${e.end}`:e.time):'tutto il giorno';
-function eventModal(e,day){const isNew=!e;const d=e?{...e}:{id:uid(),title:'',date:day||isoDay(),time:'',end:'',luogo:'',note:'',avviso:LOCAL?30:-1};
+function eventModal(e,day){const isNew=!e;const lav=lsGet('capri-ev-av'),d=e?{...e}:{id:uid(),title:'',date:day||isoDay(),time:'',end:'',luogo:'',note:'',avviso:LOCAL?(lav!==''&&EV_AV.some(x=>x[0]===+lav)?+lav:30):-1};
   const allDay=!d.time;
   openModal(`<div class="mh"><h2>${isNew?'Nuovo appuntamento':'Appuntamento'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
     <form class="form" id="ef" autocomplete="off">
@@ -1759,6 +1773,7 @@ function eventModal(e,day){const isNew=!e;const d=e?{...e}:{id:uid(),title:'',da
   $('#ef-ok').onclick=async()=>{const title=f.title.value.trim(),date=f.date.value;if(!title){toast('Scrivi cosa devi fare','err');f.title.focus();return;}if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Scegli il giorno','err');return;}
     const time=f.allday.checked?'':f.time.value,end=f.allday.checked?'':f.end.value;
     if(time&&end&&end<=time){toast('L\'ora di fine viene prima di quella di inizio','err');return;}
+    if(isNew&&LOCAL)lsSet('capri-ev-av',f.avviso.value); /* 16 dic: il prossimo appuntamento parte con lo stesso avviso */
     await put('eventi/'+d.id,{title,date,time,end:time?end:'',luogo:f.luogo.value.trim(),note:f.note.value.trim(),avviso:LOCAL?+f.avviso.value:-1,created:d.created||Date.now(),upd:Date.now()});
     closeModal();toast(isNew?'Appuntamento aggiunto':'Appuntamento salvato','ok');};
   f.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();$('#ef-ok').click();}});
@@ -1772,6 +1787,7 @@ function ricModal(r){const isNew=!r;const d=r?{...r}:{id:uid(),nome:'',d:'',tipo
     <label class="f"><span>Anno <em class="mut" style="font-style:normal;font-weight:400">(se lo sai, per gli anni)</em></span><input name="y" inputmode="numeric" maxlength="4" value="${esc(yy)}" placeholder="Es. 1965"></label>
     <label class="f full"><span>Avvisami anche</span><select name="prima">${[[0,'Solo il giorno stesso'],[1,'Il giorno prima'],[3,'3 giorni prima'],[7,'Una settimana prima']].map(([v,l])=>`<option value="${v}" ${(+d.prima||0)===v?'selected':''}>${l}</option>`).join('')}</select></label></form>
     <div class="mf">${isNew?'':'<button class="btn ghost danger" id="rf-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="rf-ok" type="button">Salva</button></div>`);
+  $('#rf').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('#rf-ok').click();}}); /* 16 dic: Invio salva, come negli appuntamenti */
   $('#rf-ok').onclick=async()=>{const f=new FormData($('#rf')),nome=String(f.get('nome')||'').trim(),dd=String(f.get('d')||''),y=String(f.get('y')||'').trim();
     if(!nome||!dd){toast('Scrivi il nome e scegli il giorno','err');return;}
     const full=(/^\d{4}$/.test(y)&&+y>1900?y:'0000')+dd.slice(4);
@@ -2045,7 +2061,7 @@ $('#dy-exp').onclick=()=>diaryExport();
 $('#dy-new').onclick=()=>diaryModal(null);
 function diaryModal(x){
   const isNew=!x;
-  const d=x?clone(x):{id:uid(),title:'',body:'',cat:'',tags:[],date:isoDay(),pin:false,created:Date.now()};
+  const d=x?clone(x):{id:uid(),title:'',body:'',cat:(c=>c&&cfg().dcats.some(y=>y.n===c)?c:'')(lsGet('capri-dy-cat')),tags:[],date:isoDay(),pin:false,created:Date.now()}; /* 16 dic: nuovo appunto con l'ultima macrocategoria usata */
   d.tags=d.tags||[];const orig=JSON.stringify(body(d));let deleted=false;
   const cats=cfg().dcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
   const allTags=[...new Set(S.diary.flatMap(dTags))].sort();
@@ -2063,11 +2079,12 @@ function diaryModal(x){
   <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();}});
   const read=()=>{d.title=$('#dm-title').value.trim();d.body=$('#dm-body').value;d.cat=(DLG.querySelector('[name=dcat]:checked')||{}).value||'';d.date=$('#dm-date').value||isoDay();
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
+  $('#dm-title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#dm-body').focus();}}); /* 16 dic: Invio nel titolo porta al testo */
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
     if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
   $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!((d.cat===DEV_CAT||d.cat===MAN_CAT)&&$('#dm-body').hidden)));
   if(!isNew&&(d.cat===DEV_CAT||d.cat===MAN_CAT))DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
-  function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
+  function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();if(isNew)lsSet('capri-dy-cat',b.cat||'');put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
   const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,'Appunto eliminato');};
 }
 
@@ -3869,10 +3886,11 @@ function warmViews(){clearTimeout(WARM_T);WARM_T=setTimeout(()=>{const step=()=>
 document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(!S.ready)return;
   const k=e.key;const go=h=>{e.preventDefault();location.hash=h;};
   if(k==='0')go('#home');else if(k==='1')go('#oggi');else if(k==='2')go('#ticket');else if(k==='3')go('#diary');else if(k==='4')go('#note');else if(k==='5')go('#musica');else if(k==='6')go('#calendario');
-  else if(k==='n'||k==='N'){e.preventDefault();ticketModal(null);}else if(k==='/'){e.preventDefault();findModal();}
+  else if((k==='n'||k==='N')&&e.shiftKey){e.preventDefault();noteModal(null);}else if(k==='n'||k==='N'){e.preventDefault();ticketModal(null);}
+  else if(k==='e'||k==='E'){e.preventDefault();eventModal(null);}else if(k==='d'||k==='D'){e.preventDefault();diaryModal(null);}else if(k==='/'){e.preventDefault();findModal();}
   else if(k==='a'||k==='A'){e.preventDefault();$('#add-btn').click();}
   else if(k===' '&&MU.qi>=0&&AU.src){e.preventDefault();mToggle();}else if(k==='ArrowRight'&&e.shiftKey&&MU.qi>=0){mNext();}else if(k==='ArrowLeft'&&e.shiftKey&&MU.qi>=0){mPrev();}
-  else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kbs">${[['1 … 6','Oggi, Ticket, Diary, Note, Musica, Calendario'],['N','Nuovo ticket'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
+  else if(k==='?'){e.preventDefault();openModal(`<div class="mh"><h2>Scorciatoie</h2><button class="x" data-close aria-label="Chiudi">×</button></div><div class="kbs">${[['0','Menu iniziale'],['1 … 6','Oggi, Ticket, Diary, Note, Musica, Calendario'],['N','Nuovo ticket'],['Shift N','Nuova nota'],['E','Nuovo appuntamento'],['D','Nuovo appunto nel Diary'],['A','Aggiungi (menu +)'],['/ oppure Ctrl K','Cerca in tutto Capri'],['Spazio','Play / pausa'],['Shift ← →','Brano precedente / successivo'],['Ctrl Invio','Salva la finestra aperta'],['Esc','Chiudi la finestra'],['?','Questo elenco']].map(([a,b])=>`<div><kbd>${a}</kbd><span>${b}</span></div>`).join('')}</div>`);}});
 /* trascina in giù per aggiornare (telefono) */
 (function(){let y0=null,dy=0,el=null;const can=()=>(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)&&OV.hidden&&scrollY<=0&&$('#mpf').hidden&&!document.body.classList.contains('lock');
   addEventListener('touchstart',e=>{if(!can()||e.touches.length>1||e.target.closest('.mpf-in,input,textarea,.mu-list .mr.sw,.swr'))return;y0=e.touches[0].clientY;dy=0;},{passive:true});
