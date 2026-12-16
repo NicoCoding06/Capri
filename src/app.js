@@ -3836,7 +3836,7 @@ function route(){
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='diary'&&sy)dyFill(sy);scrollTo(0,sy);};
   /* transizione nativa: la vecchia sezione scivola via, la nuova entra dal lato giusto (barra e lettore restano fermi) */
-  if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{document.startViewTransition(swap);}catch(e){swap();}}else swap();
+  if(vt){document.documentElement.dataset.vtd=VIEWS.indexOf(v)<VIEWS.indexOf(prevV)?'b':'f';try{const t=document.startViewTransition(swap);/* cambi di sezione ravvicinati: la transizione saltata non è un errore */t.ready.catch(()=>{});t.finished.catch(()=>{});}catch(e){swap();}}else swap();
 }
 addEventListener('hashchange',route);
 /* scorrimento ricordato per sezione (15 minuti): tornando a Musica ritrovi il punto dell'elenco dove eri.
