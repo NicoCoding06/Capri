@@ -3025,6 +3025,44 @@ select:not([multiple]):focus{background-image:linear-gradient(45deg,transparent 
 
 /* modalità leggera: via i retini mascherati delle schede (sono solo decorazione) */
 html.lite .tk::after,html.lite .quick button::after{display:none}
+
+/* ================= ACQUERELLI (16 dic sera, Nico: «qualche colore in più»): velature morbide sopra la china, mai neon =================
+   cielo, rosa tramonto, salvia, lilla, sabbia. In chiaro sono pastelli di carta, in scuro inchiostri diluiti; le priorità --pr1..4 non cambiano */
+:root{--wc-sky:#b9d0e4;--wc-rose:#eec4bd;--wc-sage:#c3d7bb;--wc-lilac:#d4c9e8;--wc-sand:#efdba6}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--wc-sky:#2b4257;--wc-rose:#55332f;--wc-sage:#30482f;--wc-lilac:#3d3558;--wc-sand:#544720}}
+:root[data-th=d],.dk{--wc-sky:#2b4257;--wc-rose:#55332f;--wc-sage:#30482f;--wc-lilac:#3d3558;--wc-sand:#544720}
+:root[data-th=l],.lt{--wc-sky:#b9d0e4;--wc-rose:#eec4bd;--wc-sage:#c3d7bb;--wc-lilac:#d4c9e8;--wc-sand:#efdba6}
+/* finestre: una macchia d'acquerello nell'angolo, di colore diverso per ogni tipo di finestra */
+.dlg:not(.full){--wash:var(--wc-sky);background:radial-gradient(520px 260px at 100% 0,color-mix(in srgb,var(--wash) 55%,transparent),transparent 72%),radial-gradient(300px 160px at 0 100%,color-mix(in srgb,var(--wash) 28%,transparent),transparent 70%),var(--p1)}
+.dlg:has(#ef){--wash:var(--wc-rose)}
+.dlg:has(#tr-l),.dlg:has(.tr-r),.dlg:has(.empty-s){--wash:var(--wc-sage)}
+.dlg:has(.quick){--wash:var(--wc-lilac)}
+.dlg:has(.sz-grid){--wash:var(--wc-sand)}
+.uia-b{background:radial-gradient(260px 140px at 100% 0,color-mix(in srgb,var(--wc-lilac) 60%,transparent),transparent 72%),var(--p1)}
+/* stato del ticket: ogni stato ha la sua velatura */
+.tk .st{border-color:color-mix(in srgb,var(--ink) 30%,transparent);color:var(--ink2)}
+.tk .st.aperto{background:color-mix(in srgb,var(--wc-sky) 75%,var(--p1))}
+.tk .st.corso{background:color-mix(in srgb,var(--wc-sand) 85%,var(--p1));color:var(--ink)}
+.tk .st.attesa{background:color-mix(in srgb,var(--wc-lilac) 80%,var(--p1));color:var(--ink)}
+.tk .st.fatto{background:color-mix(in srgb,var(--wc-sage) 80%,var(--p1));color:var(--ink)}
+.tk .st.rep{background:color-mix(in srgb,var(--wc-rose) 70%,var(--p1))}
+/* colonne: intestazione velata col colore dello stato, fondo appena tinto */
+.kb-c{--wash:var(--wc-sky)}
+.kb-c[data-kc=corso]{--wash:var(--wc-sand)}.kb-c[data-kc=attesa]{--wash:var(--wc-lilac)}.kb-c[data-kc=fatto]{--wash:var(--wc-sage)}
+.kb-c{background:color-mix(in srgb,var(--wash) 22%,var(--p2))}
+.kb-c h3{background:color-mix(in srgb,var(--wash) 70%,var(--p1))}
+/* calendario: intestazione dei giorni color cielo, fine settimana velati di lilla sotto il retino */
+.cal .dow{background:color-mix(in srgb,var(--wc-sky) 60%,var(--p1))}
+.cal>:nth-child(7n+6).dow,.cal>:nth-child(7n).dow{background:color-mix(in srgb,var(--wc-lilac) 70%,var(--p1))}
+.cal>:nth-child(7n+6).cday,.cal>:nth-child(7n).cday{background:radial-gradient(color-mix(in srgb,var(--tone) 40%,transparent) 1px,transparent 1.35px) 0 0/6px 6px,color-mix(in srgb,var(--wc-lilac) 26%,transparent)}
+.cal-main{background:radial-gradient(420px 200px at 100% 0,color-mix(in srgb,var(--wc-sky) 45%,transparent),transparent 70%),var(--p1)}
+#c-day{background:radial-gradient(340px 180px at 100% 0,color-mix(in srgb,var(--wc-rose) 50%,transparent),transparent 72%),var(--p1)}
+#c-sync{background:radial-gradient(340px 180px at 100% 0,color-mix(in srgb,var(--wc-sage) 50%,transparent),transparent 72%),var(--p1)}
+/* scelte rapide e stati vuoti: un filo di colore */
+@media (hover:hover){.snz button:hover{background:var(--tone-i) 0 0/5px 5px,color-mix(in srgb,var(--wc-sky) 45%,var(--p1))}}
+.empty{background:radial-gradient(closest-side,color-mix(in srgb,var(--wc-lilac) 45%,transparent),transparent),radial-gradient(color-mix(in srgb,var(--tone) 40%,transparent) 1px,transparent 1.35px) 0 0/7px 7px,transparent}
+.drop{background:var(--tone-i) 0 0/7px 7px,color-mix(in srgb,var(--wc-sky) 25%,transparent)}
+.tr-r small{color:var(--ink2)}
 </style>
 </head>
 <body data-v="oggi">
