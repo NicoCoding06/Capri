@@ -391,7 +391,10 @@ $('#t-stats').addEventListener('click',e=>{const b=e.target.closest('[data-st]')
   if(k==='all')f.status='attivi';else if(k==='crit'){f.status='attivi';f.urg=4;}else if(k==='late'){f.status='attivi';f.late=true;}else if(k==='soon'){f.status='attivi';f.soon=true;}else if(k==='done')f.status='fatto';
   $('#t-urg').value=String(f.urg);$$('#t-status button').forEach(x=>x.classList.toggle('on',x.dataset.v===f.status));renderTickets();});
 $('#t-status').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tf.status=b.dataset.v;S.tf.late=S.tf.soon=false;$$('#t-status button').forEach(x=>x.classList.toggle('on',x===b));renderTickets();});
-$('#t-q').addEventListener('input',e=>{S.tf.q=e.target.value.trim();renderTickets();});
+/* 16 dic: i campi «Cerca» degli elenchi ridisegnano quando smetti di scrivere (150 ms), non a ogni lettera: con centinaia di schede
+   ogni ridisegno costava 100-200 ms e le lettere comparivano a scatti. Campo svuotato = subito. */
+function afterTyping(e,f){const el=e.target;clearTimeout(el._dt);if(!el.value.trim())f();else el._dt=setTimeout(f,150);}
+$('#t-q').addEventListener('input',e=>{S.tf.q=e.target.value.trim();afterTyping(e,()=>renderTickets());});
 $('#t-cat').addEventListener('change',e=>{S.tf.cat=e.target.value;renderTickets();});
 $('#t-urg').addEventListener('change',e=>{S.tf.urg=+e.target.value;renderTickets();});
 /* telefono: i filtri meno usati dietro un pulsante «Filtri» con il numero di quelli attivi (su schermi grandi resta tutto visibile) */
@@ -785,7 +788,7 @@ function onNoteClick(e){
 $('#n-grid').addEventListener('click',onNoteClick);
 $('#n-grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.nid){const n=S.notes.find(x=>x.id===e.target.dataset.nid);if(n)noteModal(n);}});
 $('#n-new').onclick=()=>noteModal(null);
-$('#n-q').addEventListener('input',e=>{S.nf.q=e.target.value.trim();renderNotes();});
+$('#n-q').addEventListener('input',e=>{S.nf.q=e.target.value.trim();afterTyping(e,()=>renderNotes());});
 $('#n-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.nf.f=b.dataset.v;$$('#n-filter button').forEach(x=>x.classList.toggle('on',x===b));renderNotes();});
 if(LOCAL){const b=$('#n-leggi');if(b)b.hidden=false;}
 /* nota aperta: chi la salva se l'app va in sottofondo o si chiude */
@@ -846,8 +849,12 @@ function noteModal(n,kind){
    const STATE=['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList'];
    const upBar=()=>{const mine=document.activeElement===ed;STATE.forEach(c=>{let on=false;try{on=mine&&document.queryCommandState(c);}catch(e){}const b=bar.querySelector(`[data-cmd="${c}"]`);if(b)b.classList.toggle('on',on);});
      const q=bar.querySelector('[data-cmd="quote"]');if(q)q.classList.toggle('on',mine&&blockNow()==='blockquote');};
-   const wc=()=>{const t=(ed.innerText||'').trim();const w=t?t.split(/\s+/).length:0;$('#nm-wc').textContent=w?`${w} ${w===1?'parola':'parole'} · ${t.replace(/\s/g,'').length} caratteri`:'';};wc();
-   document.addEventListener('selectionchange',()=>{if(NM_CUR!==nmAC)return;const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))rng=s.getRangeAt(0).cloneRange();upBar();},sig);
+   /* 16 dic: conteggio parole e stato dei pulsanti NON a ogni lettera: innerText e queryCommandState costringono il browser a ricalcolare
+      la pagina. Le parole si contano quando ti fermi un attimo (300 ms), i pulsanti una volta per fotogramma */
+   const wc0=()=>{const o=$('#nm-wc');if(!o||!ed.isConnected)return;const t=(ed.innerText||'').trim();const w=t?t.split(/\s+/).length:0;o.textContent=w?`${w} ${w===1?'parola':'parole'} · ${t.replace(/\s/g,'').length} caratteri`:'';};wc0();
+   let wcT=0,ubR=0;const wc=()=>{clearTimeout(wcT);wcT=setTimeout(wc0,300);};
+   document.addEventListener('selectionchange',()=>{if(NM_CUR!==nmAC)return;const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))rng=s.getRangeAt(0).cloneRange();
+     if(!ubR)ubR=requestAnimationFrame(()=>{ubR=0;if(NM_CUR===nmAC&&ed.isConnected)upBar();});},sig);
    /* la barra non deve togliere la selezione dal testo: niente fuoco ai pulsanti */
    ['pointerdown','mousedown'].forEach(ev=>tbw.addEventListener(ev,e=>{if(e.target.closest('button'))e.preventDefault();}));
    const POP={
@@ -2029,7 +2036,7 @@ function dySent(){const g=$('#dy-list');let s=$('#dy-more');if(DYL.i>=DYL.parts.
   if(!('IntersectionObserver' in window)){dyMore(DYL.parts.length);return;}
   if(!DYL.io)DYL.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))dyMore(12);},{rootMargin:'1500px 0px'});DYL.io.disconnect();DYL.io.observe(s);}
 $('#dy-cats').addEventListener('click',e=>{if(e.target.closest('#dy-cm')){catManager('dcats');return;}const b=e.target.closest('[data-dc]');if(!b)return;S.df.cat=b.dataset.dc;renderDiary();});
-$('#dy-q').addEventListener('input',e=>{S.df.q=e.target.value.trim();renderDiary();});
+$('#dy-q').addEventListener('input',e=>{S.df.q=e.target.value.trim();afterTyping(e,()=>renderDiary());});
 $('#dy-tagf').addEventListener('click',e=>{if(e.target.closest('[data-untag]')){S.df.tag='';renderDiary();}});
 $('#dy-list').addEventListener('click',e=>{
   const t=e.target.closest('[data-tag]');if(t){e.stopPropagation();S.df.tag=t.dataset.tag;renderDiary();scrollTo(0,0);return;}
