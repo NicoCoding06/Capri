@@ -14,6 +14,13 @@
 <meta name="robots" content="noindex">
 <title>Capri</title>
 <script>try{var t=localStorage.getItem('capri-tema');if(t==='l'||t==='d')document.documentElement.dataset.th=t}catch(e){}</script>
+<!-- 16 dic, avvio: sul tablet (capri-pre, messo da start) chiedo subito i dati, mentre la pagina ancora arriva; loadAll li usa se sono freschi -->
+<script>try{if(localStorage.getItem('capri-pre')==='1')window.CAPRI_PRE={at:Date.now(),p:fetch('api/docs?from=0&to=999',{headers:{'X-Capri':'1'},credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}}catch(e){}</script>
+<!-- 16 dic, avvio: i tre script in fondo alla pagina Chrome li scaricava uno dopo l'altro (priorità bassa, uno alla volta);
+     annunciati qui partono subito e insieme. Con una rete lenta (~0,6 s ad andata e ritorno) sono più di 1 s risparmiato. -->
+<link rel="preload" href="config.js" as="script">
+<link rel="preload" href="capri-local.js" as="script">
+<link rel="preload" href="digest.js" as="script">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg?v=luna" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=luna">
