@@ -55,6 +55,7 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 - Note: si aprono a schermo intero (`openModal(…,{full:true})`). `body` è sempre testo semplice, fatto da `rtText` (elenchi con • e 1.: lo usano ricerca, Oggi, server, iPhone);
   la formattazione sta in `rt`, mostrata solo se `rtOk` e sempre ripulita da `rtClean` (b i u s, colori `rc-`, grandezze `rs-`, evidenziatore `rb-`, h2 h3, liste,
   citazioni, hr, link solo http/https/mailto/tel, allineamento `ra-`). Barra: `data-cmd` / `data-pop`, comandi con `execCommand`. Salvataggio automatico: ascoltatori legati a `nmAC`, mai lasciarli su `DLG`.
+  Faldoni (`nShelf`, `S.nf.fald`, campo `fald` della nota): una nota va in un faldone solo se creata dentro di esso, altrimenti «Sparsi». Piano completo in `docs/piani/quaderni.md`.
 - Calendario: appuntamenti nella raccolta `eventi` (`eventModal`, avviso inviato da `reminderTick`, anche nel .ics). Ticket: passi spuntabili dalla scheda (`TSUBO`),
   trascinamento col dito nella vista a colonne (pressione lunga), foto con `photoView`. Oggi: riquadro Tablet (`tabCard`, dati di `/api/stato/tablet`).
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.

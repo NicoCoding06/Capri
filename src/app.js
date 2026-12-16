@@ -646,10 +646,11 @@ function ticketModal(t,opt={}){
 }
 
 /* ================= NOTE ================= */
-S.notes=[];S.nf={f:'tutte',q:''};S.spese=[];S.abb=[];S.habits=[]; /* spese, abbonamenti e abitudini tolti (8 dic): vuoti per chi li legge ancora (categorie, riepilogo) */
+S.notes=[];S.nf={f:'tutte',q:'',fald:''};S.spese=[];S.abb=[];S.habits=[]; /* spese, abbonamenti e abitudini tolti (8 dic): vuoti per chi li legge ancora (categorie, riepilogo) */
 const NCOL=['#22d3ee','#ffd60a','#ff4fd8','#1fe08f','#ff8a1f','#4d8dff','#a78bfa','#9a9aa3'];
 function nFiltered(){
   let a=S.notes.slice();const f=S.nf;
+  if(f.fald==='~')a=a.filter(n=>!n.fald);else if(f.fald)a=a.filter(n=>n.fald===f.fald); /* faldoni (16 dic): '~' = Sparsi */
   if(f.f==='pin')a=a.filter(n=>n.pin);else if(f.f==='liste')a=a.filter(n=>n.kind==='lista');
   if(f.q){const q=f.q.toLowerCase();a=a.filter(n=>[n.title,n.body,...(n.items||[]).map(i=>i.t)].join(' ').toLowerCase().includes(q));}
   return a.sort((x,y)=>(!!y.pin-!!x.pin)||(y.upd||0)-(x.upd||0));
@@ -731,10 +732,19 @@ function nCard(n,mini){
 function renderNotes(){
   const g=$('#n-grid');if(S.nf.f==='leggi'&&LOCAL){g.classList.add('ltw');g.dataset.mk='';return renderLetture(g);}g.classList.remove('ltw');const list=nFiltered();
   $('#n-sum').innerHTML=S.notes.length?`${S.notes.length} ${plural(S.notes.length,'nota','note')}${S.notes.some(n=>n.pin)?`, ${S.notes.filter(n=>n.pin).length} fissate in alto e nella pagina Oggi`:''}. Si salvano da sole mentre scrivi.`:'Appunti, idee e liste (anche quella della spesa). Si salvano da sole.';
-  if(!S.ready)return;
+  if(!S.ready)return;nShelf();
   if(list.length)return morphList(g,list.map(n=>({k:n.id,h:nCard(n)})));g.dataset.mk='';
+  if(S.nf.fald&&$('#n-dy').innerHTML){g.innerHTML='';return;} /* faldone con solo pagine del Diary: niente «Nessuna nota» */
   g.innerHTML=(S.notes.length?`<div class="empty">${emptyBot('search')}<b>Nessuna nota trovata</b></div>`:`<div class="empty">${emptyBot('note')}<b>Nessuna nota</b>Scrivi un appunto o una lista.<button class="btn pri sm" type="button" data-empty="nota">Nuova nota</button></div>`);
 }
+/* faldoni (16 dic): quaderni = macro categorie del Diary. Dentro: le note messe lì alla creazione + le pagine del Diary della stessa categoria */
+function nShelf(){const sh=$('#n-shelf');if(!sh)return;const F=S.nf.fald,cats=(cfg().dcats||[]).slice();for(const x of S.diary)if(x.cat&&!cats.some(c=>c.n===x.cat))cats.push({n:x.cat,c:x.cat==='Manuale networking'?'#3b82c4':x.cat==='Sviluppo Capri'?'var(--py)':'#9a9aa3'}); /* anche Manuale, Sviluppo Capri e categorie vecchie */
+  const q=(v,l,c,n)=>`<button type="button" class="nq${F===v?' on':''}" data-fald="${esc(v)}" style="--c:${cc(c)}"><b>${esc(l)}</b><small>${n}</small></button>`;
+  sh.innerHTML=q('','Tutte','var(--ink)',S.notes.length)+q('~','Sparsi','#9a9aa3',S.notes.filter(n=>!n.fald).length)+cats.map(c=>q(c.n,c.n,c.c,S.notes.filter(n=>n.fald===c.n).length+S.diary.filter(x=>x.cat===c.n).length)).join('');
+  const dy=$('#n-dy'),pg=F&&F!=='~'?S.diary.filter(x=>x.cat===F).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
+  dy.innerHTML=pg.length?`<h3 class="nq-h">Pagine del Diary in «${esc(F)}»</h3><div class="rows">${pg.slice(0,60).map(x=>`<button type="button" class="rowi" data-dyid="${esc(x.id)}"><span class="t">📒 ${esc(x.title||'Appunto')}</span><span class="s">${esc(fmtDate(x.date))}</span></button>`).join('')}</div>`:'';}
+$('#n-shelf').addEventListener('click',e=>{const b=e.target.closest('[data-fald]');if(!b)return;S.nf.fald=b.dataset.fald;renderNotes();});
+$('#n-dy').addEventListener('click',e=>{const b=e.target.closest('[data-dyid]');if(!b)return;const x=S.diary.find(d=>d.id===b.dataset.dyid);if(x)diaryModal(x);});
 /* ---------- leggi dopo: articoli salvati, testo pulito con Readability, senza pubblicità ---------- */
 const LT=()=>[...(CACHE.letture||new Map()).entries()].map(([id,d])=>({...d,id})).sort((a,b)=>(a.read?1:0)-(b.read?1:0)||(b.created||0)-(a.created||0));
 SUBS.letture=()=>{ltExtract();if(S.view==='note'&&S.nf.f==='leggi')renderNotes();const b=$('#n-leggi');if(b){const n=LT().filter(x=>!x.read&&x.status==='pronto').length;b.textContent='Da leggere'+(n?' · '+n:'');}};
@@ -814,7 +824,7 @@ async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-b
   if(!await uiConfirm(`C'è una nota non salvata (${new Date(b.at).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}, ${new Date(b.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}): «${t}». La recupero?`)){localStorage.removeItem('capri-bozza-nota');return;}
   const data={...(cur?body(cur):{created:b.at}),...b.d,upd:Date.now()};if(await put('note/'+b.id,data)!==false){localStorage.removeItem('capri-bozza-nota');toast('Nota recuperata','ok');location.hash='#note';setTimeout(()=>{const n=S.notes.find(x=>x.id===b.id);if(n)noteModal(n);},400);}}
 function noteModal(n,kind){
-  const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now()};
+  const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now(),fald:S.nf.fald&&S.nf.fald!=='~'?S.nf.fald:''}; /* nel faldone solo se creata dentro un faldone, altrimenti Sparsi */
   d.items=d.items||[];let orig=JSON.stringify(body(d));let deleted=false;
   const RI=p=>`<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=(cmd,label,html,x='')=>`<button type="button" ${cmd} title="${label}" aria-label="${label}"${x}>${html}</button>`;

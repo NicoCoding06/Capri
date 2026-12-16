@@ -2808,6 +2808,13 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
 /* menu ⋯: titolo con l'evidenziatore, voci con il retino al passaggio */
 .dlg:has(.menu) .mh h2{padding:0 .08em;color:var(--pyt)}
 @media (hover:hover){.menu .btn:hover{background:var(--tone-i) 0 0/5px 5px,var(--p1)}}
+/* faldoni delle Note (16 dic): quaderni con il dorso del loro colore */
+.nshelf{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;margin-bottom:6px;scrollbar-width:thin}
+.nq{flex:none;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;width:104px;height:128px;padding:10px 10px 8px 18px;border:1.5px solid var(--ink);border-radius:3px 8px 8px 3px;background:linear-gradient(90deg,var(--c) 0 10px,transparent 10px),var(--p1);color:var(--ink);text-align:left;cursor:pointer;position:relative}
+.nq b{font:700 14.5px/1.2 var(--serif);overflow-wrap:anywhere}
+.nq small{font-size:12px;opacity:.75}
+.nq.on{transform:translateY(-4px);outline:2px solid var(--pyt);outline-offset:2px}
+.nq-h{font:700 17px/1.3 var(--serif);margin:18px 0 8px;color:var(--pyt)}
 </style>
 </head>
 <body data-v="oggi">
@@ -3015,7 +3022,9 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
       <div class="seg" id="n-filter"><button data-v="tutte" class="on">Tutte</button><button data-v="pin">Fissate</button><button data-v="liste">Liste</button><button data-v="leggi" id="n-leggi" hidden>Da leggere</button></div>
       <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="n-q" placeholder="Cerca nelle note" aria-label="Cerca nelle note"></label>
     </div>
+    <div class="nshelf" id="n-shelf"></div>
     <div class="ngrid" id="n-grid"><div class="skel"></div></div>
+    <div id="n-dy"></div>
   </section>
 </main>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
