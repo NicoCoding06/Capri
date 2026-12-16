@@ -2142,15 +2142,23 @@ function muSetLib(j){const gone=muDeleted();if(j.tracks!==MU.lib)MU.raw=Array.is
   const ak=t=>(t.al||'')+'\u0001'+(t.aa||t.a||'').toLowerCase();
   for(const t of MU.lib){MU.by[t.i]=t;if(t.pic&&t.al&&!ac[ak(t)])ac[ak(t)]=t.i;}
   for(const t of MU.lib)t.cv=t.pic?t.i:(t.al&&ac[ak(t)])||'';dlPlSync();}
-try{const c=JSON.parse(localStorage.getItem('capri-mlib')||'null');if(c&&c.tracks){muSetLib(c);MU.libHost=c.host||'';}}catch(e){}
+/* libHost prima di muSetLib: all'avvio muSetLib si ferma in dlPlSync (DL non esiste ancora) e la riga dopo non veniva mai eseguita */
+try{const c=JSON.parse(localStorage.getItem('capri-mlib')||'null');if(c&&c.tracks){MU.libHost=c.host||'';muSetLib(c);}}catch(e){}
 async function muLoadLib(force){
   const h=muHost();if(!h||!h.url||Date.now()-(+h.at||0)>150000){if(S.view==='musica')renderMusic();return;}
   if(!force&&MU.libHost===h.url&&MU.libAt&&h.info&&h.info.lib===MU.libAt&&MU.reach)return;
   if(MU.loading)return;MU.loading=true;
-  try{const r=await fetch(muUrl('library'),{cache:'no-store'});if(!r.ok)throw new Error(r.status===403?'la chiave non coincide: riscarica il programma sul PC':r.status===502?'la musica si sta avviando, riprovo…':'il dispositivo ha risposto '+r.status);
-    const j=await r.json();muSetLib(j);MU.libHost=h.url;MU.reach=true;MU.err='';try{localStorage.setItem('capri-mlib',JSON.stringify({...j,host:h.url}));}catch(e){}}
+  /* 16 dic: chiedo la libreria dicendo quale versione ho già (If-None-Match). Se è la stessa il tablet risponde 304:
+     niente download, niente JSON da leggere, niente copia in localStorage e niente elenco ridisegnato a ogni apertura */
+  const have=MU.libHost===h.url&&MU.libAt&&MU.lib.length?MU.libAt:0,wasOn=muOnline();let same=false;
+  try{const r=await fetch(muUrl('library'),{cache:'no-store',headers:have?{'If-None-Match':`"lib-${have}"`}:{}});
+    if(r.status===304)same=true;
+    else{if(!r.ok)throw new Error(r.status===403?'la chiave non coincide: riscarica il programma sul PC':r.status===502?'la musica si sta avviando, riprovo…':'il dispositivo ha risposto '+r.status);
+      const j=await r.json();same=!!have&&j.at===have&&MU.libHost===h.url;
+      if(!same){muSetLib(j);MU.libHost=h.url;try{localStorage.setItem('capri-mlib',JSON.stringify({...j,host:h.url}));}catch(e){}}}
+    MU.reach=true;MU.err='';}
   catch(e){MU.reach=false;MU.err=/fetch|network|load/i.test(errMsg(e))?'il dispositivo non risponde':errMsg(e);clearTimeout(MU.retryT);MU.retryT=setTimeout(()=>muLoadLib(true),8000);}
-  MU.loading=false;if(S.view==='musica')renderMusic();mUI();
+  MU.loading=false;if(S.view==='musica'){if(same&&muOnline()===wasOn)muStatus();else renderMusic();}mUI();
 }
 SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get('meta'))||{}).ids)||{}).length,lk=[...muLikes()].join(),st=[muOnline(),h&&h.url,h&&h.info&&h.info.lib,muKey(),'',Object.keys(muDeleted()).join(),fxk,(((CACHE.music&&CACHE.music.get('generi'))||{}).at||0)].join('|');
   if(MU.stKey&&MU.stKey.split('|')[6]!==String(fxk)&&MU.raw)muSetLib({tracks:MU.raw,at:MU.libAt});
@@ -2215,9 +2223,13 @@ function muArtists(list){const m=new Map(),name=new Map();
 const MUPER=[['tutto','Sempre'],['1','Oggi'],['7','7 giorni'],['30','30 giorni'],['90','3 mesi'],['365','1 anno']];
 const muPer=list=>{const d=+MU.per||0;if(!d)return list;const lim=Date.now()/1000-d*86400;return list.filter(t=>(+t.m||0)>=lim);};
 /* con una ricerca e l'ordine predefinito: prima i titoli che iniziano con le parole cercate, poi titoli che le contengono, poi artista, poi album */
-function muRank(list){const q=norm(MU.q).trim();if(!q)return list;const sc=t=>{const ti=norm(t.t),ar=norm(t.a+' '+(t.aa||''));return ti===q?0:ti.startsWith(q)?1:ti.includes(q)?2:ar.startsWith(q)?3:ar.includes(q)?4:5;};
+/* 16 dic: testo «normalizzato» (minuscole, senza accenti) di ogni brano preparato una volta sola e tenuto finché il brano non cambia:
+   prima a ogni lettera digitata si rifaceva normalize() su titolo, artista e album di tutta la libreria */
+const MUHAY=new WeakMap();
+const muHay=t=>{let h=MUHAY.get(t);if(!h){h={all:norm(t.t+' '+t.a+' '+t.al+' '+(t.aa||'')),ti:norm(t.t),ar:norm(t.a+' '+(t.aa||''))};MUHAY.set(t,h);}return h;};
+function muRank(list){const q=norm(MU.q).trim();if(!q)return list;const sc=t=>{const h=muHay(t),ti=h.ti,ar=h.ar;return ti===q?0:ti.startsWith(q)?1:ti.includes(q)?2:ar.startsWith(q)?3:ar.includes(q)?4:5;};
   return list.map((t,i)=>[sc(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);}
-function muFilter(list){list=muPer(list);const q=norm(MU.q).trim();if(!q)return list;const w=q.split(/\s+/);return list.filter(t=>{const h=norm(t.t+' '+t.a+' '+t.al+' '+(t.aa||''));return w.every(x=>h.includes(x));});}
+function muFilter(list){list=muPer(list);const q=norm(MU.q).trim();if(!q)return list;const w=q.split(/\s+/);return list.filter(t=>{const h=muHay(t).all;return w.every(x=>h.includes(x));});}
 
 /* ---------- vista ---------- */
 function muStatus(){
@@ -2832,7 +2844,9 @@ function mSave(){try{localStorage.setItem('capri-mstate',JSON.stringify({queue:M
 try{const st=JSON.parse(localStorage.getItem('capri-mstate')||'null');if(st&&Array.isArray(st.queue)){Object.assign(MU,{queue:st.queue,orig:st.orig||st.queue,qi:st.qi??-1,uqEnd:st.uqEnd??-1,shuffle:!!st.shuffle,repeat:st.repeat||'off',from:st.from||''});MU.restorePos=st.pos||0;if(st.vol!=null)AU.volume=st.vol;}}catch(e){}
 function mSession(t){if(!('mediaSession' in navigator))return;mSessionActions();try{const cu=t.cv?muCvUrl(t.cv,480):'';
   navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
-  if(!cu)mArt(t).then(u=>{if(u&&MU.queue[MU.qi]===t.i)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:[{src:u,sizes:'512x512',type:'image/png'}]});}).catch(()=>{});}catch(e){}}
+  /* 16 dic: la vignetta (canvas 512×512 + PNG) costava decine di ms proprio tra il tocco e il primo suono: la disegno dopo che il brano è partito */
+  if(!cu){const go=()=>{if(MU.queue[MU.qi]!==t.i)return;mArt(t).then(u=>{if(u&&MU.queue[MU.qi]===t.i)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:[{src:u,sizes:'512x512',type:'image/png'}]});}).catch(()=>{});};
+    if(ARTC.has(t.i)||(!AU.paused&&AU.readyState>=3))go();else AU.addEventListener('playing',()=>setTimeout(go,200),{once:true});}}catch(e){}}
 /* copertina per la schermata di blocco dei brani senza copertina: la stessa vignetta del lettore (cvPanel) disegnata su un canvas 512×512.
    Colori fissi del tema chiaro (la schermata di blocco non conosce il nostro tema); ultime 8 tenute in memoria come blob: */
 const ARTC=new Map();
@@ -2867,8 +2881,9 @@ window.capriTest=()=>({LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCoun
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
-let MBG=0;
-function mBg(cv){const bg=$('#mpf-bg'),k=++MBG;if(!cv||getComputedStyle(bg).display==='none'){bg.style.backgroundImage='none';return;} // lettore «vignetta»: sfondo di carta, niente colore della copertina
+let MBG=0,MBGOFF=null;
+/* MBGOFF: lo sfondo è nascosto dal tema (lettore «vignetta»); lo chiedo una volta sola: getComputedStyle a ogni brano obbligava a ricalcolare gli stili della pagina */
+function mBg(cv){const bg=$('#mpf-bg'),k=++MBG;if(MBGOFF===null)MBGOFF=getComputedStyle(bg).display==='none';if(!cv||MBGOFF){if(bg.style.backgroundImage!=='none')bg.style.backgroundImage='none';return;} // lettore «vignetta»: sfondo di carta, niente colore della copertina
   const u=muCvUrl(cv,160),im=new Image();im.decoding='async';
   im.onload=()=>{if(k!==MBG)return;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext("2d");x.drawImage(im,0,0,8,8);
     const d=x.getImageData(0,0,8,8),p=d.data;for(let i=0;i<p.length;i+=4){const m=(p[i]+p[i+1]+p[i+2])/3;for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,(m+(p[i+j]-m)*1.5)*.5));}

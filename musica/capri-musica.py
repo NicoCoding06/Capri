@@ -465,6 +465,8 @@ class Library:
         self.lock = threading.Lock()
         self.cache = load_json(CACHE_FILE, {})
         self.at = 0
+        self.sn = 0           # letture della cartella finite (anche quelle senza novità)
+        self._js = None       # (chiave, JSON già pronto) della libreria: si rifà solo quando cambia
 
     @staticmethod
     def tid(rel):
@@ -523,13 +525,20 @@ class Library:
                         tr["pic"] = 3
                     tracks[i] = tr
                     paths[i] = p
+        # 16 dic: se nella cartella non è cambiato niente «at» resta uguale. Prima cambiava a ogni lettura (ogni 10 minuti):
+        # tutti i telefoni riscaricavano e ridisegnavano la libreria intera e il server rifaceva i generi senza motivo.
         with self.lock:
-            self.tracks, self.paths, self.at = tracks, paths, int(time.time() * 1000)
+            same = tracks == self.tracks and paths == self.paths and self.at
+            self.tracks, self.paths = tracks, paths
+            if not same:
+                self.at = int(time.time() * 1000)
+            self.sn += 1
+        if new_cache != self.cache:
+            try:
+                save_json(CACHE_FILE, new_cache)
+            except Exception as e:
+                log("Non riesco a salvare la cache:", e)
         self.cache = new_cache
-        try:
-            save_json(CACHE_FILE, new_cache)
-        except Exception as e:
-            log("Non riesco a salvare la cache:", e)
         log(f"Libreria: {len(tracks)} brani ({parsed} letti ora) in {time.time() - t0:.1f} s")
 
     def load_cache(self):
@@ -563,6 +572,17 @@ class Library:
         with self.lock:
             lst = sorted(self.tracks.values(), key=lambda x: ((x["aa"] or x["a"]).lower(), x["al"].lower(), x.get("dn") or 0, x.get("n") or 0, x["t"].lower()))
             return {"v": 1, "name": DEVICE["name"], "at": self.at, "tracks": lst}
+
+    def json_bytes(self):
+        """(at, JSON della libreria). Ordinare e trasformare in testo migliaia di brani costa sul tablet: lo faccio una volta per versione."""
+        key = (self.at, DEVICE["name"])
+        c = self._js
+        if c and c[0] == key:
+            return c[1], c[2]
+        lib = self.as_json()
+        body = json.dumps(lib, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        self._js = ((lib["at"], lib["name"]), lib["at"], body)
+        return lib["at"], body
 
 
 def side_cover(i):
@@ -848,13 +868,22 @@ class Handler(BaseHTTPRequestHandler):
                 ok = check("ping", q)
                 body = {"capri": True, "ok": ok}
                 if ok:
-                    body.update({"tracks": len(LIB.tracks), "name": DEVICE["name"], "v": VERSION, "at": LIB.at})
+                    body.update({"tracks": len(LIB.tracks), "name": DEVICE["name"], "v": VERSION, "at": LIB.at, "sn": LIB.sn})
                 return self._send(200, json.dumps(body).encode(), extra={"Cache-Control": "no-store"})
             if parts == ["library"]:
                 if not check("library", q):
                     return self._send(403, b'{"error":"firma non valida"}')
-                body = json.dumps(LIB.as_json(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-                return self._send(200, body, extra={"Cache-Control": "no-store"})
+                at, body = LIB.json_bytes()
+                # versione della libreria come ETag: se il telefono ha già questa versione rispondo 304 (niente da scaricare né ridisegnare)
+                tag = '"lib-%d"' % at
+                if self.headers.get("If-None-Match") == tag:
+                    self.send_response(304)
+                    self._cors()
+                    self.send_header("ETag", tag)
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return
+                return self._send(200, body, extra={"Cache-Control": "no-store", "ETag": tag})
             if len(parts) == 2 and parts[0] == "path" and re.match(r"^[0-9a-f]{16}$", parts[1]):
                 if not check("path." + parts[1], q):
                     return self._send(403, b'{"error":"firma non valida"}')

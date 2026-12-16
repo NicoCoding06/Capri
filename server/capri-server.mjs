@@ -946,11 +946,13 @@ async function coversRun(force) {
     }
     // aspetto che il programma musica rilegga la cartella, così il sito vede subito le copertine nuove
     CV.cur = 'Aggiorno la libreria…'; ytNotify();
-    const before = (await fetch(`http://127.0.0.1:${MUSIC_PORT}/ping?${msig('ping', musicKey())}`).then((r) => r.json()).catch(() => ({}))).at;
+    // «at» cambia solo se la libreria è cambiata davvero; «sn» conta le letture finite (anche senza novità): basta che cambi uno dei due
+    const ver = async () => { const j = await fetch(`http://127.0.0.1:${MUSIC_PORT}/ping?${msig('ping', musicKey())}`).then((r) => r.json()).catch(() => ({})); return j.at ? j.at + '|' + (j.sn ?? '') : ''; };
+    const before = await ver();
     await fetch(`http://127.0.0.1:${MUSIC_PORT}/scan/x?${msig('scan.x', musicKey())}`).catch(() => {});
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 1000));
-      const at = (await fetch(`http://127.0.0.1:${MUSIC_PORT}/ping?${msig('ping', musicKey())}`).then((r) => r.json()).catch(() => ({}))).at;
+      const at = await ver();
       if (at && at !== before) break;
     }
     await musicPing();
