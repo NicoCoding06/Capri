@@ -3140,6 +3140,259 @@ html.lite .tk::after,html.lite .quick button::after{display:none}
 .empty{background:radial-gradient(closest-side,color-mix(in srgb,var(--wc-lilac) 45%,transparent),transparent),radial-gradient(color-mix(in srgb,var(--tone) 40%,transparent) 1px,transparent 1.35px) 0 0/7px 7px,transparent}
 .drop{background:var(--tone-i) 0 0/7px 7px,color-mix(in srgb,var(--wc-sky) 25%,transparent)}
 .tr-r small{color:var(--ink2)}
+/* ================= SEZIONI VIVE, giro 2 (16 dic notte, grafica): Oggi, Musica, Libri e Fitness come pagine di un quaderno illustrato =================
+   Idea: meno «scatole dentro scatole». Dentro una vignetta le righe sono righe di quaderno (tratteggio a matita), i numeri importanti
+   sono grandi, con le grazie e cifre della stessa larghezza; il giallo resta per ciò che è «adesso» (ora, brano in ascolto, pulsante principale).
+   Solo CSS: struttura, testi e comportamento restano uguali. */
+:root{--pencil:rgba(var(--ink-rgb),.3);--rule-x:repeating-linear-gradient(90deg,var(--pencil) 0 6px,transparent 6px 10px);--rule-y:repeating-linear-gradient(180deg,var(--pencil) 0 5px,transparent 5px 9px)}
+
+/* --- vignette di Oggi e Fitness: titolo separato dal contenuto da un tratto a matita che attraversa la scheda --- */
+:is(#o-dash,.ft-grid) .card>h2{position:relative;margin:-2px -18px 14px;padding:0 18px 12px;background:var(--rule-x) left bottom/100% 1.5px no-repeat}
+:is(#o-dash,.ft-grid) .card>h2 svg{background:color-mix(in srgb,var(--py) 55%,var(--p1));box-shadow:inset 0 0 0 1.5px var(--ink);transform:rotate(-4deg)}
+:is(#o-dash,.ft-grid) .card>h2{font:700 19px/1.2 var(--serif);letter-spacing:-.005em}
+:is(#o-dash,.ft-grid) .card>h2>a{font:italic 600 14px/1.2 var(--serif);color:var(--ink2)}
+#o-dash .card.shut>h2{background:none;padding-bottom:0}
+@media (max-width:699px){:is(#o-dash,.ft-grid) .card>h2{margin:-2px -14px 12px;padding:0 14px 10px}}
+
+/* --- Da fare e Diary in Oggi: righe di quaderno invece di riquadri. Il titolo ha tutta la riga, la scadenza va sotto, in corsivo --- */
+#o-dash .rows{display:grid;gap:0}
+#o-dash .rows>.rowc,#o-dash .rows>.rowi{background:var(--rule-x) left bottom/100% 1px no-repeat}
+#o-dash .rows>:last-child{background:none}
+#o-dash .rowc{gap:4px;align-items:center}
+#o-dash .rows .rowi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:center;border:0;border-radius:2px;background:none;padding:8px 6px;min-height:52px}
+#o-dash .rows .rowi:hover{background:var(--tone-i) 0 0/5px 5px,transparent}
+#o-dash .rows .rowi .dot{grid-row:1/3}
+#o-dash .rows .rowi .t{font-size:15.5px;line-height:1.3}
+#o-dash .rows .rowi .s{font:italic 13.5px/1.25 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#o-dash .rows .rowi .s.late{color:var(--u4)}
+#o-dash .ckb{width:40px;min-height:44px;border:0;background:none}
+#o-dash .ckb::before{width:20px;height:20px;border-width:2px;background:var(--p1)}
+#o-dash .ckb:hover::before{background:var(--c)}
+
+/* --- Meteo: la temperatura grande come un titolo, le ore su una striscia unica divisa a matita, i 3 giorni senza scatole --- */
+.mt-now{gap:16px}
+.mt-t{font:700 60px/.95 var(--serif);letter-spacing:-.04em}
+.mt-now small{font:italic 14px/1.35 var(--serif);color:var(--ink2)}
+.mt-hrs{gap:0;margin:16px 0 0;padding:0;border:1.5px solid var(--ink);border-radius:3px;background:var(--p1)}
+.mh-h,.mh-h:first-child{flex:0 0 54px;border:0;border-radius:0;background:var(--rule-y) right top/1px 100% no-repeat;padding:9px 0 7px}
+.mh-h:last-child{background:none}
+.mh-h:first-child{background:var(--p2);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mh-h:first-child small{color:var(--pyt);font:italic 700 13px/1.2 var(--serif)}
+.mh-h:first-child b{font-size:18px}
+.mh-h small{font:italic 12.5px/1.2 var(--serif)}
+.mh-h b{font-size:16px}
+.mt-days{gap:0;margin-top:12px;border-top:0}
+.md-d,.md-d:first-child{border:0;border-radius:0;background:var(--rule-y) right top/1px 100% no-repeat;padding:8px 4px 4px}
+.md-d:last-child{background:none}
+.md-d>b{font:italic 700 15px/1.2 var(--serif)}
+.md-d small{font-size:12.5px}
+.md-d small b{font:700 15px/1 var(--serif)}
+.mt-rain{border:1.5px dashed var(--ink);background:var(--p1);color:var(--ink);font:italic 15px/1.35 var(--serif)}
+
+/* --- Tablet: un'unica tabella disegnata a mano (2×2) al posto di quattro riquadri --- */
+.tb-g{gap:0;border:1.5px solid var(--ink);border-radius:3px;background:var(--p1);overflow:hidden}
+.tb-t{border:0;border-radius:0;background:none;padding:10px 12px 11px}
+.tb-t:nth-child(odd){background:var(--rule-y) right top/1px 100% no-repeat}
+.tb-t:nth-child(2){background:var(--rule-x) left bottom/100% 1px no-repeat}
+.tb-t:nth-child(1){background:var(--rule-y) right top/1px 100% no-repeat,var(--rule-x) left bottom/100% 1px no-repeat}
+.tb-t b{font-size:27px;margin:2px 0 1px}
+.tb-t.bad{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--pr4) 14%,transparent) 0 1.5px,transparent 1.5px 6px)}
+
+/* --- Pomodoro: cifre del timer con le grazie e della stessa larghezza (non «ballano» mentre scorrono) --- */
+.pm-clock{font-family:var(--serif)!important;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.pm-card .pm-cfg{font:italic 600 13px/1 var(--serif)}
+
+/* ================= MUSICA ================= */
+/* elenco brani: pagina a righe, numeri e durate in tondo con le grazie */
+.mu-list{padding:4px 6px}
+.mu-list>.mr{border-radius:2px;background:var(--rule-x) 8px bottom/calc(100% - 16px) 1px no-repeat}
+.mu-list>.mr:last-child{background:none}
+.mu-list>.mr:hover{background:var(--tone-i) 0 0/5px 5px,transparent}
+.mr .mn{font:italic 600 14px/1 var(--serif);color:var(--mut)}
+.mr .mt b{font:700 16px/1.3 var(--serif);letter-spacing:-.005em}
+.mr .mt span,.mr .mal{font:italic 13.5px/1.3 var(--serif)}
+.md2{font:14px/1 var(--serif);color:var(--mut)}
+.mr .mcv{border-radius:2px}
+.mu-list>.mr.cur,.mr.cur{background:color-mix(in srgb,var(--py) 16%,var(--p1));box-shadow:inset 4px 0 0 var(--py),inset 5.5px 0 0 var(--ink)}
+.mr.cur .mn{color:var(--ink);font-style:normal}
+/* pagina di artista, album, playlist: copertina «incollata» storta, titolo grande */
+.mu-head{gap:22px;align-items:flex-end}
+.mu-head h2{font:700 clamp(30px,5vw,48px)/1.02 var(--serif);letter-spacing:-.025em;margin:2px 0 6px}
+.mu-head>div>p:not(.mini){font:italic 15px/1.35 var(--serif);color:var(--ink2);margin:0 0 12px}
+.mu-head>.mcv{transform:rotate(-1.5deg)}
+/* schede (playlist, album): copertine con un filo d'ombra a china, titolo con le grazie */
+.mu-card{padding:9px 9px 11px;background:var(--p1)}
+.mu-card .mcv{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mu-card b{font-size:15.5px;margin-top:2px}
+.mu-card span{font:italic 13px/1.3 var(--serif)}
+/* copertine appena storte, come foto incollate sul quaderno (una sì e una no, in versi diversi) */
+.mu-grid>.mu-card:nth-child(4n+1) .mcv{transform:rotate(-.9deg)}
+.mu-grid>.mu-card:nth-child(4n+3) .mcv{transform:rotate(.7deg)}
+html.lite .mu-grid>.mu-card .mcv{transform:none}
+/* radio pronte: vignetta piccola, pulsante giallo */
+.mu-rad h3{font:700 18px/1.2 var(--serif)}
+.mu-rad h3 small{font:italic 13px/1.2 var(--serif)}
+.mu-rc{border:1.5px solid var(--ink);border-radius:3px}
+.mu-rc .mcv{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mu-rt b{font:700 15px/1.25 var(--serif)}
+.mu-rt small{font:italic 12.5px/1.25 var(--serif)}
+.mu-rc i{background:var(--py);color:var(--py-on);border:1.5px solid var(--ink);font-size:11px;padding-left:2px}
+@media (hover:hover){.mu-rc:hover{box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}}
+
+/* mini lettore: titolo con le grazie, tempi leggibili */
+#mp .mp-tx b{font-size:16px;letter-spacing:-.005em}
+#mp .mp-tx span{font:italic 13.5px/1.3 var(--serif)}
+#mp-cur,#mp-dur{font:13px/1 var(--serif);font-variant-numeric:tabular-nums}
+
+/* ---- lettore grande: tavola di manga più rifinita ---- */
+/* tempi: cifre in tondo, grandi abbastanza da leggerle al volo */
+.mpf-seek div{font:600 15px/1 var(--serif);font-style:normal;color:var(--ink2);margin-top:9px;font-variant-numeric:tabular-nums}
+.mpf-seek div span:last-child{color:var(--mut);font-weight:400}
+#mpf input[type=range]{height:12px;border-width:2px;border-radius:3px;
+  background:linear-gradient(90deg,var(--py) var(--p,0%),transparent var(--p,0%)),var(--tone-i) 0 0/4px 4px,var(--p1)}
+#mpf input[type=range]::-webkit-slider-thumb{width:24px;height:24px;border-width:2.5px}
+#mpf input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2.5px}
+/* didascalia del brano: titolo più grande, artista in corsivo */
+.mpf-info{padding:12px 8px 12px 16px;transform:rotate(-.4deg)}
+.mpf-info b{font-size:25px;letter-spacing:-.015em}
+.mpf-info span{font-size:15.5px;color:var(--ink2)}
+html.lite .mpf-info{transform:none}
+/* controlli: i fili e i tetti della periferia passano DIETRO i pulsanti, non attraverso (dischi di carta) */
+.mpf-ctl .mp-b:not(.huge){border-radius:50%;background:var(--bg)}
+.mpf-ctl .mp-b.big{width:58px;height:58px;border:1.5px solid var(--ink)}
+.mpf-ctl .mp-b.big svg{width:26px;height:26px}
+/* in alto: «Da: …» accanto alla freccia, gli strumenti raccolti a destra */
+.mpf-top{justify-content:flex-start;gap:6px}
+#mpf-from{margin:0 auto 0 4px}
+.mpf-ctl .mp-play.huge{width:78px;height:78px}
+.mpf-ctl .mp-play.huge svg{width:34px;height:34px}
+.mpf-sky::after{opacity:.6}
+/* cielo: il retino scende un po' più e sfuma lento, come un tramonto a puntini */
+.mpf-sky::before{height:58%}
+.mpf-top .mp-b{border-radius:50%}
+.mpf-next{font-size:14.5px}
+.mpf-next b{font-family:var(--serif)}
+/* coda: righe di quaderno, brano in ascolto evidenziato come nell'elenco */
+#mpf-q .mr{background:var(--rule-x) 6px bottom/calc(100% - 12px) 1px no-repeat}
+#mpf-q .mr:hover{background:var(--tone-i) 0 0/5px 5px,transparent}
+#mpf-q .mr.cur{background:color-mix(in srgb,var(--py) 16%,var(--p1));box-shadow:inset 4px 0 0 var(--py),inset 5.5px 0 0 var(--ink)}
+#mpf-q .mt b{font:700 15.5px/1.3 var(--serif)}
+#mpf-q .mt span{font:italic 13px/1.3 var(--serif)}
+/* PC e tablet in orizzontale: copertina grande a sinistra, tutto il resto a destra, come una doppia pagina */
+@media (min-width:900px) and (min-height:540px) and (min-aspect-ratio:5/4){
+  #mpf .mpf-in{max-width:1280px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,1fr);grid-template-rows:auto 1fr auto auto auto auto 1fr;
+    column-gap:clamp(40px,6vw,88px);row-gap:18px;padding-left:40px;padding-right:40px;padding-bottom:calc(40px + var(--sab))}
+  #mpf .mpf-top{grid-column:1/-1;grid-row:1}
+  #mpf .mpf-main{grid-column:1;grid-row:2/-1;--cvs:min(72vh,100%);padding-bottom:70px}
+  #mpf .mpf-info{grid-column:2;grid-row:3}
+  #mpf .mpf-seek{grid-column:2;grid-row:4}
+  #mpf .mpf-next{grid-column:2;grid-row:5;margin:0;justify-content:flex-start;padding:0}
+  #mpf .mpf-ctl{grid-column:2;grid-row:6;justify-content:space-between;gap:8px}
+  #mpf .mpf-info b{font-size:clamp(28px,2.6vw,38px);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #mpf .mpf-info span{font-size:17px}
+  #mpf .mpf-cv{width:min(100%,var(--cvs))}
+  #mpf .mpf-ctl .mp-b:not(.huge){background:none}
+  .mpf-moon{right:max(40px,calc(50% - 640px));top:calc(78px + var(--sat,0px))}
+}
+
+/* ================= LIBRI ================= */
+/* «Continua a leggere»: vignetta con la copertina a libro (pagine sul fianco) e la percentuale ben leggibile */
+.lb-ct{border:1.5px solid var(--ink);border-radius:3px;background:var(--p1)}
+.lb-ct:hover{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.lb-ct b{font:700 18px/1.22 var(--serif);letter-spacing:-.01em}
+.lb-ct small{font:italic 14px/1.3 var(--serif)}
+.lb-ct em{font:italic 14px/1.3 var(--serif);color:var(--ink2);margin-top:7px}
+.lb-ct .lb-bar{height:9px}
+/* scaffale: ogni libro ha lo spessore delle pagine a destra e in basso (due fili d'inchiostro), titolo con le grazie */
+.lb-b .lb-cv,.lb-ct .lb-cv{border-radius:2px 4px 4px 2px;box-shadow:3px 3px 0 -1px var(--p1),3px 3px 0 0 var(--ink),6px 6px 0 -1px var(--p1),6px 6px 0 0 var(--ink)}
+.lb-b:hover .lb-cv,.lb-b:focus-visible .lb-cv{transform:translateY(-4px) rotate(-1deg);box-shadow:3px 3px 0 -1px var(--p1),3px 3px 0 0 var(--ink),6px 6px 0 -1px var(--p1),6px 6px 0 0 var(--ink)}
+.lb-b .lb-cv{margin-bottom:12px}
+.lb-b b{font:700 15.5px/1.25 var(--serif);letter-spacing:-.005em}
+.lb-b small{font:italic 13px/1.3 var(--serif)}
+.lb-grid{gap:28px 20px}
+.lb-gen{border-left-width:11px}
+.lb-gen b{font-size:15px;line-height:1.2;padding:3px 6px}
+@media (max-width:700px){.lb-gen b{font-size:13px;padding:2px 4px}.lb-grid{gap:24px 16px}}
+.lb-ok{background:var(--py);color:var(--py-on);border:1.5px solid var(--ink);border-radius:2px;font:italic 700 12px/1.2 var(--serif)}
+.lb-tools input{border:1.5px solid var(--ink);border-radius:3px;background:var(--p1)}
+.lb-tools .mini{font:italic 14px/1.2 var(--serif)}
+
+/* ================= FITNESS ================= */
+/* numeri della vignetta in alto con le grazie, come nel resto di Capri */
+#ft-stats .stat b{font-family:var(--serif);font-weight:700;letter-spacing:-.02em}
+#ft-stats .stat span{font:italic 13.5px/1.3 var(--serif);color:var(--ink2)}
+@media (max-width:699px){#ft-stats .stat b{font-size:25px}}
+/* circuito: righe di quaderno numerate in un cerchietto a china, figura su un riquadro a retino */
+.ft-ex{gap:0;margin:8px 0 18px;border-top:0}
+.ft-ex li{border:0;border-radius:0;background:var(--rule-x) left bottom/100% 1px no-repeat;padding:9px 4px}
+.ft-ex li:last-child{background:none}
+.ft-ex li::before{display:grid;place-items:center;width:26px;height:26px;min-width:26px;border-radius:50%;border:1.5px solid var(--ink);font:italic 700 14px/1 var(--serif);color:var(--ink);background:var(--p1)}
+.ft-ex li .fx{width:62px;height:42px;background:color-mix(in srgb,var(--py) 12%,var(--p1));border:1.2px solid var(--pencil);border-radius:3px}
+.ft-ex b{font:700 16.5px/1.25 var(--serif)}
+.ft-ex span{font:italic 15px/1.3 var(--serif);color:var(--ink2)}
+/* corsa: il numero dei km grande, la barra come un righello */
+.ft-big{font:italic 17px/1.2 var(--serif);margin:14px 0 8px}
+.ft-big b{font:normal 700 52px/.9 var(--serif);letter-spacing:-.03em;margin-right:4px}
+.ft-bar{height:16px;border-width:2px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1.5px),var(--pencil) calc(10% - 1.5px) 10%),var(--tone-i) 0 0/4px 4px,var(--p1)}
+.ft-runs li b{font:700 16px/1.2 var(--serif)}
+/* registro: legenda e testo con le grazie */
+.ft-leg{font:italic 14px/1.3 var(--serif)}
+.ft-log .mini,.ft-prog p{font-family:var(--serif)}
+.ft-prog p{font-size:16.5px;line-height:1.5}
+.ftc-h b{font:700 15px/1.2 var(--serif)}
+.ftc-h span,.ftc-h{font-family:var(--serif)}
+.ft-trend{font:14.5px/1.4 var(--serif)}
+/* ================= TINTE DI SEZIONE (16 dic notte, «un po' più colorato»): acquerello sopra la china =================
+   Ogni sezione viva ha una sua tinta morbida, stesa come un acquerello: Oggi albicocca, Musica lavanda, Libri verde acqua, Fitness muschio.
+   Va nei cerchi delle icone, nelle barre, nei grafici e nelle copertine segnaposto; il giallo --py resta il segnale principale («adesso», pulsante principale).
+   --sec = tinta della sezione aperta; --wash = la stessa tinta diluita sulla carta (fondo), --wash2 = più carica (bordo dell'acquerello). */
+:root{--wc-og:#d4805c;--wc-mu:#8770c2;--wc-lb:#3f9396;--wc-ft:#6f9c4a;--sec:var(--wc-og)}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--wc-og:#e39b7c;--wc-mu:#a796db;--wc-lb:#74bcbf;--wc-ft:#9cc479}}
+:root[data-th=d],.dk{--wc-og:#e39b7c;--wc-mu:#a796db;--wc-lb:#74bcbf;--wc-ft:#9cc479}
+:root[data-th=l],.lt{--wc-og:#d4805c;--wc-mu:#8770c2;--wc-lb:#3f9396;--wc-ft:#6f9c4a}
+body[data-v=oggi]{--sec:var(--wc-og)}
+body[data-v=musica],#mp,#mpf,.mpf-q{--sec:var(--wc-mu)}
+body[data-v=libri]{--sec:var(--wc-lb)}
+body[data-v=fitness]{--sec:var(--wc-ft)}
+:is(#v-oggi,#v-musica,#v-libri,#v-fitness,#mp,#mpf){--wash:color-mix(in srgb,var(--sec) 22%,var(--p1));--wash2:color-mix(in srgb,var(--sec) 58%,var(--p1))}
+
+/* --- cerchi delle icone: in Oggi ogni scheda ha la sua tinta (quella del suo argomento), nel Fitness il muschio --- */
+#o-dash .card{--wc:var(--c)}
+/* l'acquerello: centro chiaro, pigmento che si raccoglie verso il bordo (scritto qui: una variabile con var(--wc) dentro si calcolerebbe sulla sezione, non sulla scheda) */
+:is(#o-dash,.ft-grid) .card>h2 svg{background:radial-gradient(closest-side,color-mix(in srgb,var(--wc) 38%,var(--p1)) 50%,color-mix(in srgb,var(--wc) 72%,var(--p1)) 97%,transparent);transform:rotate(-4deg)}
+.ft-grid .card{--wc:var(--wc-ft)}
+/* --- Oggi --- */
+.mh-h:first-child{background:color-mix(in srgb,var(--c) 24%,var(--p1))}
+.mt-rain{background:color-mix(in srgb,var(--c) 10%,var(--p1))}
+.tb-t i u{background:var(--wash2,var(--py));box-shadow:inset -1.5px 0 0 var(--ink)}
+.tb-t.bad i u{background:var(--pr4)}
+#o-dash .rows .rowi:hover{background:color-mix(in srgb,var(--c,var(--sec)) 8%,transparent)}
+/* --- Musica: copertine segnaposto e cielo del lettore in lavanda, radio con la tinta del genere --- */
+.mcv:not(.mu-auto):not(:has(img)){background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
+.mu-card .mcv:not(.mu-auto):not(:has(img)),.mu-head .mcv:not(.mu-auto):not(:has(img)){background:var(--city) 50% 100%/auto 30% repeat-x,var(--tone-i) 0 0/4px 4px,radial-gradient(120% 90% at 30% 20%,var(--wash,var(--p2)),var(--wash2,var(--py)))}
+.mpf-cv .cv-pan{background:var(--city) 50% 100%/auto 32% repeat-x,radial-gradient(110% 80% at 70% 25%,color-mix(in srgb,var(--sec) 24%,transparent),transparent 70%)}
+.mpf-sky::before{background:var(--tone-i) 0 0/6px 6px,radial-gradient(70% 90% at 80% 0%,color-mix(in srgb,var(--sec) 22%,transparent),transparent 75%)}
+.mu-rc{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,var(--p1)),var(--p1) 70%)}
+.mu-rc .gn-cv{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ms-bars i{background:var(--tone-i) 0 0/4px 4px,var(--wash2,var(--py))}
+.ms-a i{background:var(--wash2,var(--py))}
+.mu-head p.mini{color:var(--pyt)}
+#mp .mp-cv{background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
+/* --- Libri: avanzamento in verde acqua, copertine generate con una velatura della loro tinta --- */
+.lb-bar i{background:var(--wash2,var(--py));box-shadow:inset -1.5px 0 0 var(--ink)}
+.lb-ct{background:linear-gradient(100deg,var(--wash,var(--p2)),var(--p1) 65%)}
+.lb-gen{background:var(--tone-i) 0 0/5px 5px,radial-gradient(130% 90% at 80% 10%,hsl(var(--h) 45% 62% / .3),transparent 70%),var(--p1);border-left-color:hsl(var(--h) 38% 52%)}
+.lb-h{color:var(--ink)}
+/* --- Fitness: barre, grafico e figure in muschio; il giallo resta per «obiettivo raggiunto» e «allenato» --- */
+.ft-bar i{background:var(--wash2,var(--py));border-right:2px solid var(--ink)}
+.ft-ex li .fx{background:var(--wash,var(--p2))}
+.ft-ex li::before{background:var(--wash,var(--p2))}
+.ftc-c i{background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
+.ftc.km .ftc-c i{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--sec) 70%,var(--ink)) 0 1.2px,transparent 1.2px 5px),var(--wash,var(--p2))}
+.ftc-c i.ok,.ftc.km .ftc-c i.ok{background:var(--py)}
+.ft-heat i.run::after,.ft-leg i.run::after{background:var(--sec);box-shadow:0 0 0 1px var(--ink)}
+.ft-trend .up{color:var(--sec)}
+#ft-stats .stat{background:linear-gradient(160deg,var(--wash,var(--p2)),var(--p1) 70%)}
 </style>
 </head>
 <body data-v="oggi">
