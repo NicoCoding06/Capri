@@ -3017,6 +3017,57 @@ html.lite .mpf-info{transform:none}
 .ftc-h b{font:700 15px/1.2 var(--serif)}
 .ftc-h span,.ftc-h{font-family:var(--serif)}
 .ft-trend{font:14.5px/1.4 var(--serif)}
+/* ================= TINTE DI SEZIONE (16 dic notte, «un po' più colorato»): acquerello sopra la china =================
+   Ogni sezione viva ha una sua tinta morbida, stesa come un acquerello: Oggi albicocca, Musica lavanda, Libri verde acqua, Fitness muschio.
+   Va nei cerchi delle icone, nelle barre, nei grafici e nelle copertine segnaposto; il giallo --py resta il segnale principale («adesso», pulsante principale).
+   --sec = tinta della sezione aperta; --wash = la stessa tinta diluita sulla carta (fondo), --wash2 = più carica (bordo dell'acquerello). */
+:root{--wc-og:#d4805c;--wc-mu:#8770c2;--wc-lb:#3f9396;--wc-ft:#6f9c4a;--sec:var(--wc-og)}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--wc-og:#e39b7c;--wc-mu:#a796db;--wc-lb:#74bcbf;--wc-ft:#9cc479}}
+:root[data-th=d],.dk{--wc-og:#e39b7c;--wc-mu:#a796db;--wc-lb:#74bcbf;--wc-ft:#9cc479}
+:root[data-th=l],.lt{--wc-og:#d4805c;--wc-mu:#8770c2;--wc-lb:#3f9396;--wc-ft:#6f9c4a}
+body[data-v=oggi]{--sec:var(--wc-og)}
+body[data-v=musica],#mp,#mpf,.mpf-q{--sec:var(--wc-mu)}
+body[data-v=libri]{--sec:var(--wc-lb)}
+body[data-v=fitness]{--sec:var(--wc-ft)}
+:is(#v-oggi,#v-musica,#v-libri,#v-fitness,#mp,#mpf){--wash:color-mix(in srgb,var(--sec) 22%,var(--p1));--wash2:color-mix(in srgb,var(--sec) 58%,var(--p1))}
+
+/* --- cerchi delle icone: in Oggi ogni scheda ha la sua tinta (quella del suo argomento), nel Fitness il muschio --- */
+#o-dash .card{--wc:var(--c)}
+/* l'acquerello: centro chiaro, pigmento che si raccoglie verso il bordo (scritto qui: una variabile con var(--wc) dentro si calcolerebbe sulla sezione, non sulla scheda) */
+:is(#o-dash,.ft-grid) .card>h2 svg{background:radial-gradient(closest-side,color-mix(in srgb,var(--wc) 38%,var(--p1)) 50%,color-mix(in srgb,var(--wc) 72%,var(--p1)) 97%,transparent);transform:rotate(-4deg)}
+.ft-grid .card{--wc:var(--wc-ft)}
+/* --- Oggi --- */
+.mh-h:first-child{background:color-mix(in srgb,var(--c) 24%,var(--p1))}
+.mt-rain{background:color-mix(in srgb,var(--c) 10%,var(--p1))}
+.tb-t i u{background:var(--wash2,var(--py));box-shadow:inset -1.5px 0 0 var(--ink)}
+.tb-t.bad i u{background:var(--pr4)}
+#o-dash .rows .rowi:hover{background:color-mix(in srgb,var(--c,var(--sec)) 8%,transparent)}
+/* --- Musica: copertine segnaposto e cielo del lettore in lavanda, radio con la tinta del genere --- */
+.mcv:not(.mu-auto):not(:has(img)){background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
+.mu-card .mcv:not(.mu-auto):not(:has(img)),.mu-head .mcv:not(.mu-auto):not(:has(img)){background:var(--city) 50% 100%/auto 30% repeat-x,var(--tone-i) 0 0/4px 4px,radial-gradient(120% 90% at 30% 20%,var(--wash,var(--p2)),var(--wash2,var(--py)))}
+.mpf-cv .cv-pan{background:var(--city) 50% 100%/auto 32% repeat-x,radial-gradient(110% 80% at 70% 25%,color-mix(in srgb,var(--sec) 24%,transparent),transparent 70%)}
+.mpf-sky::before{background:var(--tone-i) 0 0/6px 6px,radial-gradient(70% 90% at 80% 0%,color-mix(in srgb,var(--sec) 22%,transparent),transparent 75%)}
+.mu-rc{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,var(--p1)),var(--p1) 70%)}
+.mu-rc .gn-cv{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ms-bars i{background:var(--tone-i) 0 0/4px 4px,var(--wash2,var(--py))}
+.ms-a i{background:var(--wash2,var(--py))}
+.mu-head p.mini{color:var(--pyt)}
+#mp .mp-cv{background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
+/* --- Libri: avanzamento in verde acqua, copertine generate con una velatura della loro tinta --- */
+.lb-bar i{background:var(--wash2,var(--py));box-shadow:inset -1.5px 0 0 var(--ink)}
+.lb-ct{background:linear-gradient(100deg,var(--wash,var(--p2)),var(--p1) 65%)}
+.lb-gen{background:var(--tone-i) 0 0/5px 5px,radial-gradient(130% 90% at 80% 10%,hsl(var(--h) 45% 62% / .3),transparent 70%),var(--p1);border-left-color:hsl(var(--h) 38% 52%)}
+.lb-h{color:var(--ink)}
+/* --- Fitness: barre, grafico e figure in muschio; il giallo resta per «obiettivo raggiunto» e «allenato» --- */
+.ft-bar i{background:var(--wash2,var(--py));border-right:2px solid var(--ink)}
+.ft-ex li .fx{background:var(--wash,var(--p2))}
+.ft-ex li::before{background:var(--wash,var(--p2))}
+.ftc-c i{background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
+.ftc.km .ftc-c i{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--sec) 70%,var(--ink)) 0 1.2px,transparent 1.2px 5px),var(--wash,var(--p2))}
+.ftc-c i.ok,.ftc.km .ftc-c i.ok{background:var(--py)}
+.ft-heat i.run::after,.ft-leg i.run::after{background:var(--sec);box-shadow:0 0 0 1px var(--ink)}
+.ft-trend .up{color:var(--sec)}
+#ft-stats .stat{background:linear-gradient(160deg,var(--wash,var(--p2)),var(--p1) 70%)}
 </style>
 </head>
 <body data-v="oggi">
