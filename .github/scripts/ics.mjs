@@ -35,7 +35,7 @@ function fold(line) {
   return out.join('\r\n ');
 }
 
-export function buildICS({ tickets = [], abbonamenti = [], site = '' }, today, stamp = new Date()) {
+export function buildICS({ tickets = [], eventi = [], abbonamenti = [], site = '' }, today, stamp = new Date()) {
   const dtstamp = stamp.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const until = plusDays(today, 366), from = plusDays(today, -60);
   const ev = [];
@@ -52,6 +52,16 @@ export function buildICS({ tickets = [], abbonamenti = [], site = '' }, today, s
       let d = t.due;
       for (let i = 0; i < 400; i++) { d = addPeriod(d, +t.rep.slice(1) || 1, t.rep[0]); if (d > until) break; push(`t-${t._id}-${d}`, d, `↻ ${t.title || 'Ticket'}`, desc); }
     }
+  }
+  // appuntamenti (16 dic): con orario diventano eventi a ore (ora locale, «fluttuante»), altrimenti giornate intere
+  for (const e of eventi) {
+    if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date || '') || e.date < from || e.date > until) continue;
+    const t = /^\d{2}:\d{2}$/.test(e.time || '') ? e.time : '';
+    if (!t) { push('e-' + e._id, e.date, `📅 ${e.title || 'Appuntamento'}`, [e.luogo, e.note].filter(Boolean).join('\n')); continue; }
+    let end = /^\d{2}:\d{2}$/.test(e.end || '') && e.end > t ? e.end : '';
+    if (!end) { const [h, m] = t.split(':').map(Number); const x = h * 60 + m + 60; end = x >= 1440 ? '23:59' : `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; }
+    ev.push(['BEGIN:VEVENT', 'UID:e-' + e._id + '@capri', 'DTSTAMP:' + dtstamp, 'DTSTART:' + ymd(e.date) + 'T' + t.replace(':', '') + '00', 'DTEND:' + ymd(e.date) + 'T' + end.replace(':', '') + '00',
+      'SUMMARY:' + esc(e.title || 'Appuntamento'), e.luogo ? 'LOCATION:' + esc(e.luogo) : null, e.note ? 'DESCRIPTION:' + esc(e.note) : null, site ? 'URL:' + site : null, 'END:VEVENT'].filter(Boolean));
   }
   for (const x of abbonamenti) {
     if (!x || x.active === false || !/^\d{4}-\d{2}-\d{2}$/.test(x.next || '')) continue;

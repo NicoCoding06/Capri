@@ -1008,6 +1008,17 @@ async function reminderTick() {
     const n = await pushAll({ title: `⏰ ${t.title || 'Promemoria'}`, body: before ? (before >= 1440 ? `Domani alle ${t.time}` : `Tra ${before >= 60 ? before / 60 + ' ' + (before === 60 ? 'ora' : 'ore') : before + ' minuti'} (alle ${t.time})`) : `Adesso, alle ${t.time}${t.desc ? ' · ' + String(t.desc).slice(0, 80) : ''}`, tag: 'capri-rem-' + id, url: './#ticket' });
     broadcast({ eventType: 'REMIND', id, title: t.title, time: t.time }); log(`⏰ Promemoria «${t.title}» (${n} dispositivi)`);
   }
+  // appuntamenti (16 dic): avviso «avviso» minuti prima; se è tutto il giorno, alle 9 del giorno (o del giorno prima)
+  for (const [id, e] of Object.entries(DB.docs.eventi || {})) {
+    if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date || '') || e.avviso == null || +e.avviso < 0) continue;
+    const timed = /^\d{2}:\d{2}$/.test(e.time || ''), at = timed ? e.time : '09:00', before = Math.max(0, +e.avviso || 0);
+    const target = timed ? new Date(`${e.date}T${at}:00`).getTime() - before * 60000 : new Date(`${e.date}T09:00:00`).getTime() - (before >= 1440 ? 864e5 : 0);
+    const key = `ev|${id}|${e.date}|${at}|${before}`; if (sent[key] || !isFinite(target) || now() < target || now() - target > 3 * 3600e3) continue;
+    sent[key] = now(); changed = true;
+    const when = timed ? (before >= 1440 ? `Domani alle ${at}` : before ? `Tra ${before >= 60 ? before / 60 + ' ' + (before === 60 ? 'ora' : 'ore') : before + ' minuti'} (alle ${at})` : `Adesso, alle ${at}`) : (before >= 1440 ? 'Domani, tutto il giorno' : 'Oggi, tutto il giorno');
+    const n = await pushAll({ title: `📅 ${e.title || 'Appuntamento'}`, body: when + (e.luogo ? ' · 📍 ' + String(e.luogo).slice(0, 80) : '') + (e.note ? ' · ' + String(e.note).slice(0, 80) : ''), tag: 'capri-ev-' + id, url: './#calendario' });
+    log(`📅 Avviso «${e.title}» (${n} dispositivi)`);
+  }
   if (hm >= '09:00') for (const [id, r] of Object.entries(DB.docs.ricorrenze || {})) {
     if (!r || !r.d) continue; const md = String(r.d).slice(5), ahead = Math.max(0, +r.prima || 0);
     for (const k of [...new Set([0, ahead])]) {
@@ -1096,7 +1107,7 @@ function meteoLine() {
 // ------------------------------------------------------------------ calendario privato (.ics)
 function calendar() {
   const L = (c) => Object.entries(DB.docs[c] || {}).map(([id, d]) => ({ ...d, _id: id }));
-  return buildICS({ tickets: L('tickets'), abbonamenti: [], site: DB.meta.url || '' }, romeToday()); // Finanze tolta: niente pagamenti
+  return buildICS({ tickets: L('tickets'), eventi: L('eventi'), abbonamenti: [], site: DB.meta.url || '' }, romeToday()); // Finanze tolta: niente pagamenti
 }
 function calState() {
   const f = getDoc('calfeed', 'main'); if (!f || !f.token) return;

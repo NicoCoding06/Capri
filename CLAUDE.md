@@ -53,14 +53,16 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
 - Note: si aprono a schermo intero (`openModal(…,{full:true})`). `body` è sempre testo semplice, fatto da `rtText` (elenchi con • e 1.: lo usano ricerca, Oggi, server, iPhone);
   la formattazione sta in `rt`, mostrata solo se `rtOk` e sempre ripulita da `rtClean` (b i u s, colori `rc-`, grandezze `rs-`, evidenziatore `rb-`, h2 h3, liste,
   citazioni, hr, link solo http/https/mailto/tel, allineamento `ra-`). Barra: `data-cmd` / `data-pop`, comandi con `execCommand`. Salvataggio automatico: ascoltatori legati a `nmAC`, mai lasciarli su `DLG`.
+- Calendario: appuntamenti nella raccolta `eventi` (`eventModal`, avviso inviato da `reminderTick`, anche nel .ics). Ticket: passi spuntabili dalla scheda (`TSUBO`),
+  trascinamento col dito nella vista a colonne (pressione lunga), foto con `photoView`. Oggi: riquadro Tablet (`tabCard`, dati di `/api/stato/tablet`).
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.
 - Libri: EPUB/PDF/TXT dalla cartella `Libri` del tablet; lettore `rdOpen`; doppio schermo Thor `#sotto` (`DUO`); joystick (`GP_MAP`, `padBtn`).
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
   iPhone in sottofondo: `AU.loop=true` sempre e la fine si riconosce dal salto a 0:00 (`mWrapCheck` → `mEnd`): non toglierlo.
-  Finita la coda continua con brani simili (`mAutoMore`). Scarica in playlist (`dlPlSync`). Elenchi lunghi si allungano scorrendo (`moreRows`).
+  Finita la coda continua con brani simili (`mAutoMore`). Radio da artista o genere (`muRadioSeed`); ascolti per mese in `plays.pm`. Scarica in playlist (`dlPlSync`). Elenchi lunghi si allungano scorrendo (`moreRows`).
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
-  `renderFitness` non disegna né salva prima di `S.ready`.
+  `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
 
 ## Grafica e fluidità
 - Tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
