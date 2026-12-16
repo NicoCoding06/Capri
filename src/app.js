@@ -147,7 +147,10 @@ function relTime(ms){const m=Math.round((Date.now()-ms)/6e4);if(m<1)return 'ades
 async function loadAll(){
   const rows=[];
   for(let from=0;;from+=1000){
-    const{data,error}=await SB.from('docs').select('coll,id,data').eq('user_id',UID).order('coll').order('id').range(from,from+999);
+    /* 16 dic: la prima pagina può essere già arrivata (richiesta dalla testa della pagina, solo sul tablet): la uso una volta, se ha meno di 15 s */
+    const pre=from===0&&LOCAL&&window.CAPRI_PRE;if(pre)window.CAPRI_PRE=null;
+    const got=pre&&Date.now()-pre.at<15e3?await pre.p:null;
+    const{data,error}=Array.isArray(got)?{data:got,error:null}:await SB.from('docs').select('coll,id,data').eq('user_id',UID).order('coll').order('id').range(from,from+999);
     if(error)throw error;rows.push(...data);if(data.length<1000)break;
   }
   for(const k in CACHE)CACHE[k]=new Map();
@@ -3846,8 +3849,8 @@ document.addEventListener('click',e=>{const h=e.target.closest('#o-dash .card>h2
   addEventListener('touchend',end,{passive:true});addEventListener('touchcancel',()=>{if(g&&g.v){g.v.style.transform='';g.v.style.opacity='';}g=null;},{passive:true});}
 /* telefono: la barra in alto si nasconde mentre scorri in giù e torna appena scorri un po' in su (più spazio per i contenuti) */
 const TOPH={skip:0};
-{let y0=scrollY,acc=0,tk=0;const mq=matchMedia('(max-width:699px)');
-  addEventListener('scroll',()=>{if(tk)return;tk=requestAnimationFrame(()=>{tk=0;const y=scrollY,d=y-y0;y0=y;
+{let y0=-1,acc=0,tk=0;const mq=matchMedia('(max-width:699px)'); /* 16 dic: y0 parte da -1 e non da scrollY: leggerlo qui, mentre la pagina si apre, obbligava il browser a impaginare tutto una volta in più */
+  addEventListener('scroll',()=>{if(tk)return;tk=requestAnimationFrame(()=>{tk=0;const y=scrollY,d=y0<0?0:y-y0;y0=y;
     if(!mq.matches||y<80||!OV.hidden||performance.now()<TOPH.skip){if(y<80||!mq.matches)document.body.classList.remove('top-hide');acc=0;return;}
     acc=(d*acc>0?acc:0)+d;
     if(acc>28)document.body.classList.add('top-hide');else if(acc<-14)document.body.classList.remove('top-hide');});},{passive:true});}
@@ -3904,7 +3907,7 @@ SUBS.calfeed=()=>{if(S.view==='calendario')renderCal();};SUBS.calstate=SUBS.calf
 SUBS.note=docs=>{S.notes=docs.map(d=>({...clone(d.data),id:d.id}));renderNotes();renderOggi();};
 
 const gate=$('#gate');
-function gateShow(mode,msg){gate.hidden=false;$('#g-login').hidden=mode!=='login';$('#g-mfa').hidden=mode!=='mfa';if(mode==='mfa')setTimeout(()=>$('#g-code').focus(),50);$('#g-setup').hidden=mode!=='setup';$('#g-msg').textContent=msg||'';$('#g-msg').hidden=!msg;}
+function gateShow(mode,msg){gate.hidden=false;if(mode==='login')try{localStorage.removeItem('capri-pre');}catch(e){}$('#g-login').hidden=mode!=='login';$('#g-mfa').hidden=mode!=='mfa';if(mode==='mfa')setTimeout(()=>$('#g-code').focus(),50);$('#g-setup').hidden=mode!=='setup';$('#g-msg').textContent=msg||'';$('#g-msg').hidden=!msg;}
 function getCfg(){
   const c=window.CAPRI_CONFIG||{};
   if(c.local||(c.url&&c.key))return c;
@@ -3949,7 +3952,7 @@ async function start(session){
   UID=session.user.id;EMAIL=session.user.email||'';gate.hidden=true;setSync('Caricamento…','warn');
   try{await loadAll();syncState();}
   catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderNotes();renderDiary();return;}
-  $('#errbar').hidden=true;
+  $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
   S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderNotes();renderDiary();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
