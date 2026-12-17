@@ -510,6 +510,8 @@ async function toggleDone(t,undo){
   b.notes=(b.notes||[]).concat({t:Date.now(),x:done?'Ticket completato.':'Ticket riaperto.'});
   const nx=done?await spawnNext(b):null;
   if(done&&navigator.vibrate)navigator.vibrate(15);
+  if(done){const due=x=>x.due&&daysTo(x.due)<=0,rest=S.tickets.filter(x=>x.id!==t.id&&x.status!=='fatto'&&(!nx||x.id!==nx.id));
+    if(!rest.some(due)&&(due(t)||!rest.length))setTimeout(()=>vgShow('ticket'),450);}
   if(await put('tickets/'+t.id,b))toast(done?`✓ #${t.num} completato`+(nx?` · il prossimo (#${nx.num}) scade il ${fmtDate(nx.due)}`:''):`#${t.num} riaperto`,'ok',done?{label:'Annulla',fn:async()=>{const c=S.tickets.find(x=>x.id===t.id);if(!c||c.status!=='fatto')return;
     /* 17 dic: anche per i ricorrenti; il prossimo appena nato sparisce (senza Cestino) se nessuno l'ha ancora toccato */
     if(nx){const y=S.tickets.find(x=>x.id===nx.id);if(y&&y.status==='aperto')await drop('tickets/'+nx.id,{hard:true});}
@@ -1003,7 +1005,7 @@ function noteModal(n,kind,fald){
     const js=JSON.stringify(b);if(js===orig){bozzaClear(d.id);if(!isNew||b.title||b.body)nmSt('Salvato ✓');return;}
     orig=js;b.upd=Date.now();nmSt('Salvo…');put('note/'+d.id,b).then(ok=>{if(ok!==false){bozzaClear(d.id);nmSt('Salvato ✓ '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));}else nmSt('Salvata nel dispositivo, invio appena possibile');});
   }
-  const del=$('#nm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('note/'+d.id,'Nota eliminata');};
+  const del=$('#nm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;if(!calm()){DLG.classList.add('tp-crum');await new Promise(r=>setTimeout(r,320));}closeModal();await dropUndo('note/'+d.id,'Nota eliminata');};
   $('#nm-mv').onclick=async()=>{const s=$('#nm-fald');const v=await qPick('Sposta la nota in…',s.value);if(v==null||!s.isConnected||v===s.value)return;qSetSel(s,v);toast(`Nota in «${v||'Sparsi'}»`,'ok');};
 }
 /* ---------- Quaderni: creare e spostare (16 dic) ----------
@@ -1421,7 +1423,7 @@ function rdShow(pg,instant){const fl=$('#bk-flow');if(!fl)return;RD.page=Math.ma
   rdSaveSoon();duoSend({t:'pos',s:rdState(false)});}
 function rdChapTitle(){const t=(RD.idx.toc||[]).filter(x=>x.i<=RD.cap);return t.length?t[t.length-1].t:RD.pdf?`Pagina ${RD.cap+1}`:`Capitolo ${RD.cap+1}`;}
 function rdState(full){if(!RD.el)return null;const b=RD.book||{};const s={pdf:!!RD.pdf,id:RD.id,title:RD.idx.title||b.title,author:RD.idx.author||b.author||'',cover:!!b.cover,cap:RD.cap,n:RD.idx.n,page:RD.page,pages:RD.pages,tot:RD.tot||0,ch:rdChapTitle(),set:rdSet()};if(full)s.toc=(RD.idx.toc||[]).slice(0,600);return s;}
-async function rdNext(){if(RD.busy)return;if(RD.pdf){const st=pdfSpread()?2:1;if(RD.cap+st<=RD.idx.n-1)await rdGo(RD.cap+st);else{toast('Fine del libro 📖','ok');rdSaveNow(true);}return;}if(RD.page<RD.pages-1)rdShow(RD.page+1);else if(RD.cap<RD.idx.n-1)await rdGo(RD.cap+1,{});else{toast('Fine del libro 📖','ok');rdSaveNow(true);}}
+async function rdNext(){if(RD.busy)return;if(RD.pdf){const st=pdfSpread()?2:1;if(RD.cap+st<=RD.idx.n-1)await rdGo(RD.cap+st);else{toast('Fine del libro 📖','ok');rdSaveNow(true);vgShow('libro');}return;}if(RD.page<RD.pages-1)rdShow(RD.page+1);else if(RD.cap<RD.idx.n-1)await rdGo(RD.cap+1,{});else{toast('Fine del libro 📖','ok');rdSaveNow(true);vgShow('libro');}}
 async function rdPrev(){if(RD.busy)return;if(RD.pdf){if(RD.cap>0)await rdGo(Math.max(0,RD.cap-(pdfSpread()?2:1)));return;}if(RD.page>0)rdShow(RD.page-1);else if(RD.cap>0)await rdGo(RD.cap-1,{last:true});}
 function rdSaveSoon(){clearTimeout(RD.saveT);RD.saveT=setTimeout(()=>rdSaveNow(),900);}
 function rdSaveNow(fin){clearTimeout(RD.saveT);if(!RD.id||!RD.idx)return;const b=RD.book||{},old=lbProg(RD.id)||{};
@@ -2615,6 +2617,37 @@ function cpSay(t){const b=$('#cp-say');if(!b)return;b.textContent=t;b.classList.
 document.querySelectorAll('.cp-bot').forEach(bot=>bot.addEventListener('click',()=>{bot.classList.add('zap');setTimeout(()=>bot.classList.remove('zap'),700);
   if(bot.closest('#gate'))return;cpSay(CPBIT[(cpN++ + new Date().getMinutes())%CPBIT.length]);}));
 cpLines();
+/* ---------- Vignette dei momenti importanti (scene originali a matita: periferia, cielo, luna, la nuvoletta senza nome) ---------- */
+const VGL={
+  ticket:['Finito, per oggi. Il resto può aspettare domani.','Tutto spuntato. Fuori, i lampioni si accendono lo stesso.','Niente più da fare. Che strana, questa leggerezza.','La lista è vuota. La stanza, un po\' meno silenziosa.'],
+  fitness:['Il fiato torna piano, come la sera sulle case.','Fatto. Le gambe stanche dicono che c\'eri.','Un altro giorno in cui non ti sei arreso.','Sudato e un po\' più leggero. Basta così.'],
+  libro:['L\'ultima pagina lascia sempre un po\' di silenzio.','Finito. Le persone del libro restano lì, ad aspettare qualcuno.','Chiudi il libro. Il mondo è un po\' diverso, o forse no.','Un\'altra storia è passata di qui. Grazie di averla accompagnata.'],
+};
+const vgS=(id,st)=>`<svg style="${st}"><use href="#${id}"/></svg>`;
+const vgCl=(st,drop)=>`<span class="vg-cl" style="${st}"><svg><use href="#sb-art"/></svg>${drop?'<i class="nv-drop"></i>':''}</span>`;
+const VGK={ticket:'Per oggi è tutto',fitness:'Allenamento fatto',libro:'Libro finito'};
+const VGSC={
+  ticket:()=>vgS('i-logo','right:8%;top:8px;width:30px;height:30px')+vgS('vg-stella','left:22%;top:14px;width:9px;height:9px')+vgS('vg-stella','right:30%;top:30px;width:7px;height:7px')
+    +vgS('vg-palazzo','left:4%;bottom:9px;width:66px;height:66px')+vgS('vg-casa','left:27%;bottom:9px;width:44px;height:44px')+vgS('vg-palo','right:12%;bottom:9px;width:70px;height:70px')+vgCl('left:44%;top:10px;width:62px;height:62px'),
+  fitness:()=>vgS('i-logo','left:8%;top:9px;width:26px;height:26px')+vgS('vg-stella','left:30%;top:22px;width:7px;height:7px')
+    +vgS('vg-lampione','right:8%;bottom:9px;width:78px;height:78px')+vgS('vg-palazzo','left:5%;bottom:9px;width:54px;height:54px')+vgS('vg-palo','left:24%;bottom:9px;width:60px;height:60px')+vgCl('left:46%;top:22px;width:60px;height:60px',1),
+  libro:()=>vgS('i-logo','right:9%;top:9px;width:28px;height:28px')+vgS('vg-stella','left:12%;top:16px;width:8px;height:8px')+vgS('vg-stella','right:28%;top:38px;width:6px;height:6px')
+    +vgS('vg-casa','left:5%;bottom:9px;width:52px;height:52px')+vgS('vg-libro','left:41%;bottom:6px;width:56px;height:56px')+vgCl('left:38%;top:4px;width:56px;height:56px')+vgS('vg-palo','right:6%;bottom:9px;width:56px;height:56px'),
+};
+function vgShow(kind){const L=VGL[kind];if(!L)return;const td=isoDay();
+  try{const k='capri-vg-'+kind;if(localStorage.getItem(k)===td)return;localStorage.setItem(k,td);}catch(e){} /* al massimo una volta al giorno per evento */
+  const old=document.querySelector('.vg');if(old)old.remove();
+  const w=document.createElement('div');w.className='vg';w.setAttribute('role','status');w.title='Tocca per chiudere';
+  w.innerHTML=`<div class="vg-sc" aria-hidden="true">${VGSC[kind]()}</div><p class="vg-k">${VGK[kind]}</p><p class="vg-t">${esc(L[Math.floor(Date.now()/864e5)%L.length])}</p>`;
+  document.body.append(w);let t=0;const close=()=>{clearTimeout(t);w.classList.add('out');setTimeout(()=>w.remove(),320);};
+  w.addEventListener('click',close);t=setTimeout(close,5500);}
+/* ---------- Icone animate al tocco: si anima l'elemento che contiene il disegno, mai dentro l'SVG ---------- */
+const calm=()=>document.documentElement.classList.contains('lite')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tap(el,c){if(!el||calm())return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);clearTimeout(el._tpT);el._tpT=setTimeout(()=>el.classList.remove(c),900);}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+  if(t.closest('.brand')){tap($('.brand .lg-w'),'tp-wob');return;}
+  const q=t.closest('.nav [data-nav="quaderni"]');if(q){tap(q.querySelector('svg'),'tp-open');return;}
+  const k=t.closest('.ckb,#t-grid [data-act="toggle"]');if(k)tap(k,'tp-hop');},{capture:true,passive:true});
 function renderMusic(){
   if(!S.ready)return;MACT=[];MU.lists={};muStatus();
   $$('#mu-tabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===MU.tab));
@@ -3152,6 +3185,7 @@ function mTime(){
 }
 AU.addEventListener('timeupdate',()=>{mTime();const s=Math.floor(AU.currentTime);if(s%10===0&&MU.svS!==s){MU.svS=s;mSave();}
   if(AU.currentTime>30&&MU.countSrc!==AU.src&&MU.loadedId===MU.queue[MU.qi]){MU.countSrc=AU.src;mCount(MU.loadedId);}});
+{let tpSrc='';AU.addEventListener('playing',()=>{if(AU.src===tpSrc)return;tpSrc=AU.src;tap($('.nav [data-nav="musica"] svg'),'tp-pulse');});}
 AU.addEventListener('play',mUI);AU.addEventListener('pause',()=>{mUI();mSave();});AU.addEventListener('loadedmetadata',mTime);
 AU.addEventListener('playing',()=>{MU.errs=0;MU.retryId=null;MU.reach=true;const g=$('#mu-go');if(g)g.hidden=true;});
 /* il brano dopo parte subito: mentre suona quello attuale chiedo al tablet l'inizio del prossimo (il file resta «caldo») */
@@ -3991,7 +4025,7 @@ async function ftStop(fine){const r=ftRunGet();if(!r){ftClose();return;}const se
   FTR.end=true;ftRunSet(null);clearInterval(FTR.iv);const ok=sec>=15*60;
   if(ok){const f=ftGet(),prev=f.log[r.day];f.log={...f.log,[r.day]:{ok:true,scheda:r.scheda,min:Math.max(Math.round(sec/60),(prev&&prev.min)||0),giri:Math.max(r.giri+(r.step%FT_SCHEDE[r.scheda].ex.length?1:0),(prev&&prev.giri)||0)}};await ftSave(f);}
   if(FTR.el)FTR.el.innerHTML=`<div class="ftr-end">${emptyBot()}<h2>${ok?'Allenamento fatto':'Allenamento interrotto'}</h2><p>${ok?`${Math.round(sec/60)} minuti, scheda ${r.scheda}. Domani ${r.scheda==='A'?'tocca alla B':'tocca alla A'} (o riposo).`:'Va bene così: anche fermarsi fa parte del programma.'}</p><button class="btn pri" data-ft="min" type="button">Chiudi</button></div>`;
-  if(ok)pmBeep(true);}
+  if(ok){pmBeep(true);vgShow('fitness');}}
 function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!r){if(!el.querySelector('.ftr-end'))ftClose();return;}
   const sec=ftEl(r),left=Math.max(0,FT_DUR-sec);if(left<=0){ftStop(true);return;}
   const S1=FT_SCHEDE[r.scheda],n=S1.ex.length,mm=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;let phase,body;
