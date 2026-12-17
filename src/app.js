@@ -3899,13 +3899,19 @@ async function ftStart(){const f=ftGet(),d=ftDay(),n=f.avvii[d]||0;
   await ftSave(f);ftRunSet({day:d,at:Date.now(),pt:0,paused:0,scheda:ftNextScheda(f),lv:ftLevel(f).lv,step:0,restTo:0,exAt:0,giri:0});pmAudio();ftOpen();}
 async function ftOpen(){if(FTR.el){ftDraw();return;}if(!ftRunGet())return;FTR.end=false;
   const el=document.createElement('div');el.className='ftr';el.id='ftr';FTR.el=el;document.body.appendChild(el);document.body.classList.add('lock');
+  try{history.pushState({ft:1},'');}catch(e){} /* 17 dic: il tasto indietro riduce il timer invece di cambiare sezione sotto */
   try{if('wakeLock' in navigator)FTR.wl=await navigator.wakeLock.request('screen');}catch(e){}if(!FTR.wl)wakeVideo(true);
   el.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;const a=b.dataset.ft,r=ftRunGet();if(!r)return ftClose();
     if(a==='done'){ftRest(r);}else if(a==='skip'){if(r.restTo){r.restTo=0;ftNext(r);}else ftRest(r);}
     else if(a==='pause'){if(r.paused){r.pt+=Date.now()-r.paused;if(r.restTo)r.restTo+=Date.now()-r.paused;if(r.exAt)r.exAt+=Date.now()-r.paused;r.paused=0;}else r.paused=Date.now();ftRunSet(r);ftDraw();}
     else if(a==='stop')ftStop(false);else if(a==='min')ftClose();});
   FTR.iv=setInterval(ftDraw,250);ftDraw();}
-function ftClose(){if(!FTR.el)return;FTR.end=false;clearInterval(FTR.iv);FTR.el.remove();FTR.el=null;document.body.classList.remove('lock');try{FTR.wl&&FTR.wl.release();}catch(e){}FTR.wl=null;if(!wakeWanted())wakeVideo(false);if(S.view==='fitness')renderFitness();}
+function ftClose(silent){if(!FTR.el)return;FTR.end=false;clearInterval(FTR.iv);FTR.el.remove();FTR.el=null;document.body.classList.remove('lock');try{FTR.wl&&FTR.wl.release();}catch(e){}FTR.wl=null;if(!wakeWanted())wakeVideo(false);
+  if(silent!==true&&history.state&&history.state.ft){try{CMBACK=true;history.back();}catch(e){}}
+  if(S.view==='fitness')renderFitness();}
+addEventListener('popstate',()=>{if(!FTR.el||(history.state&&history.state.ft)||!OV.hidden)return;
+  const q=document.querySelector('.uia:not(.out)');if(q){try{history.pushState({ft:1},'');}catch(e){}const c=q.querySelector('[data-r="0"]');if(c)c.click();return;} /* indietro con «Termino adesso?» aperto: chiude la domanda, non il timer */
+  ftClose(true);});
 document.addEventListener('visibilitychange',async()=>{if(FTR.el&&document.visibilityState==='visible'&&'wakeLock' in navigator){try{FTR.wl=await navigator.wakeLock.request('screen');}catch(e){}}});
 function ftRest(r){r.restTo=Date.now()+FT_REST*1000;r.exAt=0;ftRunSet(r);pmBeep(true);ftDraw();}
 function ftNext(r){r.step++;r.restTo=0;r.exAt=0;const n=FT_SCHEDE[r.scheda].ex.length;if(r.step%n===0)r.giri++;ftRunSet(r);pmBeep(false);ftDraw();}
