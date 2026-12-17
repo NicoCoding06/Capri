@@ -2519,6 +2519,21 @@ button.subp{border:0;background:none;padding:2px 0;cursor:pointer;font-family:in
 /* 16 dic: radio pronte in Musica, playlist Riscoperte e Preferite del mese */
 .mu-auto-risc{background:linear-gradient(135deg,var(--cpv),var(--u3))}
 .mu-auto-mese{background:linear-gradient(135deg,var(--cpp),var(--py))}
+/* 17 dic: Home della Musica a scaffali (Fatti per te, Ascoltati di recente) */
+.mu-shelf{margin:0 0 20px}
+.mu-shelf h3,.mu-sh{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:16px}
+.mu-shelf h3 small{font-size:12px;color:var(--mut);font-weight:400}
+.mu-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,170px);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:2px 2px 8px}
+.mu-row>.mu-card{scroll-snap-align:start;min-width:0}
+@media (max-width:560px){.mu-row{grid-auto-columns:42%;gap:10px;scrollbar-width:none}.mu-row::-webkit-scrollbar{display:none}}
+.mu-mix{position:relative;display:block!important;--c:var(--wc-mu);background:var(--c)!important;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mu-mix>.mcv{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;border-radius:0;opacity:.88;-webkit-mask:linear-gradient(#000 0 58%,transparent 86%);mask:linear-gradient(#000 0 58%,transparent 86%)}
+.mu-mix>i{position:absolute;left:8%;top:8%;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--p1);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);display:grid;place-items:center;font:800 16px/1 var(--serif);font-style:normal}
+.mu-mix>i svg{width:16px;height:16px}
+.mu-mix>em{position:absolute;left:0;right:0;bottom:0;padding:6px 9%;font:800 clamp(13px,3.6vw,17px)/1.1 var(--serif);font-style:normal;color:var(--ink);background:color-mix(in srgb,var(--c) 55%,var(--p1));border-top:1.5px solid var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-mix.sc{--c:var(--wc-mu)}
+.mu-sh{margin-top:4px}
+.mf-c svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}.mf-c small{opacity:.7;margin-left:3px}
 .mu-rad{margin:0 0 18px}
 .mu-rad h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px}
 .mu-rad h3 svg{width:18px;height:18px}.mu-rad h3 small{font-size:12px;color:var(--mut);font-weight:400}
