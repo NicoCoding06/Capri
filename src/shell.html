@@ -3587,6 +3587,58 @@ html.lite #sky{display:none}
 .hm-t[data-s]:not(.hot){background:linear-gradient(var(--tc),var(--tc)) 0 0/100% 6px no-repeat,radial-gradient(130% 100% at 100% 0%,color-mix(in oklab,var(--tc) 30%,transparent),transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in oklab,var(--tc) 14%,transparent),transparent 70%),var(--p1)}
 .hm-t[data-s]:not(.hot) .hm-i::after{background:color-mix(in oklab,var(--tc) 55%,var(--py))}
 .hm-t[data-s]:not(.hot) b{color:color-mix(in oklab,var(--tc) 45%,var(--ink))}
+
+/* ================= GRAFICA A (17 dic): cornice, Menu, Oggi, Quaderni, Calendario =================
+   Un po' più di colore ad acquerello dove era ancora tutto bianco e nero, e micro-animazioni (solo transform/opacity).
+   Ogni sezione ha la sua tinta --sec: Quaderni terra d'ombra, Calendario inchiostro blu, Menu la tinta di stagione. */
+:root{--wc-qd:#a9773f;--wc-cl:#5a7fa6}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--wc-qd:#d3a56f;--wc-cl:#93b4d6}}
+:root[data-th=d],.dk{--wc-qd:#d3a56f;--wc-cl:#93b4d6}
+:root[data-th=l],.lt{--wc-qd:#a9773f;--wc-cl:#5a7fa6}
+body[data-v=quaderni]{--sec:var(--wc-qd)}
+body[data-v=calendario]{--sec:var(--wc-cl)}
+body[data-v=home]{--sec:var(--sea)}
+:is(#v-quaderni,#v-calendario,#v-home){--wash:color-mix(in srgb,var(--sec) 22%,var(--p1));--wash2:color-mix(in srgb,var(--sec) 58%,var(--p1))}
+
+/* --- vignetta d'apertura: una pozza d'acquerello della sezione in basso a sinistra, sotto la periferia a matita --- */
+:is(#v-oggi,#v-quaderni,#v-calendario) .hero{background:var(--city) left bottom/auto 74px repeat-x,radial-gradient(55% 120% at 0 100%,color-mix(in srgb,var(--sec) 22%,transparent),transparent 72%),radial-gradient(35% 60% at 62% 0,color-mix(in srgb,var(--sec) 9%,transparent),transparent 70%),var(--p1)}
+@media (max-width:699px){:is(#v-oggi,#v-quaderni,#v-calendario) .hero{background-size:auto 56px,auto,auto,auto}}
+
+/* --- Oggi: ogni vignetta ha una macchia della sua tinta dietro al titolo; al passaggio del mouse si stacca come i riquadri del Menu --- */
+#o-dash .card{background:radial-gradient(460px 130px at 0 0,color-mix(in srgb,var(--wc) 18%,transparent),transparent 72%),var(--p1);transition:transform .18s var(--ease,ease),box-shadow .18s}
+@media (hover:hover){#o-dash .card:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}}
+#o-dash .card>h2 svg{transition:transform .25s var(--ease,ease)}
+@media (hover:hover){#o-dash .card:hover>h2 svg{transform:rotate(-12deg)}}
+#o-dash .card.shut{background:var(--p1)}
+
+/* --- Menu ⋯: le icone nei cerchi prendono a turno una tinta ad acquerello (centro chiaro, pigmento sul bordo) --- */
+.menu>.btn:not(.danger) svg{--mw:var(--wc-sky);background:radial-gradient(closest-side,color-mix(in srgb,var(--mw) 35%,var(--p1)) 52%,color-mix(in srgb,var(--mw) 85%,var(--p1)) 97%,transparent);transition:transform .2s var(--ease,ease)}
+.menu>.btn:nth-child(5n+2) svg{--mw:var(--wc-rose)}
+.menu>.btn:nth-child(5n+3) svg{--mw:var(--wc-sage)}
+.menu>.btn:nth-child(5n+4) svg{--mw:var(--wc-lilac)}
+.menu>.btn:nth-child(5n) svg{--mw:var(--wc-sand)}
+@media (hover:hover){.menu>.btn:not(.danger):hover svg{transform:rotate(-10deg)}}
+.menu>.btn:not(.danger):active svg{transform:scale(.88)}
+
+/* --- Quaderni: il titolo del quaderno aperto poggia su una macchia della tinta della sua copertina (sfuma prima dei bordi) --- */
+#q-head{background:radial-gradient(26% 50% at 20% 50%,color-mix(in srgb,var(--c,var(--sec)) 20%,transparent),transparent)}
+
+/* --- Calendario: il giorno scelto e quello di oggi cambiano piano, i giorni rispondono al passaggio --- */
+.cday{transition:background-color .2s,transform .12s var(--ease,ease)}
+@media (hover:hover){.cday:hover{background-color:color-mix(in srgb,var(--sec) 12%,var(--p1))}}
+
+/* --- sfoglia: contenuto nuovo dopo il cambio di quaderno o di mese (classe sw-in messa da swAnim per 650 ms) --- */
+@keyframes swIn{from{opacity:0;transform:translateX(calc(var(--swx,0) * 22px)) translateY(calc((1 - var(--swx,0) * var(--swx,0)) * 8px))}to{opacity:1;transform:none}}
+#q-head.sw-in{animation:swIn .3s var(--ease,ease) both}
+#q-list.sw-in>:nth-child(-n+6){animation:swIn .34s var(--ease,ease) both}
+#q-list.sw-in>:nth-child(2){animation-delay:30ms}#q-list.sw-in>:nth-child(3){animation-delay:60ms}#q-list.sw-in>:nth-child(4){animation-delay:90ms}#q-list.sw-in>:nth-child(5){animation-delay:120ms}#q-list.sw-in>:nth-child(6){animation-delay:150ms}
+:is(#c-grid,#c-title).sw-in{animation:swIn .28s var(--ease,ease) both}
+html.lite :is(#q-head,#q-list,#c-grid,#c-title).sw-in,html.lite #q-list.sw-in>*{animation:none!important}
+html.lite #o-dash .card,html.lite .cday{transition:none}
+@media (prefers-reduced-motion:reduce){
+  :is(#q-head,#q-list,#c-grid,#c-title).sw-in,#q-list.sw-in>*{animation:none!important}
+  #o-dash .card,#o-dash .card>h2 svg,.menu>.btn svg,.cday{transition:none}
+}
 </style>
 </head>
 <body data-v="oggi">
