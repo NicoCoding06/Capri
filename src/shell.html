@@ -3587,6 +3587,46 @@ html.lite #sky{display:none}
 .hm-t[data-s]:not(.hot){background:linear-gradient(var(--tc),var(--tc)) 0 0/100% 6px no-repeat,radial-gradient(130% 100% at 100% 0%,color-mix(in oklab,var(--tc) 30%,transparent),transparent 62%),radial-gradient(90% 70% at 0% 100%,color-mix(in oklab,var(--tc) 14%,transparent),transparent 70%),var(--p1)}
 .hm-t[data-s]:not(.hot) .hm-i::after{background:color-mix(in oklab,var(--tc) 55%,var(--py))}
 .hm-t[data-s]:not(.hot) b{color:color-mix(in oklab,var(--tc) 45%,var(--ink))}
+/* Ticket, 17 dic: gruppi per scadenza nell'elenco (richiudibili), riassunto in cima alla scheda aperta, passi con barra, pulsanti più comodi sul telefono */
+.tk-gh{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 -2px;padding:2px 2px 8px;background:none;border:0;border-bottom:2px solid var(--ink);border-radius:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:40px}
+.tk-gh:first-child{margin-top:0}
+.tk-gh b{font:700 20px/1.2 var(--serif);letter-spacing:-.01em}
+.tk-gh.g-late b{color:var(--u4)}.tk-gh.g-today b{color:var(--pyt)}.tk-gh.g-done b,.tk-gh.g-none b{color:var(--ink2)}
+.tk-gn{min-width:26px;height:24px;padding:0 7px;display:inline-grid;place-items:center;border:1.5px solid var(--ink);border-radius:var(--wob-s);font:800 12.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--p1)}
+.tk-gh.g-late .tk-gn{background:var(--u4);border-color:var(--u4);color:var(--p1)}
+.tk-gh.g-today .tk-gn{background:var(--py);color:var(--py-on)}
+.tk-gx{order:2;font:italic 14.5px/1.3 var(--serif);color:var(--mut)}
+.tk-gc{order:3;margin-left:auto;width:30px;height:30px;display:grid;place-items:center;font-size:13px;color:var(--mut);border:1.5px solid transparent;border-radius:var(--wob-s);transition:transform .18s ease}
+.tk-gh.shut{border-bottom:1.5px dashed var(--line2)}
+.tk-gh.shut .tk-gc{transform:rotate(-90deg)}
+@media (hover:hover){.tk-gh:hover .tk-gc{border-color:var(--line2);color:var(--ink)}}
+.tk-gh:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+.tk-hd{display:flex;flex-wrap:wrap;align-items:center;gap:7px 8px;margin:-8px 0 18px;padding:0 0 14px;border-bottom:1.5px dashed var(--line2)}
+.tk-hd .pill{background:var(--u);color:var(--uo,#fff);border:1.5px solid var(--ink);font-size:13.5px;padding:4px 12px 4px 10px}
+.tk-hd .pill svg rect,.tk-hd .pill svg path{fill:currentColor}
+.tk-hd .pill .um i{background:color-mix(in srgb,var(--uo,#fff) 35%,transparent)}.tk-hd .pill .um i.on{background:var(--uo,#fff)}
+.tk-hd .st{font-size:13.5px;font-weight:600;padding:4px 11px;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);color:var(--ink)}
+.tk-hd .st.aperto{background:color-mix(in srgb,var(--wc-sky) 75%,var(--p1))}.tk-hd .st.corso{background:color-mix(in srgb,var(--wc-sand) 85%,var(--p1))}
+.tk-hd .st.attesa{background:color-mix(in srgb,var(--wc-lilac) 80%,var(--p1))}.tk-hd .st.fatto{background:color-mix(in srgb,var(--wc-sage) 80%,var(--p1))}
+.tk-hd .hd-d,.tk-hd .hd-x{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink2);padding:3px 2px}
+.tk-hd .hd-d em{font:italic 400 14.5px/1.2 var(--serif);color:var(--mut)}
+.tk-hd .hd-d.late,.tk-hd .hd-d.late em{color:var(--u4)}.tk-hd .hd-d.soon,.tk-hd .hd-d.soon em{color:var(--u3)}
+.tk-hd svg{width:15px;height:15px;flex:0 0 auto}
+.sb-bar{display:inline-block;width:64px;height:6px;border-radius:3px;background:rgba(var(--ink-rgb),.12);overflow:hidden;vertical-align:middle;margin-right:7px;border:1px solid rgba(var(--ink-rgb),.25)}
+.sb-bar b{display:block;height:100%;background:var(--cpg);transition:width .2s ease}
+#t-subn{display:inline-flex;align-items:center;font-weight:600;color:var(--ink2)}
+#t-notes{gap:0}
+#t-notes li{border-left:2px solid var(--line2);padding:4px 46px 14px 20px;margin-left:5px}
+#t-notes li::before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--p1);border:2px solid var(--line2)}
+#t-notes li:first-child::before{background:var(--ink);border-color:var(--ink)}
+#t-notes li:last-child{border-left-color:transparent}
+#t-notes li.mut::before{display:none}
+@media (max-width:699px){
+  .tk-f .btn,.tk .btn.sm{min-height:42px}
+  .tk-f{gap:6px}
+  .tk-gh b{font-size:19px}
+  .tk-gh{margin-top:10px}
+}
 </style>
 </head>
 <body data-v="oggi">

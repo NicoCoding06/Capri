@@ -338,8 +338,23 @@ function renderTickets(){try{tFoldUpd();}catch(e){}if(S.view==='ticket'&&matchMe
   }
   if(S.tf.view==='col'){g.classList.add('kbw');g.innerHTML=kanbanHtml();g.dataset.mk='';return;}
   g.classList.remove('kbw');
-  morphList(g,list.map(t=>({k:t.id,h:tCard(t)})));
+  morphList(g,tGrouped(list));
 }
+/* 17 dic: in ordine di scadenza l'elenco è diviso in gruppi (Scaduti, Oggi, Prossimi 7 giorni, Più avanti, Senza data),
+   ognuno con la sua intestazione che si chiude con un tocco (ricordato su questo dispositivo). Con un solo gruppo niente intestazioni. */
+const TGN={late:'Scaduti',today:'Oggi',week:'Prossimi 7 giorni',later:'Più avanti',none:'Senza data',done:'Completati'};
+const TGC=new Set((()=>{try{return JSON.parse(localStorage.getItem('capri-tgchiusi')||'[]');}catch(e){return[];}})());
+function tGroupOf(t){if(t.status==='fatto')return'done';const n=daysTo(t.due);return n===null?'none':n<0?'late':n===0?'today':n<=7?'week':'later';}
+function tGrouped(list){const cards=x=>x.map(t=>({k:t.id,h:tCard(t)}));
+  if(S.tf.sort!=='due'||S.tf.status==='fatto')return cards(list);
+  const B={};for(const t of list)(B[tGroupOf(t)]=B[tGroupOf(t)]||[]).push(t);
+  const ks=Object.keys(TGN).filter(k=>B[k]);if(ks.length<2)return cards(list);
+  const out=[];for(const k of ks){const op=!TGC.has(k),n=B[k].length;
+    out.push({k:'§'+k,h:`<button type="button" class="tk-gh g-${k}${op?'':' shut'}" data-id="§${k}" data-tg="${k}" aria-expanded="${op}"><b>${TGN[k]}</b><span class="tk-gn">${n}</span><span class="tk-gc" aria-hidden="true">▾</span>${op?'':`<span class="tk-gx">${n===1?'1 ticket nascosto':n+' ticket nascosti'}</span>`}</button>`});
+    if(op)out.push(...cards(B[k]));}
+  return out;}
+$('#t-grid').addEventListener('click',e=>{const h=e.target.closest('[data-tg]');if(!h)return;e.stopPropagation();const k=h.dataset.tg;
+  if(TGC.has(k))TGC.delete(k);else TGC.add(k);try{localStorage.setItem('capri-tgchiusi',JSON.stringify([...TGC]));}catch(x){}renderTickets();},true);
 /* aggiornamento «a chiave» (giro 11): invece di ricostruire tutto l'elenco a ogni modifica, tiene le schede uguali a prima,
    sostituisce solo quelle cambiate e sposta quelle che hanno cambiato posto. Niente salti, niente animazioni ripartite,
    e il browser ridisegna solo ciò che è davvero diverso. Ogni elemento ricorda l'HTML da cui è nato (_h) per il confronto. */
@@ -549,6 +564,7 @@ function ticketModal(t,opt={}){
   const ed={busy:0};
   const cats=cfg().tcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
   openModal(`<div class="mh">${isNew?'':`<span class="mut">#${esc(d.num)}</span>`}<h2>${isNew?'Nuovo ticket':'Ticket'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  ${isNew?'':'<div class="tk-hd" id="t-hd" aria-live="polite"></div>'}
   <form class="form" id="tf" autocomplete="off">
     <label class="f full"><span>Titolo</span><input name="title" maxlength="200" value="${esc(d.title)}" autofocus required ${isNew?'placeholder="Es. pagare bollo venerdì alle 15 !! #Auto"':''}></label>
     ${isNew?'<div class="qp full" id="t-qp" aria-live="polite"><span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span></div>':''}
@@ -582,10 +598,16 @@ function ticketModal(t,opt={}){
   const dup=$('#t-dup');if(dup)dup.onclick=async()=>{read();const num=tNextNum(),id=uid(),now=Date.now();
     await put('tickets/'+id,{title:d.title+' (copia)',cat:d.cat||'',urg:d.urg||2,status:'aperto',due:d.due||'',time:d.time||undefined,desc:d.desc||'',att:[],sub:d.sub.map(x=>({x:x.x,ok:false})),rep:d.rep||undefined,notes:[{t:now,x:`Copiato dal ticket #${d.num}.`}],created:now,upd:now,num});
     closeModal();toast(`Creato #${num}, copia di #${d.num}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===id);if(t)ticketModal(t);}});};
-  const drawAtt=()=>{const el=$('#t-att');if(!el)return;el.innerHTML=attRows(d.att,true)+(ed.busy?`<p class="mut small" style="margin:0">Caricamento di ${ed.busy} file…</p>`:'');};
+  const drawAtt=()=>{const el=$('#t-att');if(!el)return;el.innerHTML=attRows(d.att,true)+(ed.busy?`<p class="mut small" style="margin:0">Caricamento di ${ed.busy} file…</p>`:'');drawHd();};
   const drawNotes=()=>{const el=$('#t-notes');if(!el)return;el.innerHTML=d.notes.length?d.notes.map((n,i)=>({n,i})).reverse().map(({n,i})=>`<li><time>${fmtTime(n.t)}</time>${esc(n.x)}<button class="btn sm ghost" data-nrm="${i}" aria-label="Elimina aggiornamento" type="button">×</button></li>`).join(''):'<li class="mut small">Ancora nessun aggiornamento.</li>';};
   const drawSub=()=>{const el=$('#t-sub');if(!el)return;el.innerHTML=d.sub.map((x,i)=>`<label class="cl-row${x.ok?' dn':''}"><input type="checkbox" data-si="${i}" ${x.ok?'checked':''}><span>${esc(x.x)}</span><button class="btn sm ghost" data-sr="${i}" type="button" aria-label="Togli">×</button></label>`).join('');
-    const n=d.sub.filter(x=>x.ok).length;$('#t-subn').textContent=d.sub.length?`${n}/${d.sub.length} fatte`:'';};
+    const n=d.sub.filter(x=>x.ok).length;$('#t-subn').innerHTML=d.sub.length?`<i class="sb-bar"><b style="width:${n/d.sub.length*100}%"></b></i>${n}/${d.sub.length} fatte`:'';drawHd();};
+  /* 17 dic: in cima alla scheda il riassunto (urgenza, stato, scadenza, passi, allegati), aggiornato mentre cambi i campi */
+  const drawHd=()=>{const el=$('#t-hd'),f=$('#tf');if(!el||!f)return;const fd=new FormData(f),u=+fd.get('urg')||2,st=String(fd.get('status')||'aperto'),due=String(fd.get('due')||''),tm=String(fd.get('time')||''),rp=String(fd.get('rep')||''),n=daysTo(due),k=d.sub.filter(x=>x.ok).length;
+    el.innerHTML=`<span class="pill" style="--u:${URG[u].c};--uo:${URG[u].o}">${um(u)}${URG[u].n}</span><span class="st ${esc(st)}">${STAT[st]||'Aperto'}</span>`+
+      `<span class="hd-d${st!=='fatto'&&n!==null?(n<0?' late':n<=3?' soon':''):''}">${ico('cal')}${due?esc(fmtDate(due))+(tm?' · '+esc(tm):'')+(st!=='fatto'?` <em>${esc(relDays(n))}</em>`:''):'Senza scadenza'}</span>`+
+      (rp&&REP[rp]?`<span class="hd-x">↻ ${esc(REP[rp])}</span>`:'')+(d.sub.length?`<span class="hd-x"><i class="sb-bar"><b style="width:${k/d.sub.length*100}%"></b></i>${k}/${d.sub.length} passi</span>`:'')+(d.att.length?`<span class="hd-x">${ico('clip')}${d.att.length}</span>`:'');};
+  if(!isNew)$('#tf').addEventListener('change',drawHd);
   const saveSub=()=>{drawSub();if(!isNew)persistTicketPart(d.id,{sub:d.sub});};
   $('#t-sub').addEventListener('change',e=>{const c=e.target.closest('[data-si]');if(!c)return;d.sub[+c.dataset.si].ok=c.checked;saveSub();});
   $('#t-sub').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(!b)return;e.preventDefault();d.sub.splice(+b.dataset.sr,1);saveSub();});
