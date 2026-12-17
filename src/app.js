@@ -771,7 +771,9 @@ function qCover(n){let h=7;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%1
 function qPage(x,c,noCat){const d=new Date(String(x.date||'')+'T12:00'),ok=!isNaN(d),ex=String(x.body||'').replace(/[#>*`=|_~\[\]]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180),tg=dTags(x);
   const meta=[x.pin?'● fissata':'',x.cat&&!noCat?esc(x.cat):'',tg.map(t=>`<span data-tag="${esc(t)}">#${esc(t)}</span>`).join(' ')].filter(Boolean).join(' · ');
   return`<button type="button" class="q-item pagina" data-dyid="${esc(x.id)}" data-did="${esc(x.id)}" data-id="d:${esc(x.id)}"${c?` style="--c:${cc(c)}"`:''}><span class="q-date">${ok?`<b>${d.getDate()}</b>${esc(d.toLocaleDateString('it-IT',{month:'short'}))}<i>${d.getFullYear()}</i>`:''}</span><span class="q-tx"><b>${esc(x.title||'Appunto')}</b>${ex?`<span>${esc(ex)}</span>`:''}${meta?`<small>${meta}</small>`:''}</span></button>`;}
-$('#n-shelf').addEventListener('click',e=>{const b=e.target.closest('[data-fald]');if(!b)return;S.nf.fald=b.dataset.fald;if(S.nf.f==='leggi')S.nf.f='tutte';renderQuaderni();});
+/* sfoglia (grafica 17 dic): al cambio di quaderno o di mese il contenuto nuovo entra con un piccolo scivolamento; solo una classe a tempo, il CSS fa il resto */
+function swAnim(el,dir){if(!el)return;el.style.setProperty('--swx',dir||0);el.classList.remove('sw-in');void el.offsetWidth;el.classList.add('sw-in');clearTimeout(el._sw);el._sw=setTimeout(()=>el.classList.remove('sw-in'),650);}
+$('#n-shelf').addEventListener('click',e=>{const b=e.target.closest('[data-fald]');if(!b)return;const was=S.nf.fald;S.nf.fald=b.dataset.fald;if(S.nf.f==='leggi')S.nf.f='tutte';renderQuaderni();if(was!==S.nf.fald){swAnim($('#q-head'));swAnim($('#q-list'));}});
 /* ---------- leggi dopo: articoli salvati, testo pulito con Readability, senza pubblicità ---------- */
 const LT=()=>[...(CACHE.letture||new Map()).entries()].map(([id,d])=>({...d,id})).sort((a,b)=>(a.read?1:0)-(b.read?1:0)||(b.created||0)-(a.created||0));
 SUBS.letture=()=>{ltExtract();if(S.view==='quaderni'&&S.nf.f==='leggi')renderNotes();const b=$('#n-leggi');if(b){const n=LT().filter(x=>!x.read&&x.status==='pronto').length;b.textContent='Da leggere'+(n?' · '+n:'');}};
@@ -3542,7 +3544,7 @@ async function calNewToken(again){
 $('#c-grid').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(!b)return;S.calSel=b.dataset.cd;if(S.calSel.slice(0,7)!==S.calMonth)S.calMonth=S.calSel.slice(0,7);renderCal();
   if(matchMedia('(max-width:1000px)').matches)$('#c-day').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#v-calendario').addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(b){const f=CACT[+b.dataset.ca];if(f)f();}});
-const calShift=n=>{const [y,m]=S.calMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);S.calMonth=isoDay(d).slice(0,7);renderCal();};
+const calShift=n=>{const [y,m]=S.calMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);S.calMonth=isoDay(d).slice(0,7);renderCal();swAnim($('#c-grid'),n);swAnim($('#c-title'),n);};
 $('#c-prev').onclick=()=>calShift(-1);$('#c-next').onclick=()=>calShift(1);$('#c-today').onclick=()=>{S.calMonth=isoDay().slice(0,7);S.calSel=isoDay();renderCal();};
 
 /* ================= RIPASSO DEL DIARY ================= */
