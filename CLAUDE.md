@@ -2,7 +2,7 @@
 
 Sito personale di Nico. Gira sul suo tablet (Samsung Galaxy Tab A8, Termux) e si apre da casa, con Tailscale o dall'indirizzo pubblico.
 La copia su GitHub Pages (https://nicocoding06.github.io/Capri/, ramo `main`) usa ancora Supabase. Interfaccia e diari in **italiano**.
-I dettagli delle modifiche stanno nei messaggi di commit (e nei vecchi diari `docs/diario/`): qui solo struttura, regole e decisioni. Tieni questo file corto.
+I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, regole e decisioni. Tieni questo file corto.
 
 ## Regole fisse (decisioni di Nico)
 - Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
@@ -32,7 +32,7 @@ I dettagli delle modifiche stanno nei messaggi di commit (e nei vecchi diari `do
 - `android/` app per AYN Thor (doppio schermo, solo rete locale), `guardiano/` app Capri Guardiano (riavvia Termux se Capri tace),
   `iphone/` script Scriptable (widget e Siri), `tools/matita.py` (rende le icone «a matita»).
 - `.github/`: notifiche orarie e calendario .ics per la versione Supabase; build delle app Android.
-- `.claude/agents/`: `tester`, `revisore-sicurezza` (da usare per modifiche ad accesso, 2FA, indirizzo pubblico, chiavi), `redattore-diario`.
+- `.claude/agents/`: `tester`, `revisore-sicurezza` (da usare per modifiche ad accesso, 2FA, indirizzo pubblico, chiavi).
 
 ## Server sul tablet (cose da sapere)
 - Dati in `~/capri-dati/capri.json` (`DB.docs[coll][id]`, `DB.meta`), allegati in `~/capri-dati/allegati/`. Copia ogni notte in `Documents/Capri backup`.
@@ -51,8 +51,8 @@ I dettagli delle modifiche stanno nei messaggi di commit (e nei vecchi diari `do
 - Menu iniziale `#home` (`renderHome`): si apre senza hash e dall'app installata (`start_url`); la luna e il primo pulsante della barra ci tornano.
 - Oggi, Ticket (scrittura veloce `parseQuick` = copia in `server/quick.mjs`, tenerle uguali), Quaderni (= Note + Diary, `#quaderni`; `#note`/`#diary` ci portano), Calendario, Cestino.
 - Quaderni: `renderQuaderni` (elenco unico, a blocchi `qMore`), scaffale `nShelf` con copertine `qc-…` (`qCover`), pagine `qPage`; creare/spostare `qAdd`/`qNew`/`qMove`; statistiche Diary in `.q-stats`.
-- Diary: il server importa `docs/diario/` («Sviluppo Capri») e `docs/manuali/` («Manuale networking», capitoli 01-27 in ordine) con `devDiary`/`DIARY_SRC`;
-  appunti di Capri (`dev`/`man`) fuori dalle statistiche (`dAuto`). `md()` sa fare tabelle (`\|` = barra in cella), riquadri `> [!nota|attenzione|consiglio|esempio]`,
+- Diary: il server importa `docs/manuali/` («Manuale networking», capitoli 01-27 in ordine) con `devDiary`/`DIARY_SRC`. «Sviluppo Capri» tolto il 17 dic (`togliSviluppo`);
+  appunti di Capri (`man`) fuori dalle statistiche (`dAuto`). `md()` sa fare tabelle (`\|` = barra in cella), riquadri `> [!nota|attenzione|consiglio|esempio]`,
   `==evidenziato==` e diagrammi nei blocchi ```schema / ```pila / ```campi (`MD_DRAW`, colori `!rosso`…). Niente lookbehind nelle regex: rompe i vecchi iPhone.
 - Note: si aprono a schermo intero (`openModal(…,{full:true})`). `body` è sempre testo semplice, fatto da `rtText` (elenchi con • e 1.: lo usano ricerca, Oggi, server, iPhone);
   la formattazione sta in `rt`, mostrata solo se `rtOk` e sempre ripulita da `rtClean` (b i u s, colori `rc-`, grandezze `rs-`, evidenziatore `rb-`, h2 h3, liste,
@@ -80,7 +80,7 @@ I dettagli delle modifiche stanno nei messaggi di commit (e nei vecchi diari `do
 - Deve funzionare su iPhone, telefono Android, PC e Thor, in chiaro e in scuro.
 
 ## Diario dello sviluppo
-Nico (17 dic): NON scrivere più pagine in `docs/diario/` per le modifiche (spreco di tempo e token). Quelle già scritte restano.
+Nico (17 dic): NON scrivere pagine di diario per le modifiche (spreco di tempo e token); `docs/diario/` e il quaderno «Sviluppo Capri» sono stati tolti.
 Spiega le modifiche nel messaggio di commit.
 
 ## Come pubblicare una modifica

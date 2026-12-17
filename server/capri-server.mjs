@@ -1894,7 +1894,6 @@ setTimeout(musicPing, 4000); setInterval(musicPing, 30000);
 // numerati 01-, 02-…: il primo capitolo risulta il più recente, così nel Diary si leggono in ordine dall'alto.
 // Un appunto che Nico ha modificato o cancellato non viene più toccato.
 const DIARY_SRC = [
-  { dir: ['docs', 'diario'], pre: 'dev-', cat: 'Sviluppo Capri', tag: 'sviluppo', col: '#3dff9a', seen: 'devDiary', key: 'dev', ordine: false },
   { dir: ['docs', 'manuali'], pre: 'man-', cat: 'Manuale networking', tag: 'manuale', col: '#4d8dff', seen: 'manuali', key: 'man', ordine: true },
 ];
 function devDiary() {
@@ -1929,7 +1928,17 @@ function devDiary() {
   }
   if (tot) save();
 }
-setTimeout(devDiary, 3000);
+// 17 dic: Nico ha tolto «Sviluppo Capri»: una volta sola cancella le pagine importate da docs/diario e il quaderno
+function togliSviluppo() {
+  if (DB.meta.sviluppoTolto) return;
+  const ids = Object.entries(DB.docs.diary || {}).filter(([id, x]) => x && (x.dev || id.startsWith('dev-'))).map(([id]) => id);
+  for (const id of ids) delDoc('diary', id);
+  const conf = getDoc('config', 'main');
+  if (conf && Array.isArray(conf.dcats) && conf.dcats.some((c) => c.n === 'Sviluppo Capri')) setDoc('config', 'main', { ...conf, dcats: conf.dcats.filter((c) => c.n !== 'Sviluppo Capri') });
+  delete DB.meta.devDiary; DB.meta.sviluppoTolto = { at: now(), n: ids.length }; save();
+  if (ids.length) log(`🗑 Sviluppo Capri: ${ids.length} pagine tolte dal Diary`);
+}
+setTimeout(() => { togliSviluppo(); devDiary(); }, 3000);
 
 // ------------------------------------------------------------------ battito: ogni minuto scrive l'ora in «vivo»; all'avvio capisce quanto è rimasto spento
 const VIVO = path.join(DATA, 'vivo');
