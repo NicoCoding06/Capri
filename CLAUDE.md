@@ -59,7 +59,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   citazioni, hr, link solo http/https/mailto/tel, allineamento `ra-`). Barra: `data-cmd` / `data-pop`, comandi con `execCommand`. Salvataggio automatico: ascoltatori legati a `nmAC`, mai lasciarli su `DLG`.
   Faldoni (`nShelf`, `S.nf.fald`, campo `fald` della nota): una nota va in un faldone solo se creata dentro di esso, altrimenti «Sparsi». Piano completo in `docs/piani/quaderni.md`.
 - Calendario: appuntamenti nella raccolta `eventi` (`eventModal`, avviso inviato da `reminderTick`, anche nel .ics). Ticket: passi spuntabili dalla scheda (`TSUBO`),
-  trascinamento col dito nella vista a colonne (pressione lunga), foto con `photoView`. Elenco diviso per scadenza (`tGrouped`, gruppi richiudibili), riassunto in testa alla scheda (`#t-hd`). Oggi: riquadro Tablet (`tabCard`, dati di `/api/stato/tablet`).
+  trascinamento col dito nella vista a colonne (pressione lunga), foto con `photoView`. Elenco diviso per scadenza (`tGrouped`, gruppi richiudibili), riassunto in testa alla scheda (`#t-hd`). Oggi: riquadro Tablet (`tabCard`, dati di `/api/stato/tablet`). Striscia di periferia in cima a Oggi (`osDraw`, ora/meteo). Avvio disegnato `#boot` (`bootEnd`). Vignette dei momenti (`VGL`, una volta al giorno per evento).
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.
 - Libri: EPUB/PDF/TXT dalla cartella `Libri` del tablet; lettore `rdOpen`; doppio schermo Thor `#sotto` (`DUO`); joystick (`GP_MAP`, `padBtn`).
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
