@@ -2335,7 +2335,9 @@ SUBS.music=()=>{const h=muHost(),fxk=Object.keys((((CACHE.music&&CACHE.music.get
 SUBS.playlists=()=>{if(S.view==='musica')renderMusic();};
 
 /* ---------- copertine (caricate solo quando si vedono) ---------- */
-const muIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;muIO.unobserve(e.target);muFillCover(e.target);}},{rootMargin:'300px'}):null;
+/* 17 dic: un solo osservatore per tutte le copertine; la ricerca fra quelle già viste (CVOK) si fa quando la riga diventa visibile, non per tutte le righe aggiunte */
+const muIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;muIO.unobserve(el);if(el.dataset.cvd)continue;
+  const u=CVOK.size&&CVOK.get(el.dataset.cv+'|'+cvW(el));if(u){el.dataset.cvd=1;cvPut(el,u);}else muFillCover(el);}},{rootMargin:'300px'}):null;
 /* copertine: miniature dal tablet (160 px nelle liste, 480 px nelle copertine grandi), al massimo 4 alla volta e solo 1 mentre parte un brano,
    così l'audio ha sempre la precedenza sul collegamento */
 const muCvUrl=(id,w)=>{const u=muUrl('c',id);return u?u+'&w='+w:'';};
@@ -2363,7 +2365,8 @@ AU.addEventListener('loadstart',()=>{MU.aLoading=true;clearTimeout(MU.aLT);MU.aL
 ['canplay','playing','error','abort'].forEach(ev=>AU.addEventListener(ev,()=>{if(MU.aLoading){MU.aLoading=false;clearTimeout(MU.aLT);cvPump();}}));
 function muCovers(root){const els=[...root.querySelectorAll('[data-cv]:not([data-cvd])')];
   /* prima tutte le misure, poi tutte le modifiche: alternarle costringerebbe il browser a ricalcolare l'impaginazione a ogni riga */
-  const hit=CVOK.size?els.map(el=>CVOK.get(el.dataset.cv+'|'+cvW(el))):[];
+  /* le prime 24 subito (niente lampeggio icona → copertina in cima), le altre quando si vedono (muIO) */
+  const hit=CVOK.size?els.slice(0,24).map(el=>CVOK.get(el.dataset.cv+'|'+cvW(el))):[];
   els.forEach((el,i)=>{const u=hit[i];if(u){el.dataset.cvd=1;cvPut(el,u);}else if(muIO)muIO.observe(el);else muFillCover(el);});}
 const cvId=list=>{const t=list.find(x=>x.cv);return t?t.cv:'';};
 const mcv=(id,cls='')=>`<span class="mcv ${cls}"${id?` data-cv="${id}"`:''}>${ico('music')}</span>`;

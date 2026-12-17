@@ -1510,7 +1510,9 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 .kbs kbd{min-width:110px;font:600 13px ui-monospace,Menlo,monospace;padding:5px 9px;border-radius:3px;background:rgba(var(--ink-rgb),.07);border:1px solid var(--line2);text-align:center}
 .kbs span{color:var(--mut)}
 /* elenchi lunghi: il browser non disegna le righe fuori schermo */
-.mu-list>.mr{content-visibility:auto;contain-intrinsic-size:auto 64px}
+/* 17 dic: segnaposto alti quanto le righe vere (56 px su PC, 77 px su telefono): con 64 l'elenco cambiava altezza mentre scorrevi */
+.mu-list>.mr{content-visibility:auto;contain-intrinsic-size:auto 56px}
+@media(max-width:700px){.mu-list>.mr{contain-intrinsic-size:auto 77px}}
 #t-grid>.tk{content-visibility:auto;contain-intrinsic-size:auto 230px}
 /* note su telefono (una sola colonna): stesse regole. Con più colonne no, le schede cambierebbero colonna mentre scorri */
 @media (max-width:600px){#n-grid>.nt,#q-list>.q-item{content-visibility:auto;contain-intrinsic-size:auto 220px}}
