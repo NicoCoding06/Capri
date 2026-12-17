@@ -1739,7 +1739,7 @@ const NEWK={quaderni:['Nuova nota, lista o pagina','Shift N / D'],ticket:['Nuovo
 const PCK=()=>matchMedia('(pointer:fine)').matches;
 $('#h-main').addEventListener('click',e=>{const b=e.target.closest('[data-nw]');if(!b)return;e.preventDefault();if(b.dataset.nw==='quaderni')qAdd('');else quickAdd(b.dataset.nw);});
 function renderOggi(){
-  if(!S.ready)return;
+  osDraw();if(!S.ready)return;
   OACT=[];const A=fn=>{OACT.push(fn);return OACT.length-1;};
   const c=cfg();let name=(c.name||'').trim();
   if(!name&&EMAIL){name=EMAIL.split('@')[0].replace(/[._\d]+/g,' ').trim().split(' ')[0]||'';name=cap(name);}
@@ -1808,12 +1808,12 @@ const SKY={k:'',el:null};
 const SKY_SEA={inverno:'neve',primavera:'petali',estate:'pulviscolo',autunno:'foglie'};
 function skyOn(){try{return localStorage.getItem('capri-cielo')!=='off';}catch(e){return true;}}
 function skySeason(d=new Date()){const m=d.getMonth();return m===11||m<2?'inverno':m<5?'primavera':m<8?'estate':'autunno';}
+function skyCur(){return MT.data&&MT.data.current&&Date.now()-MT.at<3*36e5?MT.data.current:null;}
+function skyWx(cu){const c=+cu.weather_code;return (c>=51&&c<=67)||(c>=80&&c<=82)||c>=95?'pioggia':(c>=71&&c<=77)||c===85||c===86?'neve':c>=2?'nuvole':'';}
 function skyKind(){const d=new Date(),sea=skySeason(d),h=d.getHours();let night=h<7||h>=19;
-  const cu=MT.data&&MT.data.current&&Date.now()-MT.at<3*36e5?MT.data.current:null;
-  if(cu){const c=+cu.weather_code;if(cu.is_day===0||cu.is_day===1)night=cu.is_day===0;
-    if((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)return 'pioggia';
-    if((c>=71&&c<=77)||c===85||c===86)return 'neve';
-    if(c>=2)return 'nuvole';
+  const cu=skyCur();
+  if(cu){if(cu.is_day===0||cu.is_day===1)night=cu.is_day===0;
+    const w=skyWx(cu);if(w)return w;
     if(night)return sea==='estate'?'lucciole':'stelle';
     return sea==='inverno'?'pulviscolo':SKY_SEA[sea];}   // sereno d'inverno: niente neve finta, solo pulviscolo freddo
   if(night&&sea==='estate')return 'lucciole';
@@ -1837,7 +1837,40 @@ function skySet(force,prova){document.documentElement.dataset.sea=skySeason();
   if(!k){if(SKY.el){SKY.el.remove();SKY.el=null;}return;}
   if(!SKY.el){SKY.el=document.createElement('div');SKY.el.id='sky';SKY.el.setAttribute('aria-hidden','true');document.body.prepend(SKY.el);}
   SKY.el.dataset.k=k;SKY.el.classList.toggle('zz',document.hidden);SKY.el.innerHTML=skyItems(k);}
-function skyTick(){if(S.ready&&LOCAL&&cfg().meteo&&(!MT.data||Date.now()-MT.at>30*6e4))meteoLoad();skySet();}
+/* 17 dic: striscia di periferia in cima a Oggi, come la vignetta d'apertura di una pagina di diario.
+   Fase del giorno dall'alba/tramonto del meteo (se c'è, altrimenti una tabella per mese) e tempo da skyWx (pioggia, neve, nuvole).
+   Un solo SVG fatto di simboli a matita (os-…, luna i-logo, sole i-sun, nuvole sk-cloud); tinte dalle variabili in CSS (.os[data-f], .os[data-w]).
+   Si ridisegna solo quando cambiano fase o tempo. Pioggia e neve si muovono in un velo HTML sopra (.os-fx: solo transform). */
+const OS={k:'',p:null};   // OS.p = {h:ora,w:tempo} solo per le prove
+const OS_SR=[7.8,7.4,6.8,6.9,6.2,5.6,5.8,6.3,7,7.6,7.2,7.7],OS_SS=[17,17.6,18.3,19.9,20.4,20.9,20.8,20.2,19.3,18.4,16.9,16.7];
+function osPhase(){const d=new Date(),p=OS.p||{};let h=p.h!=null?+p.h:d.getHours()+d.getMinutes()/60,sr=OS_SR[d.getMonth()],ss=OS_SS[d.getMonth()];
+  const dy=MT.data&&MT.data.daily,hh=t=>{const m=/T(\d\d):(\d\d)/.exec(t||'');return m?+m[1]+m[2]/60:null;};
+  if(dy&&dy.sunrise&&dy.time&&dy.time[0]===isoDay(d)){sr=hh(dy.sunrise[0])||sr;ss=hh(dy.sunset[0])||ss;}
+  return h<sr-.5||h>=ss+.6?'notte':h<sr+2.2?'mattino':h>=ss-1.2?'tramonto':'giorno';}
+function osDraw(){const el=$('#o-strip');if(!el)return;
+  const f=osPhase(),cu=skyCur(),w=OS.p&&OS.p.w!=null?OS.p.w:cu?skyWx(cu):'',k=f+'|'+w;if(k===OS.k)return;OS.k=k;
+  el.dataset.f=f;el.dataset.w=w||'sereno';
+  const u=(id,x,y,wd,ht,c)=>`<use href="#${id}" x="${x}" y="${y}" width="${wd}" height="${ht}"${c?` class="${c}"`:''}/>`;
+  const G=112,night=f==='notte',dusk=f==='tramonto',lit=night||dusk,clear=!w,P=[];
+  /* cielo: sole o luna, stelle, nuvole */
+  if(night&&clear){[[300,22,9],[352,48,6],[470,16,7],[540,40,5],[760,26,8],[120,30,6],[880,14,6],[610,62,5]].forEach(([x,y,s])=>P.push(u('sk-star',x,y,s*2,s*2,'os-st')));}
+  if(night&&w!=='pioggia')P.push(u('i-logo',500,10,40,40,'os-moon'));
+  if(!night&&clear){const [x,y,z]=f==='mattino'?[322,40,46]:f==='tramonto'?[505,40,46]:[505,4,42];P.push(u('i-sun',x,y,z,z,'os-sun'));P.unshift(`<circle class="os-sd" cx="${x+z/2}" cy="${y+z/2}" r="${(z*.22).toFixed(1)}"/>`);}
+  if(w)[[60,6,120],[300,16,150],[520,2,130],[700,20,160],[860,4,120]].forEach(([x,y,s],i)=>P.push(u('sk-cloud',x,y,s,s/2,'os-cl'+(i%2?' b':''))));
+  /* periferia: luci prima dei tratti, così i tratti restano sopra */
+  const L=[];
+  const pal=(x,s)=>{P.push(u('os-palazzo',x,G-s,s,s));if(lit)[[14,20],[29.5,11],[21.8,29],[29.5,38],[14,38]].forEach(([wx,wy],i)=>{if((x+i*7)%3!==1)L.push(`<rect class="os-win" x="${(x+wx*s/48).toFixed(1)}" y="${(G-s+wy*s/48).toFixed(1)}" width="${(4.5*s/48).toFixed(1)}" height="${(5*s/48).toFixed(1)}"/>`);});};
+  const casa=(x,s,on)=>{P.push(u('os-casa',x,G-s,s,s));if(lit&&on)L.push(`<rect class="os-win" x="${(x+30*s/48).toFixed(1)}" y="${(G-s+31*s/48).toFixed(1)}" width="${(6*s/48).toFixed(1)}" height="${(6*s/48).toFixed(1)}"/>`);};
+  const lamp=(x,s)=>{P.push(u('os-lamp',x,G-s,s/2,s));if(night){const lx=x+17.6*s/48,ly=G-s+9.5*s/48;L.push(`<path class="os-cone" d="M${(lx-3).toFixed(1)} ${ly.toFixed(1)}L${(lx-26).toFixed(1)} ${G}H${(lx+26).toFixed(1)}L${(lx+3).toFixed(1)} ${ly.toFixed(1)}z"/><circle class="os-glow" cx="${lx.toFixed(1)}" cy="${(ly+1).toFixed(1)}" r="11"/>`);}};
+  const palo=(x,s)=>{P.push(u('os-palo',x,G-s,s/2,s));return [x+5*s/48,x+19*s/48,G-s+6*s/48];};
+  pal(14,84);casa(104,60,1);const p1=palo(176,104);P.push(u('os-albero',232,G-70,35,70));casa(272,66);lamp(352,92);pal(398,92);
+  casa(500,58,1);const p2=palo(566,104);P.push(u('os-recinto',612,G-18,54,18),u('os-recinto',664,G-18,54,18));lamp(712,92);casa(746,64,1);pal(822,80);const p3=palo(906,104);
+  /* fili tra i pali: un po' cadenti */
+  const wire=(a,b,y,sag)=>`M${a.toFixed(1)} ${y.toFixed(1)}Q${((a+b)/2).toFixed(1)} ${(y+sag).toFixed(1)} ${b.toFixed(1)} ${(y+.6).toFixed(1)}`;
+  const W=[wire(-20,p1[0],p1[2]+4,10),wire(p1[1],p2[0],p1[2],22),wire(p1[1],p2[0],p1[2]+4,26),wire(p2[1],p3[0],p2[2],18),wire(p2[1],p3[0],p2[2]+4,22),wire(p3[1],980,p3[2],8)].join('');
+  el.innerHTML=`<svg viewBox="0 0 960 120" preserveAspectRatio="xMidYMax slice" focusable="false">${L.join('')}<g class="os-ink">${P.join('')}<path class="os-wire" d="${W}"/>`
+    +`<path class="os-gr" d="M-10 ${G}.4C120 ${G-1}.2 240 ${G+1} 380 ${G}.2S640 ${G-.8} 760 ${G}.6S900 ${G}.1 970 ${G}.3"/></g></svg>${w==='pioggia'||w==='neve'?'<i class="os-fx"></i>':''}`;}
+function skyTick(){if(S.view==='oggi')osDraw();if(S.ready&&LOCAL&&cfg().meteo&&(!MT.data||Date.now()-MT.at>30*6e4))meteoLoad();skySet();}
 document.addEventListener('visibilitychange',()=>{if(SKY.el)SKY.el.classList.toggle('zz',document.hidden);if(!document.hidden)skySet();});
 skySet();setTimeout(skyTick,4000);setInterval(skyTick,10*6e4);
 /* 16 dic: riquadro «Tablet» in Oggi: batteria, spazio, ultima copia notturna, ultimo aggiornamento. Gli stessi dati della finestra
@@ -3104,7 +3137,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({muForYou,muSetLib,muLikes,CACHE,qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind}); /* per le prove automatiche */
+window.capriTest=()=>({muForYou,muSetLib,muLikes,CACHE,qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind,OS,osDraw}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
@@ -4156,7 +4189,7 @@ SUBS.calfeed=()=>{if(S.view==='calendario')renderCal();};SUBS.calstate=SUBS.calf
 SUBS.note=docs=>{S.notes=docs.map(d=>({...clone(d.data),id:d.id}));renderNotes();renderOggi();};
 
 const gate=$('#gate');
-function gateShow(mode,msg){gate.hidden=false;if(mode==='login')try{localStorage.removeItem('capri-pre');}catch(e){}$('#g-login').hidden=mode!=='login';$('#g-mfa').hidden=mode!=='mfa';if(mode==='mfa')setTimeout(()=>$('#g-code').focus(),50);$('#g-setup').hidden=mode!=='setup';$('#g-msg').textContent=msg||'';$('#g-msg').hidden=!msg;}
+function gateShow(mode,msg){bootEnd();gate.hidden=false;if(mode==='login')try{localStorage.removeItem('capri-pre');}catch(e){}$('#g-login').hidden=mode!=='login';$('#g-mfa').hidden=mode!=='mfa';if(mode==='mfa')setTimeout(()=>$('#g-code').focus(),50);$('#g-setup').hidden=mode!=='setup';$('#g-msg').textContent=msg||'';$('#g-msg').hidden=!msg;}
 function getCfg(){
   const c=window.CAPRI_CONFIG||{};
   if(c.local||(c.url&&c.key))return c;
@@ -4197,12 +4230,17 @@ if(pkSupported()){const b=$('#g-pk');b.hidden=false;if(pkHere()){b.classList.add
       try{localStorage.setItem('capri-passkey','1');}catch(e){}await authStorage.setItem('capri-login-at',String(Date.now()));proceed(ses);}
     catch(e){const m=pkErr(e);if(m)$('#g-err').textContent=m;}b.disabled=false;};}
 $('#g-mfa-out').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}await authStorage.removeItem('capri-login-at');location.reload();};
+/* 17 dic: fine della schermata di avvio (#boot in shell.html). Se non si vedeva ancora la tolgo e basta; se si vedeva smette subito di
+   bloccare i tocchi e sfuma: resta al più ~0,4 s in più perché la luna finisca di salire, mai oltre 1 s dai dati pronti. */
+function bootEnd(){const b=document.getElementById('boot');if(!b||b._end)return;b._end=1;const o=+getComputedStyle(b).opacity;if(!(o>.05)){b.remove();return;}
+  b.style.pointerEvents='none';b.style.opacity=o;b.style.animation='none';void b.offsetWidth;b.style.transition='opacity .45s';
+  setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500);},o<.9?380:120);}
 async function start(session){
   UID=session.user.id;EMAIL=session.user.email||'';gate.hidden=true;setSync('Caricamento…','warn');
   try{await loadAll();syncState();}
-  catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;renderTickets();renderOggi();renderQuaderni();return;}
+  catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();renderTickets();renderOggi();renderQuaderni();return;}
   $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
-  S.loaded={t:1,w:1,s:1};S.ready=true;setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
