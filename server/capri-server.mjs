@@ -263,7 +263,7 @@ async function capriAdd(b) {
   if (b.p_tipo === 'spesa') throw Object.assign(new Error('Le spese sono state tolte da Capri'), { code: 400 }); // Finanze tolta (8 dic)
   if (b.p_tipo === 'ticket') {
     if (!testo) throw Object.assign(new Error('testo mancante'), { code: 400 });
-    num = Math.max(0, ...Object.values(DB.docs.tickets || {}).map((t) => +t.num || 0)) + 1;
+    num = Math.max(0, ...Object.values(DB.docs.tickets || {}).map((t) => +t.num || 0), ...Object.values(DB.docs.cestino || {}).filter((x) => x && x.coll === 'tickets' && x.data).map((x) => +x.data.num || 0)) + 1; // anche quelli nel Cestino: niente #N doppi
     // anche da Siri si può dire «pagare il bollo venerdì alle 15, urgente»: giorno, ora, urgenza e #categoria vengono capiti
     const qp = parseQuick(testo, ((getDoc('config', 'main') || {}).tcats) || []);
     c = 'tickets'; data = { title: qp.title || testo, cat: String(b.p_categoria || '').trim() || qp.cat || '', urg: Math.min(4, Math.max(1, Math.round(+b.p_importo || qp.urg || 2))), status: 'aperto',

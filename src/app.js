@@ -476,12 +476,14 @@ async function snooze(t,days){
   b.notes=(b.notes||[]).concat({t:Date.now(),x:`Scadenza spostata: ${fmtDate(t.due)} → ${fmtDate(due)}`});b.due=due;b.upd=Date.now();
   if(await put('tickets/'+t.id,b))toast(`#${t.num} spostato a ${days===1?'domani':fmtDate(due)}`,'ok');
 }
+/* 17 dic: il numero nuovo tiene conto anche dei ticket nel Cestino, così ripristinandone uno non nascono due #N uguali */
+function tNextNum(){let m=0;for(const x of S.tickets)m=Math.max(m,+x.num||0);if(CACHE.cestino)for(const x of CACHE.cestino.values())if(x&&x.coll==='tickets'&&x.data)m=Math.max(m,+x.data.num||0);return m+1;}
 /* Ticket ricorrenti: completandone uno, se "si ripete", nasce il prossimo con la nuova scadenza */
 const REP={g1:'ogni giorno',s1:'ogni settimana',s2:'ogni 2 settimane',m1:'ogni mese',m3:'ogni 3 mesi',m6:'ogni 6 mesi',a1:'ogni anno'};
 function nextDue(rep,from){const u=rep[0],n=+rep.slice(1)||1,today=isoDay();let d=addPeriod(from||today,n,u);for(let i=0;d<today&&i<500;i++)d=addPeriod(d,n,u);return d;}
 async function spawnNext(b){
   if(!b.rep||!REP[b.rep]||b.repSpawned)return null;
-  b.repSpawned=true;const now=Date.now(),num=Math.max(0,...S.tickets.map(x=>+x.num||0))+1,id=uid(),due=nextDue(b.rep,b.due);
+  b.repSpawned=true;const now=Date.now(),num=tNextNum(),id=uid(),due=nextDue(b.rep,b.due);
   const n={title:b.title,cat:b.cat||'',urg:b.urg||2,status:'aperto',due,desc:b.desc||'',att:[],rep:b.rep,
     notes:[{t:now,x:`Ricreato dal ticket #${b.num} (si ripete ${REP[b.rep]}).`}],created:now,upd:now,num};
   await put('tickets/'+id,n);return{num,due};
@@ -574,7 +576,7 @@ function ticketModal(t,opt={}){
       put('modelli/'+x.id,{...body(x),used:(x.used||0)+1});tp.querySelectorAll('.tpl-c').forEach(y=>y.classList.toggle('on',y===b));toast(`Modello «${x.name}» applicato: aggiungi la scadenza se serve`,'ok');});}
   $('#t-tpl').onclick=async()=>{read();if(!d.title){toast('Scrivi prima il titolo','err');return;}const name=await uiPrompt('Nome del modello',d.title);if(!name||!name.trim())return;
     await put('modelli/'+uid(),{name:name.trim(),title:d.title,desc:d.desc||'',cat:d.cat||'',urg:d.urg||2,rep:d.rep||'',sub:d.sub.map(x=>x.x),created:Date.now()});toast(`Modello «${name.trim()}» salvato: lo trovi in «Nuovo ticket»`,'ok');};
-  const dup=$('#t-dup');if(dup)dup.onclick=async()=>{read();const num=Math.max(0,...S.tickets.map(x=>+x.num||0))+1,id=uid(),now=Date.now();
+  const dup=$('#t-dup');if(dup)dup.onclick=async()=>{read();const num=tNextNum(),id=uid(),now=Date.now();
     await put('tickets/'+id,{title:d.title+' (copia)',cat:d.cat||'',urg:d.urg||2,status:'aperto',due:d.due||'',time:d.time||undefined,desc:d.desc||'',att:[],sub:d.sub.map(x=>({x:x.x,ok:false})),rep:d.rep||undefined,notes:[{t:now,x:`Copiato dal ticket #${d.num}.`}],created:now,upd:now,num});
     closeModal();toast(`Creato #${num}, copia di #${d.num}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===id);if(t)ticketModal(t);}});};
   const drawAtt=()=>{const el=$('#t-att');if(!el)return;el.innerHTML=attRows(d.att,true)+(ed.busy?`<p class="mut small" style="margin:0">Caricamento di ${ed.busy} file…</p>`:'');};
@@ -629,7 +631,7 @@ function ticketModal(t,opt={}){
     if(d.cat===null){toast('Scegli la macrocategoria (o “Nessuna”)','err');const p=$('#t-cat-pick');p.classList.add('need');p.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>p.classList.remove('need'),1600);return;}
     if(ed.busy){toast('Attendi la fine del caricamento degli allegati','err');return;}
     const b=body(d);
-    if(isNew)b.num=Math.max(0,...S.tickets.map(x=>+x.num||0))+1;
+    if(isNew)b.num=tNextNum();
     const prev=S.tickets.find(x=>x.id===d.id);
     if(b.status==='fatto'&&!b.doneAt)b.doneAt=Date.now();
     if(b.status!=='fatto')delete b.doneAt;
