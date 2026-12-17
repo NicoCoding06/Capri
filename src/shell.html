@@ -1318,9 +1318,9 @@ button,a,.btn,.ibtn{touch-action:manipulation}
   input:not([type=checkbox]):not([type=radio]):not([type=range]),select{min-height:44px}
   /* finestre: intestazione che resta in alto mentre scorri */
   .dlg,.dlg.wide{padding:0 16px calc(24px + var(--sab))}
-  .dlg>.mh{position:sticky;top:0;z-index:5;margin:0 -16px 14px;padding:calc(12px + var(--sat)) 16px 12px;background:color-mix(in srgb,var(--p1) 96%,transparent);border-bottom:1px solid var(--line)}
+  .dlg>.mh{position:sticky;top:0;z-index:5;margin:0 -16px 14px;padding:calc(12px + var(--sat)) 16px 12px;background:var(--p1);border-bottom:1px solid var(--line)}
   .mh h2{font-size:21px}
-  .mf{position:sticky;bottom:0;z-index:5;margin:16px -16px calc(-24px - var(--sab));padding:12px 16px calc(12px + var(--sab));background:color-mix(in srgb,var(--p1) 96%,transparent);border-top:1px solid var(--line)}
+  .mf{position:sticky;bottom:0;z-index:5;margin:16px -16px calc(-24px - var(--sab));padding:12px 16px calc(12px + var(--sab));background:var(--p1);border-top:1px solid var(--line)}
   .pick{gap:8px}
   /* barra in basso: più bassa, icona attiva evidenziata */
   .nav{left:8px;right:8px;bottom:calc(8px + var(--sab));padding:4px;border-radius:4px;background:color-mix(in srgb,var(--p1) 92%,transparent);border-color:rgba(var(--ink-rgb),.08)}
@@ -2476,10 +2476,10 @@ html.lite .gate::before{animation:none}
 .ftr-end{margin:auto;text-align:center;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:8px}.ftr-end h2{font:700 30px/1.1 var(--serif);margin:6px 0}
 /* 16 dic: finestre a schermo intero (la nota): una pagina vera, colonna di testo centrata, intestazione e piede fissi */
 .ov.ov-full{padding:0;align-items:stretch}
-.dlg.wide.full{width:100%;max-width:none;min-height:100%;border:0;border-radius:0;margin:0;padding:0;--gut:max(18px,calc((100% - 880px)/2))}
+.dlg.wide.full{flex:none;align-self:flex-start;/* 17 dic: senza flex:none il riquadro restava alto quanto lo schermo e il testo lungo usciva senza sfondo */width:100%;max-width:none;min-height:100%;border:0;border-radius:0;margin:0;padding:0;--gut:max(18px,calc((100% - 880px)/2))}
 .dlg.full>*{margin-left:var(--gut);margin-right:var(--gut)}
-.dlg.full>.mh{position:sticky;top:0;z-index:6;margin:0 0 12px;padding:calc(10px + var(--sat)) var(--gut) 10px;background:color-mix(in srgb,var(--p1) 96%,transparent);border-bottom:1px solid var(--line)}
-.dlg.full>.mf{position:sticky;bottom:0;z-index:6;margin:18px 0 0;padding:12px var(--gut) calc(12px + var(--sab));background:color-mix(in srgb,var(--p1) 96%,transparent);border-top:1px solid var(--line)}
+.dlg.full>.mh{position:sticky;top:0;z-index:6;margin:0 0 12px;padding:calc(10px + var(--sat)) var(--gut) 10px;background:var(--p1);border-bottom:1px solid var(--line)}
+.dlg.full>.mf{position:sticky;bottom:0;z-index:6;margin:18px 0 0;padding:12px var(--gut) calc(12px + var(--sab));background:var(--p1);border-top:1px solid var(--line)}
 .dlg.full .nm-title{font-family:var(--serif);font-size:clamp(24px,4.2vw,32px)!important;font-weight:800;border:0;border-bottom:1.5px dashed var(--line2);border-radius:0;background:transparent;padding:4px 0 8px;min-height:0;box-shadow:none!important}
 .dlg.full .nm-title:focus{border-bottom-color:var(--ink)}
 .dlg.full .rt-ed{--nb:17px;font-size:17px;line-height:1.65;border:0;border-radius:0;background:transparent;padding:8px 2px 24px;min-height:max(280px,calc(100dvh - 430px));max-height:none;overflow:visible}
