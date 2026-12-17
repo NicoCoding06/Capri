@@ -486,16 +486,19 @@ async function spawnNext(b){
   b.repSpawned=true;const now=Date.now(),num=tNextNum(),id=uid(),due=nextDue(b.rep,b.due);
   const n={title:b.title,cat:b.cat||'',urg:b.urg||2,status:'aperto',due,desc:b.desc||'',att:[],rep:b.rep,
     notes:[{t:now,x:`Ricreato dal ticket #${b.num} (si ripete ${REP[b.rep]}).`}],created:now,upd:now,num};
-  await put('tickets/'+id,n);return{num,due};
+  await put('tickets/'+id,n);return{num,due,id};
 }
-async function toggleDone(t){
-  const b=body(t);const done=t.status!=='fatto';
+async function toggleDone(t,undo){
+  const b=body(t);const done=t.status!=='fatto';if(undo&&!done)delete b.repSpawned; /* annullato: il ricorrente potrà rinascere */
   {const el=document.querySelector(`#t-grid .tk[data-id="${CSS.escape(t.id)}"]`);if(el&&S.tf.status!=='tutti'){el.classList.add(done?'leave-ok':'leave');await new Promise(r=>setTimeout(r,230));}}
   b.status=done?'fatto':'aperto';b.upd=Date.now();if(done)b.doneAt=Date.now();else delete b.doneAt;
   b.notes=(b.notes||[]).concat({t:Date.now(),x:done?'Ticket completato.':'Ticket riaperto.'});
   const nx=done?await spawnNext(b):null;
   if(done&&navigator.vibrate)navigator.vibrate(15);
-  if(await put('tickets/'+t.id,b))toast(done?`✓ #${t.num} completato`+(nx?` · il prossimo (#${nx.num}) scade il ${fmtDate(nx.due)}`:''):`#${t.num} riaperto`,'ok',done&&!nx?{label:'Annulla',fn:()=>{const c=S.tickets.find(x=>x.id===t.id);if(c&&c.status==='fatto')toggleDone(c);}}:null);
+  if(await put('tickets/'+t.id,b))toast(done?`✓ #${t.num} completato`+(nx?` · il prossimo (#${nx.num}) scade il ${fmtDate(nx.due)}`:''):`#${t.num} riaperto`,'ok',done?{label:'Annulla',fn:async()=>{const c=S.tickets.find(x=>x.id===t.id);if(!c||c.status!=='fatto')return;
+    /* 17 dic: anche per i ricorrenti; il prossimo appena nato sparisce (senza Cestino) se nessuno l'ha ancora toccato */
+    if(nx){const y=S.tickets.find(x=>x.id===nx.id);if(y&&y.status==='aperto')await drop('tickets/'+nx.id,{hard:true});}
+    toggleDone(c,!!nx);}}:null);
 }
 function persistTicketPart(id,part){
   const base=S.tickets.find(t=>t.id===id);if(!base)return Promise.resolve(false);
