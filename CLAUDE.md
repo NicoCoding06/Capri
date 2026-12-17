@@ -2,7 +2,7 @@
 
 Sito personale di Nico. Gira sul suo tablet (Samsung Galaxy Tab A8, Termux) e si apre da casa, con Tailscale o dall'indirizzo pubblico.
 La copia su GitHub Pages (https://nicocoding06.github.io/Capri/, ramo `main`) usa ancora Supabase. Interfaccia e diari in **italiano**.
-I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttura, regole e decisioni. Tieni questo file corto.
+I dettagli delle modifiche stanno nei messaggi di commit (e nei vecchi diari `docs/diario/`): qui solo struttura, regole e decisioni. Tieni questo file corto.
 
 ## Regole fisse (decisioni di Nico)
 - Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
@@ -79,12 +79,11 @@ I dettagli di ogni modifica stanno nei diari (`docs/diario/`): qui solo struttur
   (`html.lite`) le toglie. La grana `--paper` sta su `body::before` fisso. Sotto 700 px pulsanti `ic-m` solo icona.
 - Deve funzionare su iPhone, telefono Android, PC e Thor, in chiaro e in scuro.
 
-## Diario dello sviluppo (OBBLIGATORIO a ogni modifica)
-Per OGNI modifica scrivi `docs/diario/AAAA-MM-GG-NN-slug.md` (NN = primo numero libero del giorno; front matter `data:` e `tag: a, b`, poi `# Titolo`),
-in italiano semplice: problema, idea, codice passo passo (frammenti veri spiegati riga per riga), come è stato provato, cosa si impara. Niente tabelle.
-Il server li importa nel Diary (categoria «Sviluppo Capri»).
+## Diario dello sviluppo
+Nico (17 dic): NON scrivere più pagine in `docs/diario/` per le modifiche (spreco di tempo e token). Quelle già scritte restano.
+Spiega le modifiche nel messaggio di commit.
 
 ## Come pubblicare una modifica
-1. Modifica `src/…` (o `server/…`) e scrivi il diario.
+1. Modifica `src/…` (o `server/…`).
 2. `python3 build.py` (e `node --check` sui file del server).
 3. Prova (telefono e PC, chiaro e scuro, nessun errore), poi commit e push su `main`.
