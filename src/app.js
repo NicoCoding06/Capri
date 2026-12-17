@@ -599,14 +599,21 @@ function ticketModal(t,opt={}){
   const QP={p:null,touched:new Set()};
   if(isNew){const f=$('#tf');['due','time','urg','cat','rep'].forEach(n=>f.querySelectorAll(`[name=${n}]`).forEach(el=>el.addEventListener('change',e=>{if(e.isTrusted)QP.touched.add(n);})));
     const ti=f.querySelector('[name=title]'),qp=$('#t-qp');
-    ti.addEventListener('input',()=>{const p=parseQuick(ti.value,cfg().tcats);QP.p=p;
-      if(!p.any){qp.innerHTML='<span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span>';return;}
-      const set=(n,v)=>{if(QP.touched.has(n))return;const el=f.querySelector(`[name=${n}]`);if(!el)return;if(el.type==='radio'){const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r)r.checked=true;}else el.value=v;};
-      if(p.due)set('due',p.due);if(p.time)set('time',p.time);if(p.urg)set('urg',p.urg);if(p.cat)set('cat',p.cat);if(p.rep)set('rep',p.rep);
-      const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${URG[p.urg].c}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
-      qp.innerHTML=`<span class="qp-t">«${esc(p.title||'…')}»</span>${ch.map(x=>`<span class="qp-c">${x}</span>`).join('')}`;});}
+    /* 17 dic: un solo aggiornamento per fotogramma (rAF), i campi si toccano solo se cambiano e l'anteprima si riscrive solo se diversa:
+       a ogni lettera prima si ridisegnava tutta la finestra */
+    let qpRaf=0,qpHtml='';const fld={};const fq=n=>fld[n]||(fld[n]=f.querySelector(`[name=${n}]`));
+    const qpRun=()=>{qpRaf=0;const p=parseQuick(ti.value,cfg().tcats);QP.p=p;
+      let h;if(!p.any)h='<span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span>';
+      else{const set=(n,v)=>{if(QP.touched.has(n))return;const el=fq(n);if(!el)return;if(el.type==='radio'){const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r&&!r.checked)r.checked=true;}else if(el.value!==String(v))el.value=v;};
+        if(p.due)set('due',p.due);if(p.time)set('time',p.time);if(p.urg)set('urg',p.urg);if(p.cat)set('cat',p.cat);if(p.rep)set('rep',p.rep);
+        const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${URG[p.urg].c}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
+        h=`<span class="qp-t"></span>${ch.map(x=>`<span class="qp-c">${x}</span>`).join('')}`;}
+      if(h!==qpHtml){qp.innerHTML=h;qpHtml=h;}
+      if(p.any){const t=qp.firstChild,tx=`«${p.title||'…'}»`;if(t&&t.textContent!==tx)t.textContent=tx;}};
+    QP.flush=()=>{if(qpRaf){cancelAnimationFrame(qpRaf);qpRun();}}; /* prima di salvare: niente lettere rimaste indietro */
+    ti.addEventListener('input',()=>{if(!qpRaf)qpRaf=requestAnimationFrame(qpRun);});}
   $('#t-snz').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;const inp=$('#tf [name=due]');if(b.dataset.sz==='x'){inp.value='';return;}const base=new Date();base.setDate(base.getDate()+(+b.dataset.sz));inp.value=isoDay(base);});
-  const read=()=>{const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;d.time=String(fd.get('time')||'');if(!d.time)delete d.time;d.remBefore=+fd.get('remBefore')||0;if(!d.remBefore)delete d.remBefore;if(isNew&&QP.p&&QP.p.any&&QP.p.title)d.title=QP.p.title;};
+  const read=()=>{if(QP.flush)QP.flush();const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;d.time=String(fd.get('time')||'');if(!d.time)delete d.time;d.remBefore=+fd.get('remBefore')||0;if(!d.remBefore)delete d.remBefore;if(isNew&&QP.p&&QP.p.any&&QP.p.title)d.title=QP.p.title;};
   async function addFiles(files){
     files=[...files];if(!files.length)return;
     ed.busy+=files.length;drawAtt();
