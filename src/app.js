@@ -3164,7 +3164,7 @@ function mArt(t){if(ARTC.has(t.i))return Promise.resolve(ARTC.get(t.i));
     c.toBlob(b=>{if(!b)return res('');const u=URL.createObjectURL(b);ARTC.set(t.i,u);if(ARTC.size>8){const [k0,u0]=ARTC.entries().next().value;ARTC.delete(k0);URL.revokeObjectURL(u0);}res(u);},'image/png');}catch(e){res('');}});}
 /* iPhone a volte dimentica i gestori quando cambia brano: li registro di nuovo a ogni brano (vedi mSession) */
 function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
-  set('play',()=>mToggle());set('pause',()=>AU.pause());set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
+  set('play',()=>{/* dal blocco schermo: riprendi subito lo stesso brano, senza passare da mToggle (che a volte ricarica) */if(AU.src&&!AU.error&&AU.paused){const p=AU.play();if(p&&p.catch)p.catch(()=>mToggle());}else if(AU.paused)mToggle();});set('pause',()=>{if(!AU.paused)AU.pause();});set('stop',()=>{AU.pause();});set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
   set('seekto',d=>{if(d.seekTime!=null)AU.currentTime=d.seekTime;});/* niente ±10 s: con questi gestori iPhone e Android mostrano i salti di 10 secondi al posto di «brano precedente/successivo» */
   set('seekbackward',null);set('seekforward',null);}
 mSessionActions();AU.addEventListener('playing',mSessionActions);
