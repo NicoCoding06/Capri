@@ -255,6 +255,22 @@ textarea{resize:vertical;line-height:1.5}
 .alert .t{flex:1}
 .alert .s{font-size:13px;color:var(--mut);white-space:nowrap}
 .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+/* Oggi a cruscotto (18 dic): 3 colonne da 1000 px, 2 da 700; ticket e appuntamenti larghi, schede piccole impilate a destra */
+.o-mini,.o-main{display:contents}
+#o-dash .o-main>.card,#o-dash .o-mini>.card{min-width:0}
+@media (min-width:700px){
+  #o-dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense}
+  #o-dash [data-ok^="ticket:"],#o-dash [data-ok^="star:"]{grid-column:1/-1}
+}
+@media (min-width:1000px){
+  #o-dash{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  #o-dash>.o-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;align-items:start;grid-column:1}
+  #o-dash>.o-mini{display:grid;gap:16px;align-content:start;grid-column:2}
+  #o-dash>.o-mini:empty{display:none}
+  #o-dash>.o-mini:empty+.o-main{grid-column:1/-1}
+  #v-oggi .alerts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-oggi .alerts>:only-child{grid-column:1/-1}
+}
 .card{--c:var(--acc);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,var(--p1)),var(--p1) 130px);border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));border-radius:4px;padding:18px}
 .card h2{display:flex;align-items:center;margin:0 0 14px;font-size:18px;letter-spacing:-.01em}
 .card h2 a,.card h2 button{margin-left:auto;font:inherit;font-size:13px;color:var(--mut);text-decoration:none;font-weight:700;background:none;border:0;cursor:pointer;padding:6px}
@@ -1460,13 +1476,13 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* entrata delle sezioni: gli elementi arrivano in cascata (solo all'apertura, non a ogni aggiornamento) */
 .view.enter .hero{animation:rise2 .45s var(--ease) both}
 /* 16 dic: solo i primi 8 elementi entrano in cascata (sono quelli sullo schermo): animarne centinaia fuori vista costava 100 ms e più */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
 .view.enter .hm-grid>:nth-child(2){animation-delay:.03s}.view.enter .hm-grid>:nth-child(3){animation-delay:.06s}.view.enter .hm-grid>:nth-child(4){animation-delay:.09s}.view.enter .hm-grid>:nth-child(5){animation-delay:.12s}.view.enter .hm-grid>:nth-child(6){animation-delay:.15s}.view.enter .hm-grid>:nth-child(7){animation-delay:.18s}.view.enter .hm-grid>:nth-child(8){animation-delay:.21s}
 .view:not([hidden]){animation:vin .32s var(--ease)}
 /* finestre: entrata morbida; sul telefono diventano pannelli dal basso */
@@ -1689,11 +1705,11 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 .view.enter>*{animation-duration:.28s!important;animation-timing-function:cubic-bezier(.2,.8,.2,1)!important}
 .view.enter .hero{animation-duration:.3s!important}
 /* elenchi: comparsa a cascata breve (max 6 elementi ritardati, poi tutti insieme) */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
 /* barra in basso: l'icona della sezione attiva «salta» appena, così si vede subito dove sei */
 .nav [data-nav].on svg{animation:navPop .32s cubic-bezier(.3,1.6,.5,1)}
 @keyframes navPop{0%{transform:scale(.8)}100%{transform:scale(1)}}
