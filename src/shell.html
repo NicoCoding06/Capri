@@ -468,6 +468,25 @@ html{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
 .md pre code{background:none;border:0;padding:0;font-size:12.5px;color:var(--cpg)}
 .md a{color:var(--dy)}
 .dy-prev{min-height:200px;padding:14px;border-radius:4px;border:1px solid var(--line);background:var(--p1)}
+/* lettura del Diary/manuali (18 dic): colonna di ~70 caratteri; su PC margini con data/quaderno/tag e indice dei titoli */
+.rd-wrap{display:grid;grid-template-columns:minmax(0,1fr)}
+.rd-l,.rd-toc{display:none}
+.dm-pv #dm-prev{font-size:15.5px;line-height:1.62;max-width:calc(70ch + 56px);width:100%;justify-self:center}
+.rd-k{margin:0 0 3px;font:700 10.5px/1.2 var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.rd-v{margin:0 0 14px;font:italic 500 14px/1.35 var(--serif);color:var(--ink2)}
+.rd-q{border-left:3px solid var(--c);padding-left:7px}
+.rd-tags span{display:inline-block;margin:0 4px 2px 0;font-style:normal;font-size:12.5px;color:var(--mut)}
+.rd-t{display:block;width:100%;text-align:left;background:none;border:0;border-left:1.5px solid var(--line2);padding:5px 0 5px 10px;color:var(--ink2);font:500 13.5px/1.3 var(--serif);cursor:pointer}
+.rd-t:hover{border-left-color:var(--ink);color:var(--ink)}
+.rd-t.rd-h5,.rd-t.rd-h3{padding-left:22px;font-size:12.5px;color:var(--mut)}
+@media(min-width:1100px) and (pointer:fine),(min-width:1200px){
+  .dlg.wide.dm-pv{width:min(1180px,100%)}
+  .dm-pv .rd-wrap{grid-template-columns:150px minmax(0,calc(70ch + 56px)) 200px;gap:28px;justify-content:center;align-items:start;font-size:15.5px}
+  .dm-pv .rd-l,.dm-pv .rd-toc{display:block;position:sticky;top:12px;min-width:0;font-size:16px}
+  .dm-pv .rd-toc{max-height:calc(100vh - 140px);overflow:auto}
+}
+/* note a schermo intero: la stessa misura di lettura */
+.ov .dlg.wide.full{--gut:max(18px,calc((100% - 46em)/2))}
 .dy-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tag{font:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dy) 40%,var(--line));background:transparent;color:var(--dy);cursor:pointer}
 .tag.on{background:var(--dy);color:var(--on)}

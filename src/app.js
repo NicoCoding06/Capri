@@ -2441,7 +2441,7 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
       <label class="f two"><span>Tag (separati da virgola)</span><input id="dm-tags" list="dm-tl" value="${esc(d.tags.join(', '))}" placeholder="es. git, excel, cliente-rossi"><datalist id="dm-tl">${allTags.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label></div>
     <div class="seg" id="dm-mode" style="justify-self:start"><button data-v="w" type="button" class="on">Scrivi</button><button data-v="p" type="button">Anteprima</button></div>
     <textarea id="dm-body" rows="12" placeholder="Scrivi qui i dettagli. Puoi usare **grassetto**, \`codice\`, elenchi con - e blocchi di codice tra \`\`\`">${esc(d.body)}</textarea>
-    <div id="dm-prev" class="md dy-prev" hidden></div>
+    <div class="rd-wrap"><aside class="rd-l" id="dm-side" aria-label="Informazioni sulla pagina"></aside><div id="dm-prev" class="md dy-prev" hidden></div><nav class="rd-toc" id="dm-toc" aria-label="Indice del capitolo"></nav></div>
     <label class="f row"><input type="checkbox" id="dm-pin" ${d.pin?'checked':''}><span>Fissa in alto</span></label>
   </div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<button class="btn ghost" id="dm-mv" type="button">Sposta in…</button><span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();}});
@@ -2450,7 +2450,13 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
   $('#dm-title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#dm-body').focus();}}); /* 16 dic: Invio nel titolo porta al testo */
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
-    if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
+    if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';dmMargins();}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;DLG.classList.toggle('dm-pv',p);});
+  /* lettura (18 dic): colonna di ~70 caratteri; su PC a sinistra data, quaderno e tag, a destra l'indice dei titoli (cliccabile) */
+  function dmMargins(){read();const pv=$('#dm-prev'),hs=[...pv.querySelectorAll('h2,h3,h4,h5')],w=String(d.body||'').trim().split(/\s+/).filter(Boolean).length,qc=cats.find(c=>c.n===d.cat);
+    $('#dm-side').innerHTML=`<p class="rd-k">Data</p><p class="rd-v">${esc(fmtDate(d.date))}</p>${d.cat?`<p class="rd-k">Quaderno</p><p class="rd-v rd-q" style="--c:${cc(esc(qc?qc.c:'#9a9aa3'))}">${esc(d.cat)}</p>`:''}`
+      +(d.tags.length?`<p class="rd-k">Tag</p><p class="rd-v rd-tags">${d.tags.map(t=>`<span>#${esc(t)}</span>`).join(' ')}</p>`:'')+`<p class="rd-k">Lettura</p><p class="rd-v">${w} ${plural(w,'parola','parole')} · ${Math.max(1,Math.round(w/200))} min</p>`;
+    $('#dm-toc').innerHTML=hs.length>1?`<p class="rd-k">In questa pagina</p>${hs.map((h,i)=>`<button type="button" class="rd-t rd-${h.tagName.toLowerCase()}" data-h="${i}">${esc(h.textContent)}</button>`).join('')}`:'';
+    $('#dm-toc').onclick=e=>{const b=e.target.closest('[data-h]');if(b&&hs[+b.dataset.h])hs[+b.dataset.h].scrollIntoView({behavior:'smooth',block:'start'});};}
   $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!((d.cat===DEV_CAT||d.cat===MAN_CAT)&&$('#dm-body').hidden)));
   if(!isNew&&(d.cat===DEV_CAT||d.cat===MAN_CAT))DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();if(isNew)lsSet('capri-dy-cat',b.cat||'');put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
