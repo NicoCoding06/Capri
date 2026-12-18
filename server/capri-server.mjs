@@ -1057,7 +1057,7 @@ async function pushAll(payload) {
   }
   return ok;
 }
-const hhmm = () => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+const hhmm = (t = new Date()) => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false }).format(t);
 async function reminderTick() {
   const today = romeToday(), hm = hhmm(), sent = DB.meta.remSent || (DB.meta.remSent = {}); let changed = false;
   for (const [id, t] of Object.entries(DB.docs.tickets || {})) {
@@ -1089,6 +1089,82 @@ async function reminderTick() {
     }
   }
   if (changed) { const cut = now() - 3 * 864e5; for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k]; save(); }
+}
+
+// Momenti (17 dic): buongiorno, buonanotte («com'è andata?») e riepilogo della domenica sera.
+// Orari e interruttori in config/main.momenti; ognuno si spegne da solo. Non si ripetono grazie a DB.meta.remSent.
+const MOM_DEF = { bg: { on: true, at: '07:30' }, bn: { on: true, at: '22:00' }, dom: { on: true, at: '20:00' } };
+function momentiCfg() { const m = (getDoc('config', 'main') || {}).momenti || {}, o = {}; for (const k of Object.keys(MOM_DEF)) o[k] = { ...MOM_DEF[k], ...(m[k] || {}) }; return o; }
+const isoAdd = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const hmMin = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
+const pick = (a, seed) => a[Math.abs(seed) % a.length];
+const daySeed = (iso) => +String(iso).replace(/-/g, '') || 0;
+// frasi originali, scritte per Capri
+const FR_BG = ['Il caffè è ancora caldo. Anche la giornata, per ora.', 'Fuori qualcuno sta già aspettando l\'autobus. Tu hai ancora un minuto.', 'Oggi non serve essere bravi. Basta esserci.',
+  'La città si sveglia piano, come te.', 'Un passo alla volta: il primo è aprire gli occhi, ed è fatto.', 'Le cose difficili sembrano più piccole dopo colazione.', 'Il cielo non ha fretta. Nemmeno tu.'];
+const FR_DOM = ['Una settimana è passata. Qualcosa l\'hai lasciato dietro, qualcosa te lo porti.', 'Non tutto è andato come volevi. Ma sei arrivato a domenica sera.',
+  'Le settimane si somigliano solo da lontano.', 'Domani ricomincia. Stasera puoi ancora non pensarci.', 'Hai fatto più di quanto ricordi.'];
+const FT_NOMI = { A: 'Spinta e gambe', B: 'Spalle, schiena, gambe e addome' };
+function diaryStreak(today) {
+  const days = new Set(Object.values(DB.docs.diary || {}).filter((x) => x && !x.dev && !x.man).map((x) => x.date)); let d = today, n = 0;
+  if (!days.has(d)) d = isoAdd(d, -1);
+  while (days.has(d)) { n++; d = isoAdd(d, -1); }
+  return n;
+}
+// la stessa scelta di ftNextScheda in src/app.js
+function fitOggi(today, dow) {
+  const f = getDoc('fitness', 'stato'); if (!f || !f.start) return '';
+  const log = f.log || {}, ks = Object.keys(log).sort(); let s = 'A';
+  for (let i = ks.length - 1; i >= 0; i--) { const l = log[ks[i]]; if (l && l.scheda) { s = ks[i] === today ? l.scheda : (l.scheda === 'A' ? 'B' : 'A'); break; } }
+  const mon = isoAdd(today, -dow), wk = Object.keys(log).filter((d) => d >= mon && d <= today && log[d].ok).length, goal = +f.giorni || 4;
+  if (log[today] && log[today].ok) return '🏋 Allenamento di oggi già fatto';
+  if (wk >= goal) return `🏋 Obiettivo della settimana raggiunto (${wk}/${goal})`;
+  return `🏋 Scheda ${s} · ${FT_NOMI[s] || ''} (${wk}/${goal} questa settimana)`;
+}
+function settimana(today, dow) {
+  const mon = isoAdd(today, -dow), ms7 = new Date(isoAdd(today, -6) + 'T00:00:00').getTime();
+  const closed = Object.values(DB.docs.tickets || {}).filter((t) => t && t.status === 'fatto' && (+t.doneAt || 0) >= ms7).length;
+  const f = getDoc('fitness', 'stato') || {}, log = f.log || {}, corsa = f.corsa || {};
+  const days = [...Array(7)].map((_, i) => isoAdd(mon, i));
+  const allen = days.filter((d) => log[d] && log[d].ok).length, km = days.reduce((s, d) => s + (corsa[d] || []).reduce((a, r) => a + (+r.km || 0), 0), 0);
+  const bk = Object.values(DB.docs.libri || {}).filter((x) => x && x.t && (+x.at || 0) >= ms7).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  return { closed, allen, goal: +f.giorni || 4, km: Math.round(km * 10) / 10, book: bk ? { t: bk.t, pct: Math.round(+bk.pct || 0) } : null };
+}
+async function momentoPayload(k, t = new Date()) {
+  const { today, dow } = rome(t), name = ((getDoc('config', 'main') || {}).name || '').trim();
+  if (k === 'bg') {
+    const L = [];
+    try { await meteo(false); const ml = meteoLine(); if (ml) L.push(ml); } catch (e) {}
+    L.push(pick(FR_BG, daySeed(today)));
+    const due = Object.values(DB.docs.tickets || {}).filter((x) => x && x.status !== 'fatto' && x.due === today).sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99')));
+    if (due.length) L.push(`🎫 Oggi scade${due.length > 1 ? 'no' : ''}: ${due.slice(0, 3).map((x) => (x.time ? x.time + ' ' : '') + (x.title || 'Ticket')).join(', ')}${due.length > 3 ? ` e altri ${due.length - 3}` : ''}`);
+    const ev = Object.values(DB.docs.eventi || {}).filter((e) => e && e.date === today).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')))[0];
+    if (ev) L.push(`📅 ${ev.time ? ev.time + ' ' : ''}${ev.title || 'Appuntamento'}${ev.luogo ? ' · ' + ev.luogo : ''}`);
+    const ft = fitOggi(today, dow); if (ft) L.push(ft);
+    return { title: `☕️ Buongiorno${name ? ', ' + name : ''}`, body: L.join('\n'), tag: 'capri-buongiorno', url: './#oggi' };
+  }
+  if (k === 'bn') {
+    if (Object.values(DB.docs.diary || {}).some((x) => x && !x.dev && !x.man && x.date === today)) return null; // oggi hai già scritto: niente da chiedere
+    const n = diaryStreak(today);
+    return { title: '🌙 Com\'è andata oggi?', body: n ? `Una riga basta. 🔥 ${n} ${n === 1 ? 'giorno' : 'giorni'} di fila nel Diary: stasera arrivi a ${n + 1}.` : 'Una riga basta. La pagina è già pronta.', tag: 'capri-buonanotte', url: './#sera' };
+  }
+  if (k === 'dom') {
+    const w = settimana(today, dow), L = [`✅ ${w.closed} ${w.closed === 1 ? 'ticket chiuso' : 'ticket chiusi'}`, `🏋 ${w.allen}/${w.goal} allenamenti${w.km ? ` · 🏃 ${String(w.km).replace('.', ',')} km` : ''}`];
+    if (w.book) L.push(`📖 ${w.book.t} (${w.book.pct}%)`);
+    L.push(pick(FR_DOM, daySeed(today)));
+    return { title: '🗞 La tua settimana', body: L.join('\n'), tag: 'capri-settimana', url: './#oggi' };
+  }
+  return null;
+}
+async function momentiTick(t = new Date()) {
+  const c = momentiCfg(), { today, dow } = rome(t), hm = hmMin(hhmm(t)), sent = DB.meta.remSent || (DB.meta.remSent = {});
+  for (const k of ['bg', 'bn', 'dom']) {
+    const x = c[k]; if (!x.on || !/^\d{2}:\d{2}$/.test(x.at || '') || (k === 'dom' && dow !== 6)) continue;
+    const late = hm - hmMin(x.at), key = `mom|${k}|${today}`; if (late < 0 || late > 120 || sent[key]) continue; // tablet spento all'ora giusta: recupero fino a 2 ore dopo
+    sent[key] = now(); save();
+    const p = await momentoPayload(k, t); if (!p) continue;
+    const n = await pushAll(p); log(`🔔 Momento ${k} (${n} dispositivi)`);
+  }
 }
 
 // Pomodoro (sezione Oggi): stato in docs pomodoro/stato. Il server fa avanzare la fase quando il tempo scade (anche a sito chiuso)
@@ -1654,6 +1730,11 @@ async function api(req, res, u, ip) {
     catch (e) { return fail(res, 502, e.code ? e.message : netMsg(e)); }
   }
   if (p === '/api/meteo' && m === 'GET') { try { return send(res, 200, { data: await meteo(u.searchParams.get('forza') === '1') }); } catch (e) { return fail(res, 502, 'Meteo non raggiungibile: ' + netMsg(e)); } }
+  if (p === '/api/momenti/prova' && m === 'POST') { // anteprima di un momento (buongiorno, buonanotte, settimana): lo manda subito
+    const b = await readJson(req), k = ['bg', 'bn', 'dom'].includes(b.k) ? b.k : 'bg';
+    const pl = (await momentoPayload(k)) || { title: '🌙 Com\'è andata oggi?', body: 'Oggi hai già scritto nel Diary: stasera questa non partirebbe.', tag: 'capri-buonanotte', url: './#sera' };
+    return send(res, 200, { payload: pl, sent: b.invia === false ? 0 : await pushAll(pl) });
+  }
   if (p === '/api/meteo/cerca' && m === 'GET') {
     const q = String(u.searchParams.get('q') || '').trim().slice(0, 80); if (q.length < 2) return send(res, 200, { results: [] });
     try { const r = await fetch(`${GEO_URL}/v1/search?${new URLSearchParams({ name: q, count: '6', language: 'it', format: 'json' })}`, { signal: AbortSignal.timeout(12000) });
@@ -2055,7 +2136,7 @@ async function riparaNote() {
   save(); log(`🩹 Note riparate: ${rip.length} riportate come nella copia notturna${rip.length ? ' (' + rip.join(', ') + ')' : ''}, ${dup} copie doppie nel Cestino`);
 }
 await riparaNote().catch((e) => log('⚠ Riparazione delle note:', e.message));
-setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
+setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); momentiTick().catch((e) => log('⚠ Momenti:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
 process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });

@@ -3885,6 +3885,20 @@ html.lite .os-fx{animation:none}
 @keyframes btName{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
 @media (prefers-reduced-motion:reduce){#boot .bo-moon,#boot .bo-name{animation:none}}
+
+/* 17 dic: momenti in Oggi (Capri ti nota, la tua settimana) e nel pannello Notifiche */
+.o-nota{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:4px;border:1.5px dashed var(--line2);border-radius:3px;background:color-mix(in srgb,var(--sec,var(--py)) 12%,var(--p1));font-family:var(--serif);font-size:15px}
+.o-nota span{flex:1;min-width:0}.o-nota .o-nv{width:26px;height:26px;flex:none;color:var(--pyt)}
+.o-nota .x{background:none;border:0;color:var(--mut);font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}
+.sett{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.sett div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1.5px solid var(--line2);border-radius:3px;background:var(--p1)}
+.sett i{font-style:normal}.sett b{font-size:20px}.sett span{font-size:12px;color:var(--mut);text-align:center}
+.sett-fr{margin:10px 0 0;font-family:var(--serif);font-style:italic;color:var(--ink)}
+.mom h3{margin:0 0 8px;font-size:15px}
+.mom-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line2)}
+.mom-r>span{flex:1;min-width:0;display:flex;flex-direction:column}.mom-r small{color:var(--mut);font-size:12px}
+.mom-r input[type=time]{width:auto;flex:none}
+@media(max-width:520px){.mom-r{flex-wrap:wrap}.mom-r>span{flex-basis:calc(100% - 40px)}.mom-r input[type=time]{margin-left:34px}}
 </style>
 </head>
 <body data-v="oggi">
