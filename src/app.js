@@ -62,7 +62,7 @@ function netBar(on,txt){let b=document.getElementById('netbar');if(!on){if(b){b.
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.append(b);}b.className='';b.innerHTML=`<span class="nb-dot"></span>${esc(txt||'Senza collegamento')}<span class="mut"> · riprovo da solo</span>`;}
 addEventListener('offline',()=>netBar(true,navigator.onLine?'Collegamento perso':'Sei offline'));addEventListener('online',()=>{if(!NETBAD)netBar(false);});
 const OV=$('#ov'),DLG=$('#dlg');let onClose=null;
-function openModal(html,{wide=false,close=null,full=false}={}){hintsAway();try{if(!(history.state&&history.state.cm))history.pushState({cm:1},'');}catch(e){}DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'')+(full?' full':'');OV.classList.toggle('ov-full',!!full);OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
+function openModal(html,{wide=false,close=null,full=false}={}){const pv=PANE.want&&OV.hidden&&paneOk(PANE.want)?PANE.want:'';if(PANE.on)paneClose();if(pv)return paneOpen(pv,html,{wide,close});hintsAway();try{if(!(history.state&&history.state.cm))history.pushState({cm:1},'');}catch(e){}DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'')+(full?' full':'');OV.classList.toggle('ov-full',!!full);OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
 function uiAsk(msg,{input=null,ok='OK',cancel='Annulla',danger=false,max=120}={}){return new Promise(res=>{
   const w=document.createElement('div');w.className='uia';w.innerHTML=`<div class="uia-b" role="dialog" aria-modal="true"><p>${esc(msg).replace(/\n/g,'<br>')}</p>${input!==null?`<input class="uia-i" value="${esc(input)}" maxlength="${+max||120}">`:''}<div class="uia-f"><button class="btn ghost" data-r="0" type="button">${esc(cancel)}</button><button class="btn ${danger?'danger':'pri'}" data-r="1" type="button">${esc(ok)}</button></div></div>`;
   document.body.append(w);const i=w.querySelector('.uia-i');setTimeout(()=>{if(i){i.focus();i.select();}else w.querySelector('[data-r="1"]').focus();},40);
@@ -71,13 +71,43 @@ function uiAsk(msg,{input=null,ok='OK',cancel='Annulla',danger=false,max=120}={}
   w.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1'?(input!==null?i.value:true):(input!==null?null:false));else if(e.target===w)done(input!==null?null:false);});});}
 const uiConfirm=(msg,o={})=>uiAsk(msg,{ok:/elimin|togli|esci|disattiv/i.test(msg)?'Conferma':'OK',danger:/elimin|togli|esci|disattiv/i.test(msg),...o});
 const uiPrompt=(msg,val='',o={})=>uiAsk(msg,{input:val||'',ok:'Salva',...o});
-function closeModal(){if(OV.hidden)return;const c=onClose;onClose=null;try{if(c)c();}catch(e){console.error(e);}
+function closeModal(){if(PANE.on){paneClose();return;}if(OV.hidden)return;const c=onClose;onClose=null;try{if(c)c();}catch(e){console.error(e);}
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){try{const g=OV.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id],[autofocus],[name]').forEach(x=>{x.removeAttribute('id');x.removeAttribute('autofocus');x.removeAttribute('name');});g.querySelectorAll('audio,video').forEach(x=>x.remove());g.classList.add('ov-ghost');g.setAttribute('aria-hidden','true');document.body.append(g);setTimeout(()=>g.remove(),300);}catch(e){}}
   OV.hidden=true;DLG.innerHTML='';document.body.classList.remove('lock');S.redraw=null;
   setTimeout(()=>{if(OV.hidden&&history.state&&history.state.cm){CMBACK=true;history.back();}},0);}
 let CMBACK=false;addEventListener('popstate',()=>{if(CMBACK){CMBACK=false;return;}if(!OV.hidden)closeModal();});
 DLG.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeModal();});
-document.addEventListener('keydown',e=>{if(OV.hidden)return;if(e.key==='Escape'){e.preventDefault();closeModal();}else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){const b=DLG.querySelector('.mf .btn.pri');if(b){e.preventDefault();b.click();}}});
+/* 18 dic: ELENCO + DETTAGLIO. Da 1100 px (PC, tablet orizzontale) Ticket e Quaderni aprono la scheda nel pannello a destra, nella pagina:
+   stessi moduli (ticketModal, noteModal, diaryModal, fotoModal), stesso #dlg spostato nel pannello, stesso onClose (salvataggio automatico invariato).
+   Aprire un'altra scheda o un'altra finestra chiude prima quella nel pannello con il suo onClose, come closeModal. Sotto 1100 px tutto resta in finestra. */
+const PANE={on:false,want:'',v:'',id:''},paneMQ=matchMedia('(min-width:1100px)');
+function paneOk(v){return paneMQ.matches&&S.view===v&&!(v==='ticket'&&S.tf&&S.tf.view==='col');}
+function paneEmpty(v){return `<div class="spl-e"><svg viewBox="0 0 24 24"><use href="#i-${v==='ticket'?'ticket':'book'}"/></svg><p>${v==='ticket'?'Scegli un ticket dall’elenco':'Scegli una nota o una pagina'}</p><small>Frecce ↑ ↓ per passare al successivo</small></div>`;}
+function paneOpen(v,html,{wide=false,close=null}={}){const p=$('#pane-'+v);if(!p)return;hintsAway();p.textContent='';p.append(DLG);DLG.innerHTML=html;DLG.className='dlg in-pane'+(wide?' wide':'');DLG.style.cssText='';DLG.setAttribute('aria-modal','false');
+  PANE.on=true;PANE.v=v;onClose=close;S.redraw=null;p.scrollTop=0;const f=PANE.nw&&DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus({preventScroll:true}),30);}
+function paneClose(){if(!PANE.on)return;const c=onClose;onClose=null;try{if(c)c();}catch(e){console.error(e);}
+  PANE.on=false;PANE.snap=null;DLG.innerHTML='';DLG.className='dlg';DLG.style.cssText='';DLG.setAttribute('aria-modal','true');OV.append(DLG);S.redraw=null;
+  const p=$('#pane-'+PANE.v);if(p)p.innerHTML=paneEmpty(PANE.v);PANE.id='';paneMark();}
+function paneMark(){$$('.pane-on').forEach(x=>x.classList.remove('pane-on'));if(!PANE.on||!PANE.id)return;const id=CSS.escape(PANE.id);
+  const c=PANE.v==='ticket'?$(`#t-grid .tk[data-id="${id}"]`):$(`#q-list [data-nid="${id}"],#q-list [data-did="${id}"]`);if(c)c.classList.add('pane-on');}
+/* il ticket non ha salvataggio automatico: nel pannello, passando a un'altra scheda, le modifiche non salvate si salvano col suo pulsante (se il titolo manca resta lì) */
+function paneSnap(){return $$('input,select,textarea',DLG).map(x=>x.type==='checkbox'||x.type==='radio'?(x.checked?1:0):x.type==='file'?'':x.value).join('\u0001');}
+function paneWrap(fn,v){return function(...a){if(PANE.on&&PANE.v==='ticket'&&PANE.snap!=null&&paneSnap()!==PANE.snap){const b=DLG.querySelector('.mf .btn.pri');if(b){b.click();if(PANE.on)return;}}
+  PANE.want=v;PANE.nw=!a[0];let r;try{r=fn.apply(this,a);}finally{PANE.want='';}if(PANE.on&&PANE.v===v){PANE.id=(a[0]&&a[0].id)||'';PANE.snap=v==='ticket'?paneSnap():null;paneMark();}return r;};}
+function paneSetup(){for(const v of ['ticket','quaderni']){const sec=$('#v-'+v),f=sec&&sec.querySelector(':scope>.filters');if(!f||sec.querySelector('.spl'))continue;
+    const w=document.createElement('div'),l=document.createElement('div'),p=document.createElement('aside');w.className='spl';l.className='spl-l';p.className='spl-p';p.id='pane-'+v;p.setAttribute('aria-label','Scheda aperta');p.innerHTML=paneEmpty(v);
+    sec.insertBefore(w,f);let n=f;while(n&&n!==w){const nx=n.nextElementSibling;l.append(n);n=nx;}w.append(l,p);
+    new MutationObserver(()=>{if(PANE.on)paneMark();}).observe(l,{childList:true,subtree:true});}
+  paneSync();topH();{const t=$('.top');if(t&&window.ResizeObserver)new ResizeObserver(topH).observe(t);}}
+function topH(){const t=$('.top');const h=t&&/sticky|fixed/.test(getComputedStyle(t).position)?Math.round(t.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--toph',h+'px');}
+function paneSync(){for(const v of ['ticket','quaderni']){const s=$('#v-'+v);if(s)s.classList.toggle('split',paneOk(v));}if(PANE.on&&!paneOk(PANE.v))paneClose();}
+paneMQ.addEventListener('change',paneSync);addEventListener('hashchange',()=>setTimeout(paneSync,0));
+document.addEventListener('click',e=>{if(e.target.closest('#t-view'))setTimeout(paneSync,0);});
+/* frecce su/giù: la scheda successiva o precedente dell'elenco (fuori dai campi di testo) */
+document.addEventListener('keydown',e=>{if((e.key!=='ArrowDown'&&e.key!=='ArrowUp')||e.ctrlKey||e.metaKey||e.altKey||!OV.hidden||!paneOk(S.view))return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+  const L=$$(S.view==='ticket'?'#t-grid .tk[data-id]':'#q-list [data-nid],#q-list [data-did]').filter(x=>x.offsetParent);if(!L.length)return;let i=L.findIndex(x=>x.classList.contains('pane-on'));
+  i=i<0?(e.key==='ArrowDown'?0:L.length-1):i+(e.key==='ArrowDown'?1:-1);if(i<0||i>=L.length)return;e.preventDefault();e.stopPropagation();const c=L[i];c.click();try{c.focus({preventScroll:true});}catch(err){}c.scrollIntoView({block:'nearest'});},true);
+document.addEventListener('keydown',e=>{if(OV.hidden&&!(PANE.on&&(DLG.contains(e.target)||!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')&&!e.target.isContentEditable)))return;if(e.key==='Escape'){e.preventDefault();closeModal();}else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){const b=DLG.querySelector('.mf .btn.pri');if(b){e.preventDefault();b.click();}}});
 function armed(b,label='Conferma'){if(b.dataset.armed)return true;b.dataset.armed='1';const o=b.innerHTML;b.textContent=label;b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.innerHTML=o;b.classList.remove('warn');}},3500);return false;}
 const errMsg=e=>(e&&(e.message||e.error_description||e.code))||'errore';
 
@@ -1426,7 +1456,7 @@ function renderLibri(){
   const pc=p=>p?Math.round((p.tot||0)*100):0;
   const gpKeep=(()=>{const f=box.querySelector('.gp-f');return f?[f.dataset.lb,f.classList.contains('lb-ct')]:null;})();
   box.innerHTML=`${reading.length?`<h2 class="lb-h">Continua a leggere</h2><div class="lb-cont">${reading.map(({b,p})=>`<button class="lb-ct" data-lb="${b.id}" type="button">${lbCover(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'')}</small><span class="lb-bar"><i style="width:${pc(p)}%"></i></span><em>${pc(p)}% · ${relTime(p.at)}</em></div></button>`).join('')}</div>`:''}
-    ${L.length?`<div class="lb-tools"><input id="lb-q" type="search" placeholder="Cerca titolo o autore" value="${esc(LB.q)}" aria-label="Cerca libri"><span class="mini">${F.length} ${plural(F.length,'libro','libri')}</span></div>
+    ${L.length?`<div class="lb-tools fbar"><label class="srch"><svg><use href="#i-search"/></svg><input id="lb-q" type="search" placeholder="Cerca titolo o autore" value="${esc(LB.q)}" aria-label="Cerca libri"></label><span class="mini fb-n">${F.length} ${plural(F.length,'libro','libri')}</span></div>
     <div class="lb-grid">${F.map(b=>{const p=lbProg(b.id),v=pc(p);return `<button class="lb-b" data-lb="${b.id}" type="button" title="${esc(b.title)}">${lbCover(b)}${p&&p.fin?'<span class="lb-ok">✓ letto</span>':v?`<span class="lb-bar abs"><i style="width:${v}%"></i></span>`:''}<b>${esc(b.title)}</b><small>${esc(b.author||b.ext.toUpperCase())}</small></button>`;}).join('')}</div>`
     :LB.err?`<div class="empty lb-empty">${emptyBot('search')}<h3>Non riesco a leggere la cartella dei libri</h3><p><button class="btn" id="lb-retry" type="button">Riprova</button></p></div>`:`<div class="empty lb-empty">${emptyBot()}<h3>Nessun libro, per ora</h3><p>Copia i libri nella cartella <b>${esc(LB.dir||'Libri')}</b> del tablet, oppure tocca «Aggiungi libri» e scegli i file da questo dispositivo.</p><p class="mini">Formati: EPUB (il migliore), TXT e PDF.</p></div>`}`;
   if(gpKeep){const f=box.querySelector(`${gpKeep[1]?'.lb-ct':'.lb-b'}[data-lb="${gpKeep[0]}"]`);if(f)f.classList.add('gp-f');}
@@ -4320,6 +4350,7 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
 const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
 function route(){
+  setTimeout(paneSync,0);
   let hh=location.hash.slice(1);
   const qs=/(^|[?&])casuale\b/.test(location.search);
   if(hh==='casuale'||hh==='musica-casuale'||qs){hh='musica';try{history.replaceState(null,'',location.pathname+'#musica');}catch(e){}muAutoShuffle();}
@@ -4423,7 +4454,7 @@ function warmViews(){clearTimeout(WARM_T);WARM_T=setTimeout(()=>{const step=()=>
     idle(dl=>{if(!LAZY[v].dirty||S.view===v||!OV.hidden){if(LAZY[v].dirty)warmViews();return;}if(dl.timeRemaining&&dl.timeRemaining()<6&&!dl.didTimeout){step();return;}
       try{LAZY[v].dirty=false;LAZY[v].at=Date.now();LAZY[v].f();}catch(e){LAZY[v].dirty=true;}step();},3000);};step();},1200);} /* chiamo la funzione vera (f), non quella «rimandata»: S.view resta quello reale, quindi niente suggerimenti a schermo per sezioni nascoste */
 /* scorciatoie da tastiera (computer) */
-document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(!S.ready)return;
+document.addEventListener('keydown',e=>{if(!OV.hidden||e.ctrlKey||e.metaKey||e.altKey||(PANE.on&&DLG.contains(e.target)))return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(!S.ready)return;
   const k=e.key;const go=h=>{e.preventDefault();location.hash=h;};
   if(k==='0')go('#home');else if(k==='1')go('#oggi');else if(k==='2')go('#ticket');else if(k==='3')go('#quaderni');else if(k==='4')go('#libri');else if(k==='5')go('#musica');else if(k==='6')go('#calendario');
   else if((k==='n'||k==='N')&&e.shiftKey){e.preventDefault();noteModal(null);}else if(k==='n'||k==='N'){e.preventDefault();ticketModal(null);}
@@ -4610,6 +4641,7 @@ async function boot(){
     proceed(session);
   }else gateShow('login','');
 }
+ticketModal=paneWrap(ticketModal,'ticket');noteModal=paneWrap(noteModal,'quaderni');diaryModal=paneWrap(diaryModal,'quaderni');fotoModal=paneWrap(fotoModal,'quaderni');paneSetup();
 boot();
 }
 

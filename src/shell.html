@@ -841,7 +841,7 @@ body.msel #mp{display:none!important}
 .lb-bar i{display:block;height:100%;background:var(--cpy);box-shadow:none}
 .lb-bar.abs{position:absolute;left:8px;right:8px;top:calc(var(--cvh,0px) - 10px)}
 .lb-tools{display:flex;gap:12px;align-items:center;margin-bottom:14px}
-.lb-tools input{flex:1;max-width:420px}
+.lb-tools:not(.fbar) input{flex:1;max-width:420px}
 .lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:22px 16px}
 .lb-b{position:relative;--cvh:0px;display:grid;gap:4px;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer;min-width:0}
 .lb-b .lb-cv{width:100%;aspect-ratio:2/3;border-radius:3px;transition:transform .2s,box-shadow .2s;margin-bottom:6px}
@@ -3433,7 +3433,7 @@ html.lite .mpf-info{transform:none}
 .lb-gen b{font-size:15px;line-height:1.2;padding:3px 6px}
 @media (max-width:700px){.lb-gen b{font-size:13px;padding:2px 4px}.lb-grid{gap:24px 16px}}
 .lb-ok{background:var(--py);color:var(--py-on);border:1.5px solid var(--ink);border-radius:2px;font:italic 700 12px/1.2 var(--serif)}
-.lb-tools input{border:1.5px solid var(--ink);border-radius:3px;background:var(--p1)}
+.lb-tools:not(.fbar) input{border:1.5px solid var(--ink);border-radius:3px;background:var(--p1)}
 .lb-tools .mini{font:italic 14px/1.2 var(--serif)}
 
 /* ================= FITNESS ================= */
@@ -3943,6 +3943,50 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
 .mom-r>span{flex:1;min-width:0;display:flex;flex-direction:column}.mom-r small{color:var(--mut);font-size:12px}
 .mom-r input[type=time]{width:auto;flex:none}
 @media(max-width:520px){.mom-r{flex-wrap:wrap}.mom-r>span{flex-basis:calc(100% - 40px)}.mom-r input[type=time]{margin-left:34px}}
+/* ---- 18 dic: ELENCO + DETTAGLIO (da 1100 px) ---- */
+/* fuori dalla vista divisa i due contenitori non esistono per l'impaginazione: tutto resta come prima */
+.spl,.spl-l{display:contents}
+.spl-p{display:none}
+@media(max-width:700px){.spl-l>*{margin-top:14px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){.spl-l>*{margin-top:12px}}
+.view.split .spl{display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,47%);gap:24px;align-items:start}
+.view.split .spl-l{display:block;min-width:0}
+.view.split .spl-p{display:block;position:sticky;top:calc(var(--toph,0px) + 12px);height:calc(100dvh - var(--toph,0px) - 24px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--p1);border:2px solid var(--ink);border-radius:6px;scrollbar-width:thin}
+.view.split .tgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.view.split .q-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.spl-e{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;padding:24px;text-align:center;color:var(--mut);
+  position:relative}
+.spl-e::before{content:"";position:absolute;inset:0;background:var(--tone-i,none) 0 0/5px 5px;opacity:.28;pointer-events:none}
+.spl-e>*{position:relative}
+.spl-e svg{width:46px;height:46px;opacity:.35;fill:none;stroke:currentColor}
+.spl-e p{margin:0;font:italic 19px/1.3 var(--serif);color:var(--ink)}
+.spl-e small{font-size:12.5px;letter-spacing:.02em}
+/* la scheda nel pannello: stessa .dlg, senza ombra, bordo e animazione di finestra */
+.spl-p>.dlg.in-pane{width:auto;max-width:none;min-height:100%;margin:0;padding:0 22px 0;border:0;border-radius:0;box-shadow:none;animation:paneIn .2s ease-out both;display:flex;flex-direction:column}
+.spl-p>.dlg.in-pane>.mh{position:sticky;top:0;z-index:6;margin:0 -22px 14px;padding:14px 22px 12px;background:var(--p1);border-bottom:1px solid var(--line)}
+.spl-p>.dlg.in-pane>.mf{position:sticky;bottom:0;z-index:6;margin:auto -22px 0;padding:12px 22px;background:var(--p1);border-top:1px solid var(--line)}
+.spl-p>.dlg.in-pane .rt-ed{min-height:260px}
+@keyframes paneIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.tk.pane-on,.nt.pane-on,.q-list [data-did].pane-on{outline:3px solid var(--py);outline-offset:3px}
+html.lite .spl-p>.dlg.in-pane{animation:none}
+@media (prefers-reduced-motion:reduce){.spl-p>.dlg.in-pane{animation:none}}
+/* ---- 18 dic: barra di ricerca e filtri uguale in Ticket, Quaderni, Musica, Libri ---- */
+/* ricerca a sinistra, chip dei filtri, ordinamento a destra; da 700 px resta attaccata in alto mentre scorri */
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;padding:8px;margin:0 0 18px;background:var(--p1);border:1.5px solid var(--line2);border-radius:4px;box-shadow:none}
+.fbar .srch{flex:1 1 240px;min-width:0}
+.fbar .srch input{min-height:42px;width:100%;max-width:none}
+.fbar .fb-n{margin-left:auto;padding:0 6px;font:italic 14px/1.2 var(--serif);color:var(--mut);white-space:nowrap}
+@media(min-width:700px){
+  .fbar{position:sticky;top:var(--toph,0px);z-index:9}
+  .fbar>.srch{order:-1}
+  .fbar>.fb-sort{order:9;margin-left:auto}
+  .view.split .fbar>select{flex:1 1 112px;min-width:0}
+  .view.split .fbar>.srch,#v-ticket.split .fbar>.srch{order:-2;flex:1 1 300px}
+  #v-ticket.split .fbar>#t-view{order:-1}
+  .view.split .fbar .seg button{padding-left:10px;padding-right:10px}
+}
+@media(max-width:699px){body.top-hide .fbar{top:6px}}
 </style>
 </head>
 <body data-v="oggi">
@@ -4108,13 +4152,13 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
         <div class="right"><button class="btn ghost" id="t-cats"><svg><use href="#i-tag"/></svg>Categorie</button><button class="btn ghost" id="t-statsb"><svg><use href="#i-chart"/></svg>Statistiche</button><label class="btn ghost" id="t-photo" title="Fotografa un foglio, una bolletta, un promemoria"><svg><use href="#i-clip"/></svg>Da foto<input type="file" accept="image/*" capture="environment" hidden></label><button class="btn pri" id="t-new"><svg><use href="#i-plus"/></svg>Nuovo ticket</button></div></div>
       <div class="stats" id="t-stats"></div>
     </div>
-    <div class="filters">
+    <div class="filters fbar">
       <div class="seg" id="t-view"><button data-v="lista" class="on">Elenco</button><button data-v="col">Colonne</button></div>
       <div class="seg" id="t-status"><button data-v="attivi" class="on">Attivi</button><button data-v="fatto">Completati</button><button data-v="tutti">Tutti</button></div>
       <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="t-q" placeholder="Cerca in titoli, descrizioni, note, allegati" aria-label="Cerca nei ticket"></label>
       <select id="t-cat" aria-label="Macrocategoria"></select>
       <select id="t-urg" aria-label="Urgenza"><option value="0">Tutte le urgenze</option><option value="4">Critica</option><option value="3">Alta</option><option value="2">Media</option><option value="1">Bassa</option></select>
-      <select id="t-sort" aria-label="Ordina"><option value="due">Per scadenza</option><option value="urg">Per urgenza</option><option value="new">Più recenti</option><option value="upd">Ultima modifica</option></select>
+      <select id="t-sort" class="fb-sort" aria-label="Ordina"><option value="due">Per scadenza</option><option value="urg">Per urgenza</option><option value="new">Più recenti</option><option value="upd">Ultima modifica</option></select>
     </div>
     <div class="tgrid" id="t-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   </section>
@@ -4142,7 +4186,7 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
     </div>
     <div class="nshelf" id="n-shelf"></div>
     <div class="q-head" id="q-head"></div>
-    <div class="filters">
+    <div class="filters fbar">
       <div class="seg" id="n-filter"><button data-v="tutte" class="on" type="button">Tutto</button><button data-v="note" type="button">Note</button><button data-v="pagine" type="button">Pagine</button><button data-v="pin" type="button">Fissate</button><button data-v="liste" type="button">Liste</button><button data-v="leggi" id="n-leggi" type="button" hidden>Da leggere</button></div>
       <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="n-q" placeholder="Cerca in note e pagine, anche nei tag" aria-label="Cerca nei quaderni"></label><span id="dy-tagf"></span>
     </div>
@@ -4156,7 +4200,7 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
       <div class="hero-top"><div><p class="kicker" id="mu-kick">La tua musica</p><h1>Musica</h1><p class="sum" id="mu-sum">&nbsp;</p></div>
         <div class="right" id="mu-acts"></div></div>
     </div>
-    <div class="mu-bar"><label class="srch"><svg><use href="#i-search"/></svg><input id="mu-q" type="search" placeholder="Cerca brani, artisti, album" autocomplete="off" aria-label="Cerca nella musica"></label>
+    <div class="mu-bar fbar"><label class="srch"><svg><use href="#i-search"/></svg><input id="mu-q" type="search" placeholder="Cerca brani, artisti, album" autocomplete="off" aria-label="Cerca nella musica"></label>
       <div class="seg" id="mu-tabs"><button data-mt="brani" class="on">Brani</button><button data-mt="album">Album</button><button data-mt="artisti">Artisti</button><button data-mt="playlist">Playlist</button><button data-mt="scarica" id="mu-tab-dl" hidden>Scarica</button></div></div>
     <div id="mu-body"></div>
   </section>
