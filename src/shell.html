@@ -4160,6 +4160,10 @@ h1,h2,.mh h2{font-kerning:normal;font-feature-settings:"kern","liga","dlig";text
 .bk-flow{hyphens:auto;-webkit-hyphens:auto;font-feature-settings:"kern","liga","onum"}
 .bk-flow p{orphans:2;widows:2}
 .rd-in{font-feature-settings:"kern","liga","onum";hyphens:auto;-webkit-hyphens:auto}
+/* 18 dic: nella colonna di lettura gli schemi larghi si rimpiccioliscono, tabelle e codice scorrono di lato */
+.dm-pv svg{max-width:100%;height:auto}.dm-pv :is(pre,table){max-width:100%;overflow-x:auto;display:block}
+/* 18 dic: con la striscia del lettore su PC il pannello di destra finisce sopra di lei */
+@media (min-width:1100px) and (min-height:501px){body.has-mp .view.split .spl-p{height:calc(100dvh - var(--toph,0px) - 24px - 88px)}}
 </style>
 </head>
 <body data-v="oggi">

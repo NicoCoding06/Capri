@@ -83,7 +83,7 @@ DLG.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeModal(
 /* 18 dic: ELENCO + DETTAGLIO. Da 1100 px (PC, tablet orizzontale) Ticket e Quaderni aprono la scheda nel pannello a destra, nella pagina:
    stessi moduli (ticketModal, noteModal, diaryModal, fotoModal), stesso #dlg spostato nel pannello, stesso onClose (salvataggio automatico invariato).
    Aprire un'altra scheda o un'altra finestra chiude prima quella nel pannello con il suo onClose, come closeModal. Sotto 1100 px tutto resta in finestra. */
-const PANE={on:false,want:'',v:'',id:''},paneMQ=matchMedia('(min-width:1100px)');
+const PANE={on:false,want:'',v:'',id:''},paneMQ=matchMedia('(min-width:1360px)');
 function paneOk(v){return paneMQ.matches&&S.view===v&&!(v==='ticket'&&S.tf&&S.tf.view==='col');}
 function paneEmpty(v){return `<div class="spl-e"><svg viewBox="0 0 24 24"><use href="#i-${v==='ticket'?'ticket':'book'}"/></svg><p>${v==='ticket'?'Scegli un ticket dall’elenco':'Scegli una nota o una pagina'}</p><small>Frecce ↑ ↓ per passare al successivo</small></div>`;}
 function paneOpen(v,html,{wide=false,close=null}={}){const p=$('#pane-'+v);if(!p)return;hintsAway();p.textContent='';p.append(DLG);DLG.innerHTML=html;DLG.className='dlg in-pane'+(wide?' wide':'');DLG.style.cssText='';DLG.setAttribute('aria-modal','false');
@@ -102,7 +102,7 @@ function paneSetup(){for(const v of ['ticket','quaderni']){const sec=$('#v-'+v),
     sec.insertBefore(w,f);let n=f;while(n&&n!==w){const nx=n.nextElementSibling;l.append(n);n=nx;}w.append(l,p);
     new MutationObserver(()=>{if(PANE.on)paneMark();}).observe(l,{childList:true,subtree:true});}
   paneSync();topH();{const t=$('.top');if(t&&window.ResizeObserver)new ResizeObserver(topH).observe(t);}}
-function topH(){const t=$('.top');const h=t&&/sticky|fixed/.test(getComputedStyle(t).position)?Math.round(t.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--toph',h+'px');}
+function topH(){const t=$('.top');let h=t&&/sticky|fixed/.test(getComputedStyle(t).position)?Math.round(t.getBoundingClientRect().height):0;if(h>innerHeight*.5)h=0; /* barra laterale su PC: non occupa spazio in alto */document.documentElement.style.setProperty('--toph',h+'px');}
 function paneSync(){for(const v of ['ticket','quaderni']){const s=$('#v-'+v);if(s)s.classList.toggle('split',paneOk(v));}if(PANE.on&&!paneOk(PANE.v))paneClose();}
 paneMQ.addEventListener('change',paneSync);addEventListener('hashchange',()=>setTimeout(paneSync,0));
 document.addEventListener('click',e=>{if(e.target.closest('#t-view'))setTimeout(paneSync,0);});

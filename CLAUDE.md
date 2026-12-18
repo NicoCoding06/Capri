@@ -73,6 +73,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
 
 ## Grafica e fluidità
+- Layout PC (18 dic): barra laterale da 1100 px (`SBQ`, comprimibile `capri-sb`), lettore a striscia in basso, intestazioni compatte `.hmin`; elenco+dettaglio da 1360 px (`PANE`, `paneWrap`, `.view.split`); barra filtri `.fbar`;
+  Oggi a cruscotto, Calendario con agenda (`calAgenda`, `#c-week`), colonna di lettura con margini (`dmMargins`); pagina che gira, timbri (`timbro()`), caricamenti a matita.
 - Tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
   (tranne le priorità). Nuove icone: disegnale pulite e passale a `tools/matita.py`.
 - Fluidità: sezioni nascoste preparate a telefono libero (`warmViews`), `md`/`rtOk` con memoria, animazione d'ingresso solo sui primi 8 elementi,
