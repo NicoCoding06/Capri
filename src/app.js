@@ -260,7 +260,7 @@ function catManager(key){
   $('#cm-list').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){list.splice(+d.dataset.del,1);orig.splice(+d.dataset.del,1);draw();}});
   $('#cm-add').onclick=()=>{list.push({n:'Nuova categoria',c:'#9a9aa3'});orig.push('');draw();};
   $('#cm-save').onclick=async()=>{
-    list=list.map(c=>{const o={n:c.n.trim(),c:c.c};if(sc){const b=numIn(c.b);if(b)o.b=Math.abs(b);}return o;}).filter(c=>c.n);
+    list=list.map(c=>{const o={n:c.n.trim(),c:c.c};if(c.foto)o.foto=true;if(sc){const b=numIn(c.b);if(b)o.b=Math.abs(b);}return o;}).filter(c=>c.n);
     const names=new Set();for(const c of list){if(names.has(c.n)){toast('Due categorie hanno lo stesso nome','err');return;}names.add(c.n);}
     const ren={};orig.forEach((o,i)=>{if(o&&list[i]&&list[i].n!==o)ren[o]=list[i].n;});
     const next={...(S.cfg||{}),...cfg(),[key]:list};if(sc){const t=numIn($('#cm-tot').value);next.sbudget=t?Math.abs(t):null;}closeModal();
@@ -776,7 +776,7 @@ function nShelf(){const sh=$('#n-shelf');if(!sh)return;const F=S.nf.fald,cats=qC
   sh.innerHTML=q('','Tutte','var(--cl)',S.notes.length+S.diary.length,'tutte')+q('~','Sparsi','var(--py)',(cn.get('')||0)+(cd.get('')||0),'sparsi')+cats.map(c=>q(c.n,c.n,c.c,(cn.get(c.n)||0)+(cd.get(c.n)||0),qCover(c.n))).join('');}
 /* aspetto dei quaderni: copertina scelta dal nome (sempre la stessa per lo stesso quaderno) e pagina del Diary come foglio a righe con la data a margine.
    Sotto il testo: quaderno (solo fuori dal suo), tag toccabili (filtrano) e ● se fissata */
-function qCover(n){let h=7;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%1000003;return 'abcd'[h%4];}
+function qCover(n){if(qFoto(n))return 'f';let h=7;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%1000003;return 'abcd'[h%4];}
 function qPage(x,c,noCat){const d=new Date(String(x.date||'')+'T12:00'),ok=!isNaN(d),ex=String(x.body||'').replace(/[#>*`=|_~\[\]]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180),tg=dTags(x);
   const meta=[x.pin?'● fissata':'',x.cat&&!noCat?esc(x.cat):'',tg.map(t=>`<span data-tag="${esc(t)}">#${esc(t)}</span>`).join(' ')].filter(Boolean).join(' · ');
   return`<button type="button" class="q-item pagina" data-dyid="${esc(x.id)}" data-did="${esc(x.id)}" data-id="d:${esc(x.id)}"${c?` style="--c:${cc(c)}"`:''}><span class="q-date">${ok?`<b>${d.getDate()}</b>${esc(d.toLocaleDateString('it-IT',{month:'short'}))}<i>${d.getFullYear()}</i>`:''}</span><span class="q-tx"><b>${esc(x.title||'Appunto')}</b>${ex?`<span>${esc(ex)}</span>`:''}${meta?`<small>${meta}</small>`:''}</span></button>`;}
@@ -1029,7 +1029,7 @@ function qPick(msg,cur,{sparsi=true}={}){return new Promise(res=>{const t0=Date.
   const kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null);}};document.addEventListener('keydown',kd,true);
   w.addEventListener('click',e=>{const b=e.target.closest('[data-qv]');if(b)done(b.dataset.qv);else if(e.target.closest('[data-qx]')||(e.target===w&&Date.now()-t0>600))done(null);});});}
 /* qNew: kind 'testo' | 'lista' | 'pagina'; fald = nome del quaderno ('' o '~' = Sparsi per le note, ultima categoria per le pagine) */
-function qNew(kind,fald){const f=fald&&fald!=='~'?fald:'';if(kind==='pagina')return diaryModal(null,f||undefined);return noteModal(null,kind==='lista'?'lista':'testo',f);}
+function qNew(kind,fald){const f=fald&&fald!=='~'?fald:'';if(kind==='fotobook')return fotoBook();if(kind==='uscita'||kind==='visita'||(kind==='pagina'&&qFoto(f)))return fotoModal(null,f||undefined,kind==='visita');if(kind==='pagina')return diaryModal(null,f||undefined);return noteModal(null,kind==='lista'?'lista':'testo',f);}
 /* qMove: tipo 'nota' | 'pagina'; fald '' o '~' = Sparsi (per una pagina: senza quaderno). Con «Annulla» nell'avviso */
 function qMove(tipo,id,fald){const v=fald&&fald!=='~'?fald:'',nota=tipo==='nota'||tipo==='note';
   if(!OV.hidden){const s=nota?$('#nm-fald'):$('#dm-cat');if(s&&s.dataset.id===id){if(nota)qSetSel(s,v);else if(v)qSetCat(v);return Promise.resolve(true);}} /* è aperta nel modulo: cambia lì, salva lui */
@@ -1046,9 +1046,91 @@ function qAdd(fald){const f=fald===undefined?(S.nf.fald||''):fald,real=f&&f!=='~
   <div class="quick">
     <button style="--c:var(--nt)" data-qk="testo" type="button">${ico('note')}Nota<span>${real?'Un appunto in questo quaderno':'Un appunto veloce, in Sparsi'}</span></button>
     <button style="--c:var(--nt)" data-qk="lista" type="button">${ico('note')}Lista<span>Con le spunte${real?'':', in Sparsi'}</span></button>
-    <button style="--c:var(--dy)" data-qk="pagina" type="button">${ico('book')}Pagina<span>${pg?`Nel quaderno «${esc(pg)}»`:'Una cosa imparata, con data e tag'}</span></button>
+    ${qFoto(real)?`<button style="--c:var(--dy)" data-qk="uscita" type="button">${ico('book')}Uscita<span>Un posto fotografato: foto, luce, sensazione</span></button>
+    <button style="--c:var(--dy)" data-qk="visita" type="button">${ico('check')}Posto da visitare<span>Da spuntare quando ci sei stato</span></button>`:`<button style="--c:var(--dy)" data-qk="pagina" type="button">${ico('book')}Pagina<span>${pg?`Nel quaderno «${esc(pg)}»`:'Una cosa imparata, con data e tag'}</span></button>`}
+    ${(cfg().dcats||[]).some(c=>c.foto)?'':`<button style="--c:var(--gry)" data-qk="fotobook" type="button">${ico('book')}Quaderno fotografico<span>Spazi liminali: uscite con foto e posti da visitare</span></button>`}
   </div>`);
   DLG.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-qk]');if(!b)return;closeModal();qNew(b.dataset.qk,real);});}
+/* ===== 17 dic: quaderno fotografico degli spazi liminali. È un quaderno del Diary con foto:true in config.dcats (copertina qc-f).
+   Ogni uscita è una pagina del diary con le foto in att e i dati in foto:{ora,luce,luogo,lat,lng}; i «Posti da visitare» sono pagine dello stesso
+   quaderno con foto:{visita:true,fatto}. Nessuna raccolta nuova e nessuna mappa caricata da fuori: solo un link «Apri in Mappe». ===== */
+const FO_LUCE=['alba','giorno','tramonto','sera','notte','nebbia','pioggia','luce artificiale'],FO={foc:0};
+function qFoto(n){return!!n&&(cfg().dcats||[]).some(c=>c.n===n&&c.foto);}
+const foPos=f=>f&&typeof f.lat==='number'&&typeof f.lng==='number'?`${f.lat}, ${f.lng}`:'';
+const foMaps=f=>{const q=foPos(f)||(f&&f.luogo)||'';return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'';};
+/* foto delle pagine: indirizzi chiesti tutti insieme e messi nelle <img data-p> ancora vuote */
+function foUrls(root){if(!root||!SB)return;const need=new Set();
+  for(const i of root.querySelectorAll('img[data-p]')){if(i.getAttribute('src'))continue;const c=URLS.get(i.dataset.p);if(c&&c.url&&c.exp>Date.now())i.src=c.url;else need.add(i.dataset.p);}
+  if(!need.size)return;SB.storage.from(BUCKET).createSignedUrls([...need],3600).then(({data})=>{for(const d of data||[]){if(!d||!d.signedUrl||!d.path)continue;URLS.set(d.path,{url:d.signedUrl,exp:Date.now()+3300e3});
+    for(const i of root.querySelectorAll('img[data-p]'))if(i.dataset.p===d.path&&!i.getAttribute('src'))i.src=d.signedUrl;}}).catch(()=>{});}
+/* barra del quaderno fotografico (sopra l'elenco): Provino | Da visitare | Elenco, e per il provino l'aspetto delle foto */
+function fotoBar(on){const b=$('#fo-bar');if(!b)return'';if(!on){b.hidden=true;b.innerHTML='';return'';}
+  const t=lsGet('capri-fo-tab')||'album',m=lsGet('capri-fo-look')||'bn',seg=(id,k,L,v)=>`<div class="seg" id="${id}">${L.map(([x,l])=>`<button type="button" data-${k}="${x}" class="${v===x?'on':''}" aria-pressed="${v===x}">${l}</button>`).join('')}</div>`;
+  b.hidden=false;b.innerHTML=seg('fo-tab','fot',[['album','Provino'],['visita','Da visitare'],['tutto','Elenco']],t)+(t==='album'?seg('fo-look','fol',[['bn','B/N'],['ret','Retino'],['col','Colore']],m):'')
+    +`<button class="btn pri sm" type="button" data-foadd="${t==='visita'?'visita':'uscita'}">${ico('plus')}${t==='visita'?'Posto':'Uscita'}</button>`;return t;}
+function foAlbum(g){const F=S.nf.fald,look=lsGet('capri-fo-look')||'bn';
+  const L=S.diary.filter(x=>x.cat===F&&!(x.foto&&x.foto.visita)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String((b.foto||{}).ora||'').localeCompare(String((a.foto||{}).ora||''))||(b.created||0)-(a.created||0));
+  if(!L.length){g.innerHTML=`<div class="empty">${emptyBot('note')}<b>Nessuna uscita, per ora</b>Ogni pagina di questo quaderno è un posto: foto, luce, sensazione e dove si trova.<button class="btn pri sm" type="button" data-foadd="uscita">Nuova uscita</button></div>`;return;}
+  g.innerHTML=`<div class="fo-sheet fo-${look}">${L.map((x,i)=>{const im=(x.att||[]).filter(isImg),a=im[0],fo=x.foto||{},d=new Date(String(x.date||'')+'T12:00');
+    const sub=[isNaN(d)?'':d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}),fo.ora||'',fo.luce||''].filter(Boolean).map(esc).join(' · ');
+    return`<button type="button" class="fo-fr" data-did="${esc(x.id)}"><span class="fo-ph">${a?`<img data-p="${esc(a.p)}" alt="${esc(x.title||'Foto')}" loading="lazy">`:'<i>senza foto</i>'}${im.length>1?`<em>+${im.length-1}</em>`:''}</span><span class="fo-n">${String(L.length-i).padStart(2,'0')}A</span><b>${esc(x.title||'Senza nome')}</b>${sub?`<small>${sub}</small>`:''}</button>`;}).join('')}</div>`;
+  foUrls(g);}
+function foVisita(g){const F=S.nf.fald,L=S.diary.filter(x=>x.cat===F&&x.foto&&x.foto.visita).sort((a,b)=>(a.foto.fatto?1:0)-(b.foto.fatto?1:0)||(b.created||0)-(a.created||0));
+  g.innerHTML=`<div class="fo-add"><input id="fo-new" placeholder="Un posto da vedere: es. sottopasso della stazione" aria-label="Nuovo posto da visitare" maxlength="160"><button class="btn" type="button" id="fo-go">${ico('plus')}Aggiungi</button></div>
+  <div class="fo-vis">${L.length?L.map(x=>{const fo=x.foto,mp=foMaps(fo),w=fo.luogo||foPos(fo);
+    return`<div class="fo-v${fo.fatto?' done':''}"><input type="checkbox" data-fock="${esc(x.id)}" ${fo.fatto?'checked':''} aria-label="Visitato: ${esc(x.title||'posto')}"><button type="button" class="fo-vt" data-did="${esc(x.id)}"><b>${esc(x.title||'Posto')}</b>${x.body?`<span>${esc(String(x.body).slice(0,160))}</span>`:''}${w?`<small>${esc(w)}</small>`:''}</button>${mp?`<a class="btn ghost sm" href="${esc(mp)}" target="_blank" rel="noopener">Apri in Mappe</a>`:''}</div>`;}).join(''):'<p class="mini">Nessun posto in lista. Scrivi qui sopra un posto che vuoi fotografare.</p>'}</div>`;
+  const go=()=>{const i=$('#fo-new'),t=i.value.trim();if(!t)return;i.value='';FO.foc=1;const now=Date.now();put('diary/'+uid(),{title:t,body:'',cat:F,tags:[],date:isoDay(),pin:false,created:now,upd:now,foto:{visita:true,fatto:false}});};
+  $('#fo-go').onclick=go;$('#fo-new').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go();}});
+  if(FO.foc){FO.foc=0;$('#fo-new').focus();}}
+$('#fo-bar').addEventListener('click',e=>{const t=e.target.closest('[data-fot]'),l=e.target.closest('[data-fol]'),a=e.target.closest('[data-foadd]');
+  if(a){fotoModal(null,S.nf.fald,a.dataset.foadd==='visita');return;}
+  if(t){lsSet('capri-fo-tab',t.dataset.fot);renderQuaderni();swAnim($('#q-list'));}
+  else if(l){lsSet('capri-fo-look',l.dataset.fol);const s=$('.fo-sheet');if(s)s.className='fo-sheet fo-'+l.dataset.fol;fotoBar(true);}});
+$('#q-list').addEventListener('change',e=>{const c=e.target.closest('[data-fock]');if(!c)return;const x=S.diary.find(y=>y.id===c.dataset.fock);if(!x)return;
+  const b=body(x);b.foto={...(b.foto||{}),fatto:c.checked};b.upd=Date.now();put('diary/'+x.id,b);});
+/* «+ Quaderno fotografico»: crea il quaderno (una volta) e lo apre */
+async function fotoBook(){const name='Spazi liminali',L=(cfg().dcats||[]).slice();let n=name,k=2;while(L.some(c=>c.n===n&&!c.foto))n=`${name} ${k++}`;
+  if(!L.some(c=>c.n===n)){L.push({n,c:'#6f7a86',foto:true});await put('config/main',{...(S.cfg||{}),...cfg(),dcats:L});}
+  S.nf.fald=n;S.nf.f='tutte';lsSet('capri-fo-tab','album');renderQuaderni();swAnim($('#q-head'));swAnim($('#q-list'));}
+/* scheda di un'uscita (o di un posto da visitare): foto, nome, data e ora, luce, sensazione, posizione. Si salva da sola alla chiusura e a ogni foto caricata */
+function fotoModal(x,cat,visita){const isNew=!x;
+  const d=x?clone(x):{id:uid(),title:'',body:'',cat:cat||((cfg().dcats||[]).find(c=>c.foto)||{}).n||'',tags:[],date:isoDay(),pin:false,created:Date.now(),foto:visita?{visita:true,fatto:false}:{ora:new Date().toTimeString().slice(0,5),luce:''}};
+  d.foto={...(d.foto||{})};d.att=(d.att||[]).slice();d.tags=d.tags||[];const vis=!!d.foto.visita;let last=JSON.stringify(body(d)),deleted=false,open=true,busy=0,made=!isNew;const gone=[];
+  openModal(`<div class="mh"><h2>${vis?(isNew?'Nuovo posto da visitare':'Posto da visitare'):(isNew?'Nuova uscita':'Uscita')}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <div class="fo-form">
+    <input id="fo-title" placeholder="${vis?'Dove vuoi andare?':'Nome del posto. Es. Parcheggio vuoto dietro al centro commerciale'}" value="${esc(d.title)}" maxlength="160" style="font-size:20px;font-weight:700" aria-label="Nome del posto" ${isNew?'autofocus':''}>
+    ${vis?`<label class="f row"><input type="checkbox" id="fo-done" ${d.foto.fatto?'checked':''}><span>Ci sono stato</span></label>`:`
+    <div class="sec"><div class="sh"><h3>Foto</h3><span class="att-btns"><label class="btn ghost sm" title="Scatta una foto con la fotocamera"><span aria-hidden="true">📷</span><input type="file" accept="image/*" capture="environment" hidden id="fo-cam">Scatta</label><label class="btn ghost sm">${ico('clip')}<input type="file" accept="image/*" multiple hidden id="fo-file">Scegli foto</label></span></div><div class="fo-pics" id="fo-pics"></div></div>
+    <div class="form"><label class="f"><span>Data</span><input type="date" id="fo-date" value="${esc(d.date||isoDay())}"></label><label class="f"><span>Ora</span><input type="time" id="fo-ora" value="${esc(d.foto.ora||'')}"></label></div>
+    <div class="f"><span>Luce</span><div class="chips" id="fo-luce">${FO_LUCE.map(l=>`<label style="--c:var(--gry)"><input type="radio" name="foluce" value="${l}" ${d.foto.luce===l?'checked':''}><b>${l}</b></label>`).join('')}</div></div>`}
+    <label class="f"><span>${vis?'Nota':'Sensazione'}</span><textarea id="fo-body" rows="${vis?3:5}" placeholder="${vis?'Perché ti attira, quando andarci, con che luce…':'Cosa si sentiva lì: silenzio, ronzio delle luci, déjà vu…'}">${esc(d.body)}</textarea></label>
+    <div class="f"><span>Posizione</span><div class="fo-pos"><input id="fo-luogo" placeholder="Luogo, scritto a mano" value="${esc(d.foto.luogo||'')}" maxlength="120" aria-label="Luogo"><input id="fo-ll" placeholder="Coordinate: 43.82, 7.78" value="${esc(foPos(d.foto))}" inputmode="decimal" aria-label="Coordinate"><button class="btn ghost sm" type="button" id="fo-gps">📍 Qui</button><a class="btn ghost sm" id="fo-map" target="_blank" rel="noopener" hidden>Apri in Mappe</a></div></div>
+  </div>
+  <div class="mf">${isNew?'':'<button class="btn danger" id="fo-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();open=false;}});
+  const ll=()=>{const m=String($('#fo-ll').value).match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/);if(!m)return null;const a=+m[1].replace(',','.'),b=+m[2].replace(',','.');return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null;};
+  const read=()=>{if(!open||!$('#fo-title'))return;const f=d.foto;d.title=$('#fo-title').value.trim();d.body=$('#fo-body').value;f.luogo=$('#fo-luogo').value.trim();if(!f.luogo)delete f.luogo;
+    const p=ll();if(p){f.lat=p[0];f.lng=p[1];}else{delete f.lat;delete f.lng;}
+    if(vis)f.fatto=$('#fo-done').checked;else{d.date=$('#fo-date').value||isoDay();f.ora=$('#fo-ora').value||'';f.luce=(DLG.querySelector('[name=foluce]:checked')||{}).value||'';}};
+  function save(){if(deleted)return;read();const b=body(d);if(!made&&!b.title&&!b.body.trim()&&!b.att.length)return;const j=JSON.stringify(b);if(j===last)return;last=j;b.upd=Date.now();
+    const first=!made;made=true;const rm=gone.splice(0);put('diary/'+d.id,b).then(ok=>{if(ok&&rm.length)removeStored(rm);if(ok&&first)toast(vis?'Posto aggiunto':'Uscita salvata','ok');});}
+  const upMap=()=>{const a=$('#fo-map');if(!a)return;const p=ll(),u=foMaps(p?{lat:p[0],lng:p[1]}:{luogo:$('#fo-luogo').value.trim()});a.hidden=!u;if(u)a.href=u;};
+  ['input','change'].forEach(ev=>{$('#fo-ll').addEventListener(ev,upMap);$('#fo-luogo').addEventListener(ev,upMap);});upMap();
+  $('#fo-gps').onclick=()=>{if(!navigator.geolocation){toast('Posizione non disponibile su questo browser','err');return;}const b=$('#fo-gps');b.disabled=true;
+    navigator.geolocation.getCurrentPosition(p=>{b.disabled=false;if(!open)return;$('#fo-ll').value=`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;upMap();toast('Posizione presa','ok');},
+      ()=>{b.disabled=false;toast('Posizione non concessa: scrivila a mano','err');},{timeout:15000,enableHighAccuracy:true,maximumAge:60000});};
+  $('#fo-title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#fo-body').focus();}});
+  const del=$('#fo-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,vis?'Posto tolto':'Uscita eliminata');};
+  if(vis)return;
+  const pics=()=>{const w=open&&$('#fo-pics');if(!w)return;const im=d.att.filter(isImg);
+    w.innerHTML=im.map((a,i)=>`<span class="fo-pic"><button type="button" data-fov="${i}" aria-label="Guarda la foto"><img data-p="${esc(a.p)}" alt=""></button><button type="button" class="fo-rm" data-form="${i}" aria-label="Togli la foto">×</button></span>`).join('')
+      +(busy?`<span class="fo-pic fo-up">carico ${busy}…</span>`:'')+(!im.length&&!busy?'<p class="mini" style="margin:0">Nessuna foto: scattala adesso o sceglila dalla galleria.</p>':'');foUrls(w);};
+  pics();
+  const add=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){if(!/^image\//.test(f.type||'')){toast(`${f.name}: non è una foto`,'err');continue;}busy++;pics();
+      try{d.att.push(await uploadFile(f));}catch(er){toast('Foto non caricata: '+errMsg(er),'err');}busy--;pics();save();}};
+  $('#fo-cam').addEventListener('change',add);$('#fo-file').addEventListener('change',add);
+  $('#fo-pics').addEventListener('click',e=>{const im=d.att.filter(isImg),v=e.target.closest('[data-fov]'),r=e.target.closest('[data-form]');
+    if(v)photoView(im,+v.dataset.fov);else if(r){const a=im[+r.dataset.form];if(!a)return;d.att.splice(d.att.indexOf(a),1);gone.push(a.p);pics();}});
+}
 /* spostare dalla scheda: pressione lunga col dito o tasto destro su una nota o una pagina; oppure un pulsante con data-qmove="nota:ID" / "pagina:ID" */
 {const LP={t:0,at:0,x:0,y:0,sw:0};
  const card=e=>{const c=e.target.closest&&e.target.closest('[data-nid],[data-did],[data-dyid]');return c&&!c.closest('#dlg,.uia')?c:null;};
@@ -2302,6 +2384,8 @@ function renderQuaderni(){
   if(!S.ready)return;nShelf();qHead();
   {const sh=$('#n-shelf'),on=sh&&sh.querySelector('.nq.on'); /* quaderno aperto da codice e fuori dallo scaffale (telefono): lo porto in vista, senza muovere la pagina */
     if(QL.fald!==S.nf.fald&&on&&sh.offsetParent){QL.fald=S.nf.fald;const r=on.getBoundingClientRect(),q=sh.getBoundingClientRect();if(r.left<q.left||r.right>q.right)sh.scrollLeft+=r.left-q.left-(q.width-r.width)/2;}}
+  {const ft=fotoBar(qFoto(S.nf.fald)&&f==='tutte'&&!S.nf.q&&!S.df.tag); /* quaderno fotografico: provino o posti da visitare al posto dell'elenco */
+    if(ft==='album'||ft==='visita'){QL.key='';QL.L=[];QL.i=0;if(QL.io)QL.io.disconnect();g.classList.remove('ltw');g.dataset.mk='';return ft==='album'?foAlbum(g):foVisita(g);}}
   if(f==='leggi'&&LOCAL){QL.key='';QL.L=[];QL.i=0;if(QL.io)QL.io.disconnect();g.classList.add('ltw');g.dataset.mk='';return renderLetture(g);}g.classList.remove('ltw');
   const rows=qRows(qItems()),key=[S.nf.fald,f,S.nf.q,S.df.tag].join('\u0001'),keep=key===QL.key?QL.i:0;QL.key=key;
   if(!rows.length){QL.L=[];QL.i=0;if(QL.io)QL.io.disconnect();g.dataset.mk='';const any=S.notes.length||S.diary.length,flt=S.nf.q||S.df.tag||f!=='tutte';
@@ -2328,6 +2412,7 @@ $('#q-stats').addEventListener('toggle',()=>{const o=$('#q-stats').open;lsSet('c
 $('#dy-tagf').addEventListener('click',e=>{if(e.target.closest('[data-untag]')){S.df.tag='';renderQuaderni();}});
 $('#q-list').addEventListener('click',e=>{
   if(e.target.closest('[data-qplus]')){qAdd();return;}
+  {const a=e.target.closest('[data-foadd]');if(a){fotoModal(null,S.nf.fald,a.dataset.foadd==='visita');return;}}
   if(e.target.closest('[data-nid]')){onNoteClick(e);return;}
   const t=e.target.closest('[data-tag]');if(t){e.stopPropagation();S.df.tag=t.dataset.tag;renderQuaderni();scrollTo(0,0);return;}
   if(e.target.closest('a'))return;
@@ -2340,7 +2425,7 @@ function diaryExport(){const L=dFiltered().slice().sort((a,b)=>String(a.date||''
   const txt=`# ${S.nf.fald&&S.nf.fald!=='~'?S.nf.fald:'Diary'}\n\nEsportato il ${fmtDate(Date.now())} · ${L.length} ${plural(L.length,'appunto','appunti')}\n\n`+L.map(x=>`## ${x.title||'Appunto'}\n\n_${fmtDate(x.date)}${x.cat?' · '+x.cat:''}${(x.tags||[]).length?' · '+x.tags.map(t=>'#'+t).join(' '):''}_\n\n${x.body||''}\n`).join('\n---\n\n');
   saveBlob(`diary-${isoDay()}.md`,new Blob([txt],{type:'text/markdown;charset=utf-8'}));toast('Diary esportato','ok');}
 $('#dy-exp').onclick=()=>diaryExport();
-function diaryModal(x,cat,pre){
+function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFoto(cat))return fotoModal(null,cat);
   const isNew=!x;
   const d=x?clone(x):{...(pre||{}),id:uid(),title:(pre&&pre.title)||'',body:'',cat:cat&&cat!=='~'?cat:(c=>c&&cfg().dcats.some(y=>y.n===c)?c:'')(lsGet('capri-dy-cat')),tags:[],date:isoDay(),pin:false,created:Date.now()}; /* 16 dic: nuova pagina nel quaderno scelto, altrimenti con l'ultima macrocategoria usata */
   d.tags=d.tags||[];const orig=JSON.stringify(body(d));let deleted=false;
