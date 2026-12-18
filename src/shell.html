@@ -3312,6 +3312,64 @@ html.lite .mpf-info{transform:none}
   .mpf-moon{right:max(40px,calc(50% - 640px));top:calc(78px + var(--sat,0px))}
 }
 
+/* ===== Scena del lettore grande (18 dic): periferia di Oggi dietro a copertina e comandi, segue ora e meteo; si muove solo mentre suona ===== */
+.mpf-os{display:none}
+#mpf.scena .mpf-os{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;color:var(--ink);
+  --s1:var(--wc-sky);--s2:var(--p1);--g:0%;background:linear-gradient(180deg,color-mix(in srgb,var(--s1) calc(42% - var(--g)/2),transparent),color-mix(in srgb,var(--s2) calc(26% - var(--g)/3),transparent) 55%,transparent 80%,color-mix(in srgb,var(--s1) 14%,transparent))}
+#mpf.scena .mpf-sky::after,#mpf.scena .mpf-moon{display:none}
+.mpf-os[data-f=mattino]{--s1:var(--wc-rose);--s2:var(--wc-sand)}
+.mpf-os[data-f=tramonto]{--s1:var(--wc-lilac);--s2:var(--wc-rose)}
+.mpf-os[data-f=notte]{--s1:color-mix(in oklab,var(--wc-lilac) 55%,var(--wc-sky));--s2:var(--wc-sky)}
+.mpf-os:is([data-w=nuvole],[data-w=pioggia],[data-w=neve]){--g:22%}
+.mpf-os i{position:absolute;display:block}
+.mpf-os svg{display:block;width:100%;height:100%}
+.mpf-os .mos-moon,.mpf-os .mos-sun{position:absolute;top:calc(68px + var(--sat,0px));right:max(18px,calc(50% - 330px));width:46px;height:46px;color:var(--pyt);transform:rotate(-12deg)}
+.mpf-os .mos-sun{width:54px;height:54px;transform:none}.mpf-os .mos-sun.low{top:calc(96px + var(--sat,0px))}
+.mos-st i{color:var(--py);opacity:.8}
+.mos-row{position:absolute;left:0;top:calc(var(--sat,0px) - 20px);width:200%;height:300px}
+.mos-c{color:var(--sk-cloud);opacity:.55;aspect-ratio:2/1}.mos-c.b{opacity:.36}
+.mpf-os[data-w=pioggia] .mos-c{color:color-mix(in oklab,var(--sk-cloud) 65%,var(--ink))}
+.mos-gr{position:absolute;left:0;right:0;bottom:0;height:clamp(88px,calc(8vw + 64px),200px);overflow:hidden}
+.mos-gr>svg,.mos-lt,.mos-lt svg{position:absolute;inset:0;width:100%;height:100%}
+.mos-gr .os-ink{color:var(--ink);opacity:.6}
+.mos-gr .os-wire{fill:none;stroke:currentColor;stroke-width:.9;opacity:.7}
+.mos-gr .os-gr{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.mos-gr .os-win{fill:var(--py);opacity:.8}.mos-gr .os-glow{fill:var(--py);opacity:.45}.mos-gr .os-cone{fill:var(--py);opacity:.18}
+.mos-lt{opacity:.25}
+/* pioggia e neve su tutta la scena; il secondo velo (b) infittisce le gocce mentre suona */
+#mpf .mpf-os .os-fx{position:absolute;left:-20%;right:-20%;top:-60px;bottom:-60px;opacity:.5}
+.mpf-os .os-fx.b{opacity:0!important;transition:opacity 2.5s ease;transform:translateX(9px)}
+#mpf.playing .mpf-os .os-fx.b{opacity:.4!important}
+.mpf-os[data-w=pioggia] .os-fx{background:repeating-linear-gradient(90deg,transparent 0 17px,color-mix(in srgb,var(--sk-rain) 75%,transparent) 17px 18.3px);
+  -webkit-mask:repeating-linear-gradient(180deg,#000 0 10px,transparent 10px 30px);mask:repeating-linear-gradient(180deg,#000 0 10px,transparent 10px 30px);transform:rotate(14deg)}
+.mpf-os[data-w=neve] .os-fx{background:radial-gradient(circle at 10px 12px,var(--sk-snow) 1.6px,transparent 2.2px) 0 0/46px 40px,radial-gradient(circle at 30px 30px,var(--sk-snow) 1.1px,transparent 1.7px) 0 0/46px 40px}
+.mpf-os[data-w=neve] .os-fx.b{background-position:20px 14px,8px 2px}
+/* movimento: solo transform/opacity sui contenitori HTML, mai dentro gli SVG; in pausa tutto fermo */
+@media (prefers-reduced-motion:no-preference){
+  html:not(.lite) #mpf .mos-row.a{animation:mosDrift 150s linear infinite}
+  html:not(.lite) #mpf .mos-row.b{animation:mosDrift 230s linear infinite}
+  html:not(.lite) #mpf .mos-lt{animation:mosLt 11s ease-in-out infinite alternate}
+  html:not(.lite) #mpf .mos-st i{animation:mosTw 4.5s ease-in-out infinite alternate}
+  html:not(.lite) #mpf .mpf-os[data-w=pioggia] .os-fx{animation:osRain .55s linear infinite}
+  html:not(.lite) #mpf .mpf-os[data-w=pioggia] .os-fx.b{animation-duration:.42s}
+  html:not(.lite) #mpf .mpf-os[data-w=neve] .os-fx{animation:osSnow 6s linear infinite}
+  html:not(.lite) #mpf .mpf-os[data-w=neve] .os-fx.b{animation-duration:4.2s}
+  html:not(.lite) #mpf:not(.playing) .mpf-os *{animation-play-state:paused}
+}
+@keyframes mosDrift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes mosLt{0%,30%{opacity:.25}100%{opacity:1}}
+@keyframes mosTw{from{opacity:.85}to{opacity:.35}}
+/* leggibilità: i comandi piccoli e la riga «Dopo» hanno un fondo di carta sopra la scena */
+#mpf.scena .mpf-ctl .mp-b:not(.big):not(.huge){background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:50%}
+#mpf.scena .mpf-next:not([hidden]){background:color-mix(in srgb,var(--bg) 78%,transparent);border-radius:3px;padding-left:8px;padding-right:8px;align-self:center}
+@media (max-height:700px){.mos-gr{height:80px}.mpf-os .mos-moon,.mpf-os .mos-sun{width:34px;height:34px}}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]) .mos-gr .os-ink{opacity:.42}}
+:root[data-th=d] .mos-gr .os-ink{opacity:.42}
+@media (min-width:900px) and (min-height:540px) and (min-aspect-ratio:5/4){
+  .mpf-os .mos-moon,.mpf-os .mos-sun{right:max(40px,calc(50% - 640px));top:calc(78px + var(--sat,0px))}
+  #mpf.scena .mpf-next:not([hidden]){justify-self:start}
+}
+
 /* ================= LIBRI ================= */
 /* «Continua a leggere»: vignetta con la copertina a libro (pagine sul fianco) e la percentuale ben leggibile */
 .lb-ct{border:1.5px solid var(--ink);border-radius:3px;background:var(--p1)}
@@ -4070,7 +4128,7 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
   <div class="mp-side mp-desk"><button class="mp-b mp-trash" id="mp-del" type="button" aria-label="Elimina questa canzone" title="Elimina questa canzone"><svg><use href="#i-trash"/></svg></button><button class="mp-b" id="mp-like" type="button" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button><button class="mp-b" id="mp-q" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button><svg class="mp-vi"><use href="#i-vol"/></svg><input type="range" id="mp-vol" min="0" max="100" value="100" aria-label="Volume"></div>
 </div>
 <div id="mpf" hidden>
-  <div class="mpf-bg" id="mpf-bg"></div><div class="mpf-sky" aria-hidden="true"><svg class="mpf-moon"><use href="#i-logo"/></svg></div>
+  <div class="mpf-bg" id="mpf-bg"></div><div class="mpf-sky" aria-hidden="true"><svg class="mpf-moon"><use href="#i-logo"/></svg></div><div class="mpf-os" id="mpf-os" aria-hidden="true"></div>
   <div class="mpf-in">
     <div class="mpf-top"><button class="mp-b" id="mpf-close" type="button" aria-label="Chiudi"><svg><use href="#i-down"/></svg></button><span id="mpf-from">In riproduzione</span><button class="mp-b" id="mpf-sleep" type="button" aria-label="Spegnimento programmato"><svg><use href="#i-moon"/></svg><em id="mpf-sl"></em></button><button class="mp-b" id="mpf-lyr" type="button" aria-label="Testo"><svg><use href="#i-note"/></svg></button><button class="mp-b" id="mpf-qbtn" type="button" aria-label="In coda"><svg><use href="#i-queue"/></svg></button></div>
     <div class="mpf-main">

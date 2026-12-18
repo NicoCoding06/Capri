@@ -1849,30 +1849,59 @@ function osPhase(){const d=new Date(),p=OS.p||{};let h=p.h!=null?+p.h:d.getHours
   const dy=MT.data&&MT.data.daily,hh=t=>{const m=/T(\d\d):(\d\d)/.exec(t||'');return m?+m[1]+m[2]/60:null;};
   if(dy&&dy.sunrise&&dy.time&&dy.time[0]===isoDay(d)){sr=hh(dy.sunrise[0])||sr;ss=hh(dy.sunset[0])||ss;}
   return h<sr-.5||h>=ss+.6?'notte':h<sr+2.2?'mattino':h>=ss-1.2?'tramonto':'giorno';}
-function osDraw(){const el=$('#o-strip');if(!el)return;
-  const f=osPhase(),cu=skyCur(),w=OS.p&&OS.p.w!=null?OS.p.w:cu?skyWx(cu):'',k=f+'|'+w;if(k===OS.k)return;OS.k=k;
-  el.dataset.f=f;el.dataset.w=w||'sereno';
+/* osBuild: la stessa periferia per la striscia di Oggi e per la scena del lettore grande (big). In big il cielo (luna/sole, stelle, nuvole)
+   sta fuori dall'SVG, in HTML, così può muoversi; le finestre si dividono in due strati (fisse e «che si accendono piano»), sotto ai tratti. */
+function osWx(){const cu=skyCur();return OS.p&&OS.p.w!=null?OS.p.w:cu?skyWx(cu):'';}
+function osBuild(f,w,big){
   const u=(id,x,y,wd,ht,c)=>`<use href="#${id}" x="${x}" y="${y}" width="${wd}" height="${ht}"${c?` class="${c}"`:''}/>`;
   const G=112,night=f==='notte',dusk=f==='tramonto',lit=night||dusk,clear=!w,P=[];
   /* cielo: sole o luna, stelle, nuvole */
+  if(!big){
   if(night&&clear){[[300,22,9],[352,48,6],[470,16,7],[540,40,5],[760,26,8],[120,30,6],[880,14,6],[610,62,5]].forEach(([x,y,s])=>P.push(u('sk-star',x,y,s*2,s*2,'os-st')));}
   if(night&&w!=='pioggia')P.push(u('i-logo',500,10,40,40,'os-moon'));
   if(!night&&clear){const [x,y,z]=f==='mattino'?[322,40,46]:f==='tramonto'?[505,40,46]:[505,4,42];P.push(u('i-sun',x,y,z,z,'os-sun'));P.unshift(`<circle class="os-sd" cx="${x+z/2}" cy="${y+z/2}" r="${(z*.22).toFixed(1)}"/>`);}
-  if(w)[[60,6,120],[300,16,150],[520,2,130],[700,20,160],[860,4,120]].forEach(([x,y,s],i)=>P.push(u('sk-cloud',x,y,s,s/2,'os-cl'+(i%2?' b':''))));
+  if(w)[[60,6,120],[300,16,150],[520,2,130],[700,20,160],[860,4,120]].forEach(([x,y,s],i)=>P.push(u('sk-cloud',x,y,s,s/2,'os-cl'+(i%2?' b':''))));}
   /* periferia: luci prima dei tratti, così i tratti restano sopra */
-  const L=[];
-  const pal=(x,s)=>{P.push(u('os-palazzo',x,G-s,s,s));if(lit)[[14,20],[29.5,11],[21.8,29],[29.5,38],[14,38]].forEach(([wx,wy],i)=>{if((x+i*7)%3!==1)L.push(`<rect class="os-win" x="${(x+wx*s/48).toFixed(1)}" y="${(G-s+wy*s/48).toFixed(1)}" width="${(4.5*s/48).toFixed(1)}" height="${(5*s/48).toFixed(1)}"/>`);});};
-  const casa=(x,s,on)=>{P.push(u('os-casa',x,G-s,s,s));if(lit&&on)L.push(`<rect class="os-win" x="${(x+30*s/48).toFixed(1)}" y="${(G-s+31*s/48).toFixed(1)}" width="${(6*s/48).toFixed(1)}" height="${(6*s/48).toFixed(1)}"/>`);};
-  const lamp=(x,s)=>{P.push(u('os-lamp',x,G-s,s/2,s));if(night){const lx=x+17.6*s/48,ly=G-s+9.5*s/48;L.push(`<path class="os-cone" d="M${(lx-3).toFixed(1)} ${ly.toFixed(1)}L${(lx-26).toFixed(1)} ${G}H${(lx+26).toFixed(1)}L${(lx+3).toFixed(1)} ${ly.toFixed(1)}z"/><circle class="os-glow" cx="${lx.toFixed(1)}" cy="${(ly+1).toFixed(1)}" r="11"/>`);}};
+  const L=[],L2=[];
+  const win=(i,r)=>(big&&i%2?L2:L).push(r);
+  const pal=(x,s)=>{P.push(u('os-palazzo',x,G-s,s,s));if(lit)[[14,20],[29.5,11],[21.8,29],[29.5,38],[14,38]].forEach(([wx,wy],i)=>{if(big||(x+i*7)%3!==1)win(i+x,`<rect class="os-win" x="${(x+wx*s/48).toFixed(1)}" y="${(G-s+wy*s/48).toFixed(1)}" width="${(4.5*s/48).toFixed(1)}" height="${(5*s/48).toFixed(1)}"/>`);});};
+  const casa=(x,s,on)=>{P.push(u('os-casa',x,G-s,s,s));if(lit&&(on||big))win(on?0:1,`<rect class="os-win" x="${(x+30*s/48).toFixed(1)}" y="${(G-s+31*s/48).toFixed(1)}" width="${(6*s/48).toFixed(1)}" height="${(6*s/48).toFixed(1)}"/>`);};
+  const lamp=(x,s)=>{P.push(u('os-lamp',x,G-s,s/2,s));if(night||(big&&dusk)){const lx=x+17.6*s/48,ly=G-s+9.5*s/48;L.push(`<path class="os-cone" d="M${(lx-3).toFixed(1)} ${ly.toFixed(1)}L${(lx-26).toFixed(1)} ${G}H${(lx+26).toFixed(1)}L${(lx+3).toFixed(1)} ${ly.toFixed(1)}z"/><circle class="os-glow" cx="${lx.toFixed(1)}" cy="${(ly+1).toFixed(1)}" r="11"/>`);}};
   const palo=(x,s)=>{P.push(u('os-palo',x,G-s,s/2,s));return [x+5*s/48,x+19*s/48,G-s+6*s/48];};
   pal(14,84);casa(104,60,1);const p1=palo(176,104);P.push(u('os-albero',232,G-70,35,70));casa(272,66);lamp(352,92);pal(398,92);
   casa(500,58,1);const p2=palo(566,104);P.push(u('os-recinto',612,G-18,54,18),u('os-recinto',664,G-18,54,18));lamp(712,92);casa(746,64,1);pal(822,80);const p3=palo(906,104);
   /* fili tra i pali: un po' cadenti */
   const wire=(a,b,y,sag)=>`M${a.toFixed(1)} ${y.toFixed(1)}Q${((a+b)/2).toFixed(1)} ${(y+sag).toFixed(1)} ${b.toFixed(1)} ${(y+.6).toFixed(1)}`;
   const W=[wire(-20,p1[0],p1[2]+4,10),wire(p1[1],p2[0],p1[2],22),wire(p1[1],p2[0],p1[2]+4,26),wire(p2[1],p3[0],p2[2],18),wire(p2[1],p3[0],p2[2]+4,22),wire(p3[1],980,p3[2],8)].join('');
-  el.innerHTML=`<svg viewBox="0 0 960 120" preserveAspectRatio="xMidYMax slice" focusable="false">${L.join('')}<g class="os-ink">${P.join('')}<path class="os-wire" d="${W}"/>`
-    +`<path class="os-gr" d="M-10 ${G}.4C120 ${G-1}.2 240 ${G+1} 380 ${G}.2S640 ${G-.8} 760 ${G}.6S900 ${G}.1 970 ${G}.3"/></g></svg>${w==='pioggia'||w==='neve'?'<i class="os-fx"></i>':''}`;}
-function skyTick(){if(S.view==='oggi')osDraw();if(S.ready&&LOCAL&&cfg().meteo&&(!MT.data||Date.now()-MT.at>30*6e4))meteoLoad();skySet();}
+  const sv=x=>`<svg viewBox="0 0 960 120" preserveAspectRatio="xMidYMax slice" focusable="false">${x}</svg>`;
+  const ink=`<g class="os-ink">${P.join('')}<path class="os-wire" d="${W}"/>`
+    +`<path class="os-gr" d="M-10 ${G}.4C120 ${G-1}.2 240 ${G+1} 380 ${G}.2S640 ${G-.8} 760 ${G}.6S900 ${G}.1 970 ${G}.3"/></g>`;
+  const fx=w==='pioggia'||w==='neve';
+  if(!big)return sv(L.join('')+ink)+(fx?'<i class="os-fx"></i>':'');
+  return {ground:sv(L.join(''))+(L2.length?`<div class="mos-lt">${sv(L2.join(''))}</div>`:'')+sv(ink),fx};}
+function osDraw(){const el=$('#o-strip');if(!el)return;
+  const f=osPhase(),w=osWx(),k=f+'|'+w;if(k===OS.k)return;OS.k=k;
+  el.dataset.f=f;el.dataset.w=w||'sereno';el.innerHTML=osBuild(f,w);}
+/* 18 dic: scena dietro al lettore grande. Stessa periferia di Oggi (ora e meteo), più grande: cielo in HTML (luna o sole, stelle, nuvole su due file
+   che scorrono), finestre che si accendono piano, pioggia/neve. Si muove solo mentre suona (#mpf.playing), in pausa si ferma; html.lite e
+   prefers-reduced-motion la lasciano ferma. Si spegne dal menu ⋯ («Scena nel lettore», localStorage capri-scena=off). */
+const MOS={k:''};
+function mosOn(){try{return localStorage.getItem('capri-scena')!=='off';}catch(e){return true;}}
+function mosDraw(force){const f0=$('#mpf'),el=$('#mpf-os');if(!f0||!el)return;const on=mosOn();f0.classList.toggle('scena',on);
+  if(!on){if(MOS.k){MOS.k='';el.innerHTML='';}return;}
+  const f=osPhase(),w=osWx(),k=f+'|'+w;if(k===MOS.k&&!force)return;MOS.k=k;
+  el.dataset.f=f;el.dataset.w=w||'sereno';const night=f==='notte',g=osBuild(f,w,true);
+  const cl=(x,y,s,b)=>`<i class="mos-c${b?' b':''}" style="left:${x}%;top:${y}px;width:${s}px"><svg viewBox="0 0 48 24" focusable="false"><use href="#sk-cloud" width="48" height="24"/></svg></i>`;
+  /* nuvole: due file larghe il doppio dello schermo, con le stesse nuvole ripetute a metà, così il giro torna senza salti */
+  const row=(L,c)=>`<div class="mos-row ${c}">${L.map(([x,y,s,b])=>cl(x,y,s,b)+cl(x+50,y,s,b)).join('')}</div>`;
+  let sky='';
+  if(night&&!w)sky+=`<div class="mos-st">${[[8,70,9],[22,130,6],[37,52,7],[58,96,5],[71,40,8],[88,120,6],[46,170,5],[14,210,6]].map(([x,y,s],i)=>`<i style="left:${x}%;top:${y}px;width:${s*2}px;height:${s*2}px${i%3?';animation-delay:-'+i*1.3+'s':''}"><svg viewBox="0 0 24 24" focusable="false"><use href="#sk-star" width="24" height="24"/></svg></i>`).join('')}</div>`;
+  if(night&&w!=='pioggia')sky+=`<svg class="mos-moon" focusable="false"><use href="#i-logo"/></svg>`;
+  if(!night&&!w)sky+=`<svg class="mos-sun${f==='giorno'?'':' low'}" focusable="false"><use href="#i-sun"/></svg>`;
+  if(w)sky+=row([[2,60,170],[19,128,230,1],[33,36,150,1],[44,104,200]],'a')+row([[9,180,120,1],[27,226,160,1],[40,170,110,1]],'b');
+  else if(!night)sky+=row([[6,90,140,1],[30,150,110,1]],'a');
+  el.innerHTML=`${sky}${g.fx?'<i class="os-fx"></i><i class="os-fx b"></i>':''}<div class="mos-gr">${g.ground}</div>`;}
+function skyTick(){if(S.view==='oggi')osDraw();if(!$('#mpf').hidden)mosDraw();if(S.ready&&LOCAL&&cfg().meteo&&(!MT.data||Date.now()-MT.at>30*6e4))meteoLoad();skySet();}
 document.addEventListener('visibilitychange',()=>{if(SKY.el)SKY.el.classList.toggle('zz',document.hidden);if(!document.hidden)skySet();});
 skySet();setTimeout(skyTick,4000);setInterval(skyTick,10*6e4);
 /* 16 dic: riquadro «Tablet» in Oggi: batteria, spazio, ultima copia notturna, ultimo aggiornamento. Gli stessi dati della finestra
@@ -3243,7 +3272,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({muForYou,muSetLib,muLikes,CACHE,qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind,OS,osDraw}); /* per le prove automatiche */
+window.capriTest=()=>({muForYou,muSetLib,muLikes,CACHE,qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind,OS,osDraw,mosDraw,MOS}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
@@ -3365,7 +3394,7 @@ function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.sli
   $('#q-auto').onchange=e=>{try{localStorage.setItem('capri-mu-auto',e.target.checked?'on':'off');}catch(err){}};
   muCovers(el);
   function qRow(id,i,cur){const t=MU.by[id];if(!t)return'';return `<div class="mr${cur?' cur':''}" data-qi="${i}">${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span>${cur?'':`<button class="mi" data-qrm="${i}" aria-label="Togli dalla coda">×</button><span class="q-grip" aria-label="Trascina per spostare" title="Trascina per spostare">≡</span>`}</div>`;}}
-function mOpen(){const f=$('#mpf');clearTimeout(f._ct);f.classList.remove('closing');f.hidden=false;document.body.style.overflow='hidden';mUI();mTime();}
+function mOpen(){const f=$('#mpf');clearTimeout(f._ct);f.classList.remove('closing');f.hidden=false;mosDraw();document.body.style.overflow='hidden';mUI();mTime();}
 /* il lettore grande scende con un'animazione breve (salvo modalità leggera / riduci movimento); se lo stavi trascinando parte da lì */
 function mClose(){const f=$('#mpf');document.body.style.overflow='';if(f.hidden||f.classList.contains('closing'))return;
   if(FX.lite||matchMedia('(prefers-reduced-motion: reduce)').matches){f.hidden=true;return;}
@@ -3850,6 +3879,7 @@ $('#menu-btn').onclick=()=>{
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
     <button class="btn" id="m-tema" type="button">${ico('moon')}<span>Tema: ${TEMA_L[temaGet()]}</span></button>
     <button class="btn" id="m-sky" type="button">${ico('star')}<span>Sfondo animato: ${skyOn()?'sì':'no'}</span></button>
+    <button class="btn" id="m-scena" type="button">${ico('music')}<span>Scena nel lettore: ${mosOn()?'sì':'no'}</span></button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
     <button class="btn" id="m-fx" type="button">${ico('chart')}Fluidità: ${FX.lite?'modalità leggera':'completa'}${FX.mode==='auto'?' (automatica)':''}</button>
@@ -3872,6 +3902,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-name-ok').onclick=async()=>{const n=$('#m-name').value.trim();await put('config/main',{...(S.cfg||{}),...cfg(),name:n});toast('Nome salvato','ok');renderOggi();};
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
   $('#m-tema').onclick=()=>{const o=['auto','l','d'],t=o[(o.indexOf(temaGet())+1)%3];temaSet(t);$('#m-tema span').textContent='Tema: '+TEMA_L[t];};
+  $('#m-scena').onclick=()=>{const on=!mosOn();try{if(on)localStorage.removeItem('capri-scena');else localStorage.setItem('capri-scena','off');}catch(e){}mosDraw(true);$('#m-scena span').textContent='Scena nel lettore: '+(on?'sì':'no');};
   $('#m-sky').onclick=()=>{const on=!skyOn();try{if(on)localStorage.removeItem('capri-cielo');else localStorage.setItem('capri-cielo','off');}catch(e){}skySet(true);$('#m-sky span').textContent='Sfondo animato: '+(on?'sì':'no');};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
