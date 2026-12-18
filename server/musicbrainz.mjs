@@ -96,3 +96,19 @@ export async function artistTags(name) {
   }
   return { mbid: a.id, name: a.name, country: a.country || '', tags };
 }
+
+// scheda di un artista (16 dic, pagine artista): tipo, paese, anni di attività e i suoi «release group» (album, EP, singoli con anno).
+// Una ricerca + una o due pagine di elenco: al massimo 3 richieste, sempre a 1 al secondo (slow()).
+export async function artistCard(name) {
+  const want = norm(name); if (!want) return null;
+  const j = await get(`${MB}/artist?query=${encodeURIComponent(`artist:"${lq(name)}"`)}&fmt=json&limit=5`);
+  const a = (j.artists || []).filter((x) => (x.score || 0) >= 85 && (norm(x.name) === want || (x.aliases || []).some((y) => norm(y.name) === want)))[0];
+  if (!a) return null;
+  const ls = a['life-span'] || {}, rg = [];
+  for (let off = 0; off < 200; off += 100) {
+    const p = await get(`${MB}/release-group?artist=${a.id}&fmt=json&limit=100&offset=${off}`);
+    for (const g of p['release-groups'] || []) rg.push({ id: g.id, t: g.title || '', y: String(g['first-release-date'] || '').slice(0, 4), tipo: g['primary-type'] || '', sec: g['secondary-types'] || [] });
+    if (rg.length >= (p['release-group-count'] || 0) || !(p['release-groups'] || []).length) break;
+  }
+  return { mbid: a.id, name: a.name, type: a.type || '', country: a.country || '', area: (a.area || {}).name || '', begin: String(ls.begin || '').slice(0, 4), end: String(ls.end || '').slice(0, 4), ended: !!ls.ended, rg };
+}

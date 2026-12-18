@@ -22,7 +22,7 @@ import dgram from 'node:dgram';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
-import { findRecording, coverArt, fpcalc, acoustid, artistTags } from './musicbrainz.mjs';
+import { findRecording, coverArt, fpcalc, acoustid, artistTags, artistCard } from './musicbrainz.mjs';
 import { family, pickFamily, famList, artMain } from './generi.mjs';
 import { parseQuick } from './quick.mjs';
 import { qrSvg } from './qr.mjs';
@@ -898,6 +898,57 @@ async function generiSet({ artista, id, g }) {
   if (artista && !g) generiRun('nuovi').catch(() => {});
 }
 
+
+// ------------------------------------------------------------------ schede artista e album veri (MusicBrainz)
+// Per ogni artista principale: tipo, paese, anni e i release group che corrispondono ai TUOI album/brani (titolo normalizzato).
+// Si chiede un artista alla volta (al massimo 3 richieste, 1 al secondo) e il risultato resta sul tablet 90 giorni in music/artisti.
+const alNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\s*[-–]\s*(single|ep)\s*$/, '')
+  .replace(/[(\[][^)\]]*\b(deluxe|edition|edizione|remaster(ed)?|expanded|anniversary|bonus|explicit|clean|single|ep|feat|ft)\b[^)\]]*[)\]]/g, '')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const AR = { q: [], run: false, cur: '', done: 0, fail: 0 };
+const arState = () => ({ run: AR.run, cur: AR.cur, coda: AR.q.length, done: AR.done });
+function artistiQueue(names, force) {
+  const doc = getDoc('music', 'artisti') || {}, art = doc.art || {};
+  let n = 0;
+  for (const nm of names) {
+    const a = artMain(nm), k = a.toLowerCase();
+    if (/^artista sconosciuto$/i.test(a) || AR.q.some((x) => x.k === k) || AR.cur.toLowerCase() === k) continue;
+    const old = art[k];
+    if (!force && old && now() - (old.at || 0) < (old.mbid ? 90 : 20) * 864e5) continue;
+    if (AR.q.length >= 400) break;
+    AR.q.push({ k, a }); n++;
+  }
+  if (n && !AR.run) artistiRun();
+  return n;
+}
+async function artistiRun() {
+  AR.run = true; ytNotify();
+  try {
+    while (AR.q.length) {
+      const { k, a } = AR.q.shift(); AR.cur = a; ytNotify();
+      let rec = { a, at: now() };
+      try {
+        const c = await artistCard(a);
+        if (c) {
+          // tengo solo i release group che hai: titolo uguale a un tuo album o (per i singoli) a un tuo brano
+          let lib = []; try { lib = await musicLib(); } catch (e) { /* musica spenta */ }
+          const meta = (getDoc('music', 'meta') || {}).ids || {}, mine = new Set();
+          for (const t0 of lib) { const f = meta[t0.i], t = f && f.t ? { ...t0, ...f } : t0;
+            if (artMain(t.aa || t.a).toLowerCase() !== k && artMain(t.a).toLowerCase() !== k) continue;
+            if (t.al) mine.add(alNorm(t.al)); mine.add(alNorm(t.t)); }
+          const rg = c.rg.filter((g) => mine.has(alNorm(g.t))).map((g) => ({ id: g.id, t: g.t, y: g.y, tipo: g.tipo, sec: g.sec.slice(0, 3) }));
+          rec = { a: c.name || a, mbid: c.mbid, type: c.type, country: c.country, area: c.area, begin: c.begin, end: c.end, ended: c.ended,
+            nAlb: c.rg.filter((g) => g.tipo === 'Album' && !g.sec.length).length, rg, at: now() };
+        }
+        AR.done++;
+      } catch (e) { AR.fail++; log('Schede artista:', a, e.message); if (/MusicBrainz 5|fetch|timeout|abort/i.test(e.message)) rec.at = now() - 80 * 864e5; }
+      const doc = getDoc('music', 'artisti') || {};
+      setDoc('music', 'artisti', { art: { ...(doc.art || {}), [k]: rec }, at: now() });
+    }
+  } finally { AR.run = false; AR.cur = ''; ytNotify(); }
+}
+
 function ffmpegBin() { for (const d of String(process.env.PATH || '').split(path.delimiter)) for (const n of ['ffmpeg', 'ffmpeg.exe']) { const f = path.join(d, n); if (fs.existsSync(f)) return f; } return null; }
 async function saveCover(id, img, crop) {
   const src = path.join(COVER_DIR, id + '.src.jpg'), dst = path.join(COVER_DIR, id + '.jpg');
@@ -1608,6 +1659,14 @@ async function api(req, res, u, ip) {
     try { const r = await fetch(`${GEO_URL}/v1/search?${new URLSearchParams({ name: q, count: '6', language: 'it', format: 'json' })}`, { signal: AbortSignal.timeout(12000) });
       const j = await r.json(); return send(res, 200, { results: (j.results || []).map((x) => ({ name: x.name, lat: x.latitude, lon: x.longitude, area: [x.admin1, x.country].filter(Boolean).join(', ') })) }); }
     catch (e) { return fail(res, 502, 'Ricerca non riuscita: ' + netMsg(e)); }
+  }
+  if (p === '/api/artisti' && m === 'GET') return send(res, 200, arState());
+  if (p === '/api/artisti' && m === 'POST') {
+    const b = await readJson(req);
+    let names = Array.isArray(b.nomi) ? b.nomi.slice(0, 400).map(String) : b.a ? [String(b.a)] : [];
+    if (b.tutti) { try { names = [...new Set((await musicLib()).map((t) => artMain(t.aa || t.a)))]; } catch (e) { return fail(res, 503, 'musica non attiva'); } }
+    const n = artistiQueue(names.map((x) => x.slice(0, 200)), !!b.rifai);
+    return send(res, 200, { ...arState(), n });
   }
   if (p === '/api/generi' && m === 'GET') return send(res, 200, gnState());
   if (p === '/api/generi' && m === 'POST') {
