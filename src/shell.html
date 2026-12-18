@@ -596,6 +596,35 @@ body[data-v=libri]{--acc:var(--cpy)}
 .cal-nav .btn{min-width:48px;font-size:18px}
 .cal-nav #c-today{font-size:15px}
 .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+/* Calendario + agenda (18 dic): su PC mese a sinistra e prossimi 14 giorni a destra; sul telefono striscia della settimana, giorno scelto e agenda, mese apribile */
+.c-wk{display:none}
+.c-ag .ag-d{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 4px;padding:0;background:none;border:0;color:var(--ink2);font:italic 600 14px/1.3 var(--serif);text-transform:capitalize;cursor:pointer;text-align:left}
+.c-ag .ag-d:first-of-type{margin-top:0}
+.c-ag .ag-d small{font:600 11px/1 var(--sans,inherit);font-style:normal;color:var(--dim);text-transform:none;letter-spacing:.04em}
+.c-ag .ag-d.today{color:var(--pyt)}
+.c-ag .rowi.ghost{opacity:.65}
+.c-ag .rows .rowi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:center}
+.c-ag .rows .rowi .s{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.c-ag .rows .rowi .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:1001px){.c-ag .ag-l{max-height:calc(100vh - 260px);overflow:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:8px}}
+@media(max-width:699px){
+  .c-wk{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .c-week{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px}
+  .c-week::-webkit-scrollbar{display:none}
+  .c-week>button{flex:0 0 calc((100% - 36px)/7);min-width:44px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 7px;border:1.5px solid var(--line);border-radius:4px;background:var(--p1);color:var(--ink);font:inherit;cursor:pointer}
+  .c-week>button i{font-size:10.5px;font-style:normal;font-weight:700;color:var(--dim);letter-spacing:.06em}
+  .c-week>button b{font:700 17px/1.1 var(--serif)}
+  .c-week>button .cdots{display:flex;gap:2px;min-height:6px}
+  .c-week>button .cdots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+  .c-week>button .cdots i.late{background:var(--u4)}
+  .c-week>button.wk1{margin-left:6px}
+  .c-week>button.today b{color:var(--pyt)}
+  .c-week>button.sel{border-color:var(--ink);background:color-mix(in srgb,var(--py) 26%,var(--p1))}
+  .c-week>button.past{opacity:.55}
+  #c-mtog{align-self:flex-end}
+  .cal-wrap:not(.mopen) .cal-main{display:none}
+  .cal-side #c-day{order:-1}
+}
 @media(max-width:1000px){
   .cal-wrap{grid-template-columns:minmax(0,1fr)}
 }
@@ -4183,9 +4212,10 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
         <div class="right"><div class="cal-nav"><button class="btn ghost" id="c-prev" aria-label="Mese precedente" type="button">‹</button><button class="btn ghost" id="c-today" type="button">Oggi</button><button class="btn ghost" id="c-next" aria-label="Mese successivo" type="button">›</button></div></div></div>
     </div>
     <div class="cal-wrap">
+      <div class="c-wk"><div class="c-week" id="c-week" role="list" aria-label="Le prossime settimane"></div><button class="btn sm ghost" id="c-mtog" type="button" aria-expanded="false">Mese intero</button></div>
       <div class="cal-main"><h2 class="cal-title" id="c-title"></h2><div class="cal" id="c-grid"></div>
         <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:color-mix(in oklab,#3b82c4 58%,var(--gry))">Appuntamenti</span></div></div>
-      <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
+      <aside class="cal-side"><div class="card c-ag" style="--c:var(--cl)" id="c-agenda"></div><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
   </section>
 </main>

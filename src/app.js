@@ -3835,8 +3835,26 @@ function renderCal(){
     ${rows.length?`<div class="rows">${rows.join('')}</div>`:'<p class="mini">Niente in questo giorno.</p>'}
     ${sd>=t?`<button class="btn sm pri" style="margin-top:12px;width:100%" data-ca="${A(()=>eventModal(null,sd))}">${ico('cal')}Appuntamento in questo giorno</button>`:''}
     ${sd>=t?`<button class="btn sm ghost" style="margin-top:8px;width:100%" data-ca="${A(()=>{ticketModal(null);setTimeout(()=>{const i=$('#tf [name=due]');if(i)i.value=sd;},30);})}">${ico('plus')}Ticket con scadenza in questo giorno</button>`:''}`;
+  calAgenda(A,t);
   renderCalSync();
 }
+/* agenda (18 dic): i prossimi 14 giorni (ticket, appuntamenti, ricorrenze; niente Diary/Note) e, sul telefono, la striscia di 3 settimane da lunedì */
+function calAgenda(A,t){
+  const end=new Date(t+'T12:00');end.setDate(end.getDate()+13);const to=isoDay(end),ev=calEvents(t,to),dd=Object.keys(ev).sort();
+  const when=d=>{const n=daysTo(d);return n===0?'oggi':n===1?'domani':`tra ${n} giorni`;};
+  const ag=$('#c-agenda');
+  if(ag)ag.innerHTML=`<h2>${ico('cal')}Prossimi giorni</h2>`+(dd.length?`<div class="ag-l">${dd.map(d=>`<button class="ag-d${d===t?' today':''}" type="button" data-ca="${A(()=>calPick(d))}">${esc(DAYF.format(new Date(d+'T12:00')))}<small>${when(d)}</small></button>
+    <div class="rows">${ev[d].map(x=>`<button class="rowi${x.k==='t'?' al-tk':''}${x.ghost?' ghost':''}" data-ca="${A(x.a)}" style="--c:${x.k==='t'?x.c:cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`).join('')}</div>`).join('')}</div>`
+    :'<p class="mini">Niente nei prossimi 14 giorni.</p>');
+  const wk=$('#c-week');if(!wk)return;
+  const st=new Date(t+'T12:00');st.setDate(st.getDate()-((st.getDay()+6)%7));
+  const days=Array.from({length:21},(_,i)=>{const d=new Date(st);d.setDate(st.getDate()+i);return isoDay(d);}),wev=calEvents(days[0],days[20]);
+  wk.innerHTML=days.map((d,i)=>{const e=wev[d]||[],dt=new Date(d+'T12:00');return `<button type="button" role="listitem" class="${i&&i%7===0?'wk1':''}${d===t?' today':''}${d===S.calSel?' sel':''}${d<t?' past':''}" data-ca="${A(()=>calPick(d))}" aria-label="${esc(DAYF.format(dt))}${e.length?`, ${e.length} ${plural(e.length,'evento','eventi')}`:''}"><i>${DAYS[(dt.getDay()+6)%7]}</i><b>${dt.getDate()}</b><span class="cdots">${e.slice(0,3).map(x=>`<i class="${x.late?'late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}"></i>`).join('')}</span></button>`;}).join('');
+  const sel=wk.querySelector('.sel');if(sel&&!wk.dataset.done){wk.dataset.done=1;requestAnimationFrame(()=>{wk.scrollLeft=Math.max(0,sel.offsetLeft-wk.offsetLeft-60);});}
+}
+function calPick(d){S.calSel=d;if(d.slice(0,7)!==S.calMonth)S.calMonth=d.slice(0,7);renderCal();
+  if(matchMedia('(max-width:1000px)').matches)$('#c-day').scrollIntoView({behavior:'smooth',block:'nearest'});}
+$('#c-mtog').onclick=()=>{const w=$('#v-calendario .cal-wrap'),on=!w.classList.contains('mopen');w.classList.toggle('mopen',on);const b=$('#c-mtog');b.setAttribute('aria-expanded',String(on));b.textContent=on?'Chiudi il mese':'Mese intero';};
 function calFeedUrl(){const f=CACHE.calfeed&&CACHE.calfeed.get('main');const C=getCfg()||{};return f&&f.token?(LOCAL?`${location.origin}/cal/${f.token}.ics`:C.url?`${C.url}/storage/v1/object/public/calendario/${f.token}.ics`:''):'';}
 function renderCalSync(){
   const el=$('#c-sync');if(!el)return;const url=calFeedUrl(),st=CACHE.calstate&&CACHE.calstate.get('main');
