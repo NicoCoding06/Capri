@@ -1885,7 +1885,9 @@ function renderOggi(){
   const cDiary=card('var(--dy)','book','Diary',['#diary','Apri'],(dl.length?`<div class="rows">${dl.map(x=>`<button class="rowi" data-oa="${A(()=>diaryModal(x))}" style="--c:${cc(esc(dcatCol(x.cat)))}"><span class="dot"></span><span class="t">${esc(x.title||'Senza titolo')}</span><span class="s">${esc(relDays(daysTo(x.date)).replace('scaduto da','').replace('scaduto ieri','ieri').replace(/^ /,'')).replace(/^(\d+) giorni$/,'$1 giorni fa')}</span></button>`).join('')}</div>`:`<p class="mini">Cosa hai imparato oggi al lavoro?</p>`)+`${stk>1?`<p class="mini" style="margin-top:10px">🔥 ${stk} giorni di fila</p>`:''}<button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>diaryModal(null))}">${ico('plus')}Nuovo appunto</button>`);
   const ya=yearAgo();
   const cYa=ya.length?card('var(--cpp)','book','Un anno fa oggi',null,ya.slice(0,3).map(x=>`<button class="rowi yago" data-oa="${A(()=>diaryModal(x))}" style="text-align:left;width:100%;background:none;border:0;color:inherit"><b>${esc(x.title||'Appunto')}</b><small>${esc(String(x.date).slice(0,4))} · ${esc(CapriDigest.plain(x.body).slice(0,90))}</small></button>`).join('')):'';
-  $('#o-dash').innerHTML=notaOggi(A)+settCard(card)+pmCard(card)+meteoCard(card,A)+tabCard(card,A)+cTodo+ricCard(card,A)+cYa+reviewCard(card,A)+cDiary+cNotes;
+  /* layout (18 dic): su PC/tablet cruscotto a 3 colonne; le schede piccole (pomodoro, meteo, tablet) stanno impilate in .o-mini a destra, le altre in .o-main (2 colonne).
+     Sotto i 1000 px .o-mini/.o-main sono display:contents: l'ordine resta quello di prima */
+  $('#o-dash').innerHTML=notaOggi(A)+`<div class="o-mini">${pmCard(card)+meteoCard(card,A)+tabCard(card,A)}</div><div class="o-main">${settCard(card)+cTodo+ricCard(card,A)+cYa+reviewCard(card,A)+cDiary+cNotes}</div>`;
 }
 /* ================= MOMENTI (17 dic): buongiorno, buonanotte, la tua settimana, Capri che ti nota ================= */
 const momCfg=()=>{const m=(S.cfg&&S.cfg.momenti)||{};return {bg:{on:true,at:'07:30',...m.bg},bn:{on:true,at:'22:00',...m.bn},dom:{on:true,at:'20:00',...m.dom},nota:{on:true,...m.nota}};};
@@ -2469,7 +2471,7 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
       <label class="f two"><span>Tag (separati da virgola)</span><input id="dm-tags" list="dm-tl" value="${esc(d.tags.join(', '))}" placeholder="es. git, excel, cliente-rossi"><datalist id="dm-tl">${allTags.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label></div>
     <div class="seg" id="dm-mode" style="justify-self:start"><button data-v="w" type="button" class="on">Scrivi</button><button data-v="p" type="button">Anteprima</button></div>
     <textarea id="dm-body" rows="12" placeholder="Scrivi qui i dettagli. Puoi usare **grassetto**, \`codice\`, elenchi con - e blocchi di codice tra \`\`\`">${esc(d.body)}</textarea>
-    <div id="dm-prev" class="md dy-prev" hidden></div>
+    <div class="rd-wrap"><aside class="rd-l" id="dm-side" aria-label="Informazioni sulla pagina"></aside><div id="dm-prev" class="md dy-prev" hidden></div><nav class="rd-toc" id="dm-toc" aria-label="Indice del capitolo"></nav></div>
     <label class="f row"><input type="checkbox" id="dm-pin" ${d.pin?'checked':''}><span>Fissa in alto</span></label>
   </div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<button class="btn ghost" id="dm-mv" type="button">Sposta in…</button><span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();}});
@@ -2478,7 +2480,13 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
   $('#dm-title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#dm-body').focus();}}); /* 16 dic: Invio nel titolo porta al testo */
   $('#dm-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#dm-mode button').forEach(x=>x.classList.toggle('on',x===b));const p=b.dataset.v==='p';
-    if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;});
+    if(p){$('#dm-prev').innerHTML=md($('#dm-body').value)||'<p class="mini">Niente da mostrare.</p>';dmMargins();}$('#dm-body').hidden=p;$('#dm-prev').hidden=!p;DLG.classList.toggle('dm-pv',p);});
+  /* lettura (18 dic): colonna di ~70 caratteri; su PC a sinistra data, quaderno e tag, a destra l'indice dei titoli (cliccabile) */
+  function dmMargins(){read();const pv=$('#dm-prev'),hs=[...pv.querySelectorAll('h2,h3,h4,h5')],w=String(d.body||'').trim().split(/\s+/).filter(Boolean).length,qc=cats.find(c=>c.n===d.cat);
+    $('#dm-side').innerHTML=`<p class="rd-k">Data</p><p class="rd-v">${esc(fmtDate(d.date))}</p>${d.cat?`<p class="rd-k">Quaderno</p><p class="rd-v rd-q" style="--c:${cc(esc(qc?qc.c:'#9a9aa3'))}">${esc(d.cat)}</p>`:''}`
+      +(d.tags.length?`<p class="rd-k">Tag</p><p class="rd-v rd-tags">${d.tags.map(t=>`<span>#${esc(t)}</span>`).join(' ')}</p>`:'')+`<p class="rd-k">Lettura</p><p class="rd-v">${w} ${plural(w,'parola','parole')} · ${Math.max(1,Math.round(w/200))} min</p>`;
+    $('#dm-toc').innerHTML=hs.length>1?`<p class="rd-k">In questa pagina</p>${hs.map((h,i)=>`<button type="button" class="rd-t rd-${h.tagName.toLowerCase()}" data-h="${i}">${esc(h.textContent)}</button>`).join('')}`:'';
+    $('#dm-toc').onclick=e=>{const b=e.target.closest('[data-h]');if(b&&hs[+b.dataset.h])hs[+b.dataset.h].scrollIntoView({behavior:'smooth',block:'start'});};}
   $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!((d.cat===DEV_CAT||d.cat===MAN_CAT)&&$('#dm-body').hidden)));
   if(!isNew&&(d.cat===DEV_CAT||d.cat===MAN_CAT))DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
   function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();if(isNew)lsSet('capri-dy-cat',b.cat||'');put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
@@ -3863,8 +3871,26 @@ function renderCal(){
     ${rows.length?`<div class="rows">${rows.join('')}</div>`:'<p class="mini">Niente in questo giorno.</p>'}
     ${sd>=t?`<button class="btn sm pri" style="margin-top:12px;width:100%" data-ca="${A(()=>eventModal(null,sd))}">${ico('cal')}Appuntamento in questo giorno</button>`:''}
     ${sd>=t?`<button class="btn sm ghost" style="margin-top:8px;width:100%" data-ca="${A(()=>{ticketModal(null);setTimeout(()=>{const i=$('#tf [name=due]');if(i)i.value=sd;},30);})}">${ico('plus')}Ticket con scadenza in questo giorno</button>`:''}`;
+  calAgenda(A,t);
   renderCalSync();
 }
+/* agenda (18 dic): i prossimi 14 giorni (ticket, appuntamenti, ricorrenze; niente Diary/Note) e, sul telefono, la striscia di 3 settimane da lunedì */
+function calAgenda(A,t){
+  const end=new Date(t+'T12:00');end.setDate(end.getDate()+13);const to=isoDay(end),ev=calEvents(t,to),dd=Object.keys(ev).sort();
+  const when=d=>{const n=daysTo(d);return n===0?'oggi':n===1?'domani':`tra ${n} giorni`;};
+  const ag=$('#c-agenda');
+  if(ag)ag.innerHTML=`<h2>${ico('cal')}Prossimi giorni</h2>`+(dd.length?`<div class="ag-l">${dd.map(d=>`<button class="ag-d${d===t?' today':''}" type="button" data-ca="${A(()=>calPick(d))}">${esc(DAYF.format(new Date(d+'T12:00')))}<small>${when(d)}</small></button>
+    <div class="rows">${ev[d].map(x=>`<button class="rowi${x.k==='t'?' al-tk':''}${x.ghost?' ghost':''}" data-ca="${A(x.a)}" style="--c:${x.k==='t'?x.c:cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`).join('')}</div>`).join('')}</div>`
+    :'<p class="mini">Niente nei prossimi 14 giorni.</p>');
+  const wk=$('#c-week');if(!wk)return;
+  const st=new Date(t+'T12:00');st.setDate(st.getDate()-((st.getDay()+6)%7));
+  const days=Array.from({length:21},(_,i)=>{const d=new Date(st);d.setDate(st.getDate()+i);return isoDay(d);}),wev=calEvents(days[0],days[20]);
+  wk.innerHTML=days.map((d,i)=>{const e=wev[d]||[],dt=new Date(d+'T12:00');return `<button type="button" role="listitem" class="${i&&i%7===0?'wk1':''}${d===t?' today':''}${d===S.calSel?' sel':''}${d<t?' past':''}" data-ca="${A(()=>calPick(d))}" aria-label="${esc(DAYF.format(dt))}${e.length?`, ${e.length} ${plural(e.length,'evento','eventi')}`:''}"><i>${DAYS[(dt.getDay()+6)%7]}</i><b>${dt.getDate()}</b><span class="cdots">${e.slice(0,3).map(x=>`<i class="${x.late?'late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}"></i>`).join('')}</span></button>`;}).join('');
+  const sel=wk.querySelector('.sel');if(sel&&!wk.dataset.done){wk.dataset.done=1;requestAnimationFrame(()=>{wk.scrollLeft=Math.max(0,sel.offsetLeft-wk.offsetLeft-60);});}
+}
+function calPick(d){S.calSel=d;if(d.slice(0,7)!==S.calMonth)S.calMonth=d.slice(0,7);renderCal();
+  if(matchMedia('(max-width:1000px)').matches)$('#c-day').scrollIntoView({behavior:'smooth',block:'nearest'});}
+$('#c-mtog').onclick=()=>{const w=$('#v-calendario .cal-wrap'),on=!w.classList.contains('mopen');w.classList.toggle('mopen',on);const b=$('#c-mtog');b.setAttribute('aria-expanded',String(on));b.textContent=on?'Chiudi il mese':'Mese intero';};
 function calFeedUrl(){const f=CACHE.calfeed&&CACHE.calfeed.get('main');const C=getCfg()||{};return f&&f.token?(LOCAL?`${location.origin}/cal/${f.token}.ics`:C.url?`${C.url}/storage/v1/object/public/calendario/${f.token}.ics`:''):'';}
 function renderCalSync(){
   const el=$('#c-sync');if(!el)return;const url=calFeedUrl(),st=CACHE.calstate&&CACHE.calstate.get('main');

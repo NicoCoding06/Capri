@@ -255,6 +255,22 @@ textarea{resize:vertical;line-height:1.5}
 .alert .t{flex:1}
 .alert .s{font-size:13px;color:var(--mut);white-space:nowrap}
 .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+/* Oggi a cruscotto (18 dic): 3 colonne da 1000 px, 2 da 700; ticket e appuntamenti larghi, schede piccole impilate a destra */
+.o-mini,.o-main{display:contents}
+#o-dash .o-main>.card,#o-dash .o-mini>.card{min-width:0}
+@media (min-width:700px){
+  #o-dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense}
+  #o-dash [data-ok^="ticket:"],#o-dash [data-ok^="star:"]{grid-column:1/-1}
+}
+@media (min-width:1000px){
+  #o-dash{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  #o-dash>.o-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;align-items:start;grid-column:1}
+  #o-dash>.o-mini{display:grid;gap:16px;align-content:start;grid-column:2}
+  #o-dash>.o-mini:empty{display:none}
+  #o-dash>.o-mini:empty+.o-main{grid-column:1/-1}
+  #v-oggi .alerts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-oggi .alerts>:only-child{grid-column:1/-1}
+}
 .card{--c:var(--acc);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,var(--p1)),var(--p1) 130px);border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));border-radius:4px;padding:18px}
 .card h2{display:flex;align-items:center;margin:0 0 14px;font-size:18px;letter-spacing:-.01em}
 .card h2 a,.card h2 button{margin-left:auto;font:inherit;font-size:13px;color:var(--mut);text-decoration:none;font-weight:700;background:none;border:0;cursor:pointer;padding:6px}
@@ -452,6 +468,25 @@ html{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
 .md pre code{background:none;border:0;padding:0;font-size:12.5px;color:var(--cpg)}
 .md a{color:var(--dy)}
 .dy-prev{min-height:200px;padding:14px;border-radius:4px;border:1px solid var(--line);background:var(--p1)}
+/* lettura del Diary/manuali (18 dic): colonna di ~70 caratteri; su PC margini con data/quaderno/tag e indice dei titoli */
+.rd-wrap{display:grid;grid-template-columns:minmax(0,1fr)}
+.rd-l,.rd-toc{display:none}
+.dm-pv #dm-prev{font-size:15.5px;line-height:1.62;max-width:calc(70ch + 56px);width:100%;justify-self:center}
+.rd-k{margin:0 0 3px;font:700 10.5px/1.2 var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.rd-v{margin:0 0 14px;font:italic 500 14px/1.35 var(--serif);color:var(--ink2)}
+.rd-q{border-left:3px solid var(--c);padding-left:7px}
+.rd-tags span{display:inline-block;margin:0 4px 2px 0;font-style:normal;font-size:12.5px;color:var(--mut)}
+.rd-t{display:block;width:100%;text-align:left;background:none;border:0;border-left:1.5px solid var(--line2);padding:5px 0 5px 10px;color:var(--ink2);font:500 13.5px/1.3 var(--serif);cursor:pointer}
+.rd-t:hover{border-left-color:var(--ink);color:var(--ink)}
+.rd-t.rd-h5,.rd-t.rd-h3{padding-left:22px;font-size:12.5px;color:var(--mut)}
+@media(min-width:1100px) and (pointer:fine),(min-width:1200px){
+  .dlg.wide.dm-pv{width:min(1180px,100%)}
+  .dm-pv .rd-wrap{grid-template-columns:150px minmax(0,calc(70ch + 56px)) 200px;gap:28px;justify-content:center;align-items:start;font-size:15.5px}
+  .dm-pv .rd-l,.dm-pv .rd-toc{display:block;position:sticky;top:12px;min-width:0;font-size:16px}
+  .dm-pv .rd-toc{max-height:calc(100vh - 140px);overflow:auto}
+}
+/* note a schermo intero: la stessa misura di lettura */
+.ov .dlg.wide.full{--gut:max(18px,calc((100% - 46em)/2))}
 .dy-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tag{font:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dy) 40%,var(--line));background:transparent;color:var(--dy);cursor:pointer}
 .tag.on{background:var(--dy);color:var(--on)}
@@ -580,6 +615,35 @@ body[data-v=libri]{--acc:var(--cpy)}
 .cal-nav .btn{min-width:48px;font-size:18px}
 .cal-nav #c-today{font-size:15px}
 .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+/* Calendario + agenda (18 dic): su PC mese a sinistra e prossimi 14 giorni a destra; sul telefono striscia della settimana, giorno scelto e agenda, mese apribile */
+.c-wk{display:none}
+.c-ag .ag-d{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 4px;padding:0;background:none;border:0;color:var(--ink2);font:italic 600 14px/1.3 var(--serif);text-transform:capitalize;cursor:pointer;text-align:left}
+.c-ag .ag-d:first-of-type{margin-top:0}
+.c-ag .ag-d small{font:600 11px/1 var(--sans,inherit);font-style:normal;color:var(--dim);text-transform:none;letter-spacing:.04em}
+.c-ag .ag-d.today{color:var(--pyt)}
+.c-ag .rowi.ghost{opacity:.65}
+.c-ag .rows .rowi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:center}
+.c-ag .rows .rowi .s{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.c-ag .rows .rowi .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:1001px){.c-ag .ag-l{max-height:calc(100vh - 260px);overflow:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:8px}}
+@media(max-width:699px){
+  .c-wk{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .c-week{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px}
+  .c-week::-webkit-scrollbar{display:none}
+  .c-week>button{flex:0 0 calc((100% - 36px)/7);min-width:44px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 7px;border:1.5px solid var(--line);border-radius:4px;background:var(--p1);color:var(--ink);font:inherit;cursor:pointer}
+  .c-week>button i{font-size:10.5px;font-style:normal;font-weight:700;color:var(--dim);letter-spacing:.06em}
+  .c-week>button b{font:700 17px/1.1 var(--serif)}
+  .c-week>button .cdots{display:flex;gap:2px;min-height:6px}
+  .c-week>button .cdots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+  .c-week>button .cdots i.late{background:var(--u4)}
+  .c-week>button.wk1{margin-left:6px}
+  .c-week>button.today b{color:var(--pyt)}
+  .c-week>button.sel{border-color:var(--ink);background:color-mix(in srgb,var(--py) 26%,var(--p1))}
+  .c-week>button.past{opacity:.55}
+  #c-mtog{align-self:flex-end}
+  .cal-wrap:not(.mopen) .cal-main{display:none}
+  .cal-side #c-day{order:-1}
+}
 @media(max-width:1000px){
   .cal-wrap{grid-template-columns:minmax(0,1fr)}
 }
@@ -1460,13 +1524,13 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 /* entrata delle sezioni: gli elementi arrivano in cascata (solo all'apertura, non a ogni aggiornamento) */
 .view.enter .hero{animation:rise2 .45s var(--ease) both}
 /* 16 dic: solo i primi 8 elementi entrano in cascata (sono quelli sullo schermo): animarne centinaia fuori vista costava 100 ms e più */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(-n+8),.view.enter .hm-grid>*{animation:rise2 .42s var(--ease) both}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(1){animation-delay:.04s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(2){animation-delay:.08s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(3){animation-delay:.12s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(4){animation-delay:.16s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(5){animation-delay:.2s}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*,.alerts>*):nth-child(n+6){animation-delay:.24s}
 .view.enter .hm-grid>:nth-child(2){animation-delay:.03s}.view.enter .hm-grid>:nth-child(3){animation-delay:.06s}.view.enter .hm-grid>:nth-child(4){animation-delay:.09s}.view.enter .hm-grid>:nth-child(5){animation-delay:.12s}.view.enter .hm-grid>:nth-child(6){animation-delay:.15s}.view.enter .hm-grid>:nth-child(7){animation-delay:.18s}.view.enter .hm-grid>:nth-child(8){animation-delay:.21s}
 .view:not([hidden]){animation:vin .32s var(--ease)}
 /* finestre: entrata morbida; sul telefono diventano pannelli dal basso */
@@ -1689,11 +1753,11 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 .view.enter>*{animation-duration:.28s!important;animation-timing-function:cubic-bezier(.2,.8,.2,1)!important}
 .view.enter .hero{animation-duration:.3s!important}
 /* elenchi: comparsa a cascata breve (max 6 elementi ritardati, poi tutti insieme) */
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
-.view.enter :is(#o-dash>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-list>.mr,.mu-grid>*){animation-duration:.26s!important}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(2){animation-delay:25ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(3){animation-delay:50ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(4){animation-delay:75ms}
+.view.enter :is(#o-dash>.card,#o-dash>div>.card,#t-grid>.tk,#n-grid>.nt,#dy-list>*,#q-list>*,.mu-grid>*):nth-child(n+5){animation-delay:100ms}
 /* barra in basso: l'icona della sezione attiva «salta» appena, così si vede subito dove sei */
 .nav [data-nav].on svg{animation:navPop .32s cubic-bezier(.3,1.6,.5,1)}
 @keyframes navPop{0%{transform:scale(.8)}100%{transform:scale(1)}}
@@ -4273,9 +4337,10 @@ html.lite .spl-p>.dlg.in-pane{animation:none}
         <div class="right"><div class="cal-nav"><button class="btn ghost" id="c-prev" aria-label="Mese precedente" type="button">‹</button><button class="btn ghost" id="c-today" type="button">Oggi</button><button class="btn ghost" id="c-next" aria-label="Mese successivo" type="button">›</button></div></div></div>
     </div>
     <div class="cal-wrap">
+      <div class="c-wk"><div class="c-week" id="c-week" role="list" aria-label="Le prossime settimane"></div><button class="btn sm ghost" id="c-mtog" type="button" aria-expanded="false">Mese intero</button></div>
       <div class="cal-main"><h2 class="cal-title" id="c-title"></h2><div class="cal" id="c-grid"></div>
         <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:color-mix(in oklab,#3b82c4 58%,var(--gry))">Appuntamenti</span></div></div>
-      <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
+      <aside class="cal-side"><div class="card c-ag" style="--c:var(--cl)" id="c-agenda"></div><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
   </section>
 </main>
