@@ -7,6 +7,9 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?String(u):'#';
 const ico=(n,cls='')=>`<svg${cls?` class="${cls}"`:''}><use href="#i-${n}"/></svg>`;
+/* timbri a inchiostro (grafica 18 dic): cornice a matita i-timbro, testo in HTML; storto di qualche grado, sempre uguale per lo stesso testo */
+const TBF=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'}),TBD=new Intl.DateTimeFormat('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'});
+function timbro(t,d,k){let h=7;for(const c of String(t)+d+(k||''))h=(h*31+c.charCodeAt(0))%9973;return`<span class="timbro${k?' tb-'+k:''}" aria-hidden="true" style="--sr:${h%15-9}deg"><svg preserveAspectRatio="none" viewBox="0 0 48 24"><use href="#i-timbro"/></svg><b>${t}</b>${d?`<small>${d}</small>`:''}</span>`;}
 const EUR=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
 const eur=n=>typeof n==='number'&&isFinite(n)?EUR.format(n):'—';
 const DFMT=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric'});
@@ -306,7 +309,7 @@ function catManager(key){
 function daysTo(due){if(!due)return null;const d=new Date(due+'T00:00:00');const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5);}
 function relDays(n){return n===0?'oggi':n===1?'domani':n>1?`tra ${n} giorni`:n===-1?'scaduto ieri':`scaduto da ${-n} giorni`;}
 function countdown(t){
-  if(t.status==='fatto')return`<div class="cd ok"><b>✓</b><small>fatto</small></div>`;
+  if(t.status==='fatto')return timbro('fatto',t.doneAt?TBF.format(new Date(+t.doneAt)):'','tk');
   const n=daysTo(t.due);if(n===null)return'';
   if(n<0)return`<div class="cd late"><b>${-n}g</b><small>scaduto</small></div>`;
   if(n===0)return`<div class="cd late"><b>Oggi</b><small>scadenza</small></div>`;
@@ -809,7 +812,7 @@ function nShelf(){const sh=$('#n-shelf');if(!sh)return;const F=S.nf.fald,cats=qC
 function qCover(n){if(qFoto(n))return 'f';let h=7;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%1000003;return 'abcd'[h%4];}
 function qPage(x,c,noCat){const d=new Date(String(x.date||'')+'T12:00'),ok=!isNaN(d),ex=String(x.body||'').replace(/[#>*`=|_~\[\]]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180),tg=dTags(x);
   const meta=[x.pin?'● fissata':'',x.cat&&!noCat?esc(x.cat):'',tg.map(t=>`<span data-tag="${esc(t)}">#${esc(t)}</span>`).join(' ')].filter(Boolean).join(' · ');
-  return`<button type="button" class="q-item pagina" data-dyid="${esc(x.id)}" data-did="${esc(x.id)}" data-id="d:${esc(x.id)}"${c?` style="--c:${cc(c)}"`:''}><span class="q-date">${ok?`<b>${d.getDate()}</b>${esc(d.toLocaleDateString('it-IT',{month:'short'}))}<i>${d.getFullYear()}</i>`:''}</span><span class="q-tx"><b>${esc(x.title||'Appunto')}</b>${ex?`<span>${esc(ex)}</span>`:''}${meta?`<small>${meta}</small>`:''}</span></button>`;}
+  return`<button type="button" class="q-item pagina" data-dyid="${esc(x.id)}" data-did="${esc(x.id)}" data-id="d:${esc(x.id)}"${c?` style="--c:${cc(c)}"`:''}><span class="q-date">${ok?`<b>${d.getDate()}</b>${esc(d.toLocaleDateString('it-IT',{month:'short'}))}<i>${d.getFullYear()}</i>`:''}${ok&&x.date<isoDay(new Date())?timbro(TBD.format(d).replace(/\//g,'.'),'','dy'):''}</span><span class="q-tx"><b>${esc(x.title||'Appunto')}</b>${ex?`<span>${esc(ex)}</span>`:''}${meta?`<small>${meta}</small>`:''}</span></button>`;}
 /* sfoglia (grafica 17 dic): al cambio di quaderno o di mese il contenuto nuovo entra con un piccolo scivolamento; solo una classe a tempo, il CSS fa il resto */
 function swAnim(el,dir){if(!el)return;el.style.setProperty('--swx',dir||0);el.classList.remove('sw-in');void el.offsetWidth;el.classList.add('sw-in');clearTimeout(el._sw);el._sw=setTimeout(()=>el.classList.remove('sw-in'),650);}
 $('#n-shelf').addEventListener('click',e=>{const b=e.target.closest('[data-fald]');if(!b)return;const was=S.nf.fald;S.nf.fald=b.dataset.fald;if(S.nf.f==='leggi')S.nf.f='tutte';renderQuaderni();if(was!==S.nf.fald){swAnim($('#q-head'));swAnim($('#q-list'));}});
@@ -1457,7 +1460,7 @@ function renderLibri(){
   const gpKeep=(()=>{const f=box.querySelector('.gp-f');return f?[f.dataset.lb,f.classList.contains('lb-ct')]:null;})();
   box.innerHTML=`${reading.length?`<h2 class="lb-h">Continua a leggere</h2><div class="lb-cont">${reading.map(({b,p})=>`<button class="lb-ct" data-lb="${b.id}" type="button">${lbCover(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'')}</small><span class="lb-bar"><i style="width:${pc(p)}%"></i></span><em>${pc(p)}% · ${relTime(p.at)}</em></div></button>`).join('')}</div>`:''}
     ${L.length?`<div class="lb-tools fbar"><label class="srch"><svg><use href="#i-search"/></svg><input id="lb-q" type="search" placeholder="Cerca titolo o autore" value="${esc(LB.q)}" aria-label="Cerca libri"></label><span class="mini fb-n">${F.length} ${plural(F.length,'libro','libri')}</span></div>
-    <div class="lb-grid">${F.map(b=>{const p=lbProg(b.id),v=pc(p);return `<button class="lb-b" data-lb="${b.id}" type="button" title="${esc(b.title)}">${lbCover(b)}${p&&p.fin?'<span class="lb-ok">✓ letto</span>':v?`<span class="lb-bar abs"><i style="width:${v}%"></i></span>`:''}<b>${esc(b.title)}</b><small>${esc(b.author||b.ext.toUpperCase())}</small></button>`;}).join('')}</div>`
+    <div class="lb-grid">${F.map(b=>{const p=lbProg(b.id),v=pc(p);return `<button class="lb-b" data-lb="${b.id}" type="button" title="${esc(b.title)}">${lbCover(b)}${p&&p.fin?timbro('letto','','lb'):v?`<span class="lb-bar abs"><i style="width:${v}%"></i></span>`:''}<b>${esc(b.title)}</b><small>${esc(b.author||b.ext.toUpperCase())}</small></button>`;}).join('')}</div>`
     :LB.err?`<div class="empty lb-empty">${emptyBot('search')}<h3>Non riesco a leggere la cartella dei libri</h3><p><button class="btn" id="lb-retry" type="button">Riprova</button></p></div>`:`<div class="empty lb-empty">${emptyBot()}<h3>Nessun libro, per ora</h3><p>Copia i libri nella cartella <b>${esc(LB.dir||'Libri')}</b> del tablet, oppure tocca «Aggiungi libri» e scegli i file da questo dispositivo.</p><p class="mini">Formati: EPUB (il migliore), TXT e PDF.</p></div>`}`;
   if(gpKeep){const f=box.querySelector(`${gpKeep[1]?'.lb-ct':'.lb-b'}[data-lb="${gpKeep[0]}"]`);if(f)f.classList.add('gp-f');}
   const rt=$('#lb-retry');if(rt)rt.onclick=()=>{LB.err='';LB.list=null;lbLoad(true);};
