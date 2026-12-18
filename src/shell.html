@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Capri">
 <meta name="robots" content="noindex">
 <title>Capri</title>
-<script>try{var t=localStorage.getItem('capri-tema');if(t==='l'||t==='d')document.documentElement.dataset.th=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem('capri-tema');if(t==='l'||t==='d')document.documentElement.dataset.th=t;if(localStorage.getItem('capri-sb')==='mini')document.documentElement.classList.add('sb-mini')}catch(e){}</script>
 <!-- 16 dic, avvio: sul tablet (capri-pre, messo da start) chiedo subito i dati, mentre la pagina ancora arriva; loadAll li usa se sono freschi -->
 <script>try{if(localStorage.getItem('capri-pre')==='1')window.CAPRI_PRE={at:Date.now(),p:fetch('api/docs?from=0&to=999',{headers:{'X-Capri':'1'},credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}}catch(e){}</script>
 <!-- 16 dic, avvio: i tre script in fondo alla pagina Chrome li scaricava uno dopo l'altro (priorità bassa, uno alla volta);
@@ -3943,6 +3943,68 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
 .mom-r>span{flex:1;min-width:0;display:flex;flex-direction:column}.mom-r small{color:var(--mut);font-size:12px}
 .mom-r input[type=time]{width:auto;flex:none}
 @media(max-width:520px){.mom-r{flex-wrap:wrap}.mom-r>span{flex-basis:calc(100% - 40px)}.mom-r input[type=time]{margin-left:34px}}
+
+/* ================= 18 dic: cornice da PC ================= */
+/* 1) barra laterale a sinistra (PC e tablet in orizzontale, da 1100 px): logo, «+», sezioni con le tinte, ricerca e menu; si comprime a sole icone (html.sb-mini, scelta ricordata in capri-sb) */
+.sb-tog{display:none}
+@media (min-width:1100px) and (min-height:501px){
+  :root{--sbw:224px}
+  html.sb-mini{--sbw:74px}
+  body{padding-left:var(--sbw)}
+  body .top{position:fixed;top:0;left:0;bottom:0;width:var(--sbw);z-index:25;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr);align-content:stretch;gap:8px;padding:calc(18px + var(--sat)) 12px 14px;border-bottom:0!important;border-right:2px solid var(--ink);background:var(--bg)!important;box-shadow:none!important;overflow:hidden;transition:none;align-items:stretch}
+  body .top::after,body .top .brand::after{display:none}
+  body .top .brand{grid-column:1/-1;grid-row:1;padding:0 6px 6px;white-space:nowrap}
+  body .top .tright{display:contents}
+  body .top #add-btn{grid-column:1/-1;grid-row:2;width:auto;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--py);color:var(--py-on,#1d1c1a);border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:15px;margin:2px 0 6px}
+  body .top #add-btn::after{content:"Aggiungi"}
+  body .top .nav{grid-column:1/-1;grid-row:3;align-self:stretch;position:static;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding:4px 0;margin:0;background:none!important;border:0!important;border-radius:0;box-shadow:none!important;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:none;width:auto}
+  body .top .nav a,body .top .nav a.nav-desk{display:flex;flex:none;flex-direction:row;justify-content:flex-start;gap:12px;height:auto;max-height:none;min-height:44px;padding:8px 10px 8px 9px;border-radius:4px;border-left:3px solid transparent;font-size:15.5px;letter-spacing:0;color:var(--mut);background:transparent}
+  body .top .nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body .top .nav a svg{width:21px;height:21px;flex:none;color:var(--sc)!important}
+  body .top .nav a:hover{color:var(--ink);background:color-mix(in oklab,var(--sc) 10%,transparent)}
+  body .top .nav a.on,body .top .nav a.on:hover,body[data-v=home] .top .nav a[data-nav=home]{color:var(--ink)!important;background:color-mix(in oklab,var(--sc) 24%,var(--p1))!important;border-left-color:var(--sc)}
+  body .top .nav a.on::after{display:none}
+  .nav a[data-nav=home]{--sc:var(--pyt)}.nav a[data-nav=oggi]{--sc:var(--hs-oggi)}.nav a[data-nav=ticket]{--sc:var(--hs-ticket)}.nav a[data-nav=quaderni]{--sc:var(--hs-quaderni)}
+  .nav a[data-nav=libri]{--sc:var(--hs-libri)}.nav a[data-nav=musica]{--sc:var(--hs-musica)}.nav a[data-nav=fitness]{--sc:var(--hs-fitness)}.nav a[data-nav=calendario]{--sc:var(--hs-calendario)}
+  body .top #sync{grid-column:1/-1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:4px 6px 0}
+  body .top :is(#find-btn,#menu-btn,#sb-tog){justify-self:center;align-self:center}
+  body .top .brand{align-self:center}
+  body .top #sync{align-self:center}
+  body .top .sb-tog{display:grid}
+  .sb-tog svg{transform:rotate(90deg)}
+  html.sb-mini body .top{grid-template-columns:minmax(0,1fr);padding-left:8px;padding-right:8px}
+  html.sb-mini body .top .brand{font-size:0;justify-content:center;padding:0 0 6px}
+  html.sb-mini body .top #add-btn::after,html.sb-mini body .top .nav a span,html.sb-mini body .top #sync{display:none}
+  html.sb-mini body .top .nav a{justify-content:center;padding:8px 0;gap:0}
+  html.sb-mini .sb-tog svg{transform:rotate(-90deg)}
+  .toasts{bottom:calc(16px + var(--sab))}
+  body.has-mp .toasts{bottom:96px}
+}
+/* 2) lettore sempre in vista: su PC striscia in basso a tutta larghezza, comandi sopra la barra di avanzamento */
+@media (min-width:1100px) and (min-height:501px){
+  body #mp{left:var(--sbw);right:0;bottom:0;border-radius:0!important;border:0!important;border-top:2px solid var(--ink)!important;box-shadow:none!important;padding:8px 22px calc(8px + var(--sab));grid-template-columns:minmax(220px,1fr) minmax(340px,1.7fr) minmax(220px,1fr);grid-template-areas:"now ctl side" "now seek side";row-gap:2px;column-gap:24px}
+  #mp .mp-now{grid-area:now}
+  #mp .mp-ctl{grid-area:ctl;justify-content:center}
+  #mp .mp-seek{grid-area:seek}
+  #mp .mp-side{grid-area:side}
+  #mp .mp-cv{width:52px;height:52px;border:1.5px solid var(--ink)}
+  body.has-mp main{padding-bottom:120px}
+}
+/* 3) intestazioni compatte: scorrendo oltre il riquadro grande resta in alto una striscia con titolo e azioni (classe a soglia .hmin, messa da app.js;
+   --hgap tiene lo stesso spazio nella pagina, così niente salti) */
+@keyframes hminIn{from{opacity:0;transform:translateY(-10px)}}
+@media (min-width:700px){
+  .view>.hero.hmin{position:sticky;top:var(--hth,0px);z-index:15;margin-bottom:calc(16px + var(--hgap,0px));padding:8px 16px!important;background:var(--city) left bottom/auto 30px repeat-x,var(--p1)!important;animation:hminIn .22s var(--ease,ease-out) both!important}
+  .view>.hero.hmin>:not(.hero-top){display:none!important}
+  .hero.hmin .hero-top{margin:0!important;display:flex;align-items:center;flex-wrap:nowrap;gap:14px}
+  .hero.hmin .hero-top>div:first-child{min-width:0;flex:0 1 auto}
+  .hero.hmin .hero-top>div:first-child>:not(h1){display:none!important}
+  .hero.hmin h1{font-size:25px!important;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero.hmin .right{margin-left:auto;width:auto;flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding:2px}
+  .hero.hmin .right::-webkit-scrollbar{display:none}
+  .hero.hmin .right .btn{flex:none;min-height:36px}
+}
+@media (prefers-reduced-motion:reduce){.view>.hero.hmin{animation:none!important}}
 </style>
 </head>
 <body data-v="oggi">
@@ -4083,7 +4145,7 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
     <a href="#fitness" data-nav="fitness"><svg><use href="#i-gym"/></svg><span>Fitness</span></a>
     <a href="#calendario" data-nav="calendario" class="nav-desk"><svg><use href="#i-cal"/></svg><span>Calendario</span></a>
   </nav>
-  <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="find-btn" aria-label="Cerca in tutto Capri"><svg><use href="#i-search"/></svg></button><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button></div>
+  <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="find-btn" aria-label="Cerca in tutto Capri"><svg><use href="#i-search"/></svg></button><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button><button class="ibtn sb-tog" id="sb-tog" type="button" aria-label="Comprimi la barra laterale" title="Comprimi o allarga la barra"><svg><use href="#i-down"/></svg></button></div>
 </header>
 <main>
   <div class="alert" id="errbar" hidden style="--c:var(--u4);cursor:default;margin-bottom:16px"><span class="dot"></span><span class="t"></span><button class="btn sm" id="errbar-retry" type="button">Riprova</button></div>

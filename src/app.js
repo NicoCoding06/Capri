@@ -4408,6 +4408,21 @@ const TOPH={skip:0};
     if(!mq.matches||y<80||!OV.hidden||performance.now()<TOPH.skip){if(y<80||!mq.matches)document.body.classList.remove('top-hide');acc=0;return;}
     acc=(d*acc>0?acc:0)+d;
     if(acc>28)document.body.classList.add('top-hide');else if(acc<-14)document.body.classList.remove('top-hide');});},{passive:true});}
+/* 18 dic: barra laterale da PC comprimibile (scelta ricordata) e intestazione compatta scorrendo (classe a soglia, una sola misura quando cambia) */
+const SBQ=matchMedia('(min-width:1100px) and (min-height:501px)');
+{const t=$('#sb-tog');const lab=()=>t.setAttribute('aria-label',document.documentElement.classList.contains('sb-mini')?'Allarga la barra laterale':'Comprimi la barra laterale');
+  if(t){lab();t.addEventListener('click',()=>{const on=document.documentElement.classList.toggle('sb-mini');lsSet('capri-sb',on?'mini':'');lab();});}}
+{let cur=null,tk=0;const mq=matchMedia('(min-width:700px)');
+  const off=()=>{if(cur){cur.classList.remove('hmin');cur.style.removeProperty('--hgap');cur.style.removeProperty('--hth');cur=null;}};
+  const tick=()=>{tk=0;const v=S.view&&document.getElementById('v-'+S.view),h=mq.matches&&v&&!v.hidden?v.querySelector(':scope>.hero'):null;
+    if(h!==cur&&cur)off();if(!h)return;const y=scrollY;
+    if(cur){if(y<cur._hy)off();return;}
+    const th=SBQ.matches?0:Math.max(0,($('.top')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom),r=h.getBoundingClientRect();
+    if(r.bottom>th+60||r.height<120)return;
+    const full=r.height;h.classList.add('hmin');h.style.setProperty('--hth',th+'px');const mini=h.offsetHeight;h.style.setProperty('--hgap',Math.max(0,full-mini)+'px');
+    h._hy=y+r.bottom-th-100;cur=h;};
+  addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(tick);},{passive:true});
+  addEventListener('resize',()=>off(),{passive:true});addEventListener('hashchange',()=>off());}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a||a.dataset.nav!==S.view||e.ctrlKey||e.metaKey)return;e.preventDefault();
   if(scrollY>8){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;}
   if(S.view==='musica'&&MU.sel){MU.sel=null;MU.limit=200;renderMusic();}});
