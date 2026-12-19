@@ -3467,7 +3467,7 @@ function mUI(){
     for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-cv','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=c==='#mpf-cv'?cvPanel(t):ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
     mBg(t.cv);
     document.title=`${t.t} · ${t.a} — Capri`;}
-  $('#mpf').classList.toggle('playing',playing);
+  $('#mpf').classList.toggle('playing',playing);$('#mpf').classList.toggle('energico',/rock|metal|punk|dance|elettr|electr|techno|house|hip|rap|drum|edm|trap|reggaeton|ska|funk|disco/i.test(muGenre(MU.queue[MU.qi]||'')));
   for(const b of ['#mp-play','#mpf-play']){icoUse($(b),playing?'i-mpause':'i-mplay');$(b).setAttribute('aria-label',playing?'Pausa':'Riproduci');}
   for(const b of ['#mp-like','#mpf-like'])$(b).classList.toggle('liked',L.has(id));
   for(const b of ['#mp-shuf','#mpf-shuf'])$(b).classList.toggle('on',MU.shuffle);
@@ -3569,9 +3569,9 @@ function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.sli
   $('#q-auto').onchange=e=>{try{localStorage.setItem('capri-mu-auto',e.target.checked?'on':'off');}catch(err){}};
   muCovers(el);
   function qRow(id,i,cur){const t=MU.by[id];if(!t)return'';return `<div class="mr${cur?' cur':''}" data-qi="${i}">${mcv(t.cv)}<span class="mt"><b>${esc(t.t)}</b><span>${esc(t.a)}</span></span>${cur?'':`<button class="mi" data-qrm="${i}" aria-label="Togli dalla coda">×</button><span class="q-grip" aria-label="Trascina per spostare" title="Trascina per spostare">≡</span>`}</div>`;}}
-function mOpen(){const f=$('#mpf');clearTimeout(f._ct);f.classList.remove('closing');f.hidden=false;mosDraw();document.body.style.overflow='hidden';mUI();mTime();}
+function mOpen(){const f=$('#mpf');clearTimeout(f._ct);f.classList.remove('closing');f.hidden=false;mosDraw();document.body.style.overflow='hidden';mUI();mTime();mNight(true);if(wlWant())wlReq();else wlUI();}
 /* il lettore grande scende con un'animazione breve (salvo modalità leggera / riduci movimento); se lo stavi trascinando parte da lì */
-function mClose(){const f=$('#mpf');document.body.style.overflow='';if(f.hidden||f.classList.contains('closing'))return;
+function mClose(){const f=$('#mpf');document.body.style.overflow='';if(f.hidden||f.classList.contains('closing'))return;wlRel();mNight(false);
   if(FX.lite||matchMedia('(prefers-reduced-motion: reduce)').matches){f.hidden=true;return;}
   f.classList.add('closing');clearTimeout(f._ct);f._ct=setTimeout(()=>{f.hidden=true;f.classList.remove('closing');const t=$('#mpf .mpf-in');t.style.transform='';t.style.opacity='';},240);}
 
@@ -3614,6 +3614,30 @@ $('#v-musica').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&
 if(LOCAL){for(const x of ['#mu-tab-dl']){const t=$(x);if(t)t.hidden=false;}}
 $('#mu-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(!b)return;MU.tab=b.dataset.mt;MU.sel=null;MU.limit=200;renderMusic();});
 let muQT;$('#mu-q').addEventListener('input',e=>{clearTimeout(muQT);muQT=setTimeout(()=>{MU.q=e.target.value;MU.sel=null;MU.limit=200;if(MU.tab==='playlist')MU.tab='brani';renderMusic();},140);});
+/* lettore grande sempre «notte» (19 dic): anche la barra del telefono si fa scura finché è aperto; chiudendo torna quella del tema */
+function mNight(on){if(on)document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content='#151514';});else temaApply();}
+/* occhietto (19 dic): Screen Wake Lock, lo schermo non va in standby finché il lettore grande è aperto. La scelta resta (capri-occhio)
+   e si riattiva da sola alla prossima apertura; se la pagina torna visibile la richiede di nuovo. Senza l'API lo dice, non finge. */
+const MWL={s:null,busy:false};
+const wlApi=()=>!!(navigator.wakeLock&&navigator.wakeLock.request);
+function wlWant(){try{return localStorage.getItem('capri-occhio')==='1';}catch(e){return false;}}
+function wlUI(){const b=$('#mpf-eye');if(!b)return;const on=!!(MWL.s&&!MWL.s.released);b.classList.toggle('on',on);b.classList.toggle('na',!wlApi());b.setAttribute('aria-pressed',on?'true':'false');
+  icoUse(b,on?'i-eye':'i-eye-off');b.title=!wlApi()?'Questo browser non lo permette':on?'Lo schermo resta acceso (tocca per spegnere)':'Tieni lo schermo acceso';}
+async function wlReq(){if(!wlApi()||$('#mpf').hidden||document.visibilityState!=='visible'){wlUI();return false;}if(MWL.s&&!MWL.s.released){wlUI();return true;}if(MWL.busy)return false;MWL.busy=true;
+  try{const s=await navigator.wakeLock.request('screen');MWL.s=s;s.addEventListener('release',()=>{if(MWL.s===s)MWL.s=null;wlUI();});
+    if($('#mpf').hidden||!wlWant())wlRel();}catch(e){MWL.s=null;}finally{MWL.busy=false;}wlUI();return !!MWL.s;}
+function wlRel(){const s=MWL.s;MWL.s=null;if(s&&!s.released)s.release().catch(()=>{});wlUI();}
+$('#mpf-eye').onclick=async()=>{if(!wlApi()){toast('Questo browser non lo permette','err');wlUI();return;}
+  const on=!wlWant();try{if(on)localStorage.setItem('capri-occhio','1');else localStorage.removeItem('capri-occhio');}catch(e){}
+  if(!on){wlRel();toast('Lo schermo torna a spegnersi da solo','ok');return;}
+  if(await wlReq())toast('Lo schermo resta acceso finché il lettore è aperto','ok');else toast('Per ora lo schermo non può restare acceso (batteria bassa?)','err');};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wlWant()&&!$('#mpf').hidden)wlReq();});
+/* barre dell'equalizzatore: create una volta, ognuna con altezze e tempi suoi (numeri fissi pseudo-casuali, niente Web Audio) */
+{const eq=$('#mpf-eq');if(eq){let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;const n=28,f=document.createDocumentFragment();
+  for(let i=0;i<n;i++){const b=document.createElement('i'),c=1-Math.abs(i-(n-1)/2)/n*.9,hi=Math.min(1,.45+R()*.6*c+.15);
+    b.style.setProperty('--h',(.18+R()*.3).toFixed(2));b.style.setProperty('--lo',(.08+R()*.14).toFixed(2));b.style.setProperty('--mi',(.25+R()*.5).toFixed(2));b.style.setProperty('--hi',hi.toFixed(2));
+    b.style.setProperty('--d',(.38+R()*.62).toFixed(2)+'s');b.style.setProperty('--dl',(-R()*1.6).toFixed(2)+'s');f.appendChild(b);}
+  eq.appendChild(f);}}
 $('#mp-play').onclick=$('#mpf-play').onclick=()=>mToggle();
 $('#mp-next').onclick=$('#mpf-next').onclick=()=>mNext();
 $('#mp-prev').onclick=$('#mpf-prev').onclick=()=>mPrev();
