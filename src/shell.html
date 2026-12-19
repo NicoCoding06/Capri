@@ -4077,7 +4077,7 @@ html.lite #boot .bo-moon,html.lite #boot .bo-name{animation:none}
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px){.spl-l>*{margin-top:12px}}
 .view.split .spl{display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,47%);gap:24px;align-items:start}
 .view.split .spl-l{display:block;min-width:0}
-.view.split .spl-p{display:block;position:sticky;top:calc(var(--toph,0px) + 12px);height:calc(100dvh - var(--toph,0px) - 24px);overflow-y:auto;overscroll-behavior:contain;
+.view.split .spl-p{display:block;position:sticky;top:calc(var(--toph,0px) + var(--hmh,0px) + 12px);height:calc(100dvh - var(--toph,0px) - var(--hmh,0px) - 24px);overflow-y:auto;overscroll-behavior:contain;
   background:var(--p1);border:2px solid var(--ink);border-radius:6px;scrollbar-width:thin}
 .view.split .tgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .view.split .q-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
@@ -4104,7 +4104,7 @@ html.lite .spl-p>.dlg.in-pane{animation:none}
 .fbar .srch input{min-height:42px;width:100%;max-width:none}
 .fbar .fb-n{margin-left:auto;padding:0 6px;font:italic 14px/1.2 var(--serif);color:var(--mut);white-space:nowrap}
 @media(min-width:700px){
-  .fbar{position:sticky;top:var(--toph,0px);z-index:9}
+  .fbar{position:sticky;top:calc(var(--toph,0px) + var(--hmh,0px));z-index:9} /* --hmh: altezza dell'intestazione compatta, se c'è */
   .fbar>.srch{order:-1}
   .fbar>.fb-sort{order:9;margin-left:auto}
   .view.split .fbar>select{flex:1 1 112px;min-width:0}
@@ -4163,7 +4163,7 @@ h1,h2,.mh h2{font-kerning:normal;font-feature-settings:"kern","liga","dlig";text
 /* 18 dic: nella colonna di lettura gli schemi larghi si rimpiccioliscono, tabelle e codice scorrono di lato */
 .dm-pv svg{max-width:100%;height:auto}.dm-pv :is(pre,table){max-width:100%;overflow-x:auto;display:block}
 /* 18 dic: con la striscia del lettore su PC il pannello di destra finisce sopra di lei */
-@media (min-width:1100px) and (min-height:501px){body.has-mp .view.split .spl-p{height:calc(100dvh - var(--toph,0px) - 24px - 88px)}}
+@media (min-width:1100px) and (min-height:501px){body.has-mp .view.split .spl-p{height:calc(100dvh - var(--toph,0px) - var(--hmh,0px) - 24px - 88px)}}
 </style>
 </head>
 <body data-v="oggi">
