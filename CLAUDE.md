@@ -65,7 +65,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
   iPhone in sottofondo: `AU.loop=true` sempre e la fine si riconosce dal salto a 0:00 (`mWrapCheck` → `mEnd`): non toglierlo.
   Album raggruppati (`muAlbums`/`alNorm`, «Singoli» a parte) e schede artista da MusicBrainz (`/api/artisti`, cache 90 gg in `music/artisti`). Pulizia libreria: correzioni solo come metadati `music/meta`, mai sui file.
-  Scena animata nel lettore grande (`mosDraw`, spegnibile: `capri-scena`).
+  Scena animata nel lettore grande (`mosDraw`, spegnibile: `capri-scena`). Lettore grande sempre notte (`#mpf.dk`, `mNight`), occhietto = Wake Lock (`#mpf-eye`, `capri-occhio`), equalizzatore finto solo CSS (niente Web Audio: rompe l'iPhone in sottofondo).
   Scaffali «Fatti per te» (mix giornalieri per genere/artista, Scoperte della settimana: `muForYou`) e filtro «Solo Mi piace».
   Finita la coda continua con brani simili (`mAutoMore`). Radio da artista o genere (`muRadioSeed`); ascolti per mese in `plays.pm`. Scarica in playlist (`dlPlSync`). Elenchi lunghi si allungano scorrendo (`moreRows`).
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
