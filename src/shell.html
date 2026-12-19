@@ -4207,6 +4207,14 @@ h1,h2,.mh h2{font-kerning:normal;font-feature-settings:"kern","liga","dlig";text
 @keyframes eqB{0%{transform:scaleY(var(--lo,.15))}40%{transform:scaleY(var(--mi,.55))}100%{transform:scaleY(var(--hi,1))}}
 html.lite .mpf-eq{transition:none}
 @media (max-height:700px){.mpf-eq{height:22px;margin-bottom:6px}}
+/* 19 dic: lettore grande più uniforme e scuro: sfondo unico, niente riquadro chiaro intorno al titolo, cornici tenui */
+#mpf.dk{background:#0d0d10!important}
+#mpf.dk .mpf-bg,#mpf.dk .mpf-sky,#mpf.dk #mpf-os,#mpf.dk #mpf-os [class*=sky],#mpf.dk #mpf-os [class*=cielo]{background:transparent!important}
+#mpf.dk #mpf-os{opacity:.55}
+#mpf.dk .mpf-info{background:transparent!important;border:0!important;box-shadow:none!important;padding-left:0;padding-right:0}
+#mpf.dk .mpf-cv{border-color:rgba(235,231,222,.22)!important;box-shadow:none!important}
+#mpf.dk .mpf-cv::before,#mpf.dk .mpf-cv::after{border-color:rgba(235,231,222,.14)!important;box-shadow:none!important}
+#mpf.dk .mpf-next{background:transparent!important}
 </style>
 </head>
 <body data-v="oggi">
