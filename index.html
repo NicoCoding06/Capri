@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-2IrH59ztUCmsczMLZ+2EC5x7Vj/E7lQyIipVRpkDyXw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-XhOcsm6qhad0HaDncW9sNeZ8H3e1PV7kN8iZjDVJp78='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -5985,7 +5985,7 @@ const WMO={0:['☀️','Sereno'],1:['🌤️','Quasi sereno'],2:['⛅','Parz. nu
 const wmo=(c,night)=>{const w=WMO[c]||['🌡️','—'];return night&&c<=1?['🌙',w[1]]:w;};
 const MT={data:null,at:0,busy:false,err:'',tried:0};
 async function meteoLoad(force){if(!LOCAL||!cfg().meteo||MT.busy)return;if(!force&&Date.now()-(MT.tried||0)<15*6e4)return;MT.busy=true;MT.tried=Date.now();
-  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;if(S.view==='oggi')renderOggi();skySet();}
+  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;renderOggi();skySet();}
 /* ---------- Cielo (16 dic sera): sfondo animato discreto dietro alle schede ----------
    Si sceglie dal meteo attuale (se la città è impostata e il dato ha meno di 3 ore), altrimenti dalla stagione:
    inverno neve, primavera petali, estate pulviscolo (di sera lucciole), autunno foglie; pioggia, nuvole, stelle di notte.
@@ -6094,7 +6094,7 @@ skySet();setTimeout(skyTick,4000);setInterval(skyTick,10*6e4);
 const TS={at:0,data:null,busy:false,err:''};
 async function tsLoad(){if(!LOCAL||TS.busy)return;TS.busy=true;
   try{const r=await fetch('api/stato/tablet',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);TS.data=await r.json();TS.err='';}
-  catch(e){TS.err='Il tablet non risponde';}TS.at=Date.now();TS.busy=false;if(S.view==='oggi')renderOggi();}
+  catch(e){TS.err='Il tablet non risponde';}TS.at=Date.now();TS.busy=false;renderOggi();} /* 19 dic: sempre: se Oggi è nascosta, renderOggi la segna «da rifare» (prima restava lo scheletro grigio) */
 function tabCard(card,A){if(!LOCAL)return '';const j=TS.data;
   if(!TS.busy&&(!TS.at||Date.now()-TS.at>5*6e4))setTimeout(tsLoad,0);
   if(!j)return card('#7f8c99','gear','Tablet',null,TS.err?`<p class="mini">${esc(TS.err)}</p>`:'<div class="skel" style="height:74px"></div>');

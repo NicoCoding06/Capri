@@ -1959,7 +1959,7 @@ const WMO={0:['☀️','Sereno'],1:['🌤️','Quasi sereno'],2:['⛅','Parz. nu
 const wmo=(c,night)=>{const w=WMO[c]||['🌡️','—'];return night&&c<=1?['🌙',w[1]]:w;};
 const MT={data:null,at:0,busy:false,err:'',tried:0};
 async function meteoLoad(force){if(!LOCAL||!cfg().meteo||MT.busy)return;if(!force&&Date.now()-(MT.tried||0)<15*6e4)return;MT.busy=true;MT.tried=Date.now();
-  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;if(S.view==='oggi')renderOggi();skySet();}
+  try{const j=await dlApi('GET','api/meteo'+(force?'?forza=1':''));MT.data=j.data;MT.at=Date.now();MT.err='';}catch(e){MT.err=errMsg(e);}MT.busy=false;renderOggi();skySet();}
 /* ---------- Cielo (16 dic sera): sfondo animato discreto dietro alle schede ----------
    Si sceglie dal meteo attuale (se la città è impostata e il dato ha meno di 3 ore), altrimenti dalla stagione:
    inverno neve, primavera petali, estate pulviscolo (di sera lucciole), autunno foglie; pioggia, nuvole, stelle di notte.
@@ -2068,7 +2068,7 @@ skySet();setTimeout(skyTick,4000);setInterval(skyTick,10*6e4);
 const TS={at:0,data:null,busy:false,err:''};
 async function tsLoad(){if(!LOCAL||TS.busy)return;TS.busy=true;
   try{const r=await fetch('api/stato/tablet',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);TS.data=await r.json();TS.err='';}
-  catch(e){TS.err='Il tablet non risponde';}TS.at=Date.now();TS.busy=false;if(S.view==='oggi')renderOggi();}
+  catch(e){TS.err='Il tablet non risponde';}TS.at=Date.now();TS.busy=false;renderOggi();} /* 19 dic: sempre: se Oggi è nascosta, renderOggi la segna «da rifare» (prima restava lo scheletro grigio) */
 function tabCard(card,A){if(!LOCAL)return '';const j=TS.data;
   if(!TS.busy&&(!TS.at||Date.now()-TS.at>5*6e4))setTimeout(tsLoad,0);
   if(!j)return card('#7f8c99','gear','Tablet',null,TS.err?`<p class="mini">${esc(TS.err)}</p>`:'<div class="skel" style="height:74px"></div>');
