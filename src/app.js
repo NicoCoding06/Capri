@@ -3394,14 +3394,21 @@ async function mLoad(play,pos){
   mPushRecent(id);mSession(t);mUI();mSave();
 }
 function mToggle(){if(MU.qi<0||!MU.queue.length){const ids=muFilter(MU.lib).map(t=>t.i);if(ids.length)mPlayList(ids,0,'Tutti i brani');return;}
-  if(REC.on){REC.n=Math.min(REC.n,2);recTry();return;} // in attesa della rete: il tocco su ▶ riprova subito
-  if(!AU.src||AU.error||(AU.paused&&Date.now()-(MU.loadedAt||0)>4*3600e3)){mLoad(true,AU.src&&!AU.error?AU.currentTime:(MU.lastPos||MU.restorePos||0));MU.restorePos=0;return;}
-  if(AU.paused){const p=AU.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')muTapToPlay();else mLoad(true,AU.currentTime);});}else AU.pause();}
+  /* 20 dic: il tocco su ▶ ripara davvero. Prima, in attesa della rete o con il brano «in riproduzione» ma muto (collegamento morto),
+     ▶ chiedeva solo al browser di continuare sulla stessa connessione e bisognava chiudere e riaprire l'app. Ora riapro il brano dal punto giusto. */
+  if(REC.on){const pos=REC.pos||MU.lastPos||0;recStop();mLoad(true,pos);mWatch();return;}
+  if(mStuck()){mLoad(true,MU.lastPos||AU.currentTime||0);mWatch();return;}
+  if(!AU.src||AU.error||(AU.paused&&(Date.now()-(MU.loadedAt||0)>4*3600e3||AU.readyState<2))){mLoad(true,AU.src&&!AU.error?AU.currentTime:(MU.lastPos||MU.restorePos||0));MU.restorePos=0;return;}
+  if(AU.paused){const p=AU.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError')muTapToPlay();else mLoad(true,AU.currentTime);});mWatch();}else AU.pause();}
+/* il brano avanza davvero? MU.progAt = ultima volta che il tempo è andato avanti */
+function mStuck(){return !!(MU.loadedId&&!AU.paused&&Date.now()-(MU.progAt||0)>5000&&Date.now()-(MU.loadedAt||0)>5000);}
+/* dopo un ▶ (o un salto di brano): se entro 8 s non suona niente, riapro il brano dallo stesso punto invece di restare muto */
+function mWatch(){clearTimeout(MU.wT);const id=MU.loadedId;MU.wT=setTimeout(()=>{if(MU.loadedId===id&&!REC.on&&mStuck()&&document.visibilityState==='visible')mLoad(true,MU.lastPos||0);},8000);}
 function mNext(auto){if(!MU.queue.length)return;
   if(auto&&MU.repeat==='one'){AU.currentTime=0;AU.play().catch(()=>{});return;}
   if(auto&&MU.bad&&MU.bad.size){let j=MU.qi+1;while(j<MU.queue.length&&MU.bad.has(MU.queue[j]))j++;if(j<MU.queue.length&&j>MU.qi+1){MU.qi=j-1;}}
   if(MU.qi<MU.queue.length-1)MU.qi++;else if(MU.repeat==='all'||!auto){MU.qi=0;MU.uqEnd=-1;}else if(muAutoOn()&&mAutoMore()){MU.qi++;toast('Fine della coda: continuo con brani simili','ok');}else{AU.pause();AU.currentTime=0;mUI();return;}
-  mLoad(true);}
+  mLoad(true);mWatch();}
 function mPrev(){if(AU.currentTime>3){AU.currentTime=0;return;}if(MU.qi>0)MU.qi--;else if(MU.repeat==='all')MU.qi=MU.queue.length-1;mLoad(true);}
 function mShuffle(){MU.shuffle=!MU.shuffle;const cur=MU.queue[MU.qi];
   if(MU.queue.length){const n=uqN(),uq=MU.queue.slice(MU.qi+1,MU.qi+1+n);
@@ -3480,7 +3487,7 @@ function mUI(){
   $$('#mu-body .mr').forEach(r=>{const ctx=MU.lists[r.dataset.ctx];const rid=ctx&&ctx[+r.dataset.mr];r.classList.toggle('cur',rid===id);});
 }
 /* sotto la barra: quale brano viene dopo (tocca per vedere la coda) */
-function mNextLine(){const b=$('#mpf-next');if(!b)return;const n=MU.queue.length;let j=MU.qi+1;
+function mNextLine(){const b=$('#mpf-upnext');if(!b)return;const n=MU.queue.length;let j=MU.qi+1;
   if(MU.repeat==='one')j=MU.qi;else if(j>=n)j=MU.repeat==='all'?0:-1;const t=j>=0?MU.by[MU.queue[j]]:null;
   if(!t||n<2&&MU.repeat!=='one'){b.hidden=true;return;}b.hidden=false;const k=t.i+'|'+MU.repeat;if(b._k===k)return;b._k=k;
   b.innerHTML=`<span>Dopo:</span><b>${esc(t.t)}</b><span>· ${esc(t.a)}</span>`;b.setAttribute('aria-label','Dopo: '+t.t+', '+t.a+'. Apri la coda');}
@@ -3529,7 +3536,8 @@ AU.addEventListener('loadedmetadata',()=>{const d=AU.duration;AU.loop=!(isFinite
    Prima: dopo ~30 s senza rete il browser dava errore, Capri riprovava UNA volta e poi saltava brani o si fermava a 0:00
    (bisognava ricaricare la pagina). Ora distinguo «manca la rete/il tablet» da «questo file non va»: nel primo caso aspetto
    la rete e riparto dallo stesso punto, senza saltare niente. */
-const tabletOk=()=>fetch('config.js',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok).catch(()=>false);
+const tabletOk=()=>LOCAL?fetch('api/session',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(8000)}).then(r=>r.status<500).catch(()=>false) /* 20 dic: config.js passava dal service worker, che senza rete rispondeva con la copia salvata («il tablet c'è») */
+  :fetch('config.js',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok).catch(()=>false);
 function recStop(){REC.on=false;clearTimeout(REC.t);REC.n=0;}
 function recStart(id,pos){if(!REC.on){const same=REC.id===id&&Date.now()-(REC.last||0)<60e3;REC.on=true;REC.id=id;REC.pos=pos;if(!same){REC.n=0;REC.toast=false;}MU.reach=false;muStatus();mUI();}
   if(!REC.toast){REC.toast=true;toast('Collegamento con il tablet perso: riprendo da solo appena torna','');}recLater();}
@@ -3540,8 +3548,9 @@ async function recTry(){if(!REC.on)return;REC.n++;
   if(!(await tabletOk())){recLater();return;}
   MU.reach=null;const pos=REC.pos;REC.on=false;REC.last=Date.now();clearTimeout(REC.t);mLoad(true,pos);}
 ['online','focus'].forEach(ev=>addEventListener(ev,()=>{if(REC.on){REC.n=Math.min(REC.n,2);recTry();}}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&REC.on){REC.n=Math.min(REC.n,2);recTry();}});
-AU.addEventListener('timeupdate',()=>{if(AU.currentTime>0&&MU.loadedId===MU.queue[MU.qi])MU.lastPos=AU.currentTime;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(REC.on){REC.n=Math.min(REC.n,2);recTry();}
+  else if(mStuck()){const id=MU.loadedId,pos=MU.lastPos||0;setTimeout(()=>{if(MU.loadedId===id&&mStuck())mLoad(true,pos);},1200);}}); /* 20 dic: riaprendo Capri la musica bloccata riparte da sola */
+AU.addEventListener('timeupdate',()=>{const c=AU.currentTime;if(c!==MU.progT){MU.progT=c;MU.progAt=Date.now();}if(c>0&&MU.loadedId===MU.queue[MU.qi])MU.lastPos=c;});
 AU.addEventListener('playing',()=>{if(REC.on)recStop();REC.toast=false;});
 /* buffering bloccato da più di 12 s (rete cambiata, collegamento «zombie»): non aspetto il timeout del browser (~30 s) */
 const stallKick=()=>{clearTimeout(MU.stT);if(AU.paused)return;MU.stT=setTimeout(async()=>{if(AU.paused||AU.readyState>=3||REC.on)return;
@@ -3754,7 +3763,7 @@ for(const r of ['#mp-range','#mpf-range']){const el=$(r);
     if(r==='#mpf-range'){const tp=$('#mpf-tip'),w=el.offsetWidth;tp.hidden=false;tp.textContent=fmtDur(d*el.value/1000);tp.style.left=Math.max(24,Math.min(w-24,9+(w-18)*el.value/1000))+'px';}});
   el.addEventListener('change',()=>{const d=AU.duration||0;if(d)AU.currentTime=d*el.value/1000;MU.seeking=false;mTime();$('#mpf-tip').hidden=true;});
   el.addEventListener('pointerup',()=>{setTimeout(()=>{$('#mpf-tip').hidden=true;},350);});}
-$('#mpf-next').onclick=()=>mPane('q');
+$('#mpf-upnext').onclick=()=>mPane('q'); /* 20 dic: la riga «Dopo:» aveva lo stesso id del tasto ⏭, che così restava senza comando */
 $('#mp-vol').value=Math.round(AU.volume*100);$('#mp-vol').style.setProperty('--p',AU.volume*100+'%');
 $('#mp-vol').addEventListener('input',e=>{AU.volume=e.target.value/100;e.target.style.setProperty('--p',e.target.value+'%');mSave();});
 document.addEventListener('keydown',e=>{if($('#mp').hidden||e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('.ov:not([hidden])'))return;

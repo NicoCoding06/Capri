@@ -1778,7 +1778,7 @@ button,a,[role=button],.tag,.chip,label,summary{touch-action:manipulation}
 [data-mr]{contain-intrinsic-size:auto 56px}
 /* su telefono e tablet le barre fisse non sfocano più ciò che scorre sotto (ogni fotogramma andava risfocato): sfondo quasi pieno */
 @media (hover:none){
-  .top{background:color-mix(in srgb,var(--p1) 96%,transparent)!important}
+  .top{background:color-mix(in srgb,var(--bg) 96%,transparent)!important} /* 20 dic: stesso colore della pagina (con --p1 sul telefono restava una fascia bianca in alto, anche sotto l'orologio) */
   .nav{background:color-mix(in srgb,var(--p1) 97%,transparent)!important}
 }
 @media (prefers-reduced-motion:reduce){
@@ -4475,7 +4475,7 @@ html.lite .mpf-eq{transition:none}
     </div>
     <div class="mpf-info"><div><b id="mpf-t"></b><span id="mpf-a"></span></div><button class="mp-b mp-trash" id="mpf-del" type="button" aria-label="Elimina questa canzone"><svg><use href="#i-trash"/></svg></button><button class="mp-b" id="mpf-like" type="button" aria-label="Mi piace"><svg><use href="#i-heart"/></svg></button></div>
     <div class="mpf-seek"><div class="mpf-eq" id="mpf-eq" aria-hidden="true"></div><output class="mpf-tip" id="mpf-tip" hidden></output><input type="range" id="mpf-range" min="0" max="1000" value="0" aria-label="Posizione"><div><span id="mpf-cur">0:00</span><span id="mpf-dur">0:00</span></div></div>
-    <button class="mpf-next" id="mpf-next" type="button" hidden></button>
+    <button class="mpf-next" id="mpf-upnext" type="button" hidden></button>
     <div class="mpf-ctl">
       <button class="mp-b" id="mpf-shuf" type="button" aria-label="Casuale"><svg><use href="#i-shuffle"/></svg></button>
       <button class="mp-b big" id="mpf-prev" type="button" aria-label="Precedente"><svg><use href="#i-mprev"/></svg></button>
