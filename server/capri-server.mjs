@@ -132,11 +132,16 @@ async function homeIpRefresh() {
   try { const r = await fetch('https://api6.ipify.org?format=json', { signal: AbortSignal.timeout(10000) }); const j = await r.json(); if (j && /:/.test(j.ip || '')) HOMEIP = { ...HOMEIP, v6: v6net(j.ip) }; }
   catch (e) { /* niente IPv6: va bene così */ }
 }
-const v6net = (ip) => String(ip).toLowerCase().split(':').slice(0, 4).join(':');
+// 21 dic: espande gli IPv6 abbreviati («::») prima di prendere il prefisso /64, così due reti diverse non si confondono
+const v6full = (ip) => { ip = String(ip).toLowerCase().replace(/^\[|\]$/g, '').split('%')[0]; const [a, b] = ip.includes('::') ? ip.split('::') : [ip, null]; const A = a ? a.split(':') : [], B = b ? b.split(':') : []; const fill = b === null ? [] : Array(Math.max(0, 8 - A.length - B.length)).fill('0'); return [...A, ...fill, ...B].map((g) => g.padStart(4, '0')); };
+const v6net = (ip) => v6full(ip).slice(0, 4).join(':');
+// 21 dic: l'indirizzo del visitatore è l'ULTIMO di X-Forwarded-For, quello scritto dal proxy più vicino (Tailscale).
+// I primi elementi li può scrivere chiunque: usarli permetteva di fingersi «da casa» o di aggirare il limite dei tentativi.
+const fwdIp = (req) => { const l = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean); return l.length ? l[l.length - 1] : ''; };
 function origin(req) {
   if (req.lan) return 'lan';
   if (req.headers['tailscale-user-login']) return 'tailnet';
-  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const xff = fwdIp(req);
   if (!xff) return req.headers['x-forwarded-host'] || req.headers['x-forwarded-proto'] ? 'internet' : 'locale'; // senza proxy = dal tablet stesso
   const ipx = xff.replace(/^::ffff:/, '');
   if ((HOMEIP.ip && ipx === HOMEIP.ip) || (HOMEIP.v6 && ipx.includes(':') && v6net(ipx) === HOMEIP.v6)) return 'casa';
@@ -169,6 +174,13 @@ function tooMany(ip) {
   const t = (tries.get(ip) || []).filter((x) => x > now() - 10 * 60e3);
   tries.set(ip, t); return t.length >= 8;
 }
+// 21 dic: oltre al limite per indirizzo, un limite complessivo per tutti i tentativi da internet (30 in 10 minuti)
+// Non blocca (altrimenti chiunque potrebbe chiudere fuori Nico): oltre 30 errori in 10 minuti ogni tentativo da internet aspetta 3 secondi.
+const NET = '*internet-pw';
+function netSlow(req) { if (origin(req) !== 'internet') return 0; const t = (tries.get(NET) || []).filter((x) => x > now() - 10 * 60e3); tries.set(NET, t); return t.length >= 30 ? 3000 : 0; }
+function netFail(req) { if (origin(req) === 'internet') (tries.get(NET) || tries.set(NET, []).get(NET)).push(now()); }
+// 5) pulizia dei contatori vecchi, così la mappa non cresce per sempre
+setInterval(() => { const lim = now() - 10 * 60e3; for (const [k, t] of tries) if (!t.some((x) => x > lim)) tries.delete(k); }, 10 * 60e3).unref();
 
 // ------------------------------------------------------------------ utilità HTTP
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
@@ -1517,7 +1529,7 @@ async function lanAddress() {
 const handler = async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
-  const ip = (!req.lan && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
+  const ip = (() => { const a = String((!req.lan && fwdIp(req)) || req.socket.remoteAddress || '').replace(/^::ffff:/, ''); return a.includes(':') ? 'v6:' + v6net(a) : a; })(); // IPv6: un attaccante ha un /64 intero, quindi si conta per /64
   try {
     if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
     if (p.startsWith('/musica-api/c/')) return coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
@@ -1557,12 +1569,13 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/login' && m === 'POST') {
     if (tooMany(ip)) return fail(res, 429, 'Troppi tentativi: riprova tra qualche minuto');
+    { const w = netSlow(req); if (w) await new Promise((r) => setTimeout(r, w)); }
     const b = await readJson(req);
     if (!DB.user || !DB.user.hash) return fail(res, 400, 'Password non ancora impostata: esegui capri-server con --password o --importa');
     const okMail = !b.email || !DB.user.email || String(b.email).trim().toLowerCase() === DB.user.email.toLowerCase();
     const from = origin(req);
     if (from === 'internet' && !tfa().on) return fail(res, 403, 'Da internet si entra solo con la verifica in due passaggi. Attivala una volta da casa o con Tailscale: menu ⋯ → Sicurezza.');
-    if (!okMail || !checkPw(b.password || '')) { tries.get(ip).push(now()); return fail(res, 400, 'Invalid login credentials'); }
+    if (!okMail || !checkPw(b.password || '')) { tries.get(ip).push(now()); netFail(req); return fail(res, 400, 'Invalid login credentials'); }
     const tok = newSession(req);
     if (from === 'internet') { DB.sessions[sha(tok)].need2 = true; save(); }
     return send(res, 200, { user: { id: DB.user.id, email: DB.user.email }, need2: from === 'internet' }, undefined,
@@ -1582,7 +1595,9 @@ async function api(req, res, u, ip) {
       DB.meta.totp = { on: true, secret: t.pending, at: now() }; DB.sessions[s.key].aal2 = true; save(); log('🔐 Verifica in due passaggi attivata');
       return send(res, 200, { ok: true });
     }
-    if (!t.on || !totpCheck(t.secret, b.code, 'totpLast')) { (tries.get('2fa' + ip) || tries.set('2fa' + ip, []).get('2fa' + ip)).push(now()); return fail(res, 400, 'Codice non valido'); }
+    if (!t.on || !totpCheck(t.secret, b.code, 'totpLast')) { (tries.get('2fa' + ip) || tries.set('2fa' + ip, []).get('2fa' + ip)).push(now());
+      const ss = DB.sessions[s.key]; if (ss) { ss.bad2 = (ss.bad2 || 0) + 1; if (ss.bad2 >= 5) { delete DB.sessions[s.key]; save(); return fail(res, 401, 'Troppi codici sbagliati: rifai l’accesso'); } save(); }
+      return fail(res, 400, 'Codice non valido'); }
     DB.sessions[s.key].aal2 = true; save(); return send(res, 200, { ok: true });
   }
   if (p === '/api/logout' && m === 'POST' && need2) { delete DB.sessions[s.key]; save(); return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': 'capri_s=; Path=/; Max-Age=0' }); }

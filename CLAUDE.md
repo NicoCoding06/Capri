@@ -15,6 +15,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Priorità dei ticket a colori pieni (`--pr1..4`: verde, giallo, arancio, rosso), con fondo della scheda tinto e banda `border-left`.
 - Tolti e da NON riproporre senza richiesta: assistente vocale/IA locale, email → ticket, Finanze/Fogli, Wishlist, Abitudini, Podcast,
   Manga (niente fonti non autorizzate né modi per aggirare blocchi), Video/torrent/«Da guardare». I loro dati restano nel database.
+  Scartati il 21 dic: «cornice» del tablet + cruscotto Thor, Capri a voce via Siri/Scorciatoie.
 - `capri batteria` non deve fare da solo i passaggi del debug wireless.
 - Mai chiedere la password del database. La chiave segreta di Supabase va solo nel secret GitHub `SUPABASE_SECRET_KEY`.
   `config.js` non si sovrascrive con valori vuoti. Chiavi e password restano sul tablet: non tornano al sito e non entrano nelle copie.
@@ -38,6 +39,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Dati in `~/capri-dati/capri.json` (`DB.docs[coll][id]`, `DB.meta`), allegati in `~/capri-dati/allegati/`. Copia ogni notte in `Documents/Capri backup`.
 - API `/api/*` dopo sessione (cookie) e `need2`; ogni modifica vuole l'intestazione `X-Capri: 1`. Eventi in tempo reale via SSE `/api/events`.
 - Origini (`origin(req)`): lan (porta 8081, http) | tailnet | casa | internet | locale. Da internet servono password + codice a 6 cifre (TOTP locale).
+  IP del visitatore = ULTIMO elemento di X-Forwarded-For (`fwdIp`); tentativi contati per IP (IPv6 per /64); oltre 30 errori da internet in 10 min si rallenta (`netSlow`), non si blocca; 5 codici 2FA sbagliati chiudono la sessione.
 - Indirizzo pubblico (menu ⋯, `/api/pubblico`): Tailscale Funnel a tempo (1-72 h) o «Sempre» (`$DATI/ovunque`). Si accende solo con 2FA attiva
   e da lan/tailnet/locale; la chiusura viene verificata con `funnel status` e ritentata ogni minuto.
 - Aggiornamento automatico: ogni ora dalle 8 alle 23 il tablet scarica il nuovo `main` (prova di 2 minuti, altrimenti torna indietro).
