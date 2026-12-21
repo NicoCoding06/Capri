@@ -1,10 +1,24 @@
 /* Capri: service worker.
    - Notifiche push.
    - Apertura anche senza rete: il sito si scarica sempre aggiornato (rete prima) e,
-     se la connessione manca, si apre l'ultima versione salvata. I dati non vengono mai salvati qui. */
+     se la connessione manca, si apre l'ultima versione salvata. I dati non vengono mai salvati qui (stanno in IndexedDB, vedi app.js: snap e uns). */
 var CACHE = 'capri-shell-v2';
 
-self.addEventListener('install', function () { self.skipWaiting(); });
+// 21 dic, offline vero: all'installazione (anche dopo un aggiornamento) salvo subito la pagina e i file che servono per partire senza rete.
+// La cache ha sempre lo stesso nome: la copia vecchia resta finché quella nuova non la sostituisce, così il primo avvio offline dopo un
+// aggiornamento trova comunque una pagina. Ogni file è facoltativo (config.js su GitHub Pages può mancare): un errore non blocca l'installazione.
+var PRE = ['./', 'index.html', 'config.js', 'capri-local.js', 'digest.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'vendor/supabase.js'];
+self.addEventListener('install', function (e) {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(PRE.map(function (p) {
+      var u = new URL(p, self.registration.scope).href;
+      return fetch(new Request(u, { cache: 'reload', credentials: 'same-origin' })).then(function (res) {
+        if (res && res.ok && !res.redirected) return c.put(u, res);
+      }).catch(function () {});
+    }));
+  }).catch(function () {}));
+});
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (k) { return k.indexOf('capri-shell-') === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
@@ -53,7 +67,7 @@ self.addEventListener('fetch', function (e) {
   var saved = function () {
     return caches.match(r, { ignoreSearch: same }).then(function (m) {
       if (m) return m;
-      if (r.mode === 'navigate') return caches.match(self.registration.scope);
+      if (r.mode === 'navigate') return caches.match(self.registration.scope).then(function (x) { return x || caches.match(new URL('index.html', self.registration.scope).href); });
       return undefined;
     });
   };
