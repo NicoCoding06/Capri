@@ -27,6 +27,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - `digest.js` testi delle notifiche, `sw.js` service worker, `capri-local.js` imita Supabase in locale.
   `config.js` servito dal tablet = `{local:true}` → in app.js `LOCAL` vale true. Ogni differenza tablet/Pages passa da `LOCAL`.
   Salvataggi falliti per la rete restano in `UNS` e si rimandano da soli (al `RESYNC`, `online`, ogni 20 s): `loadAll` li rimette sopra i dati del server.
+  Offline (21 dic): copia di tutte le raccolte e coda `UNS` in IndexedDB, avvio senza rete, conflitti note/Diary → copia «(conflitto)», pannello «in attesa»; sw.js precarica i file statici.
 - `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`).
 - `musica/capri-musica.py`: programma musica (avviato dal server con `--locale` su 127.0.0.1:47123, URL firmate HMAC).
 - `server/installa-termux.sh` (comando `capri …`), `server/aggiorna-auto.sh`, `server/capri-batteria.sh`.
