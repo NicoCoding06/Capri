@@ -1562,6 +1562,7 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 #netbar{position:fixed;left:50%;top:calc(var(--sat) + 62px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:color-mix(in srgb,var(--p1) 92%,transparent);border:1px solid color-mix(in srgb,var(--cpp) 45.0%,transparent);color:var(--ink2);font-size:13.5px;font-weight:600;box-shadow:0 10px 30px rgba(var(--sh),calc(.5*var(--shk)));animation:nbIn .35s var(--spring);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 #netbar.out{animation:nbOut .3s ease forwards}
 #netbar .mut{font-weight:400}
+#netbar{cursor:pointer}
 .nb-dot{width:8px;height:8px;border-radius:50%;background:var(--cpp);box-shadow:none;animation:pulse 1.2s infinite}
 @keyframes nbIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes nbOut{to{opacity:0;transform:translate(-50%,-14px)}}

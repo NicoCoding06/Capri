@@ -60,9 +60,9 @@ function toast(msg,kind='',act=null){const t=document.createElement('div');t.cla
   $('#toasts').append(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),260);},act?7000:4800);}
 let NETBAD=0;
 function setSync(txt,kind){const s=$('#sync');s.textContent=txt;s.className='sync '+(kind||'');s.title=txt;
-  const bad=kind==='err';if(bad&&!NETBAD){NETBAD=Date.now();netBar(true,txt);}else if(!bad&&NETBAD&&kind!=='busy'){const was=Date.now()-NETBAD;NETBAD=0;netBar(false);if(was>3000)toast('Di nuovo collegato','ok');}}
+  const bad=kind==='err';if(bad){if(!NETBAD)NETBAD=Date.now();netBar(true,txt);}else if(!bad&&NETBAD&&kind!=='busy'){const was=Date.now()-NETBAD;NETBAD=0;netBar(false);if(was>3000||OFFL.had)toast(OFFL.had?'Sincronizzato':'Di nuovo collegato','ok');OFFL.had=0;}}
 function netBar(on,txt){let b=document.getElementById('netbar');if(!on){if(b){b.classList.add('out');setTimeout(()=>b.remove(),300);}return;}
-  if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.append(b);}b.className='';b.innerHTML=`<span class="nb-dot"></span>${esc(txt||'Senza collegamento')}<span class="mut"> · riprovo da solo</span>`;}
+  if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.append(b);}b.className='';b.innerHTML=`<span class="nb-dot"></span>${esc(txt||'Senza collegamento')}<span class="mut"> · riprovo da solo</span>`;b.onclick=()=>{if(S.ready)pendModal();};}
 addEventListener('offline',()=>netBar(true,navigator.onLine?'Collegamento perso':'Sei offline'));addEventListener('online',()=>{if(!NETBAD)netBar(false);});
 const OV=$('#ov'),DLG=$('#dlg');let onClose=null;
 function openModal(html,{wide=false,close=null,full=false}={}){const pv=PANE.want&&OV.hidden&&paneOk(PANE.want)?PANE.want:'';if(PANE.on)paneClose();if(pv)return paneOpen(pv,html,{wide,close});hintsAway();try{if(!(history.state&&history.state.cm))history.pushState({cm:1},'');}catch(e){}DLG.innerHTML=html;DLG.className='dlg'+(wide?' wide':'')+(full?' full':'');OV.classList.toggle('ov-full',!!full);OV.hidden=false;OV.scrollTop=0;document.body.classList.add('lock');onClose=close;S.redraw=null;const f=DLG.querySelector('[autofocus]');if(f&&matchMedia('(pointer:fine)').matches)setTimeout(()=>f.focus(),30);}
@@ -132,29 +132,61 @@ const LOCAL=!!(window.CAPRI_CONFIG&&window.CAPRI_CONFIG.local); /* Capri Server 
 const CACHE={tickets:new Map(),wishlist:new Map(),sheets:new Map(),config:new Map(),spese:new Map(),abbonamenti:new Map(),note:new Map(),diary:new Map(),push:new Map(),pushkeys:new Map(),pushstate:new Map()};
 const SUBS={};
 const wq={},pend={};let pendN=0;
-function emit(coll){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));if(S.view==='home'&&typeof homeSoon==='function')homeSoon();if(typeof warmViews==='function')warmViews();}
+function emit(coll){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));if(S.view==='home'&&typeof homeSoon==='function')homeSoon();if(typeof warmViews==='function')warmViews();snapSave();}
 /* 11 dic: una modifica che non arriva al server per colpa della rete (tablet che si riavvia per l'aggiornamento, Tailscale che cade)
    non si perde più: resta in UNS (percorso → ultimi dati, o cancellazione) e si rimanda da sola appena il server risponde.
    Prima restava solo nella pagina e il ricaricamento dopo il ricollegamento (RESYNC) la cancellava. */
 const UNS=new Map();let unsT=0;
+/* 21 dic, offline vero. OFFL.on: Capri è partito (o è rimasto) senza server e lavora sull'ultima copia dei dati salvata in IndexedDB («snap»,
+   rifatta a ogni caricamento riuscito e a ogni modifica). Le modifiche vanno in UNS e partono da sole quando il server risponde. */
+const OFFL={on:false,have:false,snapT:0,had:0,rt:0};
+const SNAP_SKIP=new Set(['pushkeys','pushstate']); /* chiavi delle notifiche: restano sul server */
+function snapSave(){if(!OFFL.have||!UID)return;clearTimeout(OFFL.snapT);OFFL.snapT=setTimeout(()=>{if(!OFFL.have||!UID)return;const c={};
+  for(const k in CACHE){if(SNAP_SKIP.has(k))continue;const m=CACHE[k];if(m&&m.size)c[k]=[...m];}IDB.set('snap',{uid:UID,email:EMAIL,at:Date.now(),c});},3000);}
+function cacheFromSnap(sn){for(const k in CACHE)CACHE[k]=new Map();for(const k in sn.c)CACHE[k]=new Map(sn.c[k]);
+  for(const [path,x] of UNS){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));}}
 const netErr=e=>/fetch|network|load|non risponde|timeout|errore 50[234]/i.test(errMsg(e));
-function unsFlush(){clearTimeout(unsT);unsT=0;if(!SB||!UID)return Promise.resolve();
-  return Promise.all([...UNS].map(([path,x])=>(pend[path]?Promise.resolve():queue(path,x.del?delFn(path):putFn(path,x.d),x))));}
+/* 21 dic, offline vero: prima di rimandare guardo cosa c'è sul server. Vince la modifica più recente (upd); se il server ha una versione
+   più nuova di una nota o di una pagina Diary, la mia non va persa: diventa una copia «(conflitto)». */
+let unsBusy=null;
+function unsFlush(){clearTimeout(unsT);unsT=0;if(!SB||!UID||OFFL.on||!UNS.size)return unsBusy||Promise.resolve();if(unsBusy)return unsBusy;
+  return unsBusy=(async()=>{const srv={};
+    try{for(const c of new Set([...UNS.keys()].map(p=>p.split('/')[0]))){const m=srv[c]=new Map();
+      for(let from=0;;from+=1000){const{data,error}=await SB.from('docs').select('coll,id,data').eq('user_id',UID).eq('coll',c).order('id').range(from,from+999);if(error)throw error;for(const r of data)if(r.coll===c)m.set(r.id,r.data);if(data.length<1000)break;}}}
+    catch(e){if(netErr(e)){unsLater();syncState();return;}}
+    const jobs=[];
+    for(const [path,x] of [...UNS]){if(pend[path])continue;const[c,id]=path.split('/');const s=srv[c]&&srv[c].get(id);
+      if(s&&!x.del&&(s.upd||0)>(x.d.upd||0)&&JSON.stringify(s)!==JSON.stringify(x.d)){UNS.delete(path);(CACHE[c]=CACHE[c]||new Map()).set(id,s);emit(c);
+        if((c==='note'||c==='diary')&&JSON.stringify([x.d.title,x.d.body,x.d.items,x.d.rt])!==JSON.stringify([s.title,s.body,s.items,s.rt])){
+          const cp={...clone(x.d),title:(x.d.title||'Senza titolo')+' (conflitto)',created:Date.now(),upd:Date.now()};delete cp.pin;jobs.push(put(c+'/'+uid(),cp));
+          toast(`«${x.d.title||'Senza titolo'}» era cambiata anche altrove: ho tenuto entrambe le versioni`,'err');}
+        continue;}
+      if(s&&x.del&&(s.upd||0)>(x.at||0)){UNS.delete(path);(CACHE[c]=CACHE[c]||new Map()).set(id,s);emit(c);continue;}
+      jobs.push(queue(path,x.del?delFn(path):putFn(path,x.d),x));}
+    unsSave();await Promise.all(jobs);})().finally(()=>{unsBusy=null;syncState();});}
+/* la coda delle modifiche resta anche chiudendo la pagina: IndexedDB (UNS + quelle in volo, che offline falliscono subito) */
+const INF=new Map();
+function unsSave(){if(!UID||typeof IDB==='undefined')return;const l=new Map([...INF,...UNS]);IDB.set('uns',{uid:UID,l:[...l]});}
+async function unsLoad(){const v=await IDB.get('uns');if(!v||v.uid!==UID||!Array.isArray(v.l))return;for(const [p,x] of v.l)if(!UNS.has(p)&&!INF.has(p))UNS.set(p,x);}
 function unsLater(){if(!unsT&&UNS.size)unsT=setTimeout(()=>{unsT=0;unsFlush();},20000);}
-addEventListener('online',()=>{if(UNS.size)setTimeout(unsFlush,1500);});
-function syncState(){if(UNS.size&&!pendN)setSync(`${UNS.size===1?'Una modifica':UNS.size+' modifiche'} da salvare`,'err');else if(pendN>0)setSync('Salvataggio…',UNS.size?'busy':'warn');else setSync('Sincronizzato','ok');} /* 'busy': mentre riprova non dice «Di nuovo collegato» */
+addEventListener('online',()=>{if(OFFL.on)setTimeout(offRetry,800);else if(UNS.size)setTimeout(unsFlush,1500);syncState();});
+addEventListener('offline',()=>{if(S.ready)syncState();});
+const pendTxt=n=>n===1?'1 modifica in attesa':n+' modifiche in attesa';
+function syncState(){const n=UNS.size,off=OFFL.on||!navigator.onLine;if(n)OFFL.had=1;
+  if(off&&!pendN)setSync(n?'Offline · '+pendTxt(n):'Offline · tutto salvato qui','err');
+  else if(n&&!pendN)setSync('Non salvate · '+pendTxt(n),'err');else if(pendN>0)setSync('Salvataggio…',n?'busy':'warn');else setSync('Sincronizzato','ok');} /* 'busy': mentre riprova non dice «Di nuovo collegato» */
 function queue(path,fn,retry){
-  pend[path]=(pend[path]||0)+1;pendN++;syncState();
-  const p=(wq[path]||Promise.resolve()).then(fn).then(()=>{UNS.delete(path);return true;},e=>{
-    if(retry&&netErr(e)){const first=!UNS.size;UNS.set(path,retry);unsLater();if(first)toast('Il server non risponde: tengo le modifiche e le salvo appena torna','err');return false;}
-    toast('Salvataggio non riuscito: '+errMsg(e),'err');return false;}).finally(()=>{pend[path]--;pendN--;syncState();});
+  pend[path]=(pend[path]||0)+1;pendN++;if(retry){retry.at=retry.at||Date.now();INF.set(path,retry);unsSave();}syncState();
+  const p=(wq[path]||Promise.resolve()).then(OFFL.on?()=>{throw new Error('offline');}:fn).then(()=>{UNS.delete(path);return true;},e=>{
+    if(retry&&(OFFL.on||netErr(e))){const first=!UNS.size;UNS.set(path,retry);unsLater();if(first&&!OFFL.on&&navigator.onLine)toast('Il server non risponde: tengo le modifiche e le salvo appena torna','err');return false;}
+    toast('Salvataggio non riuscito: '+errMsg(e),'err');return false;}).finally(()=>{if(INF.get(path)===retry)INF.delete(path);pend[path]--;pendN--;if(retry)unsSave();syncState();});
   wq[path]=p;return p;
 }
 function put(path,data){
   const[coll,id]=path.split('/');
   if(!SB||!UID){toast('Non sei collegato','err');return Promise.resolve(false);}
   (CACHE[coll]=CACHE[coll]||new Map()).set(id,clone(data));emit(coll);
-  return queue(path,putFn(path,data),{d:clone(data)});
+  return queue(path,putFn(path,data),{d:clone(data),at:Date.now()});
 }
 function putFn(path,data){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;};}
 function delFn(path){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;};}
@@ -165,7 +197,7 @@ function drop(path,opt={}){
   if(!SB||!UID)return Promise.resolve(false);
   if(TRASH[coll]&&!opt.hard&&CACHE[coll]&&CACHE[coll].get(id)){const data=CACHE[coll].get(id);put('cestino/'+coll+'~'+id,{coll,id,data,at:Date.now(),t:trashTitle(coll,data)});}
   if(CACHE[coll])CACHE[coll].delete(id);emit(coll);
-  return queue(path,delFn(path),{del:true});
+  return queue(path,delFn(path),{del:true,at:Date.now()});
 }
 /* elimina con «Annulla» per qualche secondo; resta comunque nel cestino per 30 giorni */
 async function dropUndo(path,msg){const[coll,id]=path.split('/');const ok=await drop(path);if(ok!==false)toast(msg,'ok',{label:'Annulla',fn:()=>trashRestore(coll+'~'+id)});return ok;}
@@ -196,7 +228,7 @@ async function loadAll(){
   for(const k in CACHE)CACHE[k]=new Map();
   for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);}
   for(const [path,x] of UNS){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
-  for(const k in CACHE)emit(k);
+  OFFL.have=true;for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
   if(pl&&pl.eventType==='HELLO'){if(!S.siteVer)S.siteVer=pl.v;else if(pl.v&&pl.v!==S.siteVer&&!S.newVer){S.newVer=true;
@@ -4723,9 +4755,10 @@ function bootEnd(){const b=document.getElementById('boot');if(!b||b._end)return;
   b.style.pointerEvents='none';b.style.opacity=o;b.style.animation='none';void b.offsetWidth;b.style.transition='opacity .45s';
   setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500);},o<.9?380:120);}
 async function start(session){
-  UID=session.user.id;EMAIL=session.user.email||'';gate.hidden=true;setSync('Caricamento…','warn');
-  try{await loadAll();syncState();}
-  catch(e){setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();renderTickets();renderOggi();renderQuaderni();return;}
+  UID=session.user.id;EMAIL=session.user.email||'';gate.hidden=true;if(!S.ready)setSync('Caricamento…','warn');
+  const wasOff=OFFL.on;OFFL.on=false;await unsLoad();
+  try{await loadAll();clearInterval(OFFL.rt);syncState();if(UNS.size)setTimeout(unsFlush,300);}
+  catch(e){if(netErr(e)&&(wasOff||await offlineStart())){OFFL.on=true;syncState();return;}setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();renderTickets();renderOggi();renderQuaderni();return;}
   $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
   S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
@@ -4738,6 +4771,30 @@ async function start(session){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.newVer&&(NATIVE?!RD.el:AU.paused&&!document.querySelector('.ov:not([hidden]),.uia')))location.reload();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20000&&!pendN){lastLoad=Date.now();loadAll().catch(()=>{});}});
 }
+/* 21 dic: avvio senza server (rete assente, tablet spento): l'ultima copia da IndexedDB, subito, senza fermarsi al login */
+async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID&&sn.uid!==UID))return false;
+  const at=await loginAt();if(at&&Date.now()-at>LOGIN_TTL)return false;
+  UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;
+  for(const k in CACHE)emit(k);
+  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();
+  try{mUI();}catch(e){}syncState();
+  toast(`Offline: vedi la copia di ${relTime(sn.at)}. Quello che cambi parte appena torna il collegamento`,'err');
+  clearInterval(OFFL.rt);OFFL.rt=setInterval(offRetry,15000);return true;}
+async function offRetry(force){if(!OFFL.on||OFFL.busy||(!force&&!navigator.onLine))return;OFFL.busy=1;
+  try{const{data,error}=await SB.auth.getSession();const ses=data&&data.session;
+    if(ses)await proceed(ses);
+    else if(!error){clearInterval(OFFL.rt);OFFL.on=false;S.ready=false;gateShow('login','La sessione è scaduta: entra di nuovo. Le modifiche fatte offline restano su questo dispositivo e partono dopo l’accesso.');}}
+  catch(e){}OFFL.busy=0;syncState();}
+const PQ_N={fitness:'Fitness',config:'Impostazioni',cestino:'Cestino',pomodoro:'Pomodoro',music:'Musica',libri:'Libri'};
+function pendModal(){const L=[...new Map([...INF,...UNS])].sort((a,b)=>(b[1].at||0)-(a[1].at||0)),off=OFFL.on||!navigator.onLine;
+  openModal(`<div class="mh"><h2>${off?'Offline':'In attesa del server'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="mini" style="margin-top:0">${off?'Capri lavora sull’ultima copia salvata su questo dispositivo. ':''}${L.length?`${L.length===1?'Questa modifica è':'Queste '+L.length+' modifiche sono'} al sicuro qui e ${L.length===1?'parte':'partono'} da sole appena il server risponde.`:'Nessuna modifica in attesa: è tutto salvato.'}</p>
+  <div id="pq-l">${L.map(([p,x])=>{const[c,id]=p.split('/');const d=x.del?((CACHE.cestino&&CACHE.cestino.get(c+'~'+id))||{}).data:x.d;
+    return `<div class="tr-r"><div><small>${esc(TRASH[c]||PQ_N[c]||c)} · ${x.del?'eliminazione':'modifica'} · ${relTime(x.at||Date.now())}</small><b>${esc(trashTitle(c,d))}</b></div></div>`;}).join('')}</div>
+  <div class="mf"><span class="sp"></span><button class="btn ghost" data-close type="button">Chiudi</button><button class="btn pri" id="pq-go" type="button">Riprova ora</button></div>`);
+  $('#pq-go').onclick=async()=>{const b=$('#pq-go');b.disabled=true;b.textContent='Riprovo…';
+    if(OFFL.on)await offRetry(true);else await unsFlush();await sleep(300);
+    if(!$('#pq-go'))return;closeModal();if(UNS.size||OFFL.on)toast(OFFL.on||!navigator.onLine?'Ancora offline: riprovo da solo':'Il server non risponde ancora: riprovo da solo','err');else toast('Sincronizzato','ok');};}
 /* ---------- stato del tablet e copia cifrata (solo Capri Server) ---------- */
 const fmtB=b=>b==null?'—':b>=1073741824?(b/1073741824).toFixed(1).replace('.',',')+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 async function tabletModal(){
@@ -4795,7 +4852,7 @@ function showErr(e){
   const b=$('#errbar');b.hidden=false;b.querySelector('.t').innerHTML=`<b>Non riesco a leggere i tuoi dati.</b> ${esc(hint)}<br><span class="mut small">Dettaglio tecnico: ${esc(msg)}${code?' ('+esc(code)+')':''}</span>`;
 }
 $('#errbar-retry').onclick=async()=>{const b=$('#errbar-retry');b.disabled=true;b.textContent='Riprovo…';try{await loadAll();$('#errbar').hidden=true;syncState();toast('Dati caricati','ok');}catch(e){showErr(e);}b.disabled=false;b.textContent='Riprova';};
-$('#sync').addEventListener('click',()=>{const s=$('#sync');if(s.classList.contains('err')&&$('#errbar').hidden===false){$('#errbar').scrollIntoView({block:'center'});}else toast(s.title||'');});
+$('#sync').addEventListener('click',()=>{const s=$('#sync');if(S.ready&&(UNS.size||INF.size||OFFL.on||!navigator.onLine)){pendModal();return;}if(s.classList.contains('err')&&$('#errbar').hidden===false){$('#errbar').scrollIntoView({block:'center'});}else toast(s.title||'');});
 const IDB={p:null,open(){return this.p=this.p||new Promise(res=>{try{const r=indexedDB.open('capri',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});},
   async run(mode,fn){const db=await this.open();if(!db)return null;return new Promise(res=>{try{const tx=db.transaction('kv',mode);const q=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(q&&q.result!==undefined?q.result:null);tx.onerror=()=>res(null);}catch(e){res(null);}});},
   get(k){return this.run('readonly',s=>s.get(k));},set(k,v){return this.run('readwrite',s=>s.put(v,k));},del(k){return this.run('readwrite',s=>s.delete(k));}};
@@ -4816,7 +4873,9 @@ async function boot(){
     if(!window.supabase||!window.supabase.createClient){gateShow('',"Non riesco a caricare i componenti di Capri: controlla la connessione e ricarica la pagina.");return;}
   SB=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'capri-auth',storage:authStorage,experimental:{passkey:true}}});}
   let session=null;
-  for(let i=0;i<3&&!session;i++){try{const{data,error}=await SB.auth.getSession();session=data&&data.session;if(!session&&!error)break;}catch(e){}if(!session)await sleep(1200);}
+  for(let i=0;i<3&&!session;i++){let down=false;try{const{data,error}=await SB.auth.getSession();session=data&&data.session;if(!session&&!error)break;if(error&&netErr(error))down=true;}catch(e){down=true;}
+    if(!session&&down&&await offlineStart()){setTimeout(offRetry,3000);return;} /* server muto ma sessione nota: si parte dalla copia salvata */
+    if(!session)await sleep(1200);}
   if(session){
     const at=await loginAt();
     if(at&&Date.now()-at>LOGIN_TTL){try{await SB.auth.signOut();}catch(e){}gateShow('login','Sono passate 48 ore dall’ultimo accesso: entra di nuovo.');return;}
