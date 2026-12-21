@@ -11,6 +11,27 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+// 21 dic: «Condividi su Capri» (share_target dell'app installata, Android/PC). Ciò che arriva resta qui solo finché la pagina
+// lo legge (cache «capri-condividi», poi cancellata) e non va al server: il salvataggio lo fa la pagina, con la sessione e X-Capri.
+var SHARE = 'capri-condividi';
+self.addEventListener('fetch', function (e) {
+  var r = e.request;
+  if (r.method !== 'POST') return;
+  var u = new URL(r.url);
+  if (u.origin !== self.location.origin || u.pathname !== new URL('condividi', self.registration.scope).pathname) return;
+  e.respondWith(r.formData().then(function (fd) {
+    var cut = function (x, n) { return String(x == null ? '' : x).slice(0, n); };
+    var files = fd.getAll('file').filter(function (f) { return f && typeof f === 'object' && /^image\//.test(f.type || '') && f.size <= 50 * 1048576; }).slice(0, 10);
+    var meta = { title: cut(fd.get('title'), 300), text: cut(fd.get('text'), 5000), url: cut(fd.get('url'), 2000), at: Date.now(),
+      files: files.map(function (f) { return { name: cut(f.name, 120), type: f.type }; }) };
+    return caches.delete(SHARE).then(function () { return caches.open(SHARE); }).then(function (c) {
+      return Promise.all([c.put('meta', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }))].concat(files.map(function (f, i) {
+        return c.put('f/' + i, new Response(f, { headers: { 'Content-Type': f.type } }));
+      })));
+    });
+  }).catch(function () {}).then(function () { return Response.redirect(new URL('./#condividi', self.registration.scope).href, 303); }));
+});
+
 self.addEventListener('fetch', function (e) {
   var r = e.request;
   if (r.method !== 'GET') return;
