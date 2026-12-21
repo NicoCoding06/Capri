@@ -1947,7 +1947,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:2px 2
 :where(.nav){position:relative}
 .nav{background:var(--p1);border:2px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink)}
 .nav a{position:relative;z-index:1;color:var(--mut)}
-.nav a:hover{color:var(--ink)}
+@media (hover:hover){.nav a:hover{color:var(--ink)}} 
 .nav a.on,.nav a.on:hover{background:transparent!important;box-shadow:none!important;color:var(--ink)}
 .nav a.on::after{display:none}
 .nav a.on svg,.nav a[data-nav].on svg{color:var(--ink)}
