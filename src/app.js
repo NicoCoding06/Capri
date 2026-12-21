@@ -893,7 +893,8 @@ async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-b
   const data={...(cur?body(cur):{created:b.at}),...b.d,upd:Date.now()};if(await put('note/'+b.id,data)!==false){localStorage.removeItem('capri-bozza-nota');toast('Nota recuperata','ok');location.hash='#quaderni';setTimeout(()=>{const n=S.notes.find(x=>x.id===b.id);if(n)noteModal(n);},400);}}
 function noteModal(n,kind,fald){
   const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now(),fald:fald!==undefined?(fald&&fald!=='~'?fald:''):qOpen()}; /* nel quaderno solo se creata dentro un quaderno (o se lo scegli), altrimenti Sparsi */
-  d.items=d.items||[];let orig=JSON.stringify(body(d));let deleted=false;
+  d.items=d.items||[];if(d.kind!=='lista')d.kind='testo';d.att=d.att||[]; /* 21 dic: nota senza «kind» (dati vecchi o importati) = testo, come nell'elenco: prima si apriva senza corpo. Campi completati prima di «orig», così aprire e chiudere non la risalva */
+  let orig=JSON.stringify(body(d));let deleted=false;
   const RI=p=>`<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=(cmd,label,html,x='')=>`<button type="button" ${cmd} title="${label}" aria-label="${label}"${x}>${html}</button>`;
   openModal(`<div class="mh"><h2>${isNew?'Nuova nota':'Nota'}</h2><span class="nm-st" id="nm-st" aria-live="polite"></span><button class="x" data-close aria-label="Chiudi">×</button></div>

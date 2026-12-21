@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-8RzT5VMODur7c7ZbBf7hUe9nb/Az7u//K5bJhByhz6o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-XublPsMrCVqhk9Ze9Swb42OCeRxhtlw48BkGOxCv7Co='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -4963,7 +4963,8 @@ async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-b
   const data={...(cur?body(cur):{created:b.at}),...b.d,upd:Date.now()};if(await put('note/'+b.id,data)!==false){localStorage.removeItem('capri-bozza-nota');toast('Nota recuperata','ok');location.hash='#quaderni';setTimeout(()=>{const n=S.notes.find(x=>x.id===b.id);if(n)noteModal(n);},400);}}
 function noteModal(n,kind,fald){
   const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now(),fald:fald!==undefined?(fald&&fald!=='~'?fald:''):qOpen()}; /* nel quaderno solo se creata dentro un quaderno (o se lo scegli), altrimenti Sparsi */
-  d.items=d.items||[];let orig=JSON.stringify(body(d));let deleted=false;
+  d.items=d.items||[];if(d.kind!=='lista')d.kind='testo';d.att=d.att||[]; /* 21 dic: nota senza «kind» (dati vecchi o importati) = testo, come nell'elenco: prima si apriva senza corpo. Campi completati prima di «orig», così aprire e chiudere non la risalva */
+  let orig=JSON.stringify(body(d));let deleted=false;
   const RI=p=>`<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=(cmd,label,html,x='')=>`<button type="button" ${cmd} title="${label}" aria-label="${label}"${x}>${html}</button>`;
   openModal(`<div class="mh"><h2>${isNew?'Nuova nota':'Nota'}</h2><span class="nm-st" id="nm-st" aria-live="polite"></span><button class="x" data-close aria-label="Chiudi">×</button></div>
