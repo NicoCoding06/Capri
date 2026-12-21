@@ -4231,6 +4231,56 @@ html.pane-fs .view.split:has(.spl-p .dlg) .spl{grid-template-columns:minmax(0,1f
 html.pane-fs .view.split:has(.spl-p .dlg)>:not(.spl),html.pane-fs .view.split:has(.spl-p .dlg) .spl-l{display:none}
 html.pane-fs :is(#v-quaderni,#v-ticket).split:has(.spl-p .dlg) .spl{grid-template-columns:minmax(0,1fr)}
 html.pane-fs #v-quaderni.split .spl-p>.dlg,html.pane-fs .view.split .spl-p>.dlg{max-width:980px;margin:0 auto}
+
+/* 21 dic: Editor notifiche (pannello Notifiche) e aspetto degli avvisi dentro Capri: html[data-ntsz|ntcol|ntpos] (ntUiApply) */
+.nte{margin-top:22px;padding:14px 14px 12px;border:1.5px solid var(--ink);border-radius:var(--wob-s);background:color-mix(in srgb,var(--wc-lilac) 30%,var(--p1))}
+.nte h3{margin:0 0 6px;font-size:16px;color:var(--pyt)}
+.nte h4{margin:16px 0 8px;font-size:14px}
+.nte-sys{margin:0 0 12px;font-size:12.5px;line-height:1.45;color:var(--mut);padding:8px 10px;border-left:3px solid var(--line2);background:rgba(var(--ink-rgb),.04)}
+.nte-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.nte-tabs button{flex:none;border:1.5px solid var(--line2);background:var(--p1);color:var(--ink);border-radius:999px;padding:6px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.nte-tabs button[aria-selected=true]{background:var(--ink);color:var(--p1);border-color:var(--ink)}
+.nte-tabs i{font-style:normal;color:var(--py)}
+.nte-emo{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.nte-emo button{width:34px;height:34px;border:1px solid var(--line);background:var(--p1);border-radius:6px;font-size:17px;cursor:pointer;color:var(--ink);padding:0}
+.nte-f{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+.nte-f small{float:right;font-weight:400;color:var(--mut)}.nte-f small.over{color:var(--u4)}
+.nte-f input,.nte-f textarea{display:block;width:100%;margin-top:4px;font-weight:400}
+.nte-f textarea{resize:vertical;min-height:96px;line-height:1.4}
+.nte-hint{margin:0 0 8px}.nte-warn{margin:0 0 8px;color:var(--u4);font-weight:700}
+.nte-ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:12px}
+.nte-ph button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;border:1px dashed var(--line2);background:var(--p1);color:var(--ink);border-radius:6px;padding:6px 8px;font:inherit;cursor:pointer;min-width:0}
+.nte-ph b{font:600 12.5px ui-monospace,Menlo,monospace;color:var(--cpb)}
+.nte-ph small{font-size:11px;color:var(--mut);line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nte-ph button:active,.nte-emo button:active{transform:scale(.95)}
+.nte .notif-prev{background:var(--p2);border:1.5px solid var(--ink);box-shadow:none;border-radius:var(--wob-s)}.nte .notif-prev p{color:var(--ink2)}
+.nte-act{display:flex;align-items:center;gap:8px;margin-top:10px}.nte-act .sp{flex:1}
+.nte-ui{display:grid;gap:10px}
+.nte-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.nte-row>span{width:84px;font-size:13px;font-weight:700}
+.nte-seg{border:1.5px solid var(--line2);border-radius:999px;background:var(--p1)}
+.nte-seg button{min-height:32px;padding:0 12px;border-radius:999px;font-size:13px}
+.nte-seg button[aria-pressed=true]{background:var(--ink);color:var(--p1)}
+.nte-col{display:flex;flex-wrap:wrap;gap:7px}
+.nte-sw{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--ink);cursor:pointer;padding:0;background:var(--b)}
+.nte-sw[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:2px}
+.nte-sw[data-c=carta]{--b:var(--p1)}.nte-sw[data-c=giallo]{--b:var(--py)}.nte-sw[data-c=lavanda]{--b:var(--wc-lilac)}.nte-sw[data-c=salvia]{--b:var(--wc-sage)}
+.nte-sw[data-c=rosa]{--b:var(--wc-rose)}.nte-sw[data-c=cielo]{--b:var(--wc-sky)}.nte-sw[data-c=sabbia]{--b:var(--wc-sand)}.nte-sw[data-c=china]{--b:var(--ink)}
+@media(max-width:520px){.nte{padding:12px 10px}.nte-ph{grid-template-columns:1fr 1fr}.nte-row>span{width:100%}}
+html[data-ntcol=giallo]{--ntb:var(--py);--ntf:var(--py-on)}html[data-ntcol=lavanda]{--ntb:var(--wc-lilac);--ntf:var(--ink)}
+html[data-ntcol=salvia]{--ntb:var(--wc-sage);--ntf:var(--ink)}html[data-ntcol=rosa]{--ntb:var(--wc-rose);--ntf:var(--ink)}
+html[data-ntcol=cielo]{--ntb:var(--wc-sky);--ntf:var(--ink)}html[data-ntcol=sabbia]{--ntb:var(--wc-sand);--ntf:var(--ink)}html[data-ntcol=china]{--ntb:var(--ink);--ntf:var(--p1)}
+html[data-ntcol] .toast:not(.err),html.lite[data-ntcol] .toast:not(.err){background:var(--ntb)!important;color:var(--ntf)}
+html[data-ntcol] .toast:not(.err)::after{background:var(--ntb)}
+html[data-ntcol=china] .toast:not(.err) .toast-act{border-color:var(--p1)}
+html[data-ntcol] .vg{background:var(--ntb);color:var(--ntf)}html[data-ntcol] .vg-k{color:var(--ntf);opacity:.75}
+html[data-ntsz=s] .toast{font-size:12.5px;line-height:1.35;padding:8px 11px;gap:8px}
+html[data-ntsz=l] .toast{font-size:17.5px;line-height:1.45;padding:17px 20px}
+html[data-ntsz=l] #toasts{max-width:min(480px,calc(100vw - 24px))}
+html[data-ntsz=s] .vg{width:min(250px,calc(100vw - 32px))}html[data-ntsz=s] .vg-sc{height:90px}
+html[data-ntsz=l] .vg{width:min(390px,calc(100vw - 24px))}html[data-ntsz=l] .vg-sc{height:150px}html[data-ntsz=l] .vg-t{font-size:1.15em}
+html[data-ntpos=alto] #toasts{top:calc(12px + var(--sat));bottom:auto}
+html[data-ntpos=alto] .toast::after{bottom:auto;top:-8px;transform:rotate(225deg) skew(8deg,8deg)}
+html[data-ntpos=alto] .vg{top:calc(14px + var(--sat));bottom:auto}
 </style>
 </head>
 <body data-v="oggi">
