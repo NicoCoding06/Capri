@@ -2250,10 +2250,71 @@ async function testNotif(slot){
   try{const reg=await swReady();await reg.showNotification(p.title,{body:p.body,icon:'icon-192.png',badge:'badge-96.png',tag:'capri-test-'+(sl.id||''),data:{url:p.url||'./#oggi'}});toast('Anteprima inviata','ok');}
   catch(e){toast('Anteprima non riuscita: '+errMsg(e),'err');}
 }
+/* ---------- Editor notifiche (21 dic): modelli delle push (usati dal server, server/notifiche.mjs) e aspetto degli avvisi dentro Capri ----------
+   config/main.notifiche = {tpl:{bg:{t,b},…} (vuoto = predefinito), ui:{sz:s|m|l, col:''|giallo|lavanda|salvia|rosa|cielo|sabbia|china, pos:basso|alto}} */
+const NTUI_COL=[['','Carta'],['giallo','Giallo'],['lavanda','Lavanda'],['salvia','Salvia'],['rosa','Rosa'],['cielo','Cielo'],['sabbia','Sabbia'],['china','China']];
+const ntUi=()=>{const u=(S.cfg&&S.cfg.notifiche&&S.cfg.notifiche.ui)||{};return {sz:['s','m','l'].includes(u.sz)?u.sz:'m',col:NTUI_COL.some(c=>c[0]===u.col)?u.col:'',pos:u.pos==='alto'?'alto':'basso'};};
+function ntUiApply(u){const h=document.documentElement;h.dataset.ntsz=u.sz;h.dataset.ntpos=u.pos;if(u.col)h.dataset.ntcol=u.col;else delete h.dataset.ntcol;try{localStorage.setItem('capri-ntui',JSON.stringify(u));}catch(e){}}
+try{const u=JSON.parse(localStorage.getItem('capri-ntui')||'null');if(u&&u.sz)ntUiApply(u);}catch(e){}
+const NT_EMO=['☕️','🌙','🗞','⏰','📅','🎂','🔔','✨','🌤','🎫','📌','💬'];
+const NT_EMO_RE=/^(?:[\u2600-\u27BF]|[\uD83C-\uD83E][\uDC00-\uDFFF])\uFE0F?\s*/;
+function ntEditor(root,on){
+  const ui=ntUi(),saved=clone((S.cfg&&S.cfg.notifiche&&S.cfg.notifiche.tpl)||{});let T=null,k='bg',last='t',pt=0,seq=0;
+  const tp=x=>saved[x]||(saved[x]={t:'',b:''});
+  const cur=()=>({t:tp(k).t||T[k].t,b:tp(k).b||T[k].b});
+  root.innerHTML=`<h3 id="nte-h">Editor notifiche</h3>
+  <p class="nte-sys">Sul telefono grandezza e colore delle notifiche li decide il sistema (iPhone o Android): da qui scegli l'emoji iniziale e il testo. Grandezza, colore e posizione valgono per gli avvisi dentro Capri.</p>
+  <div class="nte-body">${LOCAL?'<p class="mini">Carico i modelli…</p>':'<p class="mini">I modelli delle notifiche si cambiano dal tablet: aprilo da casa o con Tailscale.</p>'}</div>
+  <h4>Avvisi dentro Capri</h4>
+  <div class="nte-ui">
+    <div class="nte-row"><span>Grandezza</span><div class="seg nte-seg" data-u="sz">${[['s','Piccola'],['m','Media'],['l','Grande']].map(([v,n])=>`<button type="button" data-v="${v}" aria-pressed="${ui.sz===v}">${n}</button>`).join('')}</div></div>
+    <div class="nte-row"><span>Colore</span><div class="nte-col" data-u="col">${NTUI_COL.map(([v,n])=>`<button type="button" class="nte-sw" data-v="${v}" data-c="${v||'carta'}" aria-pressed="${ui.col===v}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>
+    <div class="nte-row"><span>Posizione</span><div class="seg nte-seg" data-u="pos">${[['basso','In basso'],['alto','In alto']].map(([v,n])=>`<button type="button" data-v="${v}" aria-pressed="${ui.pos===v}">${n}</button>`).join('')}</div></div>
+  </div>`;
+  root.querySelector('.nte-ui').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const g=b.parentElement.dataset.u;ui[g]=b.dataset.v;
+    b.parentElement.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));ntUiApply(ui);
+    $$('#toasts .toast').forEach(x=>x.remove());toast(g==='sz'?'Così sarà grande un avviso':g==='col'?'Così sarà colorato un avviso':'Gli avvisi compariranno qui','ok');});
+  const body=root.querySelector('.nte-body');
+  const prev=()=>{clearTimeout(pt);pt=setTimeout(async()=>{const my=++seq,el=root.querySelector('#nte-prev');if(!el)return;const c=cur();
+    try{const j=await dlApi('POST','api/notifiche/prova',{k,t:c.t,b:c.b,invia:false});if(my!==seq)return;
+      el.innerHTML=`<div class="np-app"><svg><use href="#i-logo"/></svg><span>CAPRI</span><small>adesso</small></div><b>${esc(j.payload.title)}</b><p>${esc(j.payload.body)}</p>`;}
+    catch(er){if(my===seq)el.innerHTML=`<p class="mini" style="margin:0">Anteprima non disponibile: ${esc(errMsg(er))}</p>`;}},220);};
+  const draw=()=>{const d=T[k],c=cur();
+    body.innerHTML=`<div class="nte-tabs" role="tablist">${Object.entries(T).map(([x,v])=>`<button type="button" role="tab" data-k="${x}" aria-selected="${x===k}">${esc(v.n)}${(tp(x).t||tp(x).b)?' <i>•</i>':''}</button>`).join('')}</div>
+    <div class="nte-emo" aria-label="Emoji iniziale del titolo">${NT_EMO.map(m=>`<button type="button" data-emo="${m}">${m}</button>`).join('')}<button type="button" data-emo="" title="Senza emoji">∅</button></div>
+    <label class="nte-f">Titolo <small id="nte-tc"></small><input id="nte-t" maxlength="160" value="${esc(c.t)}" autocomplete="off"></label>
+    <label class="nte-f">Testo <small id="nte-bc"></small><textarea id="nte-b" rows="6" maxlength="800">${esc(c.b)}</textarea></label>
+    <p class="mini nte-warn" id="nte-warn" hidden></p>
+    <p class="mini nte-hint">Tocca un segnaposto per inserirlo: si riempie con i dati veri. Una riga (o un pezzo tra «·») con segnaposto vuoti sparisce. Testo semplice, titolo fino a 80 caratteri, testo fino a 400; se resta vuoto si usa il predefinito.</p>
+    <div class="nte-ph">${Object.entries(d.v).map(([v,h])=>`<button type="button" data-ph="${v}" title="${esc(h)}"><b>{${v}}</b><small>${esc(h)}</small></button>`).join('')}</div>
+    <div class="notif-prev" id="nte-prev"><p class="mini" style="margin:0">Anteprima…</p></div>
+    <div class="nte-act"><button class="btn sm ghost" type="button" id="nte-reset">Ripristina predefinito</button><span class="sp"></span><button class="btn sm" type="button" id="nte-try">${ico('bell')}Prova</button></div>`;
+    cnt();prev();};
+  const cnt=()=>{const t=$('#nte-t'),b=$('#nte-b');if(!t)return;$('#nte-tc').textContent=t.value.length+'/80';$('#nte-bc').textContent=b.value.length+'/400';
+    $('#nte-tc').classList.toggle('over',t.value.length>160);$('#nte-bc').classList.toggle('over',b.value.length>800);
+    const bad=[...new Set((t.value+'\n'+b.value).match(/\{[^{}\s]{1,24}\}/g)||[])].filter(x=>!(x.slice(1,-1) in T[k].v)),w=$('#nte-warn');
+    w.hidden=!bad.length;w.textContent=bad.length?'Segnaposto che Capri non conosce (verranno tolti): '+bad.join(' '):'';};
+  const store=()=>{const t=$('#nte-t').value,b=$('#nte-b').value;tp(k).t=t===T[k].t?'':t;tp(k).b=b===T[k].b?'':b;cnt();prev();};
+  body.addEventListener('input',e=>{if(e.target.id==='nte-t'||e.target.id==='nte-b')store();});
+  body.addEventListener('focusin',e=>{if(e.target.id==='nte-t')last='t';if(e.target.id==='nte-b')last='b';});
+  body.addEventListener('click',async e=>{
+    const tab=e.target.closest('[data-k]');if(tab){k=tab.dataset.k;draw();return;}
+    const ph=e.target.closest('[data-ph]');if(ph){const f=$(last==='t'?'#nte-t':'#nte-b'),s='{'+ph.dataset.ph+'}',a=f.selectionStart??f.value.length,z=f.selectionEnd??a;
+      f.value=f.value.slice(0,a)+s+f.value.slice(z);f.focus();try{f.setSelectionRange(a+s.length,a+s.length);}catch(er){}store();return;}
+    const em=e.target.closest('[data-emo]');if(em){const f=$('#nte-t');f.value=(em.dataset.emo?em.dataset.emo+' ':'')+f.value.replace(NT_EMO_RE,'');store();return;}
+    if(e.target.closest('#nte-reset')){saved[k]={t:'',b:''};draw();toast('Ripristinato il testo predefinito','ok');return;}
+    const tr=e.target.closest('#nte-try');if(tr){tr.disabled=true;const c=cur();
+      try{const j=await dlApi('POST','api/notifiche/prova',{k,t:c.t,b:c.b,invia:!!on});
+        if(on)toast(j.sent?'Prova inviata al telefono':'Nessun dispositivo iscritto',j.sent?'ok':'err');
+        else{const reg=await swReady();await reg.showNotification(j.payload.title,{body:j.payload.body,icon:'icon-192.png',badge:'badge-96.png',tag:'capri-prova-'+k,data:{url:j.payload.url}});}}
+      catch(er){toast('Prova non riuscita: '+errMsg(er),'err');}tr.disabled=false;}});
+  if(LOCAL)dlApi('GET','api/notifiche/tipi').then(j=>{T=j.tipi;for(const x of Object.keys(j.tpl||{}))if(!saved[x])saved[x]=j.tpl[x];draw();}).catch(er=>{body.innerHTML=`<p class="mini">Modelli non disponibili: ${esc(errMsg(er))}</p>`;});
+  return {value:()=>{const tpl={};for(const [x,v] of Object.entries(saved))if(v&&(v.t||v.b))tpl[x]={t:String(v.t||'').slice(0,160),b:String(v.b||'').slice(0,800)};return {tpl,ui:{...ui}};}};
+}
 function notifModal(){
   const on=pushOnHere(),devs=CACHE.push?CACHE.push.size:0,needInstall=isIOS&&!standalone();
   let list=clone(CapriDigest.slots(notifCfg())).map((x,i)=>({id:x.id||('s'+(i+1)),h:+x.h||0,kind:x.kind||'riepilogo',days:Array.isArray(x.days)?x.days:CapriDigest.ALL.slice(),title:x.title||'',text:x.text||''}));
-  let sel=0;
+  let sel=0,keepUi=false;
   openModal(`<div class="mh"><h2>Notifiche</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="mini" style="margin:0 0 14px">Decidi quante notifiche ricevere, a che ora, in quali giorni e cosa devono dirti. Le notifiche con i ticket o le scadenze partono solo se c'è qualcosa da segnalare.</p>
   ${needInstall?`<div class="note-box" style="margin-bottom:14px;border-color:var(--u2)"><b>Prima un passaggio su iPhone</b><br>Le notifiche funzionano solo dall'app installata: in Safari tocca Condividi → “Aggiungi alla schermata Home”, poi apri Capri dall'icona e torna qui.</div>`:''}
@@ -2263,8 +2324,9 @@ function notifModal(){
   <button class="btn ghost sm" id="sl-add" type="button" style="margin-top:10px">${ico('plus')}Aggiungi una notifica</button>
   <h3 style="margin:20px 0 8px;font-size:15px">Anteprima</h3>
   <div class="notif-prev" id="sl-prev"></div>
+  <section class="nte" id="nte" aria-labelledby="nte-h"></section>
   <p class="mini" style="margin-top:10px">${on?'✅ Attive su questo dispositivo.':'Non ancora attive su questo dispositivo.'}${devs?` Dispositivi iscritti: ${devs}.`:''} Possono arrivare con qualche minuto di ritardo rispetto all'ora scelta.</p>
-  <div class="mf">${on?'<button class="btn danger" id="nt-off" type="button">Disattiva qui</button><button class="btn ghost" id="nt-test" type="button">Prova sul telefono</button>':''}<span class="sp"></span><button class="btn pri" id="nt-on" type="button">${on?'Salva':'Salva e attiva'}</button></div>`,{wide:true});
+  <div class="mf">${on?'<button class="btn danger" id="nt-off" type="button">Disattiva qui</button><button class="btn ghost" id="nt-test" type="button">Prova sul telefono</button>':''}<span class="sp"></span><button class="btn pri" id="nt-on" type="button">${on?'Salva':'Salva e attiva'}</button></div>`,{wide:true,close:()=>{if(!keepUi)ntUiApply(ntUi());}});
   const kindOpts=k=>Object.entries(CapriDigest.KINDS).map(([v,n])=>`<option value="${v}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
   const drawPrev=()=>{const sl=list[sel]||list[0];const el=$('#sl-prev');if(!el)return;if(!sl){el.innerHTML='<p class="mini" style="margin:0">Nessuna notifica impostata: non riceverai niente.</p>';return;}
     const p=CapriDigest.forSlot(sl,notifData(),new Date());
@@ -2279,7 +2341,7 @@ function notifModal(){
     </div>`).join('')||'<p class="mini">Nessuna notifica. Aggiungine una qui sotto.</p>';
     $('#sl-add').hidden=list.length>=8;drawPrev();
   };
-  draw();
+  draw();const NE=ntEditor($('#nte'),on);
   const row=e=>{const r=e.target.closest('.slot');return r?+r.dataset.i:-1;};
   $('#sl-list').addEventListener('change',e=>{const i=row(e);if(i<0)return;sel=i;const x=list[i];
     if(e.target.classList.contains('sl-h'))x.h=+e.target.value;
@@ -2295,7 +2357,7 @@ function notifModal(){
     for(const x of list)if(x.kind==='custom'&&!x.title.trim()&&!x.text.trim()){toast('Scrivi il testo del messaggio personale','err');return false;}
     list.sort((a,b)=>a.h-b.h);
     const mom=momCfg();$$('#mom [data-mk]').forEach(i=>{mom[i.dataset.mk].on=i.checked;});$$('#mom [data-mt]').forEach(i=>{if(/^\d{2}:\d{2}$/.test(i.value))mom[i.dataset.mt].at=i.value;});
-    await put('config/main',{...(S.cfg||{}),momenti:mom,notify:{...notifCfg(),on:true,weeklyAdded:true,slots:list.map(x=>({id:x.id,h:x.h,kind:x.kind,days:x.days,...(x.kind==='custom'?{title:x.title.trim(),text:x.text.trim()}:{})}))}});
+    await put('config/main',{...(S.cfg||{}),momenti:mom,notifiche:(keepUi=true,NE.value()),notify:{...notifCfg(),on:true,weeklyAdded:true,slots:list.map(x=>({id:x.id,h:x.h,kind:x.kind,days:x.days,...(x.kind==='custom'?{title:x.title.trim(),text:x.text.trim()}:{})}))}});
     return true;
   };
   $('#nt-on').onclick=async()=>{const b=$('#nt-on');b.disabled=true;if(!await saveCfg()){b.disabled=false;return;}
@@ -4607,7 +4669,7 @@ addEventListener('pageshow',recheckCasuale);document.addEventListener('visibilit
 route();
 
 SUBS.tickets=docs=>{S.tickets=docs.map(d=>({...clone(d.data),id:d.id}));S.loaded.t=1;renderTickets();renderOggi();if(BC.el)bachecaDraw();};
-SUBS.config=docs=>{const m=docs.find(d=>d.id==='main');S.cfg=m?clone(m.data):null;renderTickets();renderOggi();};
+SUBS.config=docs=>{const m=docs.find(d=>d.id==='main');S.cfg=m?clone(m.data):null;ntUiApply(ntUi());renderTickets();renderOggi();};
 SUBS.push=()=>{renderOggi();};
 SUBS.diary=docs=>{S.diary=docs.map(d=>({...clone(d.data),id:d.id}));renderDiary();renderOggi();};
 SUBS.calfeed=()=>{if(S.view==='calendario')renderCal();};SUBS.calstate=SUBS.calfeed;

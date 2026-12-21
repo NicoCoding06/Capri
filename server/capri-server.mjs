@@ -29,6 +29,7 @@ import { qrSvg } from './qr.mjs';
 import { ruleClean, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 import { createMcp } from './mcp.mjs';
+import { NT_TIPI, ntRender, ntTplOf } from './notifiche.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -1147,7 +1148,7 @@ async function reminderTick() {
     const before = Math.max(0, +t.remBefore || 0), target = new Date(`${t.due}T${t.time}:00`).getTime() - before * 60000; // il tablet è sull'ora italiana
     const key = `${id}|${t.due}|${t.time}|${before}`; if (sent[key] || !isFinite(target) || now() < target || now() - target > 3 * 3600e3) continue;
     sent[key] = now(); changed = true;
-    const n = await pushAll({ title: `⏰ ${t.title || 'Promemoria'}`, body: before ? (before >= 1440 ? `Domani alle ${t.time}` : `Tra ${before >= 60 ? before / 60 + ' ' + (before === 60 ? 'ora' : 'ore') : before + ' minuti'} (alle ${t.time})`) : `Adesso, alle ${t.time}${t.desc ? ' · ' + String(t.desc).slice(0, 80) : ''}`, tag: 'capri-rem-' + id, url: './#ticket' });
+    const n = await pushAll(ntPush('tk', ntTk(t, before), { tag: 'capri-rem-' + id, url: './#ticket' }));
     broadcast({ eventType: 'REMIND', id, title: t.title, time: t.time }); log(`⏰ Promemoria «${t.title}» (${n} dispositivi)`);
   }
   // appuntamenti (16 dic): avviso «avviso» minuti prima; se è tutto il giorno, alle 9 del giorno (o del giorno prima)
@@ -1157,8 +1158,7 @@ async function reminderTick() {
     const target = timed ? new Date(`${e.date}T${at}:00`).getTime() - before * 60000 : new Date(`${e.date}T09:00:00`).getTime() - (before >= 1440 ? 864e5 : 0);
     const key = `ev|${id}|${e.date}|${at}|${before}`; if (sent[key] || !isFinite(target) || now() < target || now() - target > 3 * 3600e3) continue;
     sent[key] = now(); changed = true;
-    const when = timed ? (before >= 1440 ? `Domani alle ${at}` : before ? `Tra ${before >= 60 ? before / 60 + ' ' + (before === 60 ? 'ora' : 'ore') : before + ' minuti'} (alle ${at})` : `Adesso, alle ${at}`) : (before >= 1440 ? 'Domani, tutto il giorno' : 'Oggi, tutto il giorno');
-    const n = await pushAll({ title: `📅 ${e.title || 'Appuntamento'}`, body: when + (e.luogo ? ' · 📍 ' + String(e.luogo).slice(0, 80) : '') + (e.note ? ' · ' + String(e.note).slice(0, 80) : ''), tag: 'capri-ev-' + id, url: './#calendario' });
+    const n = await pushAll(ntPush('ev', ntEv(e, before), { tag: 'capri-ev-' + id, url: './#calendario' }));
     log(`📅 Avviso «${e.title}» (${n} dispositivi)`);
   }
   if (hm >= '09:00') for (const [id, r] of Object.entries(DB.docs.ricorrenze || {})) {
@@ -1167,10 +1167,36 @@ async function reminderTick() {
       const day = new Date(today + 'T12:00'); day.setDate(day.getDate() + k); if (day.toISOString().slice(5, 10) !== md) continue;
       const key = `ric|${id}|${today}|${k}`; if (sent[key]) continue; sent[key] = now(); changed = true;
       const y = /^\d{4}/.test(r.d) && +r.d.slice(0, 4) > 1900 ? day.getFullYear() - +r.d.slice(0, 4) : 0;
-      await pushAll({ title: `${r.tipo === 'anniversario' ? '💍' : r.tipo === 'altro' ? '📌' : '🎂'} ${r.nome}`, body: (k ? `Tra ${k} ${k === 1 ? 'giorno' : 'giorni'}` : 'Oggi') + (y ? ` · ${r.tipo === 'compleanno' || !r.tipo ? 'compie' : 'sono'} ${y} anni` : ''), tag: 'capri-ric-' + id, url: './#oggi' });
+      await pushAll(ntPush('ric', ntRic(r, k, y), { tag: 'capri-ric-' + id, url: './#oggi' }));
     }
   }
   if (changed) { const cut = now() - 3 * 864e5; for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k]; save(); }
+}
+
+// Editor notifiche (21 dic): i testi passano dai modelli di config/main.notifiche (server/notifiche.mjs); tpl = bozza dall'editor per la prova
+const tra = (b, at) => `Tra ${b >= 60 ? b / 60 + ' ' + (b === 60 ? 'ora' : 'ore') : b + ' minuti'} (alle ${at})`;
+const ntTk = (t, before) => ({ titolo: t.title || 'Promemoria', scadenza: t.time || '', quando: before ? (before >= 1440 ? `Domani alle ${t.time}` : tra(before, t.time)) : `Adesso, alle ${t.time}`, descrizione: String(t.desc || '').slice(0, 80), priorita: t.prio ? String(t.prio) : '' });
+function ntEv(e, before) {
+  const timed = /^\d{2}:\d{2}$/.test(e.time || ''), at = timed ? e.time : '09:00';
+  const quando = timed ? (before >= 1440 ? `Domani alle ${at}` : before ? tra(before, at) : `Adesso, alle ${at}`) : (before >= 1440 ? 'Domani, tutto il giorno' : 'Oggi, tutto il giorno');
+  return { titolo: e.title || 'Appuntamento', quando, inizio: timed ? at : '', luogo: String(e.luogo || '').slice(0, 80), note: String(e.note || '').slice(0, 80) };
+}
+const ntRic = (r, k, y) => ({ chi: r.nome || '', icona: r.tipo === 'anniversario' ? '💍' : r.tipo === 'altro' ? '📌' : '🎂', quando: k ? `Tra ${k} ${k === 1 ? 'giorno' : 'giorni'}` : 'Oggi', anni: y ? `${r.tipo === 'compleanno' || !r.tipo ? 'compie' : 'sono'} ${y} anni` : '' });
+// esempio per l'anteprima: il prossimo ticket con orario, il prossimo appuntamento, la prossima ricorrenza (o uno finto)
+function ntEsempio(k) {
+  const today = romeToday(), L = (c) => Object.values(DB.docs[c] || {}).filter(Boolean);
+  if (k === 'tk') { const t = L('tickets').filter((x) => x.status !== 'fatto' && x.due >= today && /^\d{2}:\d{2}$/.test(x.time || '')).sort((a, b) => (a.due + a.time).localeCompare(b.due + b.time))[0];
+    return ntTk(t || { title: 'Chiamare il tecnico', time: '15:00', desc: 'Per la caldaia' }, t ? Math.max(0, +t.remBefore || 0) : 15); }
+  if (k === 'ev') { const e = L('eventi').filter((x) => x.date >= today).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))[0];
+    return ntEv(e || { title: 'Dentista', time: '17:30', luogo: 'Via Roma 12' }, e ? Math.max(0, +e.avviso || 0) : 60); }
+  const md = today.slice(5), r = L('ricorrenze').filter((x) => x.d && x.nome).sort((a, b) => ((a.d.slice(5) < md) + a.d.slice(5)).localeCompare((b.d.slice(5) < md) + b.d.slice(5)))[0];
+  return ntRic(r || { nome: 'Giulia', tipo: 'compleanno' }, 0, r && /^\d{4}/.test(r.d) && +r.d.slice(0, 4) > 1900 ? +today.slice(0, 4) - +r.d.slice(0, 4) : 0);
+}
+function ntPush(k, vars, extra, tpl) {
+  const conf = getDoc('config', 'main') || {}, t = new Date(), all = {};
+  for (const v of Object.keys(NT_TIPI[k].v)) all[v] = '';
+  Object.assign(all, { nome: String(conf.name || '').trim(), ora: hhmm(t), data: new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long' }).format(t) }, vars);
+  return { ...ntRender(k, all, tpl || ntTplOf(conf)[k]), ...extra };
 }
 
 // Momenti (17 dic): buongiorno, buonanotte («com'è andata?») e riepilogo della domenica sera.
@@ -1212,29 +1238,27 @@ function settimana(today, dow) {
   const bk = Object.values(DB.docs.libri || {}).filter((x) => x && x.t && (+x.at || 0) >= ms7).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
   return { closed, allen, goal: +f.giorni || 4, km: Math.round(km * 10) / 10, book: bk ? { t: bk.t, pct: Math.round(+bk.pct || 0) } : null };
 }
-async function momentoPayload(k, t = new Date()) {
-  const { today, dow } = rome(t), name = ((getDoc('config', 'main') || {}).name || '').trim();
+async function momentoPayload(k, t = new Date(), tpl, prova) {
+  const { today, dow } = rome(t), gd = diaryStreak(today);
+  const due = Object.values(DB.docs.tickets || {}).filter((x) => x && x.status !== 'fatto' && x.due === today).sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99')));
+  const tkName = (x) => (x.time ? x.time + ' ' : '') + (x.title || 'Ticket');
   if (k === 'bg') {
-    const L = [];
-    try { await meteo(false); const ml = meteoLine(); if (ml) L.push(ml); } catch (e) {}
-    L.push(pick(FR_BG, daySeed(today)));
-    const due = Object.values(DB.docs.tickets || {}).filter((x) => x && x.status !== 'fatto' && x.due === today).sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99')));
-    if (due.length) L.push(`🎫 Oggi scade${due.length > 1 ? 'no' : ''}: ${due.slice(0, 3).map((x) => (x.time ? x.time + ' ' : '') + (x.title || 'Ticket')).join(', ')}${due.length > 3 ? ` e altri ${due.length - 3}` : ''}`);
+    let meteoL = ''; try { await meteo(false); meteoL = meteoLine(); } catch (e) {}
     const ev = Object.values(DB.docs.eventi || {}).filter((e) => e && e.date === today).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')))[0];
-    if (ev) L.push(`📅 ${ev.time ? ev.time + ' ' : ''}${ev.title || 'Appuntamento'}${ev.luogo ? ' · ' + ev.luogo : ''}`);
-    const ft = fitOggi(today, dow); if (ft) L.push(ft);
-    return { title: `☕️ Buongiorno${name ? ', ' + name : ''}`, body: L.join('\n'), tag: 'capri-buongiorno', url: './#oggi' };
+    const vars = { meteo: meteoL, frase: pick(FR_BG, daySeed(today)), ticket_oggi: due.length ? String(due.length) : '', primo_ticket: due[0] ? tkName(due[0]) : '',
+      ticket_elenco: due.length ? due.slice(0, 3).map(tkName).join(', ') + (due.length > 3 ? ` e altri ${due.length - 3}` : '') : '',
+      appuntamento: ev ? `${ev.time ? ev.time + ' ' : ''}${ev.title || 'Appuntamento'}${ev.luogo ? ' · ' + ev.luogo : ''}` : '', scheda: fitOggi(today, dow).replace(/^🏋\s*/, ''), giorni_diary: gd ? String(gd) : '' };
+    return ntPush('bg', vars, { tag: 'capri-buongiorno', url: './#oggi' }, tpl);
   }
   if (k === 'bn') {
-    if (Object.values(DB.docs.diary || {}).some((x) => x && !x.dev && !x.man && x.date === today)) return null; // oggi hai già scritto: niente da chiedere
-    const n = diaryStreak(today);
-    return { title: '🌙 Com\'è andata oggi?', body: n ? `Una riga basta. 🔥 ${n} ${n === 1 ? 'giorno' : 'giorni'} di fila nel Diary: stasera arrivi a ${n + 1}.` : 'Una riga basta. La pagina è già pronta.', tag: 'capri-buonanotte', url: './#sera' };
+    if (Object.values(DB.docs.diary || {}).some((x) => x && !x.dev && !x.man && x.date === today) && !prova) return null; // oggi hai già scritto: niente da chiedere
+    const vars = { serie: gd ? `🔥 ${gd} ${gd === 1 ? 'giorno' : 'giorni'} di fila nel Diary: stasera arrivi a ${gd + 1}.` : 'La pagina è già pronta.', giorni_diary: gd ? String(gd) : '', domani: String(gd + 1), ticket_oggi: due.length ? String(due.length) : '' };
+    return ntPush('bn', vars, { tag: 'capri-buonanotte', url: './#sera' }, tpl);
   }
   if (k === 'dom') {
-    const w = settimana(today, dow), L = [`✅ ${w.closed} ${w.closed === 1 ? 'ticket chiuso' : 'ticket chiusi'}`, `🏋 ${w.allen}/${w.goal} allenamenti${w.km ? ` · 🏃 ${String(w.km).replace('.', ',')} km` : ''}`];
-    if (w.book) L.push(`📖 ${w.book.t} (${w.book.pct}%)`);
-    L.push(pick(FR_DOM, daySeed(today)));
-    return { title: '🗞 La tua settimana', body: L.join('\n'), tag: 'capri-settimana', url: './#oggi' };
+    const w = settimana(today, dow);
+    const vars = { ticket_chiusi: `${w.closed} ${w.closed === 1 ? 'ticket chiuso' : 'ticket chiusi'}`, allenamenti: `${w.allen}/${w.goal}`, km: w.km ? String(w.km).replace('.', ',') : '', libro: w.book ? `${w.book.t} (${w.book.pct}%)` : '', frase: pick(FR_DOM, daySeed(today)), giorni_diary: gd ? String(gd) : '' };
+    return ntPush('dom', vars, { tag: 'capri-settimana', url: './#oggi' }, tpl);
   }
   return null;
 }
@@ -1824,6 +1848,12 @@ async function api(req, res, u, ip) {
     const b = await readJson(req), k = ['bg', 'bn', 'dom'].includes(b.k) ? b.k : 'bg';
     const pl = (await momentoPayload(k)) || { title: '🌙 Com\'è andata oggi?', body: 'Oggi hai già scritto nel Diary: stasera questa non partirebbe.', tag: 'capri-buonanotte', url: './#sera' };
     return send(res, 200, { payload: pl, sent: b.invia === false ? 0 : await pushAll(pl) });
+  }
+  if (p === '/api/notifiche/tipi' && m === 'GET') return send(res, 200, { tipi: NT_TIPI, tpl: ntTplOf(getDoc('config', 'main')) });
+  if (p === '/api/notifiche/prova' && m === 'POST') { // editor notifiche: anteprima con i dati veri (bozza t/b non ancora salvata); invia:true la manda ai telefoni
+    const b = await readJson(req), k = NT_TIPI[b.k] ? b.k : 'bg', tpl = { t: typeof b.t === 'string' ? b.t : '', b: typeof b.b === 'string' ? b.b : '' };
+    const pl = ['bg', 'bn', 'dom'].includes(k) ? await momentoPayload(k, new Date(), tpl, true) : ntPush(k, ntEsempio(k), { tag: 'capri-prova-' + k, url: './#oggi' }, tpl);
+    return send(res, 200, { payload: pl, sent: b.invia === true ? await pushAll({ ...pl, tag: 'capri-prova-' + k }) : 0 });
   }
   if (p === '/api/meteo/cerca' && m === 'GET') {
     const q = String(u.searchParams.get('q') || '').trim().slice(0, 80); if (q.length < 2) return send(res, 200, { results: [] });
