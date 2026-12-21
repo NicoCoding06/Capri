@@ -4057,10 +4057,12 @@ async function addWeekly(){
    «capri-condividi» e apre #condividi. Qui scegli dove va: link → «Da leggere», foto → nota con allegato in un quaderno (o Sparsi),
    testo → ticket (scrittura veloce) o nota. Si salva con le solite API (sessione + X-Capri); la cache si cancella subito dopo la lettura. */
 const SHC='capri-condividi';
-async function shareIn(){
-  if(!S.ready){setTimeout(shareIn,400);return;}
+async function shareIn(n){
+  /* 21 dic: se Capri non è pronta entro ~60 s smetto di aspettare e svuoto la cache delle cose condivise */
+  if(!S.ready){if((n||0)<150){setTimeout(()=>shareIn((n||0)+1),400);return;}try{await caches.delete(SHC);}catch(e){}return;}
   let m=null;const files=[];
   try{const c=await caches.open(SHC),r=await c.match('meta');if(r){m=await r.json();for(let i=0;i<(m.files||[]).length;i++){const x=await c.match('f/'+i);if(x){const b=await x.blob();files.push(new File([b],m.files[i].name||('foto-'+(i+1)+'.jpg'),{type:m.files[i].type||b.type}));}}}await caches.delete(SHC);}catch(e){}
+  if(m&&m.at&&Date.now()-m.at>10*60e3)m=null; /* più vecchio di 10 minuti: lo ignoro (potrebbe arrivare da un sito esterno) */
   if(!m){toast('Non è arrivato niente da condividere','err');return;}
   const txt=[m.title,m.text].filter(Boolean).join('\n').trim(),lk=(String(m.url||'')+' '+String(m.text||'')).match(/https?:\/\/[^\s<>"]+/),link=lk?lk[0]:'';
   const imgs=files.filter(f=>/^image\//.test(f.type)),plain=txt.replace(link,'').trim();

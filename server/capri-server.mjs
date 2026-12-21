@@ -250,8 +250,10 @@ const fileOf = (p) => path.join(DATA, 'allegati', p);
 function romeToday() { return rome(new Date()).today; }
 // chiave personale di widget e Siri (doc apitoken/main), confrontata a tempo costante
 function apiTokenOk(given) {
-  const tok = (getDoc('apitoken', 'main') || {}).token || ''; given = String(given || '');
-  return given.length >= 32 && tok.length >= 32 && given.length === tok.length && timingSafeEqual(Buffer.from(given), Buffer.from(tok));
+  const tok = String((getDoc('apitoken', 'main') || {}).token || ''); given = String(given || '');
+  if (tok.length < 32 || given.length < 32 || given.length > 200) return false;
+  const h = (x) => createHash('sha256').update(x).digest(); // impronte di lunghezza fissa: niente errori con caratteri non ASCII, niente indizi sulla lunghezza
+  return timingSafeEqual(h(given), h(tok));
 }
 // 21 dic: dati in più per i widget Quaderno (solo lettura): appuntamenti, giorni di fila del Diary, brano, frase del giorno, quaderni
 const FRASI = ['Piove piano. Passerà.', 'Anche oggi, un passo alla volta.', 'Le cose piccole contano lo stesso.', 'Il cielo non ha fretta. Nemmeno tu.',
@@ -334,14 +336,20 @@ async function capriAdd(b) {
 // Stessa chiave del widget (intestazione X-Capri-Token, controllata prima di leggere il corpo) + X-Capri: 1. Corpo = byte dell'immagine.
 const FOTO_T = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp' };
 const fotoOk = (b, t) => t === 'image/jpeg' ? b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff : t === 'image/png' ? b.slice(0, 4).toString('hex') === '89504e47'
-  : t === 'image/webp' ? b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' : t === 'image/heic' ? b.slice(4, 8).toString() === 'ftyp' : false;
+  : t === 'image/webp' ? b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' : t === 'image/heic' ? b.slice(4, 8).toString() === 'ftyp' && ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1'].includes(b.slice(8, 12).toString()) : false;
+const FOTO_LIM = { n: 0, t: [] };
 async function capriFoto(req, u) {
   if (req.method !== 'POST') throw Object.assign(new Error('metodo non valido'), { code: 405 });
   if (req.headers['x-capri'] !== '1') throw Object.assign(new Error('richiesta non valida'), { code: 403 });
   if (!apiTokenOk(req.headers['x-capri-token'])) throw Object.assign(new Error('token non valido'), { code: 400 });
   const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase(), ext = FOTO_T[type];
   if (!ext) throw Object.assign(new Error('serve una foto (jpeg, png, heic, webp)'), { code: 415 });
-  const data = await readBody(req, 25 * 1048576);
+  // 21 dic: al massimo 60 foto all'ora, 2 caricamenti insieme, e almeno 1 GB libero sul tablet
+  FOTO_LIM.t = FOTO_LIM.t.filter((x) => x > now() - 3600e3);
+  if (FOTO_LIM.t.length >= 60 || FOTO_LIM.n >= 2) throw Object.assign(new Error('Troppe foto: riprova tra poco'), { code: 429 });
+  try { const st = await fsp.statfs(DATA); if (st.bavail * st.bsize < 1024 ** 3) throw Object.assign(new Error('Spazio quasi finito sul tablet'), { code: 507 }); } catch (e) { if (e.code === 507) throw e; }
+  FOTO_LIM.n++; FOTO_LIM.t.push(now());
+  let data; try { data = await readBody(req, 25 * 1048576); } finally { FOTO_LIM.n--; }
   if (data.length < 16 || !fotoOk(data, type)) throw Object.assign(new Error('il file non è una foto valida'), { code: 400 });
   const q = String(u.searchParams.get('quaderno') || '').trim().slice(0, 80);
   if (q && !quaderniNomi().includes(q)) throw Object.assign(new Error('quaderno non trovato'), { code: 400 });
@@ -1340,7 +1348,7 @@ async function backup(force) {
     await fsp.mkdir(path.join(dir, 'allegati'), { recursive: true });
     await saving; await writeDb();
     // copia senza segreti: niente sessioni né password della casella email (la cartella è leggibile da altre app)
-    const safe = { ...DB, sessions: {}, meta: { ...DB.meta, keys: undefined, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
+    const safe = { ...DB, sessions: {}, docs: { ...DB.docs, apitoken: undefined, calfeed: undefined }, meta: { ...DB.meta, keys: undefined, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
     await fsp.writeFile(path.join(dir, `capri-${day}.json`), JSON.stringify(safe));
     const files = (await fsp.readdir(dir)).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
     for (const f of files.slice(0, -14)) await fsp.unlink(path.join(dir, f)).catch(() => {});
@@ -1601,6 +1609,7 @@ const handler = async (req, res) => {
       if (!f.token || p.length !== want.length || !timingSafeEqual(Buffer.from(p), Buffer.from(want))) return fail(res, 404, 'non trovato');
       return send(res, 200, calendar().text, MIME['.ics'], { 'Cache-Control': 'max-age=300' });
     }
+    if (/^\/(api|rest\/v1)\/rpc\/capri_(foto|api)$/.test(p) && tooMany('tok' + ip)) return fail(res, 429, 'Troppi tentativi: riprova tra qualche minuto');
     if (p === '/api/rpc/capri_foto' || p === '/rest/v1/rpc/capri_foto') return send(res, 200, await capriFoto(req, u));
     // «Condividi» dell'app installata quando il service worker non c'è ancora: non leggo niente, torno al sito
     if (p === '/condividi' && req.method === 'POST') { req.resume(); res.writeHead(303, { Location: './#condividi', ...SEC }); return res.end(); }
@@ -1613,6 +1622,7 @@ const handler = async (req, res) => {
     if (req.method === 'GET' || req.method === 'HEAD') { if (await serveStatic(req, res, p)) return; }
     fail(res, 404, 'non trovato');
   } catch (e) {
+    if (e.message === 'token non valido') (tries.get('tok' + ip) || tries.set('tok' + ip, []).get('tok' + ip)).push(now());
     if (!res.headersSent) fail(res, e.code >= 400 && e.code < 600 ? e.code : 500, e.code >= 400 ? e.message : 'errore interno');
     if (!(e.code >= 400)) log('⚠ Errore:', e.stack || e.message);
   }

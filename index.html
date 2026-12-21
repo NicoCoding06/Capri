@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-FbsxDslWxzwy1Vs32TrbkB+ziNAFEToGinOEgypkRmg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-ANmcoO5Zs0c4G3KehkydVOY8+HZPCcgGs+UArwC6gpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -8133,6 +8133,43 @@ async function addWeekly(){
   await put('config/main',{...S.cfg,notify:{...n,...flags,slots:sl}});
 }
 
+/* ================= CONDIVIDI SU CAPRI (21 dic) =================
+   App installata su Android/PC: il foglio «Condividi» manda a ./condividi, il service worker tiene ciò che arriva nella cache
+   «capri-condividi» e apre #condividi. Qui scegli dove va: link → «Da leggere», foto → nota con allegato in un quaderno (o Sparsi),
+   testo → ticket (scrittura veloce) o nota. Si salva con le solite API (sessione + X-Capri); la cache si cancella subito dopo la lettura. */
+const SHC='capri-condividi';
+async function shareIn(n){
+  /* 21 dic: se Capri non è pronta entro ~60 s smetto di aspettare e svuoto la cache delle cose condivise */
+  if(!S.ready){if((n||0)<150){setTimeout(()=>shareIn((n||0)+1),400);return;}try{await caches.delete(SHC);}catch(e){}return;}
+  let m=null;const files=[];
+  try{const c=await caches.open(SHC),r=await c.match('meta');if(r){m=await r.json();for(let i=0;i<(m.files||[]).length;i++){const x=await c.match('f/'+i);if(x){const b=await x.blob();files.push(new File([b],m.files[i].name||('foto-'+(i+1)+'.jpg'),{type:m.files[i].type||b.type}));}}}await caches.delete(SHC);}catch(e){}
+  if(m&&m.at&&Date.now()-m.at>10*60e3)m=null; /* più vecchio di 10 minuti: lo ignoro (potrebbe arrivare da un sito esterno) */
+  if(!m){toast('Non è arrivato niente da condividere','err');return;}
+  const txt=[m.title,m.text].filter(Boolean).join('\n').trim(),lk=(String(m.url||'')+' '+String(m.text||'')).match(/https?:\/\/[^\s<>"]+/),link=lk?lk[0]:'';
+  const imgs=files.filter(f=>/^image\//.test(f.type)),plain=txt.replace(link,'').trim();
+  const opt=qCats().filter(c=>c.n!=='Manuale networking').map(c=>`<option value="${esc(c.n)}">${esc(c.n)}</option>`).join('');
+  const urls=imgs.map(f=>URL.createObjectURL(f));
+  openModal(`<div class="mh"><h2>Condividi su Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  ${imgs.length?`<div class="sec"><div class="sh"><h3>${imgs.length===1?'Una foto':imgs.length+' foto'}</h3></div><div class="fo-pics">${urls.map(u=>`<img src="${esc(u)}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:8px;margin:0 6px 6px 0">`).join('')}</div>
+    <label class="f" style="margin-top:10px"><span>Quaderno</span><select id="sh-q"><option value="">Sparsi</option>${opt}</select></label>
+    <label class="f" style="margin-top:10px"><span>Titolo</span><input id="sh-t" maxlength="120" value="${esc((plain||m.title||'').split('\n')[0].slice(0,120))}" placeholder="Foto"></label>
+    <button class="btn pri" type="button" id="sh-foto" style="margin-top:8px">Metti nel quaderno</button></div>`:''}
+  ${link?`<div class="sec"><div class="sh"><h3>Link</h3></div><p class="mini" style="word-break:break-all">${esc(link)}</p><button class="btn ${imgs.length?'':'pri'}" type="button" id="sh-link">Salva in «Da leggere»</button></div>`:''}
+  ${plain&&!imgs.length?`<div class="sec"><div class="sh"><h3>Testo</h3></div><p class="mini" style="white-space:pre-wrap">${esc(plain.slice(0,600))}</p><div class="ip-b"><button class="btn" type="button" id="sh-tk">Fai un ticket</button><button class="btn" type="button" id="sh-nota">Fai una nota</button></div></div>`:''}
+  ${!imgs.length&&!link&&!plain?'<p class="mini">Questo tipo di contenuto non si può ancora mettere in Capri: per ora vanno link, testi e foto.</p>':''}
+  <div class="mf"><span class="sp"></span><button class="btn ghost" type="button" data-close>Chiudi</button></div>`,{close:()=>urls.forEach(u=>URL.revokeObjectURL(u))});
+  const sl=$('#sh-link');if(sl)sl.onclick=async()=>{sl.disabled=true;try{const j=await dlApi('POST','api/letture',{url:link});toast(j&&j.dup?'Era già in «Da leggere»':'Salvato in «Da leggere»','ok');sl.textContent='Salvato ✓';}catch(e){sl.disabled=false;toast(errMsg(e),'err');}};
+  const fill=(sel,v)=>{const x=$(sel);if(x){x.value=v;x.dispatchEvent(new Event('input'));}};
+  const tk=$('#sh-tk');if(tk)tk.onclick=()=>{const L=plain.split('\n'),t=L[0].slice(0,200),rest=L.slice(1).join('\n').trim();closeModal();ticketModal(null);
+    setTimeout(()=>{const f=$('#tf');if(!f)return;fill('#tf [name=title]',t);const d=f.querySelector('[name=desc]');if(d)d.value=rest+(link?(rest?'\n':'')+link:'');},60);};
+  const nt=$('#sh-nota');if(nt)nt.onclick=()=>{closeModal();noteModal(null,'testo','~');setTimeout(()=>{const ti=$('#nm-title'),b=$('#nm-body');if(ti&&m.title&&m.title!==plain)ti.value=m.title.slice(0,120);if(b){b.textContent='';plain.split('\n').forEach((r,i)=>{if(i)b.append(document.createElement('br'));b.append(r);});if(link){b.append(document.createElement('br'),link);}b.dispatchEvent(new Event('input'));}},60);};
+  const fo=$('#sh-foto');if(fo)fo.onclick=async()=>{fo.disabled=true;fo.textContent='Carico…';
+    try{const att=[];for(const f of imgs)att.push(await uploadFile(f));const q=$('#sh-q').value,now=Date.now(),id=uid();
+      const d={title:$('#sh-t').value.trim()||'Foto',body:link||'',kind:'testo',items:[],color:NCOL[0],pin:false,att,created:now,upd:now};if(q)d.fald=q;
+      if(await put('note/'+id,d)===false)throw new Error('non salvata');closeModal();toast('Foto messa in '+(q?'«'+q+'»':'Sparsi'),'ok');}
+    catch(e){fo.disabled=false;fo.textContent='Metti nel quaderno';toast('Non riesco a salvare la foto: '+errMsg(e),'err');}};
+}
+
 /* ================= iPHONE: widget e Siri (Scriptable) ================= */
 const SITE_URL=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const SUPA_SQL=()=>{const m=String((getCfg()||{}).url||'').match(/https:\/\/([a-z0-9]+)\.supabase\.co/);return m?`https://supabase.com/dashboard/project/${m[1]}/sql/new`:'https://supabase.com/dashboard';};
@@ -8149,7 +8186,7 @@ async function iphoneModal(){
   const C=getCfg()||{};const files={};
   const fill=s=>s.split('__URL__').join(C.url||'').split('__KEY__').join(C.key||'').split('__TOKEN__').join(tok).split('__SITE__').join(SITE_URL());
   const getF=async f=>{if(!files[f]){const r=await fetch('iphone/'+f,{cache:'no-store'});if(!r.ok)throw new Error('file '+f+' non trovato');files[f]=await r.text();}return f.endsWith('.sql')?files[f]:fill(files[f]);};
-  Promise.all(['capri_api.sql','capri-widget.js','capri-aggiungi.js'].map(f=>getF(f).catch(()=>{})));
+  Promise.all(['capri_api.sql','capri-widget.js','capri-aggiungi.js','capri-condividi.js'].map(f=>getF(f).catch(()=>{})));
   const step=(n,t,body)=>`<div class="ip-step"><div class="ip-n">${n}</div><div><b>${t}</b>${body}</div></div>`;
   openModal(`<div class="mh"><h2>Siri e widget iPhone</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="mini" style="margin:0 0 14px">Con l'app gratuita Scriptable vedi ticket urgenti e spese sulla schermata Home o di blocco, e aggiungi cose a voce: “Ehi Siri, Capri” → “spesa 12,50 pizza”.</p>
@@ -8157,7 +8194,7 @@ async function iphoneModal(){
   ${step(1,LOCAL?'Tieni acceso Tailscale sull\'iPhone':'Attiva l\'ingresso per l\'iPhone (una volta sola)',(LOCAL?`<p>Widget e Siri parlano direttamente con il tuo dispositivo: funzionano quando sull'iPhone è attiva l'app Tailscale (anche fuori casa).</p>`:`<p>Copia il codice, apri il <a href="${SUPA_SQL()}" target="_blank" rel="noopener">SQL Editor di Supabase</a>, incollalo e premi <b>Run</b>.</p>`)+`
     <div class="ip-b">${LOCAL?'':'<button class="btn sm" type="button" data-cp="capri_api.sql">Copia codice SQL</button>'}<button class="btn sm ghost" type="button" id="ip-check">Verifica collegamento</button></div><p class="mini" id="ip-res"></p>`)}
   ${step(2,'Installa Scriptable e incolla i due script',`<p>Scarica <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>. Per ogni script: tocca <b>+</b>, incolla, poi tocca il titolo in alto e chiamalo come indicato.</p>
-    <div class="ip-b"><button class="btn sm" type="button" data-cp="capri-widget.js">Copia script “Capri Widget”</button><button class="btn sm" type="button" data-cp="capri-aggiungi.js">Copia script “Capri Aggiungi”</button></div>`)}
+    <div class="ip-b"><button class="btn sm" type="button" data-cp="capri-widget.js">Copia script “Capri Widget”</button><button class="btn sm" type="button" data-cp="capri-aggiungi.js">Copia script “Capri Aggiungi”</button>${LOCAL?'<button class="btn sm" type="button" data-cp="capri-condividi.js">Copia script “Capri Condividi”</button>':''}</div>${LOCAL?'<p class="mini">«Capri Condividi»: in Scriptable apri le impostazioni dello script (icona ⚙︎) → <b>Share Sheet Inputs</b> → attiva URLs, Text e Images. Poi da qualsiasi app: Condividi → Scriptable → Capri Condividi.</p>':''}`)}
   ${step(3,'Aggiungi il widget',`<p><b>Home:</b> tieni premuto su uno spazio vuoto → <b>Modifica</b> → <b>Aggiungi widget</b> → Scriptable → scegli la misura → tocca il widget → Script: <b>Capri Widget</b>.<br><b>Schermata di blocco:</b> tienila premuta → <b>Personalizza</b> → Schermata di blocco → tocca l'area dei widget → Scriptable → poi scegli <b>Capri Widget</b> allo stesso modo.</p>`)}
   ${step(4,'Crea il comando Siri',`<p>Apri <b>Comandi</b> → <b>+</b> → aggiungi l'azione <b>Detta testo</b>, poi l'azione di Scriptable <b>Run Script</b>: scegli <b>Capri Aggiungi</b> e come parametro (Parameter) il <b>Testo dettato</b>. Chiama il comando <b>Capri</b>.</p>
     <p class="mini">Prova a dire: “spesa 12,50 pizza” · “ho speso 30 euro di benzina” · “ticket chiamare il commercialista domani urgente” · “nota comprare le batterie” · “diario il rebase si fa con git rebase -i”.</p>`)}
@@ -8505,6 +8542,7 @@ function route(){
   if(hh==='casuale'||hh==='musica-casuale'||qs){hh='musica';try{history.replaceState(null,'',location.pathname+'#musica');}catch(e){}muAutoShuffle();}
   /* 16 dic: Note e Diary sono i Quaderni. I vecchi indirizzi (notifiche, iPhone, segnalibri) portano lì; #diary apre «Tutte» */
   if(hh==='note'||hh==='diary'){if(hh==='diary'){S.nf.fald='';S.nf.f='tutte';S.df.tag='';S.qDirty=true;}hh='quaderni';try{history.replaceState(null,'',location.pathname+location.search+'#quaderni');}catch(e){}}
+  if(hh==='condividi'){hh='oggi';try{history.replaceState(null,'',location.pathname+location.search+'#oggi');}catch(e){}shareIn();} /* 21 dic: da «Condividi» (share_target) */
   if(hh==='sera'){hh='quaderni';try{history.replaceState(null,'',location.pathname+location.search+'#quaderni');}catch(e){}seraOpen();} /* 17 dic: dalla notifica della buonanotte */
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
