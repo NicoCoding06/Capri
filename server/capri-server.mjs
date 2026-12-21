@@ -248,17 +248,52 @@ const fileOf = (p) => path.join(DATA, 'allegati', p);
 
 // ------------------------------------------------------------------ Siri e widget (stessa logica della funzione SQL capri_api)
 function romeToday() { return rome(new Date()).today; }
+// chiave personale di widget e Siri (doc apitoken/main), confrontata a tempo costante
+function apiTokenOk(given) {
+  const tok = (getDoc('apitoken', 'main') || {}).token || ''; given = String(given || '');
+  return given.length >= 32 && tok.length >= 32 && given.length === tok.length && timingSafeEqual(Buffer.from(given), Buffer.from(tok));
+}
+// 21 dic: dati in più per i widget Quaderno (solo lettura): appuntamenti, giorni di fila del Diary, brano, frase del giorno, quaderni
+const FRASI = ['Piove piano. Passerà.', 'Anche oggi, un passo alla volta.', 'Le cose piccole contano lo stesso.', 'Il cielo non ha fretta. Nemmeno tu.',
+  'Una pagina storta resta una pagina scritta.', 'Bevi un po\' d\'acqua e respira.', 'Le nuvole tornano sempre, e se ne vanno sempre.', 'Va bene anche andare piano.',
+  'Stasera la luna è un po\' più gialla.', 'Ricordati di guardare fuori dalla finestra.', 'Non tutto va finito oggi.', 'Il quaderno aspetta, senza giudicare.',
+  'Un caffè, una riga, e si ricomincia.', 'Le periferie hanno tramonti migliori.'];
+const BRANO = { at: 0, lib: null };
+async function branoOra() {
+  const pl = getDoc('music', 'plays') || {}; let best = null;
+  for (const [id, v] of Object.entries(pl.ids || {})) if (Array.isArray(v) && +v[1] && (!best || +v[1] > best[1])) best = [id, +v[1]];
+  if (!best || now() - best[1] > 10 * 60000) return null; // solo se l'ultimo ascolto è di pochi minuti fa
+  try {
+    if (!BRANO.lib || now() - BRANO.at > 30 * 60000) {
+      const lib = await Promise.race([musicLib(), new Promise((_, ko) => setTimeout(() => ko(new Error('lenta')), 3000))]);
+      Object.assign(BRANO, { at: now(), lib: Object.fromEntries(lib.map((t) => [t.i, t])) });
+    }
+  } catch (e) { return null; }
+  const t = BRANO.lib[best[0]]; return t ? { t: String(t.t || ''), a: String(t.aa || t.a || ''), at: best[1] } : null;
+}
+function quaderniNomi() {
+  const cfg = getDoc('config', 'main') || {}, out = [];
+  for (const c of cfg.dcats || []) if (c && c.n && !out.includes(c.n)) out.push(String(c.n));
+  for (const n of Object.values(DB.docs.note || {})) if (n && n.fald && !out.includes(n.fald)) out.push(String(n.fald));
+  return out.filter((n) => n !== 'Manuale networking');
+}
 async function capriApi(b) {
-  const tok = (getDoc('apitoken', 'main') || {}).token || '';
-  const given = String(b.p_token || '');
-  if (given.length < 32 || tok.length < 32 || given.length !== tok.length || !timingSafeEqual(Buffer.from(given), Buffer.from(tok))) throw Object.assign(new Error('token non valido'), { code: 400 });
+  if (!apiTokenOk(b.p_token)) throw Object.assign(new Error('token non valido'), { code: 400 });
   const today = romeToday(), month = today.slice(0, 7), ms = now();
   if (b.p_action === 'riepilogo') {
     const L = (c) => Object.values(DB.docs[c] || {});
     const cfg = getDoc('config', 'main') || {};
+    const doy = Math.floor((Date.parse(today) - Date.parse(today.slice(0, 4) + '-01-01')) / 864e5);
     return {
       oggi: today,
-      tickets: L('tickets').filter((t) => t.status !== 'fatto').map((t) => ({ title: t.title, urg: t.urg, due: t.due, cat: t.cat })),
+      tickets: L('tickets').filter((t) => t && t.status !== 'fatto').map((t) => ({ title: t.title, urg: t.urg, due: t.due, time: t.time || '', cat: t.cat, num: t.num || null })),
+      eventi: L('eventi').filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') && e.date >= today)
+        .sort((x, y) => (x.date + (x.time || '')).localeCompare(y.date + (y.time || ''))).slice(0, 6)
+        .map((e) => ({ title: String(e.title || 'Appuntamento'), date: e.date, time: /^\d{2}:\d{2}$/.test(e.time || '') ? e.time : '', luogo: String(e.luogo || '').slice(0, 60) })),
+      streak: diaryStreak(today),
+      brano: await branoOra(),
+      frase: FRASI[doy % FRASI.length],
+      quaderni: quaderniNomi(),
       spese: [],
       abbonamenti: [],
       config: { name: cfg.name, sbudget: cfg.sbudget, scats: cfg.scats, tcats: cfg.tcats, dcats: cfg.dcats },
@@ -293,6 +328,33 @@ async function capriAdd(b) {
   } else throw Object.assign(new Error('tipo non valido'), { code: 400 });
   setDoc(c, id, data);
   return { ok: true, tipo: b.p_tipo, id, num: num ?? null };
+}
+
+// 21 dic: «Condividi su Capri» dall'iPhone (Scriptable): una foto diventa una nota con allegato, in un quaderno o in Sparsi.
+// Stessa chiave del widget (intestazione X-Capri-Token, controllata prima di leggere il corpo) + X-Capri: 1. Corpo = byte dell'immagine.
+const FOTO_T = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp' };
+const fotoOk = (b, t) => t === 'image/jpeg' ? b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff : t === 'image/png' ? b.slice(0, 4).toString('hex') === '89504e47'
+  : t === 'image/webp' ? b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' : t === 'image/heic' ? b.slice(4, 8).toString() === 'ftyp' : false;
+async function capriFoto(req, u) {
+  if (req.method !== 'POST') throw Object.assign(new Error('metodo non valido'), { code: 405 });
+  if (req.headers['x-capri'] !== '1') throw Object.assign(new Error('richiesta non valida'), { code: 403 });
+  if (!apiTokenOk(req.headers['x-capri-token'])) throw Object.assign(new Error('token non valido'), { code: 400 });
+  const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase(), ext = FOTO_T[type];
+  if (!ext) throw Object.assign(new Error('serve una foto (jpeg, png, heic, webp)'), { code: 415 });
+  const data = await readBody(req, 25 * 1048576);
+  if (data.length < 16 || !fotoOk(data, type)) throw Object.assign(new Error('il file non è una foto valida'), { code: 400 });
+  const q = String(u.searchParams.get('quaderno') || '').trim().slice(0, 80);
+  if (q && !quaderniNomi().includes(q)) throw Object.assign(new Error('quaderno non trovato'), { code: 400 });
+  const testo = String(u.searchParams.get('testo') || '').trim().slice(0, 2000), ms = now(), id = 'ip' + randomBytes(7).toString('hex');
+  const dir = /^[\w-]{1,80}$/.test(String((DB.user || {}).id || '')) ? DB.user.id : 'iphone', name = 'foto-' + romeToday() + '-' + randomBytes(3).toString('hex') + '.' + ext;
+  const fp = dir + '/' + id + '-' + name; if (!okPath(fp)) throw Object.assign(new Error('nome file non valido'), { code: 400 });
+  await fsp.mkdir(path.dirname(fileOf(fp)), { recursive: true });
+  await fsp.writeFile(fileOf(fp), data, { mode: 0o600, flag: 'wx' });
+  const nota = { title: testo.split('\n')[0].slice(0, 120) || 'Foto dall\'iPhone', body: testo.includes('\n') ? testo : '', kind: 'testo', items: [], color: '#22d3ee', pin: false,
+    att: [{ p: fp, name, size: data.length, type, at: ms }], created: ms, upd: ms };
+  if (q) nota.fald = q;
+  setDoc('note', id, nota); log('📷 Foto condivisa dall\'iPhone', q ? '→ ' + q : '→ Sparsi');
+  return { ok: true, id, quaderno: q || 'Sparsi' };
 }
 
 // sezione Manga tolta su richiesta (8 dic): cancello i capitoli eventualmente scaricati
@@ -1539,6 +1601,9 @@ const handler = async (req, res) => {
       if (!f.token || p.length !== want.length || !timingSafeEqual(Buffer.from(p), Buffer.from(want))) return fail(res, 404, 'non trovato');
       return send(res, 200, calendar().text, MIME['.ics'], { 'Cache-Control': 'max-age=300' });
     }
+    if (p === '/api/rpc/capri_foto' || p === '/rest/v1/rpc/capri_foto') return send(res, 200, await capriFoto(req, u));
+    // «Condividi» dell'app installata quando il service worker non c'è ancora: non leggo niente, torno al sito
+    if (p === '/condividi' && req.method === 'POST') { req.resume(); res.writeHead(303, { Location: './#condividi', ...SEC }); return res.end(); }
     if (p === '/api/rpc/capri_api' || p === '/rest/v1/rpc/capri_api') {
       if (req.method === 'OPTIONS') return send(res, 204, '');
       return send(res, 200, await capriApi(await readJson(req)));
