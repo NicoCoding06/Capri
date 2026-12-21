@@ -4223,6 +4223,14 @@ html.lite .mpf-eq{transition:none}
 #v-quaderni.split .q-list{grid-template-columns:minmax(0,1fr)}
 #v-quaderni.split .spl-p>.dlg{max-width:860px;margin:0 auto}
 #v-quaderni.split .fbar .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#v-quaderni.split .fbar .seg button{flex:0 0 auto;white-space:nowrap}
+/* 21 dic: schermo intero della scheda aperta nel pannello (PC) */
+.dlg.in-pane .mh .pane-fs{margin-left:auto}.dlg.in-pane .mh .pane-fs+.x{margin-left:6px}
+.pane-fs .fs-on{display:none}html:not(.pane-fs) .pane-fs .fs-off{display:none}
+.dlg:not(.in-pane) .pane-fs{display:none}
+html.pane-fs .view.split:has(.spl-p .dlg) .spl{grid-template-columns:minmax(0,1fr)}
+html.pane-fs .view.split:has(.spl-p .dlg)>:not(.spl),html.pane-fs .view.split:has(.spl-p .dlg) .spl-l{display:none}
+html.pane-fs :is(#v-quaderni,#v-ticket).split:has(.spl-p .dlg) .spl{grid-template-columns:minmax(0,1fr)}
+html.pane-fs #v-quaderni.split .spl-p>.dlg,html.pane-fs .view.split .spl-p>.dlg{max-width:980px;margin:0 auto}
 </style>
 </head>
 <body data-v="oggi">
