@@ -1626,12 +1626,13 @@ async function lanAddress() {
 }
 const handler = async (req, res) => {
   if (STOP) { req.socket.destroy(); return; } // mi sto spegnendo
-  const u = new URL(req.url, 'http://x');
+  // 22 dic: indirizzo malformato («//») o errore in una copertina = risposta d'errore; prima la richiesta restava appesa senza risposta
+  let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return fail(res, 400, 'indirizzo non valido'); }
   const p = u.pathname;
   const ip = (() => { const a = String((!req.lan && fwdIp(req)) || req.socket.remoteAddress || '').replace(/^::ffff:/, ''); return a.includes(':') ? 'v6:' + v6net(a) : a; })(); // IPv6: un attaccante ha un /64 intero, quindi si conta per /64
   try {
     if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
-    if (p.startsWith('/musica-api/c/')) return coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
+    if (p.startsWith('/musica-api/c/')) return await coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
     if (p.startsWith('/cal/') && /^\/cal\/[\w-]{32,80}\.ics$/.test(p)) {
       const f = getDoc('calfeed', 'main') || {}, want = '/cal/' + f.token + '.ics';
