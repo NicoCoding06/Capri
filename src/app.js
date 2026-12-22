@@ -168,7 +168,11 @@ const INF=new Map();
 /* 22 dic: la coda su disco è una sola per tutte le schede aperte: ognuna riscrive solo le modifiche che conosce (UNS_MY), prima l'ultima cancellava quelle delle altre */
 const UNS_MY=new Set();
 function unsSave(){if(!UID||typeof IDB==='undefined')return;const u=UID;IDB.run('readwrite',s=>{const g=s.get('uns');g.onsuccess=()=>{const v=g.result,l=new Map(v&&v.uid===u&&Array.isArray(v.l)?v.l.filter(([p])=>!UNS_MY.has(p)):[]);for(const m of [UNS,INF])for(const [p,x] of m)l.set(p,x);s.put({uid:u,l:[...l]},'uns');};});}
-async function unsLoad(){const v=await IDB.get('uns');if(!v||v.uid!==UID||!Array.isArray(v.l))return;for(const [p,x] of v.l)if(!UNS.has(p)&&!INF.has(p)){UNS.set(p,x);UNS_MY.add(p);}}
+/* 22 dic: chiudendo o ricaricando la pagina IndexedDB non fa in tempo a scrivere: le modifiche ancora in viaggio vanno anche in localStorage (scrittura immediata) */
+function unsLs(){const m=new Map([...UNS,...INF]);if(!UID||!m.size)return;try{const o=JSON.parse(localStorage.getItem('capri-uns')||'null');if(o&&o.uid===UID)for(const [p,x] of o.l)if(!m.has(p))m.set(p,x);localStorage.setItem('capri-uns',JSON.stringify({uid:UID,l:[...m]}));}catch(e){}}
+async function unsLoad(){const v=await IDB.get('uns');let o=null;try{o=JSON.parse(localStorage.getItem('capri-uns')||'null');}catch(e){}
+  for(const q of [o,v])if(q&&q.uid===UID&&Array.isArray(q.l))for(const [p,x] of q.l){const h=UNS.get(p);if(!INF.has(p)&&(!h||(x.at||0)>(h.at||0))){UNS.set(p,x);UNS_MY.add(p);}}
+  if(o&&o.uid===UID){unsSave();try{localStorage.removeItem('capri-uns');}catch(e){}}}
 function unsLater(){if(!unsT&&UNS.size)unsT=setTimeout(()=>{unsT=0;unsFlush();},20000);}
 addEventListener('online',()=>{if(OFFL.on)setTimeout(offRetry,800);else if(UNS.size)setTimeout(unsFlush,1500);syncState();});
 addEventListener('offline',()=>{if(S.ready)syncState();});
@@ -243,7 +247,7 @@ async function loadAll1(late){
 function onRealtime(pl){
   if(pl&&pl.eventType==='HELLO'){if(!S.siteVer)S.siteVer=pl.v;else if(pl.v&&pl.v!==S.siteVer&&!S.newVer){S.newVer=true;
     // app del Thor: aggiornamento forzato, si ricarica subito (se non stai leggendo; altrimenti appena chiudi il lettore o torni sull'app)
-    if(NATIVE&&!RD.el&&OV.hidden){location.reload();return;}
+    if(NATIVE&&!RD.el&&OV.hidden&&!PANE.on){location.reload();return;}
     toast('Capri è stato aggiornato','ok',{label:'Ricarica',fn:()=>location.reload()});}return;}
   if(pl&&pl.eventType==='RESYNC'){clearTimeout(S.rsT);S.rsT=setTimeout(()=>{unsFlush().then(loadAll).then(()=>{if(MU.reach===false)MU.reach=null;}).catch(()=>{});},300);return;}
   if(pl&&pl.eventType==='ALARM'){alarmBanner(pl.run,pl.cur);return;}
@@ -932,7 +936,17 @@ if(LOCAL){const b=$('#n-leggi');if(b)b.hidden=false;}
 /* nota aperta: chi la salva se l'app va in sottofondo o si chiude */
 let NM_SAVE=null,NM_CUR=null;
 const bozzaClear=id=>{try{const b=JSON.parse(localStorage.getItem('capri-bozza-nota')||'null');if(b&&b.id===id)localStorage.removeItem('capri-bozza-nota');}catch(e){}};
-addEventListener('pagehide',()=>{if(NM_SAVE)NM_SAVE();});
+addEventListener('pagehide',()=>{if(NM_SAVE)NM_SAVE();unsLs();});addEventListener('pageshow',e=>{if(e.persisted)try{localStorage.removeItem('capri-uns');}catch(x){}});
+/* 22 dic: chi scrive in una nota o pagina aperta parte da «base» (com'era all'apertura o all'ultimo mio salvataggio). Se intanto è cambiata altrove
+   (telefono e PC aperti insieme), la versione dell'altro dispositivo resta come copia «(conflitto)» invece di sparire sotto la mia */
+/* scheda aperta ma senza modifiche mie, cambiata altrove: la riapro con il testo nuovo (così la copia «(conflitto)» serve solo se ho scritto anch'io) */
+let ED=null;
+function edFresh(coll){const e=ED;if(!e||e.coll!==coll)return;clearTimeout(e.t);e.t=setTimeout(()=>{if(ED!==e||!e.vivo())return; /* dopo, a salvataggi miei già messi in CACHE */
+  const c=CACHE[coll]&&CACHE[coll].get(e.id),b=e.base();if(!c||(c.upd||0)===b.upd||txtOf(c)===b.txt||document.querySelector('.uia')||e.sporca())return;
+  const box=()=>PANE.on?$('#pane-'+PANE.v):OV,y=box().scrollTop;e.apri({...clone(c),id:e.id});box().scrollTop=y;},0);}
+const baseOf=x=>({upd:(x&&x.upd)||0,txt:txtOf(x||{})});
+function altrove(coll,id,base,b){const c=CACHE[coll]&&CACHE[coll].get(id);if(!c||(c.upd||0)===base.upd)return;const t=txtOf(c);if(t===base.txt||t===txtOf(b))return;
+  const cp={...clone(c),title:(c.title||'Senza titolo')+' (conflitto)',created:Date.now(),upd:Date.now()};delete cp.pin;put(coll+'/'+uid(),cp);toast(`«${c.title||'Senza titolo'}» era cambiata anche altrove: ho tenuto entrambe le versioni`,'err');}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&NM_SAVE)NM_SAVE();});
 /* all'avvio: una bozza rimasta nel dispositivo e più nuova della nota sul tablet → proponi di recuperarla */
 async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-bozza-nota')||'null');}catch(e){return;}if(!b||!b.d||NM_SAVE)return;
@@ -945,7 +959,7 @@ async function bozzaCheck(){let b;try{b=JSON.parse(localStorage.getItem('capri-b
 function noteModal(n,kind,fald){
   const isNew=!n;const d=n?clone(n):{id:uid(),title:'',body:'',kind:kind||'testo',items:[],color:NCOL[0],pin:false,created:Date.now(),fald:fald!==undefined?(fald&&fald!=='~'?fald:''):qOpen()}; /* nel quaderno solo se creata dentro un quaderno (o se lo scegli), altrimenti Sparsi */
   d.items=d.items||[];if(d.kind!=='lista')d.kind='testo';d.att=d.att||[]; /* 21 dic: nota senza «kind» (dati vecchi o importati) = testo, come nell'elenco: prima si apriva senza corpo. Campi completati prima di «orig», così aprire e chiudere non la risalva */
-  let orig=JSON.stringify(body(d));let deleted=false;
+  let orig=JSON.stringify(body(d));let deleted=false,base=baseOf(n);
   const RI=p=>`<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=(cmd,label,html,x='')=>`<button type="button" ${cmd} title="${label}" aria-label="${label}"${x}>${html}</button>`;
   openModal(`<div class="mh"><h2>${isNew?'Nuova nota':'Nota'}</h2><span class="nm-st" id="nm-st" aria-live="polite"></span><button class="x" data-close aria-label="Chiudi">×</button></div>
@@ -976,6 +990,7 @@ function noteModal(n,kind,fald){
      nmAC li toglie alla chiusura; NM_CUR dice qual è la nota aperta adesso: le altre non leggono e non salvano più niente. */
   const nmAC=new AbortController();NM_CUR=nmAC;const mine=()=>NM_CUR===nmAC&&!deleted&&!!$('#nm-title');
   let nmT=0;NM_SAVE=()=>{if(mine())saveN();};
+  ED={coll:'note',id:d.id,vivo:mine,base:()=>base,sporca:()=>{read();return !!V.rec||JSON.stringify(body(d))!==orig;},apri:x=>noteModal(x)};
   /* 16 dic: Invio nel titolo porta al testo (o alla prima voce della lista) */
   $('#nm-title').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const x=d.kind==='lista'?$('#nm-list [type=text]'):$('#nm-body');if(x)x.focus();},{signal:nmAC.signal});
   const nmSt=t=>{const e=$('#nm-st');if(e&&NM_CUR===nmAC)e.textContent=t;};
@@ -1088,7 +1103,7 @@ function noteModal(n,kind,fald){
     read();const b=body(d);if(V.rec)try{V.rec.stop();}catch(e){}
     if(isNew&&!b.title&&!b.body.trim()&&!b.items.length&&!(b.att||[]).length)return;
     const js=JSON.stringify(b);if(js===orig){bozzaClear(d.id);if(!isNew||b.title||b.body)nmSt('Salvato ✓');return;}
-    orig=js;b.upd=Date.now();nmSt('Salvo…');put('note/'+d.id,b).then(ok=>{if(ok!==false){bozzaClear(d.id);nmSt('Salvato ✓ '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));}else nmSt('Salvata nel dispositivo, invio appena possibile');});
+    orig=js;b.upd=Date.now();altrove('note',d.id,base,b);base=baseOf(b);nmSt('Salvo…');put('note/'+d.id,b).then(ok=>{if(ok!==false){bozzaClear(d.id);nmSt('Salvato ✓ '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));}else nmSt('Salvata nel dispositivo, invio appena possibile');});
   }
   const del=$('#nm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;if(!calm()){DLG.classList.add('tp-crum');await new Promise(r=>setTimeout(r,320));}closeModal();await dropUndo('note/'+d.id,'Nota eliminata');};
   $('#nm-mv').onclick=async()=>{const s=$('#nm-fald');const v=await qPick('Sposta la nota in…',s.value);if(v==null||!s.isConnected||v===s.value)return;qSetSel(s,v);toast(`Nota in «${v||'Sparsi'}»`,'ok');};
@@ -1180,7 +1195,7 @@ async function fotoBook(){const name='Spazi liminali',L=(cfg().dcats||[]).slice(
 /* scheda di un'uscita (o di un posto da visitare): foto, nome, data e ora, luce, sensazione, posizione. Si salva da sola alla chiusura e a ogni foto caricata */
 function fotoModal(x,cat,visita){const isNew=!x;
   const d=x?clone(x):{id:uid(),title:'',body:'',cat:cat||((cfg().dcats||[]).find(c=>c.foto)||{}).n||'',tags:[],date:isoDay(),pin:false,created:Date.now(),foto:visita?{visita:true,fatto:false}:{ora:new Date().toTimeString().slice(0,5),luce:''}};
-  d.foto={...(d.foto||{})};d.att=(d.att||[]).slice();d.tags=d.tags||[];const vis=!!d.foto.visita;let last=JSON.stringify(body(d)),deleted=false,open=true,busy=0,made=!isNew;const gone=[];
+  d.foto={...(d.foto||{})};d.att=(d.att||[]).slice();d.tags=d.tags||[];const vis=!!d.foto.visita;let last=JSON.stringify(body(d)),deleted=false,open=true,busy=0,made=!isNew,base=baseOf(x);const gone=[];
   openModal(`<div class="mh"><h2>${vis?(isNew?'Nuovo posto da visitare':'Posto da visitare'):(isNew?'Nuova uscita':'Uscita')}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="fo-form">
     <input id="fo-title" placeholder="${vis?'Dove vuoi andare?':'Nome del posto. Es. Parcheggio vuoto dietro al centro commerciale'}" value="${esc(d.title)}" maxlength="160" style="font-size:20px;font-weight:700" aria-label="Nome del posto" ${isNew?'autofocus':''}>
@@ -1191,13 +1206,14 @@ function fotoModal(x,cat,visita){const isNew=!x;
     <label class="f"><span>${vis?'Nota':'Sensazione'}</span><textarea id="fo-body" rows="${vis?3:5}" placeholder="${vis?'Perché ti attira, quando andarci, con che luce…':'Cosa si sentiva lì: silenzio, ronzio delle luci, déjà vu…'}">${esc(d.body)}</textarea></label>
     <div class="f"><span>Posizione</span><div class="fo-pos"><input id="fo-luogo" placeholder="Luogo, scritto a mano" value="${esc(d.foto.luogo||'')}" maxlength="120" aria-label="Luogo"><input id="fo-ll" placeholder="Coordinate: 43.82, 7.78" value="${esc(foPos(d.foto))}" inputmode="decimal" aria-label="Coordinate"><button class="btn ghost sm" type="button" id="fo-gps">📍 Qui</button><a class="btn ghost sm" id="fo-map" target="_blank" rel="noopener" hidden>Apri in Mappe</a></div></div>
   </div>
-  <div class="mf">${isNew?'':'<button class="btn danger" id="fo-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();open=false;}});
+  <div class="mf">${isNew?'':'<button class="btn danger" id="fo-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();open=false;if(NM_SAVE===sv)NM_SAVE=null;}});
+  const sv=()=>{if(open&&$('#fo-title'))save();};NM_SAVE=sv;
   const ll=()=>{const m=String($('#fo-ll').value).match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/);if(!m)return null;const a=+m[1].replace(',','.'),b=+m[2].replace(',','.');return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null;};
   const read=()=>{if(!open||!$('#fo-title'))return;const f=d.foto;d.title=$('#fo-title').value.trim();d.body=$('#fo-body').value;f.luogo=$('#fo-luogo').value.trim();if(!f.luogo)delete f.luogo;
     const p=ll();if(p){f.lat=p[0];f.lng=p[1];}else{delete f.lat;delete f.lng;}
     if(vis)f.fatto=$('#fo-done').checked;else{d.date=$('#fo-date').value||isoDay();f.ora=$('#fo-ora').value||'';f.luce=(DLG.querySelector('[name=foluce]:checked')||{}).value||'';}};
   function save(){if(deleted)return;read();const b=body(d);if(!made&&!b.title&&!b.body.trim()&&!b.att.length)return;const j=JSON.stringify(b);if(j===last)return;last=j;b.upd=Date.now();
-    const first=!made;made=true;const rm=gone.splice(0);put('diary/'+d.id,b).then(ok=>{if(ok&&rm.length)removeStored(rm);if(ok&&first)toast(vis?'Posto aggiunto':'Uscita salvata','ok');});}
+    const first=!made;made=true;const rm=gone.splice(0);altrove('diary',d.id,base,b);base=baseOf(b);put('diary/'+d.id,b).then(ok=>{if(ok&&rm.length)removeStored(rm);if(ok&&first)toast(vis?'Posto aggiunto':'Uscita salvata','ok');});}
   const upMap=()=>{const a=$('#fo-map');if(!a)return;const p=ll(),u=foMaps(p?{lat:p[0],lng:p[1]}:{luogo:$('#fo-luogo').value.trim()});a.hidden=!u;if(u)a.href=u;};
   ['input','change'].forEach(ev=>{$('#fo-ll').addEventListener(ev,upMap);$('#fo-luogo').addEventListener(ev,upMap);});upMap();
   $('#fo-gps').onclick=()=>{if(!navigator.geolocation){toast('Posizione non disponibile su questo browser','err');return;}const b=$('#fo-gps');b.disabled=true;
@@ -2576,7 +2592,7 @@ $('#dy-exp').onclick=()=>diaryExport();
 function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFoto(cat))return fotoModal(null,cat);
   const isNew=!x;
   const d=x?clone(x):{...(pre||{}),id:uid(),title:(pre&&pre.title)||'',body:'',cat:cat&&cat!=='~'?cat:(c=>c&&cfg().dcats.some(y=>y.n===c)?c:'')(lsGet('capri-dy-cat')),tags:[],date:isoDay(),pin:false,created:Date.now()}; /* 16 dic: nuova pagina nel quaderno scelto, altrimenti con l'ultima macrocategoria usata */
-  d.tags=d.tags||[];const orig=JSON.stringify(body(d));let deleted=false;
+  d.tags=d.tags||[];let orig=JSON.stringify(body(d)),deleted=false,base=baseOf(x),nuova=isNew;
   const cats=qBooks();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'}); /* quaderni: macro categorie + quelle usate dalle pagine */
   const allTags=[...new Set(S.diary.flatMap(dTags))].sort();
   openModal(`<div class="mh"><h2>${isNew?'Nuovo appunto':'Appunto'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
@@ -2590,7 +2606,8 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
     <div class="rd-wrap"><aside class="rd-l" id="dm-side" aria-label="Informazioni sulla pagina"></aside><div id="dm-prev" class="md dy-prev" hidden></div><nav class="rd-toc" id="dm-toc" aria-label="Indice del capitolo"></nav></div>
     <label class="f row"><input type="checkbox" id="dm-pin" ${d.pin?'checked':''}><span>Fissa in alto</span></label>
   </div>
-  <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<button class="btn ghost" id="dm-mv" type="button">Sposta in…</button><span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();}});
+  <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<button class="btn ghost" id="dm-mv" type="button">Sposta in…</button><span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();if(NM_SAVE===sv)NM_SAVE=null;}});
+  const sv=()=>{if(!deleted&&$('#dm-body'))save();};NM_SAVE=sv;ED={coll:'diary',id:d.id,vivo:()=>!deleted&&NM_SAVE===sv&&!!$('#dm-body'),base:()=>base,sporca:()=>{read();return JSON.stringify(body(d))!==orig;},apri:y=>diaryModal(y)}; /* 22 dic: come le note, si salva anche uscendo dall'app o ricaricando: prima una pagina lunga andava persa */
   $('#dm-mv').onclick=async()=>{const r=DLG.querySelector('[name=dcat]:checked');const v=await qPick('Sposta la pagina in…',r?r.value:'',{sparsi:false});if(!v||!$('#dm-cat'))return;qSetCat(v);toast(`Pagina in «${v}»`,'ok');};
   const read=()=>{d.title=$('#dm-title').value.trim();d.body=$('#dm-body').value;d.cat=(DLG.querySelector('[name=dcat]:checked')||{}).value||'';d.date=$('#dm-date').value||isoDay();
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
@@ -2605,7 +2622,7 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
     $('#dm-toc').onclick=e=>{const b=e.target.closest('[data-h]');if(b&&hs[+b.dataset.h])hs[+b.dataset.h].scrollIntoView({behavior:'smooth',block:'start'});};}
   $('#dm-mode').addEventListener('click',()=>DLG.classList.toggle('dm-read',!!((d.cat===DEV_CAT||d.cat===MAN_CAT)&&$('#dm-body').hidden)));
   if(!isNew&&(d.cat===DEV_CAT||d.cat===MAN_CAT))DLG.querySelector('#dm-mode [data-v=p]').click(); // le spiegazioni dello sviluppo si aprono già da leggere: solo titolo e testo
-  function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;if(JSON.stringify(b)===orig)return;b.upd=Date.now();if(isNew)lsSet('capri-dy-cat',b.cat||'');put('diary/'+d.id,b).then(ok=>{if(ok&&isNew)toast('Appunto salvato','ok');});}
+  function save(){read();const b=body(d);if(isNew&&!b.title&&!b.body.trim())return;const js=JSON.stringify(b);if(js===orig)return;orig=js;b.upd=Date.now();if(isNew)lsSet('capri-dy-cat',b.cat||'');altrove('diary',d.id,base,b);base=baseOf(b);const primo=nuova;nuova=false;put('diary/'+d.id,b).then(ok=>{if(ok&&primo)toast('Appunto salvato','ok');});}
   const del=$('#dm-del');if(del)del.onclick=async()=>{if(!armed(del))return;deleted=true;closeModal();await dropUndo('diary/'+d.id,'Appunto eliminato');};
 }
 
@@ -4719,9 +4736,9 @@ route();
 SUBS.tickets=docs=>{S.tickets=docs.map(d=>({...clone(d.data),id:d.id}));S.loaded.t=1;renderTickets();renderOggi();if(BC.el)bachecaDraw();};
 SUBS.config=docs=>{const m=docs.find(d=>d.id==='main');S.cfg=m?clone(m.data):null;ntUiApply(ntUi());renderTickets();renderOggi();};
 SUBS.push=()=>{renderOggi();};
-SUBS.diary=docs=>{S.diary=docs.map(d=>({...clone(d.data),id:d.id}));renderDiary();renderOggi();};
+SUBS.diary=docs=>{S.diary=docs.map(d=>({...clone(d.data),id:d.id}));renderDiary();renderOggi();edFresh('diary');};
 SUBS.calfeed=()=>{if(S.view==='calendario')renderCal();};SUBS.calstate=SUBS.calfeed;
-SUBS.note=docs=>{S.notes=docs.map(d=>({...clone(d.data),id:d.id}));renderNotes();renderOggi();};
+SUBS.note=docs=>{S.notes=docs.map(d=>({...clone(d.data),id:d.id}));renderNotes();renderOggi();edFresh('note');};
 
 const gate=$('#gate');
 function gateShow(mode,msg){bootEnd();gate.hidden=false;if(mode==='login')try{localStorage.removeItem('capri-pre');}catch(e){}$('#g-login').hidden=mode!=='login';$('#g-mfa').hidden=mode!=='mfa';if(mode==='mfa')setTimeout(()=>$('#g-code').focus(),50);$('#g-setup').hidden=mode!=='setup';$('#g-msg').textContent=msg||'';$('#g-msg').hidden=!msg;}
@@ -4784,7 +4801,7 @@ async function start(session){
   try{SB.channel('docs-'+UID).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+UID},onRealtime).subscribe();}catch(e){}
   let lastLoad=Date.now();
   // versione nuova sul tablet: quando torni sulla pagina, se non suona musica e non c'è una finestra aperta, ricarico da solo
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.newVer&&(NATIVE?!RD.el:AU.paused&&!document.querySelector('.ov:not([hidden]),.uia')))location.reload();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.newVer&&(NATIVE?!RD.el:AU.paused&&!PANE.on&&!document.querySelector('.ov:not([hidden]),.uia')))location.reload();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20000&&!pendN){lastLoad=Date.now();loadAll().catch(()=>{});}});
 }
 /* 21 dic: avvio senza server (rete assente, tablet spento): l'ultima copia da IndexedDB, subito, senza fermarsi al login */
