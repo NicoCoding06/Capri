@@ -5,13 +5,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clone=o=>JSON.parse(JSON.stringify(o??null));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?String(u):'#';
 const ico=(n,cls='')=>`<svg${cls?` class="${cls}"`:''}><use href="#i-${n}"/></svg>`;
 /* timbri a inchiostro (grafica 18 dic): cornice a matita i-timbro, testo in HTML; storto di qualche grado, sempre uguale per lo stesso testo */
 const TBF=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'}),TBD=new Intl.DateTimeFormat('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'});
 function timbro(t,d,k){let h=7;for(const c of String(t)+d+(k||''))h=(h*31+c.charCodeAt(0))%9973;return`<span class="timbro${k?' tb-'+k:''}" aria-hidden="true" style="--sr:${h%15-9}deg"><svg preserveAspectRatio="none" viewBox="0 0 48 24"><use href="#i-timbro"/></svg><b>${t}</b>${d?`<small>${d}</small>`:''}</span>`;}
-const EUR=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
-const eur=n=>typeof n==='number'&&isFinite(n)?EUR.format(n):'—';
 const DFMT=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric'});
 const TFMT=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const toDate=v=>typeof v==='number'?new Date(v):new Date(String(v).length===10?v+'T12:00:00':v);
@@ -44,7 +41,6 @@ const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},ls
 function cc(c){c=String(c||'');return !c||c.startsWith('var(')||c.startsWith('color-mix')?c:`color-mix(in oklab,${c} 58%,var(--gry))`;}
 const URG=[null,{n:'Bassa',c:'var(--pr1)',o:'var(--pro1)'},{n:'Media',c:'var(--pr2)',o:'var(--pro2)'},{n:'Alta',c:'var(--pr3)',o:'var(--pro3)'},{n:'Critica',c:'var(--pr4)',o:'var(--pro4)'}];
 const STAT={aperto:'Aperto',corso:'In corso',attesa:'In attesa',fatto:'Completato'};
-const PRIO=[null,{n:'Alta',c:'var(--u4)'},{n:'Media',c:'var(--u2)'},{n:'Bassa',c:'var(--u1)'}];
 const um=u=>`<span class="um" aria-hidden="true">${[1,2,3,4].map(i=>`<i${i<=u?' class="on"':''}></i>`).join('')}</span>`;
 
 const S={tickets:[],wish:[],sheets:[],cfg:null,loaded:{t:0,w:0,s:0},view:'ticket',
@@ -846,7 +842,6 @@ function rtText(h){const doc=new DOMParser().parseFromString('<div>'+String(h||'
     if(/^(DIV|H2|H3|BLOCKQUOTE|UL)$/.test(t)){nl();walk(c,null);nl();continue;}
     walk(c,ol);}};
   walk(doc.body.firstChild||doc.body,null);return o.replace(/​/g,'').replace(/\n{3,}/g,'\n\n').replace(/\n+$/,'');}
-const rtPlain=h=>rtText(h);
 const RT_OK=new Map(); // 16 dic: il confronto testo/formattazione usava DOMParser per ogni nota a ogni disegno; ora lo ricordo
 const rtOk=n=>{if(!(n&&n.rt&&n.kind!=='lista'))return false;const k=n.rt+'\u0000'+(n.body||'');let v=RT_OK.get(k);if(v===undefined){v=rtText(rtClean(n.rt)).replace(/\s/g,'')===String(n.body||'').replace(/\s/g,'');if(RT_OK.size>500)RT_OK.clear();RT_OK.set(k,v);}return v;};
 function nCard(n,mini){
@@ -2294,7 +2289,6 @@ async function disableNotif(){
 }
 const DAYS=['L','M','M','G','V','S','D'];
 const notifData=()=>({tickets:S.tickets,abb:[],spese:[],diary:S.diary,habits:[],cfg:{name:cfg().name}});
-function previewDigest(){const sl=CapriDigest.slots(notifCfg())[0];return CapriDigest.forSlot(sl,notifData(),new Date());}
 async function testNotif(slot){
   const sl=slot||CapriDigest.slots(notifCfg())[0];
   const p=CapriDigest.forSlot(sl,notifData(),new Date())||{title:'Capri',body:'Oggi questa notifica non partirebbe: non c\'è niente da segnalare ✨'};
@@ -4295,7 +4289,7 @@ $('#menu-btn').onclick=()=>{
   $('#m-fx').onclick=()=>{closeModal();fxModal();};
   $('#m-sec').onclick=()=>{closeModal();securityModal();};
   {const mp=$('#m-pub');if(mp)mp.onclick=()=>{closeModal();pubModal();};}
-  if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){const tsu=location.protocol==='https:'?location.origin+'/':'';c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
+  if(LOCAL){fetch('api/stato',{cache:'no-store'}).then(r=>r.json()).then(j=>{const t=$('#m-bk-t');const c=$('#m-casa');if(c){c.innerHTML=(j.casa?`A casa, senza VPN: <a href="${esc(j.casa)}">${esc(j.casa.replace(/^http:\/\//,'').replace(/\/$/,''))}</a>`:'')+(j.url&&location.protocol!=='https:'?`<br>Fuori casa (Tailscale): <a href="${esc(j.url)}">${esc(j.url.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'');}
     if(t&&j.backup)t.textContent=` in “${j.backup.dir.split('/').slice(-2).join('/')}”${j.backup.ultimo?' (ultima: '+j.backup.ultimo.split('-').reverse().join('/')+')':''}`;}).catch(()=>{});
     $('#m-st').onclick=()=>tabletModal();
     $('#m-bkdl').onclick=()=>bkDownloadModal();

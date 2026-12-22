@@ -55,7 +55,6 @@ const { forSlot, slots: slotsOf, rome, ALL } = globalThis.CapriDigest;
 const { buildICS } = await import(pathToFileURL(path.join(SITE, '.github', 'scripts', 'ics.mjs')).href);
 
 const log = (...a) => console.log(new Date().toLocaleTimeString('it-IT'), ...a);
-const b64u = (b) => Buffer.from(b).toString('base64url');
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const now = () => Date.now();
 
