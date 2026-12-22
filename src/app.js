@@ -35,6 +35,7 @@ const TEMA_L={auto:'automatico',l:'chiaro (carta)',d:'scuro (notte)'};
 function temaGet(){try{const t=localStorage.getItem('capri-tema');return t==='l'||t==='d'?t:'auto';}catch(e){return 'auto';}}
 function temaApply(){const t=temaGet(),h=document.documentElement;if(t==='auto')delete h.dataset.th;else h.dataset.th=t;
   const dark=t==='d'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  if(h.classList.contains('mpf-on'))return; /* lettore grande aperto: comanda lui (mNight) */
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=dark?'#151514':'#ebe7de';});}
 function temaSet(t){try{if(t==='auto')localStorage.removeItem('capri-tema');else localStorage.setItem('capri-tema',t);}catch(e){}temaApply();}
 temaApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaApply);}catch(e){}
@@ -3541,10 +3542,10 @@ function mArt(t){if(ARTC.has(t.i))return Promise.resolve(ARTC.get(t.i));
     g.beginPath();g.arc(0,0,50,.9,5.4);g.stroke();g.restore();
     // didascalia
     const fit=(txt,max,font)=>{g.font=font;const w=txt.split(' '),L=[];let cur='';for(const v of w){const tt=cur?cur+' '+v:v;if(g.measureText(tt).width>max&&cur){L.push(cur);cur=v;}else cur=tt;}if(cur)L.push(cur);return L.slice(0,3);};
-    const tl=fit(t.t||'',300,'700 40px Georgia,serif'),al=(t.a||'').slice(0,40),bh=24+tl.length*46+(al?52:0);
+    const tl=fit(t.t||'',300,'700 38px "DM Sans",sans-serif'),al=(t.a||'').slice(0,40),bh=24+tl.length*46+(al?52:0);
     g.save();g.translate(40,40);g.rotate(.012);g.fillStyle='#1d1c1a';g.fillRect(7,7,350,bh);g.fillStyle='#faf8f3';g.fillRect(0,0,350,bh);g.strokeRect(0,0,350,bh);
-    g.fillStyle='#1d1c1a';g.font='700 40px Georgia,serif';tl.forEach((l,i)=>g.fillText(l,22,58+i*46));
-    if(al){g.font='italic 26px Georgia,serif';g.fillStyle='#5f5b53';g.fillText(al,22,58+tl.length*46+4);}g.restore();
+    g.fillStyle='#1d1c1a';g.font='700 38px "DM Sans",sans-serif';tl.forEach((l,i)=>g.fillText(l,22,58+i*46));
+    if(al){g.font='26px "DM Sans",sans-serif';g.fillStyle='#5f5b53';g.fillText(al,22,58+tl.length*46+4);}g.restore();
     c.toBlob(b=>{if(!b)return res('');const u=URL.createObjectURL(b);ARTC.set(t.i,u);if(ARTC.size>8){const [k0,u0]=ARTC.entries().next().value;ARTC.delete(k0);URL.revokeObjectURL(u0);}res(u);},'image/png');}catch(e){res('');}});}
 /* iPhone a volte dimentica i gestori quando cambia brano: li registro di nuovo a ogni brano (vedi mSession) */
 function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
@@ -3724,7 +3725,7 @@ if(LOCAL){for(const x of ['#mu-tab-dl']){const t=$(x);if(t)t.hidden=false;}}
 $('#mu-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(!b)return;MU.tab=b.dataset.mt;MU.sel=null;MU.limit=200;renderMusic();});
 let muQT;$('#mu-q').addEventListener('input',e=>{clearTimeout(muQT);muQT=setTimeout(()=>{MU.q=e.target.value;MU.sel=null;MU.limit=200;if(MU.tab==='playlist')MU.tab='brani';renderMusic();},140);});
 /* lettore grande sempre «notte» (19 dic): anche la barra del telefono si fa scura finché è aperto; chiudendo torna quella del tema */
-function mNight(on){if(on)document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content='#151514';});else temaApply();}
+function mNight(on){document.documentElement.classList.toggle('mpf-on',on);if(on)document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content='#0d0d10';});else temaApply();} /* stesso nero di #mpf.dk: nessuna fascia in alto */
 /* occhietto (19 dic): Screen Wake Lock, lo schermo non va in standby finché il lettore grande è aperto. La scelta resta (capri-occhio)
    e si riattiva da sola alla prossima apertura; se la pagina torna visibile la richiede di nuovo. Senza l'API lo dice, non finge. */
 const MWL={s:null,busy:false};
