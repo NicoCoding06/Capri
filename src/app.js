@@ -939,7 +939,7 @@ function readerOpen(x){
     });
   document.addEventListener('keydown',function k(e){if(e.key==='Escape'&&document.getElementById('reader')===el){close();document.removeEventListener('keydown',k);}});
 }
-function toggleCk(id,i){const n=S.notes.find(x=>x.id===id);if(!n)return;const b=body(n);b.items=b.items||[];if(!b.items[i])return;b.items[i].d=!b.items[i].d;b.upd=Date.now();put('note/'+id,b);}
+function toggleCk(id,i){if(NM_SAVE)NM_SAVE();/* 22 dic: la stessa nota può essere aperta nel pannello con testo non ancora salvato */const n=S.notes.find(x=>x.id===id);if(!n)return;const b=body(n);b.items=b.items||[];if(!b.items[i])return;b.items[i].d=!b.items[i].d;b.upd=Date.now();put('note/'+id,b);}
 function onNoteClick(e){
   if(e.target.closest('a[href]'))return; // un collegamento nella nota si apre e basta
   const ck=e.target.closest('[data-ck]');const card=e.target.closest('[data-nid]');if(!card)return;
