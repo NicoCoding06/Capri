@@ -58,7 +58,7 @@ function toast(msg,kind='',act=null){const t=document.createElement('div');t.cla
 let NETBAD=0;
 function setSync(txt,kind){const s=$('#sync');s.textContent=txt;s.className='sync '+(kind||'');s.title=txt;
   const bad=kind==='err';if(bad){if(!NETBAD)NETBAD=Date.now();netBar(true,txt);}else if(!bad&&NETBAD&&kind!=='busy'){const was=Date.now()-NETBAD;NETBAD=0;netBar(false);if(was>3000||OFFL.had)toast(OFFL.had?'Sincronizzato':'Di nuovo collegato','ok');OFFL.had=0;}}
-function netBar(on,txt){let b=document.getElementById('netbar');if(!on){if(b){b.classList.add('out');setTimeout(()=>b.remove(),300);}return;}
+function netBar(on,txt){let b=document.getElementById('netbar');document.documentElement.classList.toggle('net-off',!!on);if(!on){if(b){b.classList.add('out');setTimeout(()=>b.remove(),300);}return;}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.append(b);}b.className='';b.innerHTML=`<span class="nb-dot"></span>${esc(txt||'Senza collegamento')}<span class="mut"> · riprovo da solo</span>`;b.onclick=()=>{if(S.ready)pendModal();};}
 addEventListener('offline',()=>netBar(true,navigator.onLine?'Collegamento perso':'Sei offline'));addEventListener('online',()=>{if(!NETBAD)netBar(false);});
 const OV=$('#ov'),DLG=$('#dlg');let onClose=null;

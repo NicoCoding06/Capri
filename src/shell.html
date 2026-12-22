@@ -1570,6 +1570,8 @@ button,a,.btn,.ibtn{touch-action:manipulation}
 #netbar.out{animation:nbOut .3s ease forwards}
 #netbar .mut{font-weight:400}
 #netbar{cursor:pointer}
+/* 23 dic: con le intestazioni basse l'avviso «Offline» copriva titolo e pulsanti: la pagina gli lascia il posto */
+@media (max-width:1099px){html.net-off main{padding-top:52px}}
 .nb-dot{width:8px;height:8px;border-radius:50%;background:var(--cpp);box-shadow:none;animation:pulse 1.2s infinite}
 @keyframes nbIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes nbOut{to{opacity:0;transform:translate(-50%,-14px)}}
