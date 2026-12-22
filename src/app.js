@@ -148,26 +148,31 @@ function cacheFromSnap(sn){for(const k in CACHE)CACHE[k]=new Map();for(const k i
 const netErr=e=>/fetch|network|load|non risponde|timeout|errore 50[234]/i.test(errMsg(e));
 /* 21 dic, offline vero: prima di rimandare guardo cosa c'è sul server. Vince la modifica più recente (upd); se il server ha una versione
    più nuova di una nota o di una pagina Diary, la mia non va persa: diventa una copia «(conflitto)». */
-let unsBusy=null;
+let unsBusy=null;const txtOf=d=>JSON.stringify([d.title,d.body,d.items,d.rt]);
 function unsFlush(){clearTimeout(unsT);unsT=0;if(!SB||!UID||OFFL.on||!UNS.size)return unsBusy||Promise.resolve();if(unsBusy)return unsBusy;
   return unsBusy=(async()=>{const srv={};
     try{for(const c of new Set([...UNS.keys()].map(p=>p.split('/')[0]))){const m=srv[c]=new Map();
       for(let from=0;;from+=1000){const{data,error}=await SB.from('docs').select('coll,id,data').eq('user_id',UID).eq('coll',c).order('id').range(from,from+999);if(error)throw error;for(const r of data)if(r.coll===c)m.set(r.id,r.data);if(data.length<1000)break;}}}
-    catch(e){if(netErr(e)){unsLater();syncState();return;}}
+    catch(e){unsLater();syncState();return;} /* senza la versione del server non posso riconoscere i conflitti: riprovo dopo */
     const jobs=[];
     for(const [path,x] of [...UNS]){if(pend[path])continue;const[c,id]=path.split('/');const s=srv[c]&&srv[c].get(id);
       if(s&&!x.del&&(s.upd||0)>(x.d.upd||0)&&JSON.stringify(s)!==JSON.stringify(x.d)){UNS.delete(path);(CACHE[c]=CACHE[c]||new Map()).set(id,s);emit(c);
-        if((c==='note'||c==='diary')&&JSON.stringify([x.d.title,x.d.body,x.d.items,x.d.rt])!==JSON.stringify([s.title,s.body,s.items,s.rt])){
+        if((c==='note'||c==='diary')&&txtOf(x.d)!==txtOf(s)){
           const cp={...clone(x.d),title:(x.d.title||'Senza titolo')+' (conflitto)',created:Date.now(),upd:Date.now()};delete cp.pin;jobs.push(put(c+'/'+uid(),cp));
           toast(`«${x.d.title||'Senza titolo'}» era cambiata anche altrove: ho tenuto entrambe le versioni`,'err');}
         continue;}
       if(s&&x.del&&(s.upd||0)>(x.at||0)){UNS.delete(path);(CACHE[c]=CACHE[c]||new Map()).set(id,s);emit(c);continue;}
+      if(s&&!x.del&&x.b&&s.upd&&s.upd!==x.b&&s.upd!==x.d.upd&&!(x.own||[]).includes(s.upd)&&txtOf(s)!==txtOf(x.d)){ /* 22 dic: la mia è più nuova, ma quella del server non l'avevo vista: la tengo come copia */
+        const cp={...clone(s),title:(s.title||'Senza titolo')+' (conflitto)',created:Date.now(),upd:Date.now()};delete cp.pin;jobs.push(put(c+'/'+uid(),cp));
+        toast(`«${s.title||'Senza titolo'}» era cambiata anche altrove: ho tenuto entrambe le versioni`,'err');}
       jobs.push(queue(path,x.del?delFn(path):putFn(path,x.d),x));}
     unsSave();await Promise.all(jobs);})().finally(()=>{unsBusy=null;syncState();});}
 /* la coda delle modifiche resta anche chiudendo la pagina: IndexedDB (UNS + quelle in volo, che offline falliscono subito) */
 const INF=new Map();
-function unsSave(){if(!UID||typeof IDB==='undefined')return;const l=new Map([...INF,...UNS]);IDB.set('uns',{uid:UID,l:[...l]});}
-async function unsLoad(){const v=await IDB.get('uns');if(!v||v.uid!==UID||!Array.isArray(v.l))return;for(const [p,x] of v.l)if(!UNS.has(p)&&!INF.has(p))UNS.set(p,x);}
+/* 22 dic: la coda su disco è una sola per tutte le schede aperte: ognuna riscrive solo le modifiche che conosce (UNS_MY), prima l'ultima cancellava quelle delle altre */
+const UNS_MY=new Set();
+function unsSave(){if(!UID||typeof IDB==='undefined')return;const u=UID;IDB.run('readwrite',s=>{const g=s.get('uns');g.onsuccess=()=>{const v=g.result,l=new Map(v&&v.uid===u&&Array.isArray(v.l)?v.l.filter(([p])=>!UNS_MY.has(p)):[]);for(const m of [UNS,INF])for(const [p,x] of m)l.set(p,x);s.put({uid:u,l:[...l]},'uns');};});}
+async function unsLoad(){const v=await IDB.get('uns');if(!v||v.uid!==UID||!Array.isArray(v.l))return;for(const [p,x] of v.l)if(!UNS.has(p)&&!INF.has(p)){UNS.set(p,x);UNS_MY.add(p);}}
 function unsLater(){if(!unsT&&UNS.size)unsT=setTimeout(()=>{unsT=0;unsFlush();},20000);}
 addEventListener('online',()=>{if(OFFL.on)setTimeout(offRetry,800);else if(UNS.size)setTimeout(unsFlush,1500);syncState();});
 addEventListener('offline',()=>{if(S.ready)syncState();});
@@ -176,17 +181,21 @@ function syncState(){const n=UNS.size,off=OFFL.on||!navigator.onLine;if(n)OFFL.h
   if(off&&!pendN)setSync(n?'Offline · '+pendTxt(n):'Offline · tutto salvato qui','err');
   else if(n&&!pendN)setSync('Non salvate · '+pendTxt(n),'err');else if(pendN>0)setSync('Salvataggio…',n?'busy':'warn');else setSync('Sincronizzato','ok');} /* 'busy': mentre riprova non dice «Di nuovo collegato» */
 function queue(path,fn,retry){
-  pend[path]=(pend[path]||0)+1;pendN++;if(retry){retry.at=retry.at||Date.now();INF.set(path,retry);unsSave();}syncState();
+  pend[path]=(pend[path]||0)+1;pendN++;if(retry){retry.at=retry.at||Date.now();INF.set(path,retry);UNS_MY.add(path);lateSet(path,retry);unsSave();}syncState();
   const p=(wq[path]||Promise.resolve()).then(OFFL.on?()=>{throw new Error('offline');}:fn).then(()=>{UNS.delete(path);return true;},e=>{
-    if(retry&&(OFFL.on||netErr(e))){const first=!UNS.size;UNS.set(path,retry);unsLater();if(first&&!OFFL.on&&navigator.onLine)toast('Il server non risponde: tengo le modifiche e le salvo appena torna','err');return false;}
+    const out=LOCAL&&e&&e.status===401; /* 22 dic: sessione scaduta o chiusa da un altro dispositivo: la modifica resta in coda fino al prossimo accesso, prima andava persa */
+    if(retry&&(OFFL.on||out||netErr(e))){const first=!UNS.size;UNS.set(path,retry);unsLater();if(first&&!OFFL.on&&navigator.onLine)toast(out?'Sessione scaduta: tengo le modifiche qui. Ricarica la pagina ed entra di nuovo':'Il server non risponde: tengo le modifiche e le salvo appena torna','err');return false;}
     toast('Salvataggio non riuscito: '+errMsg(e),'err');return false;}).finally(()=>{if(INF.get(path)===retry)INF.delete(path);pend[path]--;pendN--;if(retry)unsSave();syncState();});
   wq[path]=p;return p;
 }
 function put(path,data){
   const[coll,id]=path.split('/');
   if(!SB||!UID){toast('Non sei collegato','err');return Promise.resolve(false);}
+  /* b = versione (upd) da cui parte la modifica, own = le mie già in coda: servono a unsFlush per capire se nel frattempo è cambiata altrove */
+  const x={d:clone(data),at:Date.now()},q=INF.get(path)||UNS.get(path),was=(CACHE[coll]||new Map()).get(id);
+  if(coll==='note'||coll==='diary'){if(q&&!q.del){x.b=q.b;x.own=[...(q.own||[]),q.d.upd].slice(-50);}else if(!q&&was)x.b=was.upd;}
   (CACHE[coll]=CACHE[coll]||new Map()).set(id,clone(data));emit(coll);
-  return queue(path,putFn(path,data),{d:clone(data),at:Date.now()});
+  return queue(path,putFn(path,data),x);
 }
 function putFn(path,data){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;};}
 function delFn(path){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;};}
@@ -216,7 +225,11 @@ function trashModal(){const L=[...(CACHE.cestino||new Map()).entries()].map(([k,
   const all=$('#tr-all');if(all)all.onclick=async()=>{if(!armed(all,'Conferma: elimina tutto per sempre'))return;for(const x of L){if(x.coll==='tickets'&&x.data&&x.data.att)removeStored(x.data.att.map(a=>a.p));await drop('cestino/'+x.k);}closeModal();toast('Cestino svuotato','ok');};
 }
 function relTime(ms){const m=Math.round((Date.now()-ms)/6e4);if(m<1)return 'adesso';if(m<60)return `${m} min fa`;const h=Math.round(m/60);if(h<24)return `${h} ${plural(h,'ora','ore')} fa`;const d=Math.round(h/24);return d===1?'ieri':`${d} giorni fa`;}
-async function loadAll(){
+/* 22 dic: ciò che cambia mentre i dati si stanno ricaricando (salvataggi miei, eventi dal server) è più nuovo della risposta in arrivo:
+   resta qui e si rimette sopra. Prima la risposta vecchia lo copriva e la modifica dopo ripartiva dal testo vecchio, cancellandolo. */
+const LATE=new Set();function lateSet(path,x){for(const m of LATE)m.set(path,x);}
+async function loadAll(){const late=new Map(INF);LATE.add(late);try{await loadAll1(late);}finally{LATE.delete(late);}}
+async function loadAll1(late){
   const rows=[];
   for(let from=0;;from+=1000){
     /* 16 dic: la prima pagina può essere già arrivata (richiesta dalla testa della pagina, solo sul tablet): la uso una volta, se ha meno di 15 s */
@@ -227,7 +240,7 @@ async function loadAll(){
   }
   for(const k in CACHE)CACHE[k]=new Map();
   for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);}
-  for(const [path,x] of UNS){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
+  for(const [path,x] of [...UNS,...late]){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
   OFFL.have=true;for(const k in CACHE)emit(k);
 }
 function onRealtime(pl){
@@ -245,6 +258,7 @@ function onRealtime(pl){
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
   if(pl.eventType==='DELETE')m.delete(r.id);else m.set(r.id,pl.new.data);
+  lateSet(path,pl.eventType==='DELETE'?{del:true}:{d:pl.new.data});
   emit(r.coll);
 }
 const body=o=>{const b=clone(o);delete b.id;return b;};
