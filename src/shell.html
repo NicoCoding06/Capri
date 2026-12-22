@@ -50,6 +50,7 @@ body[data-v=diary]{--acc:var(--dy)}
 body[data-v=calendario]{--acc:var(--cl)}
 body[data-v=musica]{--acc:var(--mu)}
 *{box-sizing:border-box;min-width:0}
+:where(i,em){font-style:normal}:is(.md,.bk-flow,.rd-in) :is(i,em){font-style:italic} /* corsivo solo nei testi scritti */
 body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 body.lock{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -2911,7 +2912,7 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
 .nq .qc{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .qcc{fill:var(--cv)}.qcs{fill:color-mix(in oklab,var(--cv) 66%,var(--shc))}.qcl{fill:var(--p1)}.qcm{fill:var(--p3)}.qcy{fill:var(--qy)}.qce{fill:color-mix(in oklab,var(--cv) 30%,var(--shc))}.qch{fill:var(--bg)}
 .nq::after{content:"";position:absolute;left:24%;right:9%;top:60%;bottom:7%;pointer-events:none;background:radial-gradient(var(--tone) .8px,transparent 1.15px) 0 0/4px 4px;-webkit-mask-image:linear-gradient(170deg,transparent 10%,#000);mask-image:linear-gradient(170deg,transparent 10%,#000);opacity:.75}
-.nq b{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);display:flex;align-items:center;justify-content:center;padding:2px 4px;text-align:center;font:700 12.5px/1.14 var(--serif);letter-spacing:-.01em;color:var(--ink);overflow:hidden;overflow-wrap:break-word}
+.nq b{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);display:flex;align-items:center;justify-content:center;padding:2px 4px;text-align:center;font:700 11.5px/1.14 var(--serif);letter-spacing:-.02em;color:var(--ink);overflow:hidden;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 .nq small{position:absolute;left:var(--lx);width:var(--lw);top:calc(var(--ly) + var(--lh) + 4%);text-align:center;font:700 13px/1 var(--serif);color:var(--ink);opacity:1;font-variant-numeric:oldstyle-nums}
 .nq.qv-b{--lx:31.3%;--lw:54.2%}
 .nq.qv-c{--lx:19.8%;--lw:55.2%}
@@ -2928,7 +2929,7 @@ body.awake .brand:hover svg{animation:spinlogo 14s linear infinite!important}
 @media (min-width:701px){
   .nshelf{--qw:126px;--qh:168px;flex-wrap:wrap;align-items:flex-start;overflow:visible;gap:24px 22px;padding:10px 20px 18px;-webkit-mask-image:none;mask-image:none;
     background:linear-gradient(transparent 168px,var(--ink) 168px 170px,transparent 170px 172px,var(--tone) 172px 173px,transparent 173px 175px,var(--tone) 175px 176px,transparent 176px 178px,var(--line2) 178px 179.5px,transparent 179.5px) 0 10px/100% 192px repeat-y}
-  .nq b{font-size:13px;padding:2px 3px}
+  .nq b{font-size:12.5px;padding:2px 1px}
 }
 .nq-h{font:700 17px/1.3 var(--serif);margin:22px 0 10px;color:var(--pyt)}
 /* quaderno fotografico (17 dic): copertina qc-f con etichetta in alto e foto incollata sotto; provino a contatto su striscia di pellicola; posti da visitare */
@@ -4232,7 +4233,7 @@ html.lite .mpf-eq{transition:none}
 #v-quaderni.split .fbar .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#v-quaderni.split .fbar .seg button{flex:0 0 auto;white-space:nowrap}
 /* 21 dic: schermo intero della scheda aperta nel pannello (PC) */
 .dlg.in-pane .mh .pane-fs{margin-left:auto}.dlg.in-pane .mh .pane-fs+.x{margin-left:6px}
-.pane-fs .fs-on{display:none}html:not(.pane-fs) .pane-fs .fs-off{display:none}
+html.pane-fs .fs-on{display:none}html:not(.pane-fs) .pane-fs .fs-off{display:none}
 .dlg:not(.in-pane) .pane-fs{display:none}
 html.pane-fs .view.split:has(.spl-p .dlg) .spl{grid-template-columns:minmax(0,1fr)}
 html.pane-fs .view.split:has(.spl-p .dlg)>:not(.spl),html.pane-fs .view.split:has(.spl-p .dlg) .spl-l{display:none}
@@ -4293,6 +4294,203 @@ html[data-ntpos=alto] .vg{top:calc(14px + var(--sat));bottom:auto}
    scorrimento e le barre di Safari non mostrano più la carta chiara (la classe la mettono mOpen/mClose) */
 html.mpf-on,html.mpf-on body{background:#0d0d10!important;color-scheme:dark}
 html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
+/* --- telefono: intestazioni basse. Titolo e azione principale sulla stessa riga; il resto («Altro», .h-more) si apre sotto (.hero.open).
+   Prima l'intestazione dei Ticket occupava 390 px su 812 e il primo ticket stava sotto la piega. --- */
+.h-more{display:none!important}
+@media (max-width:699px) and (min-height:501px){
+  main{padding-left:14px;padding-right:14px}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness)>.hero{padding:14px!important;margin-bottom:14px;background:radial-gradient(60% 130% at 0 100%,color-mix(in srgb,var(--sec,var(--acc)) 14%,transparent),transparent 72%),var(--p1)}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness)>.hero>.hero-art{display:none}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness) .hero-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;margin:0}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness) .hero-top>div:first-child{display:contents}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness) .hero-top>div:first-child>*{grid-column:1/-1}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness) .hero-top h1{grid-column:1!important;grid-row:1;font-size:27px;line-height:44px;margin:0}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness) .hero-top .kicker{display:none}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-libri,#v-fitness) .hero-top>.right{grid-column:2;grid-row:1;width:auto;margin:0;flex-wrap:nowrap;gap:8px}
+  /* con «Altro» aperto i pulsanti in più scendono su una riga loro */
+  .hero:not(.open) .right>.h-x{display:none!important}
+  .hero.open .hero-top{display:flex!important;flex-wrap:wrap}
+  .hero.open .hero-top>.right{display:contents}
+  .hero.open .hero-top h1{flex:1 0 auto;order:0}
+  .hero.open .hero-top>.right>.btn{order:1}
+  .hero.open .hero-top>div:first-child>:not(h1){order:2;flex:1 0 100%}
+  .hero.open .right>.h-x{order:3!important;flex:1 1 0!important;min-width:0;min-height:44px;padding:0 4px!important;margin-top:10px;font-size:13.5px;gap:4px}
+  .hero.open .right>.h-x{flex-grow:1!important;flex-basis:auto!important}
+  .hero.open .right>.h-x svg{width:16px;height:16px}
+  .h-more{display:inline-flex!important;flex:none!important;width:44px;padding:0!important}
+  .h-more[aria-expanded=true]{background:var(--p3)}
+  :is(#v-ticket,#v-quaderni,#v-libri) .hero .right .btn.pri{flex:none;min-height:44px;padding:0 14px;font-size:15px}
+  .hero .btn.ghost{background:var(--p1)}
+  .sum{font-size:15px;line-height:1.4;margin-top:4px}
+  /* la frase della nuvoletta: una riga di testo, senza cartiglio */
+  .hero .cp-line{display:block;margin:0!important;padding:0!important;border:0;transform:none;font-size:15px;line-height:1.4;color:var(--mut)}
+  .hero .cp-line::before,.hero .cp-line::after{display:none}
+  /* i numeri dicono già tutto: niente riassunto doppio */
+  #t-sum,#ft-sum{display:none}
+  #v-ticket .hero .stats,#v-fitness .hero .stats{margin:10px 0 0;padding:0;gap:6px}
+  #t-stats .stat{display:flex;align-items:center;gap:7px;flex:0 0 auto;min-height:44px;padding:0 12px}
+  #t-stats .stat b{font-size:18px;line-height:1}
+  #t-stats .stat span{font-size:13.5px;color:var(--ink2);white-space:nowrap}
+  #ft-stats .stat{padding:8px 12px}
+  #ft-stats .stat b{font-size:20px}
+  #ft-stats .stat span{font-size:13px}
+  /* filtri senza la scatola attorno alle scatole */
+  .fbar{padding:0;border:0;background:none;min-height:0;margin-bottom:14px}
+  .fbar .seg{flex:1 1 100%}
+  .fbar .seg button{flex:1 1 auto;padding:0 8px;font-size:14.5px}
+  .fbar .srch input{min-height:44px;background:var(--p1)!important}
+
+  /* Menu: tutte le sezioni in una schermata */
+  .hm-top{--sun:calc(100% - 26px) calc(100% - 20px);--ray:78px;padding:14px 16px}
+  .hm-top::before{width:128px;height:128px;inset:auto -38px -44px auto}
+  .hm-top h1{font-size:28px;margin:0 0 12px}
+  .hm-q{display:none!important}
+  .hm-find{height:46px;box-shadow:none}
+  .hm-grid{gap:9px;margin-top:10px}
+  .hm-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hm-c{grid-column:span 3}
+  .hm-c:nth-child(n+5){grid-column:span 2} /* Libri, Musica e Fitness in terza fila: tutto sopra la barra anche con la tacca */
+  .hm-t{min-height:104px;padding:14px 12px 10px}
+  .hm-i{width:34px;height:34px}
+  .hm-i svg{width:20px;height:20px}
+  .hm-t b{font-size:18px;margin-top:6px}
+  .hm-t small{font-size:12.5px;line-height:1.28}
+  .hm-t.hot{box-shadow:none}
+  .hm-nw{top:9px;right:7px;width:38px;height:38px;border-width:1.5px}
+  .hm-nw::after{content:"";position:absolute;inset:-6px}
+  .hm-c.np .hm-t em{right:52px;top:14px}
+  .hm-foot{margin-top:14px;font-size:13px}
+  .hm-foot::before,.hm-foot::after{display:none}
+
+  /* Oggi: striscia più bassa, i quattro pulsanti su una riga, prima le cose da fare e poi il Pomodoro */
+  #v-oggi>.hero{padding-bottom:14px;margin-bottom:12px}
+  #v-oggi .os{height:72px;margin-bottom:12px}
+  #v-oggi .hero-top{margin:0;gap:12px}
+  #v-oggi .hero h1{font-size:27px}
+  #v-oggi .hero .right{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #v-oggi .hero .right .btn{flex-direction:column;gap:4px;min-height:58px;padding:6px 2px;font-size:12.5px;font-weight:600}
+  .alerts{gap:7px;margin-bottom:14px}
+  .alert{flex-wrap:wrap;gap:0 10px;padding:9px 12px}
+  .alert .t{flex:1 1 calc(100% - 24px);font-size:15px;line-height:1.35}
+  .alert .s{margin-left:20px;font-size:13px}
+  .alert.al-more{justify-content:center;border:1.5px dashed var(--line2)!important;background:none;min-height:44px}
+  .alert.al-more .t{flex:none;font-weight:600;color:var(--ink2)}
+  #o-dash{gap:12px}
+  #o-dash>.o-nota{order:-3}
+  #o-dash [data-ok^="ticket:"]{order:-2}
+  #o-dash [data-ok^="star:"]{order:-1}
+
+  /* Ticket: scheda più bassa; «Aperto» è lo stato normale e non si scrive */
+  .tk-tags>.st.aperto{display:none}
+  .tk{gap:7px;padding:12px 12px 10px 14px}
+  .tk h3{font-size:17.5px;line-height:1.25}
+  .tk .desc{font-size:14.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tk-f .btn.ic-m{border-color:transparent;background:transparent;flex:0 0 44px;min-width:44px}
+  .tk-f .btn,.tk .tk-f .btn.sm{min-height:44px}
+  .tgrid{gap:10px}
+  .nt h3 .pin{margin-left:6px}
+  #o-dash .card p.mini+.btn{margin-top:10px!important}
+
+  /* Quaderni: scaffale più basso; le statistiche del Diary stanno in «Altro» */
+  .nshelf{--qw:88px;--qh:118px;gap:12px;padding:8px 10px 18px;margin-bottom:8px}
+  .nq b{font-size:10.5px;padding:1px 0}
+  .nq small{font-size:12px}
+  .q-head{margin-bottom:12px;padding-bottom:8px}
+  .q-head b{font-size:20px}
+  .q-head small{font-size:13px;padding:0;align-self:center}
+  .q-head .qc{width:26px;height:35px}
+  #v-quaderni:not(:has(>.hero.open)) .q-stats{display:none}
+
+  .q-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:center}
+  .q-head>:is(.qc,#q-cm){grid-row:1/3}
+  .q-head>#q-cm{grid-column:3;min-width:44px;min-height:44px}
+  .q-head b{grid-column:2;line-height:1.2;align-self:end}
+  .q-head small{grid-column:2;grid-row:2;text-align:left;align-self:start}
+  #n-filter button{padding:0 7px;font-size:14px}
+
+  /* Musica: i cinque comandi stanno tutti nella riga */
+  #v-musica .mu-acts{gap:6px;margin-top:10px;-webkit-mask-image:none;mask-image:none}
+  #v-musica .mu-acts .btn{flex:0 0 44px;min-width:44px;min-height:44px;padding:0}
+  #v-musica .mu-acts .btn.pri:not(.ic-m){flex:1 1 90px;padding:0 8px}
+  /* Fitness: ogni numero con la sua etichetta su una riga; la striscia scorre di lato come quella dei Ticket */
+  #ft-stats .stat{flex:0 0 auto!important;width:max-content;max-width:none;padding:7px 12px}
+  #ft-stats .stat span{white-space:nowrap}
+  #o-dash [data-ok^="ticket:"] .rowi .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+  #dy-tagf:empty{display:none}
+  /* Calendario: «Mese intero» è un comando secondario */
+  .c-wk{gap:2px}
+  #c-mtog{border-color:transparent;background:transparent;min-height:44px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+
+  /* fogli: in fondo solo ciò che conta su una riga; «Annulla» è già la × in alto */
+  .dlg:has(>.mh .x) .mf>.ghost[data-close]{display:none}
+  .dlg .mf>.pri{flex:1 1 auto}
+  .dlg .mf .sp{display:none}
+
+  /* barra delle sezioni: cinque voci larghe; Libri, Fitness e Calendario si aprono dal Menu */
+  .nav a.nav-x{display:none}
+}
+/* --- PC e Thor: intestazioni più basse, comandi accanto al titolo invece che sotto --- */
+@media (min-width:900px) and (min-height:501px){
+  .view>.hero:not(.hmin){padding:20px 24px}
+  .view>.hero:not(.hmin) h1{font-size:clamp(32px,3vw,42px)}
+  .view>.hero:not(.hmin) .kicker{margin-bottom:6px}
+  .view>.hero:not(.hmin) .cp-line{margin:8px 0}
+  .view>.hero:not(.hmin) .sum{margin-top:6px;font-size:15.5px}
+  .view>.hero:not(.hmin) .hero-top{flex-wrap:nowrap;margin-bottom:0}
+  .view>.hero:not(.hmin) .hero-top>div:first-child{flex:1 1 auto}
+  .view>.hero:not(.hmin) .hero-top>.right{flex:0 0 auto;flex-wrap:nowrap}
+  .view>.hero:not(.hmin) .hero-top .btn{background-color:var(--p1)}
+  .view>.hero:not(.hmin) .hero-top .btn.pri{background-color:var(--py)}
+  .view>.hero:not(.hmin) .stats{margin-top:14px}
+  .view>.hero:not(.hmin) .stat{padding:10px 14px}
+  .view>.hero:not(.hmin) .stat b{font-size:26px}
+  #v-oggi>.hero:not(.hmin){--hp:20px;padding:20px 24px}
+  #v-oggi .os{margin:-20px -24px 16px}
+  /* la periferia a matita resta sotto al testo, non dietro */
+  :is(#v-quaderni,#v-calendario,#v-musica,#v-libri)>.hero:not(.hmin){padding-bottom:46px;background-size:auto 42px,auto,auto,auto}
+  .hm-top h1{font-size:clamp(34px,3.6vw,48px)}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  .hm-t b{font-size:15px}
+  .hm-nw{width:34px;height:34px;top:7px;right:7px;border-width:1.5px}
+  .hm-nw::after{content:"";position:absolute;inset:-7px}
+  .hm-c.np .hm-t em{right:7px;top:auto;bottom:7px;min-width:22px;height:22px;font-size:12px}
+  .hm-t:has(em) b{padding-right:0}
+}
+@media (min-width:700px) and (max-width:899px) and (min-height:701px){
+  .view>.hero:not(.hmin){padding:20px}
+  .view>.hero:not(.hmin) .hero-top{margin-bottom:0}
+  .view>.hero:not(.hmin) .stats{margin-top:14px;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .view>.hero:not(.hmin) .stat{padding:10px 12px}
+  .view>.hero:not(.hmin) .stat b{font-size:26px}
+}
+/* Thor (schermo largo e basso): una riga per il titolo, il contenuto comincia subito */
+@media (min-width:700px) and (max-height:700px){
+  .view>.hero:not(.hmin){padding:12px 18px;margin-bottom:12px}
+  .view>.hero:not(.hmin) .kicker,.view>.hero:not(.hmin) .hero-art{display:none}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness)>.hero:not(.hmin){background:var(--p1)}
+  .view>.hero:not(.hmin) h1{font-size:28px}
+  .view>.hero:not(.hmin) .cp-line{display:block;margin:2px 0 0!important;padding:0;border:0;transform:none;font-size:14.5px;color:var(--mut)}
+  .view>.hero:not(.hmin) .cp-line::before,.view>.hero:not(.hmin) .cp-line::after{display:none}
+  .view>.hero:not(.hmin) .sum{margin-top:2px;font-size:14.5px}
+  #t-sum{display:none}
+  .view>.hero:not(.hmin) .stats{margin-top:10px}
+  .view>.hero:not(.hmin) .stat{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:44px}
+  .view>.hero:not(.hmin) .stat b{font-size:20px;flex:none}
+  .view>.hero:not(.hmin) .stat span{line-height:1.2}
+  #v-oggi>.hero:not(.hmin){padding:12px 18px}
+  #v-oggi .os{height:96px;margin:-12px -18px 12px}
+  :is(#v-quaderni,#v-calendario,#v-musica,#v-libri)>.hero:not(.hmin){padding-bottom:12px}
+  .hm-top{padding:14px 20px}
+  .hm-top h1{font-size:32px}
+  .hm-q{display:none}
+  .hm-find{margin-top:12px}
+  .hm-t{min-height:112px}
+}
+@media (min-width:700px) and (max-height:500px){
+  .hm-top{padding:10px 16px}.hm-top h1{font-size:26px}.hm-find{margin-top:0}.hm-t{min-height:0}
+  #v-oggi .os{height:72px}
+}
 </style>
 </head>
 <body data-v="oggi">
@@ -4431,9 +4629,9 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
     <a href="#oggi" data-nav="oggi"><svg><use href="#i-home"/></svg><span>Oggi</span></a>
     <a href="#ticket" data-nav="ticket"><svg><use href="#i-ticket"/></svg><span>Ticket</span></a>
     <a href="#quaderni" data-nav="quaderni"><svg><use href="#i-book"/></svg><span>Quaderni</span></a>
-    <a href="#libri" data-nav="libri"><svg><use href="#i-books"/></svg><span>Libri</span></a>
+    <a href="#libri" data-nav="libri" class="nav-x"><svg><use href="#i-books"/></svg><span>Libri</span></a>
     <a href="#musica" data-nav="musica"><svg><use href="#i-music"/></svg><span>Musica</span></a>
-    <a href="#fitness" data-nav="fitness"><svg><use href="#i-gym"/></svg><span>Fitness</span></a>
+    <a href="#fitness" data-nav="fitness" class="nav-x"><svg><use href="#i-gym"/></svg><span>Fitness</span></a>
     <a href="#calendario" data-nav="calendario" class="nav-desk"><svg><use href="#i-cal"/></svg><span>Calendario</span></a>
   </nav>
   <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="find-btn" aria-label="Cerca in tutto Capri"><svg><use href="#i-search"/></svg></button><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button><button class="ibtn sb-tog" id="sb-tog" type="button" aria-label="Comprimi la barra laterale" title="Comprimi o allarga la barra"><svg><use href="#i-down"/></svg></button></div>
@@ -4458,7 +4656,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-ticket"/></svg>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1>Ticket</h1><p class="sum" id="t-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost" id="t-cats"><svg><use href="#i-tag"/></svg>Categorie</button><button class="btn ghost" id="t-statsb"><svg><use href="#i-chart"/></svg>Statistiche</button><label class="btn ghost" id="t-photo" title="Fotografa un foglio, una bolletta, un promemoria"><svg><use href="#i-clip"/></svg>Da foto<input type="file" accept="image/*" capture="environment" hidden></label><button class="btn pri" id="t-new"><svg><use href="#i-plus"/></svg>Nuovo ticket</button></div></div>
+        <div class="right"><button class="btn ghost h-x" id="t-cats"><svg><use href="#i-tag"/></svg>Categorie</button><button class="btn ghost h-x" id="t-statsb"><svg><use href="#i-chart"/></svg>Statistiche</button><label class="btn ghost h-x" id="t-photo" title="Fotografa un foglio, una bolletta, un promemoria"><svg><use href="#i-clip"/></svg>Da foto<input type="file" accept="image/*" capture="environment" hidden></label><button class="btn pri" id="t-new"><svg><use href="#i-plus"/></svg>Nuovo ticket</button><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
       <div class="stats" id="t-stats"></div>
     </div>
     <div class="filters fbar">
@@ -4483,7 +4681,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-books"/></svg>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1>Libri</h1><p class="sum" id="lb-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost" id="lb-duo" type="button" aria-label="Doppio schermo" title="Doppio schermo (AYN Thor)"><svg><use href="#i-grid"/></svg>Doppio schermo</button><button class="btn ghost" id="lb-scan" type="button" aria-label="Rileggi la cartella" title="Rileggi la cartella"><svg><use href="#i-refresh"/></svg>Rileggi</button><button class="btn pri" id="lb-add" type="button"><svg><use href="#i-plus"/></svg>Aggiungi libri</button><input type="file" id="lb-file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden></div></div>
+        <div class="right"><button class="btn ghost h-x" id="lb-duo" type="button" aria-label="Doppio schermo" title="Doppio schermo (AYN Thor)"><svg><use href="#i-grid"/></svg>Doppio schermo</button><button class="btn ghost h-x" id="lb-scan" type="button" aria-label="Rileggi la cartella" title="Rileggi la cartella"><svg><use href="#i-refresh"/></svg>Rileggi</button><button class="btn pri" id="lb-add" type="button"><svg><use href="#i-plus"/></svg>Aggiungi libri</button><input type="file" id="lb-file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
     </div>
     <div id="lb-main"></div>
   </section>
@@ -4491,7 +4689,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-book"/></svg>
       <div class="hero-top"><div><p class="kicker" data-today></p><h1>Quaderni</h1><p class="sum" id="n-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost" id="dy-exp" type="button"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="q-new" type="button"><svg><use href="#i-plus"/></svg>Nuova</button></div></div>
+        <div class="right"><button class="btn ghost h-x" id="dy-exp" type="button"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="q-new" type="button"><svg><use href="#i-plus"/></svg>Nuova</button><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
     </div>
     <div class="nshelf" id="n-shelf"></div>
     <div class="q-head" id="q-head"></div>

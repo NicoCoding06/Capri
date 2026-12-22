@@ -848,7 +848,7 @@ function nShelf(){const sh=$('#n-shelf');if(!sh)return;const F=S.nf.fald,cats=qC
 /* aspetto dei quaderni: copertina scelta dal nome (sempre la stessa per lo stesso quaderno) e pagina del Diary come foglio a righe con la data a margine.
    Sotto il testo: quaderno (solo fuori dal suo), tag toccabili (filtrano) e ● se fissata */
 function qCover(n){if(qFoto(n))return 'f';let h=7;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%1000003;return 'abcd'[h%4];}
-function qPage(x,c,noCat){const d=new Date(String(x.date||'')+'T12:00'),ok=!isNaN(d),ex=String(x.body||'').replace(/[#>*`=|_~\[\]]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180),tg=dTags(x);
+function qPage(x,c,noCat){const d=new Date(String(x.date||'')+'T12:00'),ok=!isNaN(d),ex=String(x.body||'').replace(/\[!\w+\]/g,'').replace(/^\s*[-*•]\s+/gm,'').replace(/^[\s|:-]+$/gm,' ').replace(/[#>*`=|_~\[\]]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180),tg=dTags(x);
   const meta=[x.pin?'● fissata':'',x.cat&&!noCat?esc(x.cat):'',tg.map(t=>`<span data-tag="${esc(t)}">#${esc(t)}</span>`).join(' ')].filter(Boolean).join(' · ');
   return`<button type="button" class="q-item pagina" data-dyid="${esc(x.id)}" data-did="${esc(x.id)}" data-id="d:${esc(x.id)}"${c?` style="--c:${cc(c)}"`:''}><span class="q-date">${ok?`<b>${d.getDate()}</b>${esc(d.toLocaleDateString('it-IT',{month:'short'}))}<i>${d.getFullYear()}</i>`:''}${ok&&x.date<isoDay(new Date())?timbro(TBD.format(d).replace(/\//g,'.'),'','dy'):''}</span><span class="q-tx"><b>${esc(x.title||'Appunto')}</b>${ex?`<span>${esc(ex)}</span>`:''}${meta?`<small>${meta}</small>`:''}</span></button>`;}
 /* sfoglia (grafica 17 dic): al cambio di quaderno o di mese il contenuto nuovo entra con un piccolo scivolamento; solo una classe a tempo, il CSS fa il resto */
@@ -1913,7 +1913,9 @@ function renderOggi(){
       .forEach(e=>al.unshift({c:'#3b82c4',t:`📅 <b>${esc(e.title)}</b>${e.luogo?` · ${esc(e.luogo)}`:''}`,s:(e.date===td?'oggi ':'domani ')+evWhen(e),a:A(()=>eventModal(e))}));}
   if(!(CACHE.push&&CACHE.push.size)&&!(S.cfg&&S.cfg.notifHide))al.push({c:'var(--wt)',t:'Ricevi ogni giorno il riepilogo dei ticket sul telefono',s:'Attiva notifiche',a:A(()=>notifModal())});
   /* ticket: banda del colore della priorità, pallino del colore della scadenza (rosso scaduto, arancio vicino) */
-  $('#o-alerts').innerHTML=al.map(x=>`<button class="alert${x.u?' al-tk':''}" style="--c:${x.u||cc(x.c)}" data-oa="${x.a}"><span class="dot" style="--c:${cc(x.c)}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
+  /* 23 dic: sul telefono i primi 3 avvisi, gli altri con un tocco (restano comunque anche in «Da fare») */
+  if(!S.alAll&&al.length>4&&matchMedia('(max-width:699px)').matches){const n=al.length-3;al.splice(3,n,{more:1,c:'var(--mut)',t:`Altri ${n} avvisi`,s:'',a:A(()=>{S.alAll=true;renderOggi();})});}
+  $('#o-alerts').innerHTML=al.map(x=>x.more?`<button class="alert al-more" data-oa="${x.a}"><span class="t">${x.t}</span></button>`:`<button class="alert${x.u?' al-tk':''}" style="--c:${x.u||cc(x.c)}" data-oa="${x.a}"><span class="dot" style="--c:${cc(x.c)}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
   const parts=[];
   parts.push(act.length?`hai <b>${act.length} ${plural(act.length,'ticket aperto','ticket aperti')}</b>${late.length?` (${late.length} ${plural(late.length,'scaduto','scaduti')})`:''}`:'non hai ticket aperti');
   $('#o-sum').innerHTML=cap(parts.slice(0,-1).join(', ')+(parts.length>1?' e ':'')+parts[parts.length-1])+'.';
@@ -2831,7 +2833,7 @@ function muStatus(){
     acts.innerHTML=`<button class="btn pri" data-ma="${MACT.push(muSetupModal)-1}">${ico('plus')}Collega un dispositivo</button>`;return;}
   if(on){sum.innerHTML=`<span class="mu-st on"><i></i>${esc((h.info&&h.info.name)||'Dispositivo')} acceso</span> · ${n.toLocaleString('it-IT')} ${plural(n,'brano','brani')}${MU.loading?' · aggiorno…':''}${OFF.msg?' · '+esc(OFF.msg):''}`;}
   else sum.innerHTML=`<span class="mu-st"><i></i>Nessun dispositivo acceso</span>${OFF.ids().size?` · ${OFF.ids().size} ${plural(OFF.ids().size,'brano','brani')} sul telefono`:''}${h.at?` · ultimo segnale da ${esc((h.info&&h.info.name)||'dispositivo')} ${esc(ago(+h.at))}`:''}${MU.err&&h.url?' · '+esc(MU.err):''}${n?` · vedi la libreria, ma per ascoltare serve il tablet (o il PC) acceso con Capri Musica`:''}`;
-  acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg>Casuale</button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
+  acts.innerHTML=`<div class="mu-acts">${on&&n?`<button class="btn pri" data-ma="${MACT.push(()=>mPlayList(muFilter(MU.lib).map(t=>t.i),0,'Tutti i brani'))-1}"><svg><use href="#i-mplay"/></svg>Riproduci</button><button class="btn ic-m" aria-label="Casuale" data-ma="${MACT.push(()=>{MU.shuffle=true;const ids=muFilter(MU.lib).map(t=>t.i);mPlayList(ids,Math.floor(Math.random()*ids.length),'Tutti i brani');})-1}"><svg><use href="#i-shuffle"/></svg><span class="bl">Casuale</span></button>`:`<button class="btn" data-ma="${MACT.push(()=>{MU.reach=null;muLoadLib(true);})-1}">${ico('refresh')}Riprova</button>`}
     ${n?`<button class="btn ic-m${MSEL.on?' pri':''}" data-ma="${MACT.push(()=>mselToggleMode(!MSEL.on))-1}" aria-label="${MSEL.on?'Fine':'Seleziona'}">${ico('check')}<span class="bl">${MSEL.on?'Fine':'Seleziona'}</span></button>`:''}
     ${LOCAL&&n?`<button class="btn${PT.on?' pri':' ic-m'}" data-ma="${MACT.push(partyModal)-1}" aria-label="Festa">🎉<span class="bl"> ${PT.on?'Festa · '+esc(PT.code):'Festa'}</span></button>`:''}
     <button class="btn ghost" data-ma="${MACT.push(muSetupModal)-1}" aria-label="Impostazioni del collegamento">${ico('menu')}</button></div>`;
@@ -4574,6 +4576,7 @@ function route(){
   const swap=()=>{
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;});
   $$('[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===v);if(a.dataset.nav===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  navMenuOn();
   document.body.dataset.pv=v;if(prevV!==v&&!vt){const el=$('#v-'+v);el.classList.add('enter'); /* la sezione era nascosta: l'animazione d'ingresso riparte da sola, senza forzare un'impaginazione (void offsetWidth costava ~10 ms) */clearTimeout(el._et);el._et=setTimeout(()=>el.classList.remove('enter'),900);}
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
@@ -4597,12 +4600,16 @@ function emptyBot(k){return `<span class="eb${k==='search'?' cerca':''}"><svg cl
 document.addEventListener('click',e=>{const b=e.target.closest('[data-empty]');if(!b)return;const k=b.dataset.empty;
   if(k==='tfreset'){S.tf={status:S.tf.status,cat:'',urg:0,q:'',sort:S.tf.sort,late:false,soon:false,view:S.tf.view};const q=$('#t-q');if(q)q.value='';['#t-cat','#t-urg'].forEach(x=>{const el=$(x);if(el)el.value=x==='#t-urg'?'0':'';});renderTickets();}
   else if(k==='ticket')ticketModal();else if(k==='nota')noteModal();else if(k==='diary')diaryModal();});
+/* 23 dic: sul telefono la barra ha cinque voci; nelle sezioni che si aprono dal Menu (Libri, Fitness, Calendario) resta segnato il Menu */
+function navMenuOn(){const h=$('.nav [data-nav=home]'),a=$(`.nav [data-nav="${S.view}"]`);if(h&&a)h.classList.toggle('on',S.view==='home'||getComputedStyle(a).display==='none');}
+/* 23 dic: «Altro» nelle intestazioni del telefono: mostra i pulsanti usati di rado */
+document.addEventListener('click',e=>{const b=e.target.closest('.h-more');if(!b)return;b.setAttribute('aria-expanded',String(b.closest('.hero').classList.toggle('open')));});
 function navPill(instant){const nav=$('.nav');if(!nav)return;let p=nav.querySelector('.nav-pill');if(!p){p=document.createElement('i');p.className='nav-pill';p.setAttribute('aria-hidden','true');nav.prepend(p);}
   const a=nav.querySelector('a.on');if(!a||!a.offsetParent){p.style.opacity='0';return;}
   if(instant||!p.dataset.ok)p.style.transition='none';
   p.style.width=a.offsetWidth+'px';p.style.height=a.offsetHeight+'px';p.style.transform=`translate(${a.offsetLeft}px,${a.offsetTop}px)`;p.style.opacity='1';
   if(instant||!p.dataset.ok){p.offsetWidth;p.style.transition='';p.dataset.ok=1;}}
-addEventListener('resize',()=>navPill(true),{passive:true});
+addEventListener('resize',()=>{navMenuOn();navPill(true);},{passive:true});
 const VIB=/android/i.test(navigator.userAgent)&&'vibrate' in navigator;
 document.addEventListener('pointerdown',e=>{if(FX.lite||e.button>0)return;const b=e.target.closest('.btn,.ibtn,.nav a,.rowi,.seg button,.mp-b');if(!b||b.disabled)return;
   const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,i=document.createElement('span');i.className='rip';
