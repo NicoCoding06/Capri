@@ -139,11 +139,22 @@ const OFFL={on:false,have:false,snapT:0,had:0,rt:0};
 const SNAP_SKIP=new Set(['pushkeys','pushstate']); /* chiavi delle notifiche: restano sul server */
 function snapSave(){if(!OFFL.have||!UID)return;clearTimeout(OFFL.snapT);OFFL.snapT=setTimeout(()=>{if(!OFFL.have||!UID)return;const c={};
   for(const k in CACHE){if(SNAP_SKIP.has(k))continue;const m=CACHE[k];if(m&&m.size)c[k]=[...m];}IDB.set('snap',{uid:UID,email:EMAIL,at:Date.now(),c});},3000);}
-function cacheFromSnap(sn){for(const k in CACHE)CACHE[k]=new Map();for(const k in sn.c)CACHE[k]=new Map(sn.c[k]);
+function cacheFromSnap(sn){for(const k in CACHE)CACHE[k]=new Map();for(const k in sn.c){CACHE[k]=new Map(sn.c[k]);for(const [id,d] of sn.c[k])if(!UNS.has(k+'/'+id))srvSet(k+'/'+id,d);}
   for(const [path,x] of UNS){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));}}
 const netErr=e=>/fetch|network|load|non risponde|timeout|errore 50[234]/i.test(errMsg(e));
 /* 21 dic, offline vero: prima di rimandare guardo cosa c'è sul server. Vince la modifica più recente (upd); se il server ha una versione
    più nuova di una nota o di una pagina Diary, la mia non va persa: diventa una copia «(conflitto)». */
+/* 22 dic: documenti con più campi (Fitness, ticket, appuntamenti, impostazioni, Mi piace, playlist) cambiati sia qui offline sia altrove: si uniscono
+   campo per campo. SRV = ultima versione vista sul server (testo JSON, così nessuno la modifica per sbaglio); ogni modifica in coda si porta dietro
+   la sua versione di partenza (j) e le impronte delle mie versioni precedenti (mie). Note e Diary no: lì il testo doppio diventa una copia. */
+const SRV=new Map(),SRV_C=new Set(['fitness','tickets','eventi','ricorrenze','config','music','playlists']),srvOk=p=>SRV_C.has(p.split('/')[0])&&p!=='music/plays'&&p!=='music/host';
+const srvSet=(p,d)=>{if(srvOk(p)){if(d===undefined)SRV.delete(p);else SRV.set(p,JSON.stringify(d));}};
+const imp=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+':'+t.length;};
+function unisci(b,m,t,mia){const J=JSON.stringify,ob=x=>x&&typeof x==='object'&&!Array.isArray(x),pl=x=>Array.isArray(x)&&x.every(y=>typeof y!=='object');
+  if(J(m)===J(b)||J(m)===J(t))return t;if(J(t)===J(b))return m;
+  if(ob(m)&&ob(t)){const o={},B=ob(b)?b:{};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=unisci(B[k],m[k],t[k],mia);if(v!==undefined)o[k]=v;}return o;}
+  if(pl(m)&&pl(t)){const B=new Set(pl(b)?b:[]),M=new Set(m),T=new Set(t);return [...t.filter(x=>M.has(x)||!B.has(x)),...m.filter(x=>!T.has(x)&&!B.has(x))];}
+  return mia?m:t;}
 let unsBusy=null;const txtOf=d=>JSON.stringify([d.title,d.body,d.items,d.rt]);
 function unsFlush(){clearTimeout(unsT);unsT=0;if(!SB||!UID||OFFL.on||!UNS.size)return unsBusy||Promise.resolve();if(unsBusy)return unsBusy;
   return unsBusy=(async()=>{const srv={};
@@ -152,6 +163,9 @@ function unsFlush(){clearTimeout(unsT);unsT=0;if(!SB||!UID||OFFL.on||!UNS.size)r
     catch(e){unsLater();syncState();return;} /* senza la versione del server non posso riconoscere i conflitti: riprovo dopo */
     const jobs=[];
     for(const [path,x] of [...UNS]){if(pend[path])continue;const[c,id]=path.split('/');const s=srv[c]&&srv[c].get(id);
+      if(s&&!x.del&&x.j){const js=JSON.stringify(s);if(js!==x.j&&js!==JSON.stringify(x.d)&&!(x.mie||[]).includes(imp(js))){const mia=(x.d.upd||0)>=(s.upd||0),u=unisci(JSON.parse(x.j),x.d,s,mia);
+        if(u.upd)u.upd=Math.max(+x.d.upd||0,+s.upd||0);x.d=clone(u);x.j=js;(CACHE[c]=CACHE[c]||new Map()).set(id,clone(u));emit(c);}
+        jobs.push(queue(path,putFn(path,x.d),x));continue;}
       if(s&&!x.del&&(s.upd||0)>(x.d.upd||0)&&JSON.stringify(s)!==JSON.stringify(x.d)){UNS.delete(path);(CACHE[c]=CACHE[c]||new Map()).set(id,s);emit(c);
         if((c==='note'||c==='diary')&&txtOf(x.d)!==txtOf(s)){
           const cp={...clone(x.d),title:(x.d.title||'Senza titolo')+' (conflitto)',created:Date.now(),upd:Date.now()};delete cp.pin;jobs.push(put(c+'/'+uid(),cp));
@@ -182,7 +196,7 @@ function syncState(){const n=UNS.size,off=OFFL.on||!navigator.onLine;if(n)OFFL.h
   else if(n&&!pendN)setSync('Non salvate · '+pendTxt(n),'err');else if(pendN>0)setSync('Salvataggio…',n?'busy':'warn');else setSync('Sincronizzato','ok');} /* 'busy': mentre riprova non dice «Di nuovo collegato» */
 function queue(path,fn,retry){
   pend[path]=(pend[path]||0)+1;pendN++;if(retry){retry.at=retry.at||Date.now();INF.set(path,retry);UNS_MY.add(path);lateSet(path,retry);unsSave();}syncState();
-  const p=(wq[path]||Promise.resolve()).then(OFFL.on?()=>{throw new Error('offline');}:fn).then(()=>{UNS.delete(path);return true;},e=>{
+  const p=(wq[path]||Promise.resolve()).then(OFFL.on?()=>{throw new Error('offline');}:fn).then(()=>{UNS.delete(path);if(retry)srvSet(path,retry.del?undefined:retry.d);return true;},e=>{
     const out=LOCAL&&e&&e.status===401; /* 22 dic: sessione scaduta o chiusa da un altro dispositivo: la modifica resta in coda fino al prossimo accesso, prima andava persa */
     if(retry&&(OFFL.on||out||netErr(e))){const first=!UNS.size;UNS.set(path,retry);unsLater();if(first&&!OFFL.on&&navigator.onLine)toast(out?'Sessione scaduta: tengo le modifiche qui. Ricarica la pagina ed entra di nuovo':'Il server non risponde: tengo le modifiche e le salvo appena torna','err');return false;}
     toast('Salvataggio non riuscito: '+errMsg(e),'err');return false;}).finally(()=>{if(INF.get(path)===retry)INF.delete(path);pend[path]--;pendN--;if(retry)unsSave();syncState();});
@@ -194,6 +208,7 @@ function put(path,data){
   /* b = versione (upd) da cui parte la modifica, own = le mie già in coda: servono a unsFlush per capire se nel frattempo è cambiata altrove */
   const x={d:clone(data),at:Date.now()},q=INF.get(path)||UNS.get(path),was=(CACHE[coll]||new Map()).get(id);
   if(coll==='note'||coll==='diary'){if(q&&!q.del){x.b=q.b;x.own=[...(q.own||[]),q.d.upd].slice(-50);}else if(!q&&was)x.b=was.upd;}
+  if(srvOk(path)){x.j=q&&!q.del?q.j:SRV.get(path);if(q&&!q.del)x.mie=[...(q.mie||[]),imp(JSON.stringify(q.d))].slice(-50);}
   (CACHE[coll]=CACHE[coll]||new Map()).set(id,clone(data));emit(coll);
   return queue(path,putFn(path,data),x);
 }
@@ -239,7 +254,7 @@ async function loadAll1(late){
     if(error)throw error;rows.push(...data);if(data.length<1000)break;
   }
   for(const k in CACHE)CACHE[k]=new Map();
-  for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);}
+  for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);srvSet(r.coll+'/'+r.id,r.data);}
   for(const [path,x] of [...UNS,...late]){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
   OFFL.have=true;LAZY.bulk=true;try{for(const k in CACHE)emit(k);}finally{LAZY.bulk=false;} /* 22 dic: la sezione aperta si ridisegna una volta alla fine, non a ogni raccolta (Oggi: 7 volte) */
   {const L=LAZY[S.view];if(L&&L.dirty){L.dirty=false;L.at=Date.now();L.f();}}
@@ -259,7 +274,7 @@ function onRealtime(pl){
   const path=r.coll+'/'+r.id;if(pend[path]>0)return;
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
   if(pl.eventType==='DELETE')m.delete(r.id);else m.set(r.id,pl.new.data);
-  lateSet(path,pl.eventType==='DELETE'?{del:true}:{d:pl.new.data});
+  lateSet(path,pl.eventType==='DELETE'?{del:true}:{d:pl.new.data});srvSet(path,pl.eventType==='DELETE'?undefined:pl.new.data);
   emit(r.coll,path==='music/host'); /* il segnale del programma musica arriva ogni minuto: non vale una copia intera dei dati */
 }
 const body=o=>{const b=clone(o);delete b.id;return b;};
