@@ -55,7 +55,6 @@ const { forSlot, slots: slotsOf, rome, ALL } = globalThis.CapriDigest;
 const { buildICS } = await import(pathToFileURL(path.join(SITE, '.github', 'scripts', 'ics.mjs')).href);
 
 const log = (...a) => console.log(new Date().toLocaleTimeString('it-IT'), ...a);
-const b64u = (b) => Buffer.from(b).toString('base64url');
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const now = () => Date.now();
 
@@ -64,10 +63,13 @@ fs.mkdirSync(path.join(DATA, 'allegati'), { recursive: true, mode: 0o700 });
 const DB_FILE = path.join(DATA, 'capri.json');
 let DB = { v: 1, user: null, docs: {}, sessions: {}, meta: {} };
 try { DB = { ...DB, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch (e) { if (e.code !== 'ENOENT') { console.error('Archivio illeggibile:', e.message); process.exit(1); } }
-let saveT = null, saving = Promise.resolve(), wN = 0;
+let saveT = null, saving = Promise.resolve(), wN = 0, saveAt = 0, STOP = false;
+// 22 dic: con modifiche continue (una ogni meno di 0,4 s) il rinvio ripartiva sempre da capo e su disco non arrivava niente: ora al massimo 2 s
+// dalla prima modifica non ancora scritta (saveAt, 0 = tutto scritto). Se la scrittura non riesce (disco pieno) si riprova dopo 30 s.
 function save(soon = 400) {
+  if (!saveAt) saveAt = Date.now();
   clearTimeout(saveT);
-  saveT = setTimeout(() => { writeDb().catch((e) => log('⚠ Salvataggio non riuscito:', e.message)); }, soon);
+  saveT = setTimeout(() => { writeDb().catch((e) => { log('⚠ Salvataggio non riuscito:', e.message); saveAt = 0; save(30000); }); }, Math.min(soon, Math.max(0, saveAt + 2000 + (soon > 2000 ? soon : 0) - Date.now())));
 }
 // un salvataggio alla volta (in fila), e ogni copia provvisoria ha un nome suo: prima due salvataggi insieme usavano lo stesso
 // capri.json.tmp e il secondo non lo trovava più (ENOENT), per esempio con  --indirizzo … --imposta  o col server acceso insieme all'installatore
@@ -76,7 +78,7 @@ async function writeDbNow() {
   const tmp = `${DB_FILE}.${process.pid}.${++wN}.tmp`;
   try {
     const fh = await fsp.open(tmp, 'w', 0o600);
-    await fh.writeFile(JSON.stringify(DB)); await fh.sync(); await fh.close();
+    try { saveAt = 0; await fh.writeFile(JSON.stringify(DB)); await fh.sync(); } finally { await fh.close(); }
     await fsp.rename(tmp, DB_FILE);
   } catch (e) { fsp.unlink(tmp).catch(() => {}); throw e; }
 }
@@ -89,9 +91,9 @@ function broadcast(ev) {
   const line = 'data: ' + JSON.stringify(ev) + '\n\n';
   for (const c of clients) { try { c.write(line); } catch (e) { clients.delete(c); } }
 }
-function setDoc(c, id, data, quiet) {
+function setDoc(c, id, data, quiet, soloMemoria) {
   const had = id in col(c);
-  col(c)[id] = data; save();
+  col(c)[id] = data; if (!soloMemoria) save();
   if (!quiet) broadcast({ eventType: had ? 'UPDATE' : 'INSERT', new: { coll: c, id, data }, old: { coll: c, id } });
 }
 function delDoc(c, id) {
@@ -457,7 +459,8 @@ async function musicPing() {
     const data = { url: '/musica-api', at: now(), info: { name: j.name, tracks: j.tracks, lib: j.at, v: j.v, os: TERMUX ? 'Android' : os.platform() } };
     const quiet = (prev.info || {}).lib === j.at && prev.url === data.url && now() - (MUSIC.sentAt || 0) < 55e3;
     if (!quiet) MUSIC.sentAt = now();
-    setDoc('music', 'host', data, quiet);
+    // 22 dic: se cambia solo l'ora del segnale non riscrivo tutto l'archivio (era una scrittura ogni 30 s, giorno e notte)
+    setDoc('music', 'host', data, quiet, prev.url === data.url && JSON.stringify(prev.info) === JSON.stringify(data.info));
     if (j.at && j.tracks && DB.meta.generiLib !== j.at && !GN.run && !GN.wait) { // libreria cambiata: tra un minuto classifico i brani nuovi
       GN.wait = setTimeout(() => { GN.wait = null; DB.meta.generiLib = j.at; save(); generiRun('nuovi').catch((e) => log('Generi:', e.message)); }, DB.meta.generiLib ? 60e3 : 90e3);
     }
@@ -1621,12 +1624,14 @@ async function lanAddress() {
   return new Promise((ok) => { const so = dgram.createSocket('udp4'); so.on('error', () => ok('')); so.connect(53, '192.168.1.1', () => { const a = so.address().address; so.close(); ok(isPrivate(a) ? a : ''); }); });
 }
 const handler = async (req, res) => {
-  const u = new URL(req.url, 'http://x');
+  if (STOP) { req.socket.destroy(); return; } // mi sto spegnendo
+  // 22 dic: indirizzo malformato («//») o errore in una copertina = risposta d'errore; prima la richiesta restava appesa senza risposta
+  let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return fail(res, 400, 'indirizzo non valido'); }
   const p = u.pathname;
   const ip = (() => { const a = String((!req.lan && fwdIp(req)) || req.socket.remoteAddress || '').replace(/^::ffff:/, ''); return a.includes(':') ? 'v6:' + v6net(a) : a; })(); // IPv6: un attaccante ha un /64 intero, quindi si conta per /64
   try {
     if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
-    if (p.startsWith('/musica-api/c/')) return coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
+    if (p.startsWith('/musica-api/c/')) return await coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
     if (p.startsWith('/cal/') && /^\/cal\/[\w-]{32,80}\.ics$/.test(p)) {
       const f = getDoc('calfeed', 'main') || {}, want = '/cal/' + f.token + '.ics';
@@ -2260,5 +2265,9 @@ setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message));
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
 process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });
-const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} clearTimeout(saveT); await saving; await writeDb().catch(() => {}); process.exit(0); };
+const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} 
+  // 22 dic: ciò che arriva mentre scrivo l'ultima volta non si conferma (STOP, vedi handler: il sito lo tiene in coda e lo rimanda); se era già a metà, riscrivo
+  if (STOP) return; STOP = true; clearTimeout(saveT);
+  for (let i = 0; i < 5 && (!i || saveAt); i++) await writeDb().catch(() => {});
+  process.exit(0); };
 process.on('SIGINT', bye); process.on('SIGTERM', bye);
