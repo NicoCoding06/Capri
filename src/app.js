@@ -4178,7 +4178,7 @@ async function securityModal(){
     if(error){toast(/reauth|recent/i.test(error.message)?'Per sicurezza Supabase chiede di rientrare: esci, rientra e riprova.':'Non riuscito: '+errMsg(error),'err');return;}
     $('#sc-p1').value=$('#sc-p2').value='';toast('Password cambiata','ok');};
   $('#sc-out').onclick=async()=>{if(!await uiConfirm('Esci da Capri su tutti i dispositivi, compreso questo?'))return;
-    try{await SB.auth.signOut({scope:'global'});}catch(e){}await authStorage.removeItem('capri-login-at');location.reload();};
+    try{await SB.auth.signOut({scope:'global'});}catch(e){}await escoDavvero();location.reload();};
 }
 
 /* ================= SUPABASE SVEGLIO (contro la pausa del piano gratuito) ================= */
@@ -4347,7 +4347,7 @@ $('#menu-btn').onclick=()=>{
     for(const coll of ['config','tickets','wishlist','sheets','spese','abbonamenti','note','diary','habits','playlists'])for(const d of j[coll]||[]){if(d&&d.id&&d.data){await put(coll+'/'+d.id,d.data);n++;}}
     toast(`Ripristinati ${n} elementi`,'ok');
   };
-  $('#m-out').onclick=async()=>{await SB.auth.signOut();await authStorage.removeItem('capri-login-at');location.reload();};
+  $('#m-out').onclick=async()=>{await SB.auth.signOut();await escoDavvero();location.reload();};
 };
 
 /* ================= FLUIDITÀ (8 dic): modalità leggera, transizioni tra sezioni, registro degli scatti =================
@@ -4806,7 +4806,7 @@ if(pkSupported()){const b=$('#g-pk');b.hidden=false;if(pkHere()){b.classList.add
     try{const{data,error}=await SB.auth.signInWithPasskey();if(error)throw error;const ses=(data&&data.session)||(await SB.auth.getSession()).data.session;if(!ses)throw new Error('accesso non riuscito');
       try{localStorage.setItem('capri-passkey','1');}catch(e){}await authStorage.setItem('capri-login-at',String(Date.now()));proceed(ses);}
     catch(e){const m=pkErr(e);if(m)$('#g-err').textContent=m;}b.disabled=false;};}
-$('#g-mfa-out').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}await authStorage.removeItem('capri-login-at');location.reload();};
+$('#g-mfa-out').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}await escoDavvero();location.reload();};
 /* 17 dic: fine della schermata di avvio (#boot in shell.html). Se non si vedeva ancora la tolgo e basta; se si vedeva smette subito di
    bloccare i tocchi e sfuma: resta al più ~0,4 s in più perché la luna finisca di salire, mai oltre 1 s dai dati pronti. */
 function bootEnd(){const b=document.getElementById('boot');if(!b||b._end)return;b._end=1;const o=+getComputedStyle(b).opacity;if(!(o>.05)){b.remove();return;}
@@ -4831,6 +4831,9 @@ async function start(session){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20000&&!pendN){lastLoad=Date.now();loadAll().catch(()=>{});}});
 }
 /* 21 dic: avvio senza server (rete assente, tablet spento): l'ultima copia da IndexedDB, subito, senza fermarsi al login */
+/* 23 dic: «Esci» cancella anche la copia offline. Prima restava sul dispositivo e, col server spento, Capri si riapriva da sola con tutti i dati senza chiedere l'accesso.
+   Le modifiche non ancora arrivate al server restano in coda (se ci sono) e partono al prossimo accesso. */
+async function escoDavvero(){OFFL.have=false;clearTimeout(OFFL.snapT);await IDB.del('snap');if(!UNS.size&&!INF.size)await IDB.del('uns');await authStorage.removeItem('capri-login-at');}
 async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID&&sn.uid!==UID))return false;
   const at=await loginAt();if(at&&Date.now()-at>LOGIN_TTL)return false;
   UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;
