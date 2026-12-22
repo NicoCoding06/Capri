@@ -4491,6 +4491,23 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .hm-top{padding:10px 16px}.hm-top h1{font-size:26px}.hm-find{margin-top:0}.hm-t{min-height:0}
   #v-oggi .os{height:72px}
 }
+@media (max-width:374px){
+  #v-calendario .hero-top h1{font-size:22px!important}
+  #v-calendario .cal-nav{gap:4px}
+  #v-calendario .cal-nav .btn{min-width:40px;padding:0 6px}
+  #v-musica .mu-acts .btn.pri:not(.ic-m) svg{display:none}
+}
+/* telefoni strettissimi (sotto 360 px): i pulsanti principali delle intestazioni tengono solo l'icona */
+@media (max-width:359px){
+  :is(#v-ticket,#v-quaderni,#v-libri) .hero .right .btn.pri,#v-musica .mu-acts .btn.pri:not(.ic-m){font-size:0;gap:0;padding:0 12px}
+  #v-musica .mu-acts .btn.pri:not(.ic-m) svg{display:block!important}
+  #v-calendario .hero-top h1{font-size:19px!important}
+  #v-oggi .hero .right .btn{font-size:11px}
+  #n-filter{overflow-x:auto;scrollbar-width:none}
+  #n-filter button{flex:0 0 auto}
+  .cal-nav .btn{min-width:40px;padding:0 6px}
+  :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness) .hero-top h1{font-size:24px}
+}
 /* --- contrasto e tocchi: testo piccolo almeno 4,5:1, bersagli comodi col dito --- */
 .kicker,.hm-top .kicker,.c-ag .ag-d.today,.q-item.pagina small{color:var(--pyt2)}
 .tk .tk-tags>.chip{color:color-mix(in oklab,var(--c) 42%,var(--ink))}
