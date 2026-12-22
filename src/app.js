@@ -651,7 +651,7 @@ function ticketModal(t,opt={}){
   const isNew=!t;
   const d=t?clone(t):{id:uid(),title:'',cat:null,urg:2,status:'aperto',due:'',desc:'',att:[],notes:[],created:Date.now()};
   if(isNew&&LOCAL){const r=+lsGet('capri-tk-rem');if(r>0)d.remBefore=r;} /* 16 dic: l'ultimo «Avvisami» scelto */
-  d.att=d.att||[];d.notes=d.notes||[];d.sub=d.sub||[];
+  d.att=d.att||[];d.notes=d.notes||[];d.sub=d.sub||[];const d0=body(d);
   const ed={busy:0};
   const cats=cfg().tcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
   openModal(`<div class="mh">${isNew?'':`<span class="mut">#${esc(d.num)}</span>`}<h2>${isNew?'Nuovo ticket':'Ticket'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
@@ -756,6 +756,8 @@ function ticketModal(t,opt={}){
     const b=body(d);
     if(isNew)b.num=tNextNum();
     const prev=S.tickets.find(x=>x.id===d.id);
+    /* 22 dic: salvo solo i campi cambiati qui; quelli cambiati intanto altrove (stato, passi, scadenza dal telefono) restano, prima tornavano indietro */
+    if(!isNew&&prev){const cur=body(prev),js=JSON.stringify;for(const k of new Set([...Object.keys(cur),...Object.keys(b)]))if(js(b[k])===js(d0[k])&&js(cur[k])!==js(d0[k])){if(cur[k]===undefined)delete b[k];else b[k]=cur[k];}}
     if(b.status==='fatto'&&!b.doneAt)b.doneAt=Date.now();
     if(b.status!=='fatto')delete b.doneAt;
     if(b.rep&&!b.due&&isNew)b.due=isoDay();
