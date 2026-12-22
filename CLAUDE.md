@@ -76,6 +76,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
 
 ## Grafica e fluidità
+- Carattere (23 dic): DM Sans, licenza OFL, in `vendor/caratteri` (`--sans`; `--serif` è solo un altro nome per i titoli). Niente corsivo nelle etichette. Il lettore dei Libri ha i suoi.
+- Telefono (23 dic, iPhone 13 mini 375×812): intestazioni basse, pulsanti rari `.h-x` dietro «Altro» (`.h-more` → `.hero.open`), barra a cinque voci (`.nav-x` = solo dal Menu, `navMenuOn`), in Oggi 3 avvisi (`S.alAll`). Con il lettore grande aperto `html.mpf-on` = tutto nero.
 - Layout PC (18 dic): barra laterale da 1100 px (`SBQ`, comprimibile `capri-sb`), lettore a striscia in basso, intestazioni compatte `.hmin`; elenco+dettaglio da 1360 px (`PANE`, `paneWrap`, `.view.split`); barra filtri `.fbar`;
   Oggi a cruscotto, Calendario con agenda (`calAgenda`, `#c-week`), colonna di lettura con margini (`dmMargins`); pagina che gira, timbri (`timbro()`), caricamenti a matita.
 - Tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`

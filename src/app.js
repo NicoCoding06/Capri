@@ -4768,7 +4768,8 @@ async function start(session){
   try{await loadAll();clearInterval(OFFL.rt);syncState();if(UNS.size)setTimeout(unsFlush,300);}
   catch(e){if(netErr(e)&&(wasOff||await offlineStart())){OFFL.on=true;syncState();return;}setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();renderTickets();renderOggi();renderQuaderni();return;}
   $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
-  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='calendario')renderCal();if(S.view==='musica'){muLoadLib();renderMusic();} /* 23 dic: aprendo Capri direttamente lì (segnalibro, notifica) restavano vuoti */
+  if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
@@ -4784,7 +4785,7 @@ async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID
   const at=await loginAt();if(at&&Date.now()-at>LOGIN_TTL)return false;
   UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;
   for(const k in CACHE)emit(k);
-  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();
+  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(S.view==='calendario')renderCal();if(S.view==='musica')renderMusic();
   try{mUI();}catch(e){}syncState();
   toast(`Offline: vedi la copia di ${relTime(sn.at)}. Quello che cambi parte appena torna il collegamento`,'err');
   clearInterval(OFFL.rt);OFFL.rt=setInterval(offRetry,15000);return true;}
