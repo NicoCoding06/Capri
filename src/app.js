@@ -3532,7 +3532,9 @@ function mShuffle(){MU.shuffle=!MU.shuffle;const cur=MU.queue[MU.qi];
     MU.uqEnd=n?MU.qi+n:-1;}
   mSave();mUI();if(!$('#mpf-q').hidden)mQueue();toast(MU.shuffle?'Casuale attivo':'Casuale spento','ok');}
 function mRepeat(){MU.repeat=MU.repeat==='off'?'all':MU.repeat==='all'?'one':'off';mSave();mUI();toast(MU.repeat==='off'?'Ripetizione spenta':MU.repeat==='all'?'Ripeti la coda':'Ripeti il brano','ok');}
-function mSave(){try{localStorage.setItem('capri-mstate',JSON.stringify({queue:MU.queue.slice(0,2000),orig:MU.orig.slice(0,2000),qi:MU.qi,uqEnd:MU.uqEnd??-1,pos:Math.floor(AU.currentTime||0),shuffle:MU.shuffle,repeat:MU.repeat,from:MU.from,vol:AU.volume}));}catch(e){}}
+/* 22 dic: code oltre 2000 brani: salvo i 2000 intorno a quello in corso. Prima salvavo i primi 2000 e, più avanti nell'elenco, riaprendo Capri ▶ non faceva niente */
+function mSave(){try{const w=(l,i)=>l.length>2000?Math.max(0,Math.min(i-200,l.length-2000)):0,a=w(MU.queue,MU.qi),o=w(MU.orig,MU.orig.length>2000?MU.orig.indexOf(MU.queue[MU.qi]):0);
+  localStorage.setItem('capri-mstate',JSON.stringify({queue:MU.queue.slice(a,a+2000),orig:MU.orig.slice(o,o+2000),qi:MU.qi-a,uqEnd:Math.max(-1,(MU.uqEnd??-1)-a),pos:Math.floor(AU.currentTime||0),shuffle:MU.shuffle,repeat:MU.repeat,from:MU.from,vol:AU.volume}));}catch(e){}}
 try{const st=JSON.parse(localStorage.getItem('capri-mstate')||'null');if(st&&Array.isArray(st.queue)){Object.assign(MU,{queue:st.queue,orig:st.orig||st.queue,qi:st.qi??-1,uqEnd:st.uqEnd??-1,shuffle:!!st.shuffle,repeat:st.repeat||'off',from:st.from||''});MU.restorePos=st.pos||0;if(st.vol!=null)AU.volume=st.vol;}}catch(e){}
 function mSession(t){if(!('mediaSession' in navigator))return;mSessionActions();try{const cu=t.cv?muCvUrl(t.cv,480):'';
   navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
