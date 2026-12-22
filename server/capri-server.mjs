@@ -92,9 +92,9 @@ function broadcast(ev) {
   const line = 'data: ' + JSON.stringify(ev) + '\n\n';
   for (const c of clients) { try { c.write(line); } catch (e) { clients.delete(c); } }
 }
-function setDoc(c, id, data, quiet) {
+function setDoc(c, id, data, quiet, soloMemoria) {
   const had = id in col(c);
-  col(c)[id] = data; save();
+  col(c)[id] = data; if (!soloMemoria) save();
   if (!quiet) broadcast({ eventType: had ? 'UPDATE' : 'INSERT', new: { coll: c, id, data }, old: { coll: c, id } });
 }
 function delDoc(c, id) {
@@ -460,7 +460,8 @@ async function musicPing() {
     const data = { url: '/musica-api', at: now(), info: { name: j.name, tracks: j.tracks, lib: j.at, v: j.v, os: TERMUX ? 'Android' : os.platform() } };
     const quiet = (prev.info || {}).lib === j.at && prev.url === data.url && now() - (MUSIC.sentAt || 0) < 55e3;
     if (!quiet) MUSIC.sentAt = now();
-    setDoc('music', 'host', data, quiet);
+    // 22 dic: se cambia solo l'ora del segnale non riscrivo tutto l'archivio (era una scrittura ogni 30 s, giorno e notte)
+    setDoc('music', 'host', data, quiet, prev.url === data.url && JSON.stringify(prev.info) === JSON.stringify(data.info));
     if (j.at && j.tracks && DB.meta.generiLib !== j.at && !GN.run && !GN.wait) { // libreria cambiata: tra un minuto classifico i brani nuovi
       GN.wait = setTimeout(() => { GN.wait = null; DB.meta.generiLib = j.at; save(); generiRun('nuovi').catch((e) => log('Generi:', e.message)); }, DB.meta.generiLib ? 60e3 : 90e3);
     }

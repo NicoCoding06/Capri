@@ -132,7 +132,7 @@ const LOCAL=!!(window.CAPRI_CONFIG&&window.CAPRI_CONFIG.local); /* Capri Server 
 const CACHE={tickets:new Map(),wishlist:new Map(),sheets:new Map(),config:new Map(),spese:new Map(),abbonamenti:new Map(),note:new Map(),diary:new Map(),push:new Map(),pushkeys:new Map(),pushstate:new Map()};
 const SUBS={};
 const wq={},pend={};let pendN=0;
-function emit(coll){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));if(S.view==='home'&&typeof homeSoon==='function')homeSoon();if(typeof warmViews==='function')warmViews();snapSave();}
+function emit(coll,noSnap){const fn=SUBS[coll];if(fn)fn([...(CACHE[coll]||new Map()).entries()].map(([id,data])=>({id,data})));if(S.view==='home'&&typeof homeSoon==='function')homeSoon();if(typeof warmViews==='function')warmViews();if(!noSnap)snapSave();}
 /* 11 dic: una modifica che non arriva al server per colpa della rete (tablet che si riavvia per l'aggiornamento, Tailscale che cade)
    non si perde più: resta in UNS (percorso → ultimi dati, o cancellazione) e si rimanda da sola appena il server risponde.
    Prima restava solo nella pagina e il ricaricamento dopo il ricollegamento (RESYNC) la cancellava. */
@@ -260,7 +260,7 @@ function onRealtime(pl){
   const m=CACHE[r.coll]=CACHE[r.coll]||new Map();
   if(pl.eventType==='DELETE')m.delete(r.id);else m.set(r.id,pl.new.data);
   lateSet(path,pl.eventType==='DELETE'?{del:true}:{d:pl.new.data});
-  emit(r.coll);
+  emit(r.coll,path==='music/host'); /* il segnale del programma musica arriva ogni minuto: non vale una copia intera dei dati */
 }
 const body=o=>{const b=clone(o);delete b.id;return b;};
 
