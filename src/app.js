@@ -241,7 +241,8 @@ async function loadAll1(late){
   for(const k in CACHE)CACHE[k]=new Map();
   for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);}
   for(const [path,x] of [...UNS,...late]){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
-  OFFL.have=true;for(const k in CACHE)emit(k);
+  OFFL.have=true;LAZY.bulk=true;try{for(const k in CACHE)emit(k);}finally{LAZY.bulk=false;} /* 22 dic: la sezione aperta si ridisegna una volta alla fine, non a ogni raccolta (Oggi: 7 volte) */
+  {const L=LAZY[S.view];if(L&&L.dirty){L.dirty=false;L.at=Date.now();L.f();}}
 }
 function onRealtime(pl){
   if(pl&&pl.eventType==='HELLO'){if(!S.siteVer)S.siteVer=pl.v;else if(pl.v&&pl.v!==S.siteVer&&!S.newVer){S.newVer=true;
@@ -4673,7 +4674,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(
   if(S.view==='musica'&&MU.sel){MU.sel=null;MU.limit=200;renderMusic();}});
 /* le sezioni nascoste non si ridisegnano a ogni modifica: si segnano «da rifare» e si aggiornano quando le apri (meno lavoro = niente scatti) */
 const LAZY={};
-{const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(S.view&&S.view!==v){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;LAZY[v].at=Date.now();return f.apply(this,arguments);};};
+{const wrap=(v,f)=>{LAZY[v]={f,dirty:false};return function(){if(LAZY.bulk||(S.view&&S.view!==v)){LAZY[v].dirty=true;return;}LAZY[v].dirty=false;LAZY[v].at=Date.now();return f.apply(this,arguments);};};
   renderTickets=wrap('ticket',renderTickets);renderOggi=wrap('oggi',renderOggi);renderQuaderni=wrap('quaderni',renderQuaderni);} /* renderNotes e renderDiary chiamano renderQuaderni */
 /* 16 dic: quando il telefono è libero preparo le sezioni nascoste rimaste «da rifare», una per volta: entrandoci sono già pronte.
    requestIdleCallback dove c'è (Chrome, Android), altrimenti un piccolo ritardo (Safari). Mai durante un trascinamento o con una finestra aperta. */
