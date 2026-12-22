@@ -4173,6 +4173,7 @@ async function shareIn(n){
   try{const c=await caches.open(SHC),r=await c.match('meta');if(r){m=await r.json();for(let i=0;i<(m.files||[]).length;i++){const x=await c.match('f/'+i);if(x){const b=await x.blob();files.push(new File([b],m.files[i].name||('foto-'+(i+1)+'.jpg'),{type:m.files[i].type||b.type}));}}}await caches.delete(SHC);}catch(e){}
   if(m&&m.at&&Date.now()-m.at>10*60e3)m=null; /* più vecchio di 10 minuti: lo ignoro (potrebbe arrivare da un sito esterno) */
   if(!m){toast('Non è arrivato niente da condividere','err');return;}
+  for(const k of ['title','text'])m[k]=String(m[k]||'').replace(/\r\n?/g,'\n'); /* 22 dic: il modulo arriva con a capo \r\n: nella nota ogni riga diventava doppia */
   const txt=[m.title,m.text].filter(Boolean).join('\n').trim(),lk=(String(m.url||'')+' '+String(m.text||'')).match(/https?:\/\/[^\s<>"]+/),link=lk?lk[0]:'';
   const imgs=files.filter(f=>/^image\//.test(f.type)),plain=txt.replace(link,'').trim();
   const opt=qCats().filter(c=>c.n!=='Manuale networking').map(c=>`<option value="${esc(c.n)}">${esc(c.n)}</option>`).join('');
@@ -4190,7 +4191,7 @@ async function shareIn(n){
   const fill=(sel,v)=>{const x=$(sel);if(x){x.value=v;x.dispatchEvent(new Event('input'));}};
   const tk=$('#sh-tk');if(tk)tk.onclick=()=>{const L=plain.split('\n'),t=L[0].slice(0,200),rest=L.slice(1).join('\n').trim();closeModal();ticketModal(null);
     setTimeout(()=>{const f=$('#tf');if(!f)return;fill('#tf [name=title]',t);const d=f.querySelector('[name=desc]');if(d)d.value=rest+(link?(rest?'\n':'')+link:'');},60);};
-  const nt=$('#sh-nota');if(nt)nt.onclick=()=>{closeModal();noteModal(null,'testo','~');setTimeout(()=>{const ti=$('#nm-title'),b=$('#nm-body');if(ti&&m.title&&m.title!==plain)ti.value=m.title.slice(0,120);if(b){b.textContent='';plain.split('\n').forEach((r,i)=>{if(i)b.append(document.createElement('br'));b.append(r);});if(link){b.append(document.createElement('br'),link);}b.dispatchEvent(new Event('input'));}},60);};
+  const nt=$('#sh-nota');if(nt)nt.onclick=()=>{closeModal();noteModal(null,'testo','~');setTimeout(()=>{const ti=$('#nm-title'),b=$('#nm-body');const dt=m.title&&m.title!==plain;if(ti&&dt)ti.value=m.title.slice(0,120);if(b){b.textContent='';(dt&&m.title.length<=120&&plain.startsWith(m.title+'\n')?plain.slice(m.title.length+1):plain).split('\n').forEach((r,i)=>{if(i)b.append(document.createElement('br'));b.append(r);});if(link){b.append(document.createElement('br'),link);}b.dispatchEvent(new Event('input'));}},60);};
   const fo=$('#sh-foto');if(fo)fo.onclick=async()=>{fo.disabled=true;fo.textContent='Carico…';
     try{const att=[];for(const f of imgs)att.push(await uploadFile(f));const q=$('#sh-q').value,now=Date.now(),id=uid();
       const d={title:$('#sh-t').value.trim()||'Foto',body:link||'',kind:'testo',items:[],color:NCOL[0],pin:false,att,created:now,upd:now};if(q)d.fald=q;
