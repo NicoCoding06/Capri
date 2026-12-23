@@ -3176,9 +3176,9 @@ const NKP={
   saluta:{h:[58,14,124,0],d:'m|M108 130L136 130 142 180 103 180Z;l|M109 137Q88 150 92 172L104 168',g:'l|M112 180Q108 200 106 222M132 180Q136 200 138 222;s|M106 222Q92 220 90 229L108 229ZM138 222Q152 220 154 229L136 229Z',
     a:'l|M134 138Q160 146 176 122L188 96M188 96L181 85M188 96L191 83M188 96L200 88',ao:'56% 57%',am:'mano',k:'l|M205 72L213 62M212 86L224 82',k2:'l|M196 66L200 54M214 98L227 99'},
   steso:{h:[8,116,116,-76],d:'m|M122 176Q148 170 172 178L170 206Q146 210 122 206Z;l|M134 204Q120 220 98 224M150 206Q160 220 178 226',g:'l|M168 184Q158 150 166 118L160 82;s|M160 82L164 66 146 68Q146 80 160 82Z',go:'70% 80%',g2:'l|M170 196Q196 164 190 122L198 86;s|M198 86L202 70 184 72Q184 84 198 86Z',
-    k:'l|M136 58L128 50M150 52L147 41M214 74L224 68',k2:'l|M132 72L121 70M206 58L210 47M216 88L228 88',al:1},
+    k:'l|M136 58L128 50M150 52L147 41M214 74L224 68',k2:'l|M132 72L121 70M206 58L210 47M216 88L228 88'},
   pancia:{h:[14,64,124,0],d:'m|M98 178Q140 176 172 196L170 222 100 222Z;l|M104 190Q88 226 58 226L46 172M124 206Q120 228 90 228L112 170',g:'l|M168 212Q190 224 210 218L204 164;s|M204 164L206 148 188 150Q188 162 204 164Z',go:'86% 91%',g2:'l|M168 214Q192 228 216 220L224 172;s|M224 172L228 156 210 158Q208 170 224 172Z',
-    k:'l|M190 136L186 126M206 134L208 122',k2:'l|M176 146L167 140M232 144L238 134',al:1},
+    k:'l|M190 136L186 126M206 134L208 122',k2:'l|M176 146L167 140M232 144L238 134'},
   verticale:{h:[62,118,112,180],d:'l|M108 112Q58 122 50 170L46 226M134 112Q184 122 190 170L194 226M46 226L34 229M194 226L206 229;m|M104 66L138 66 140 116 102 116Z',g:'l|M112 68Q92 44 70 40L54 18;s|M54 18L44 6 36 22Q42 30 54 18Z',go:'48% 28%',g2:'l|M130 68Q150 46 174 48L186 22;s|M186 22L190 6 204 16Q202 28 186 22Z',
     k:'l|M20 34L10 30M214 40L225 36',k2:'l|M26 48L15 50M212 54L223 58',an:'dondola'},
   seduto:{h:[42,24,124,0],d:'m|M92 140L122 140 126 194 86 194Z;l|M92 150Q68 168 62 196L54 222',g:'l|M112 192Q136 160 158 166L164 222M106 194Q150 188 182 194L196 220;s|M164 220Q178 218 182 229L160 229ZM196 218Q212 216 214 229L190 229Z',
@@ -3210,7 +3210,14 @@ const NKL=Object.keys(NKP).filter(p=>p!=='cerca');let NKH='';
 const nkMenu=()=>{const h=new Date().getHours();return NKH||(NKH=h>=23||h<7?'dorme':NKL.filter(p=>p!=='dorme')[Math.floor(Date.now()/864e5)%(NKL.length-1)]);};
 /* posa del lettore: dipende dal brano; quelle distese sono specchiate, così la testa sta dalla parte della nuvoletta */
 const NKS={calmo:['seduto','steso','pancia','saluta'],mosso:['balla','salto','verticale','steso','seduto']};
-function nkBrano(id,mosso){let h=5;for(const c of String(id))h=(h*31+c.charCodeAt(0))%9973;const L=NKS[mosso?'mosso':'calmo'],p=L[h%L.length];return nk(p,NKP[p].al?'spec':'');}
+function nkBrano(id,mosso){let h=5;for(const c of String(id))h=(h*31+c.charCodeAt(0))%9973;const L=NKS[mosso?'mosso':'calmo'];return L[h%L.length];}
+/* La scia di nuvolette punta sempre alla testa. Per ogni posa: sp=specchiata, c=dove nasce (bordo della testa, unità della posa già specchiata), a=nuvoletta grande (in % della larghezza della scena, dal basso).
+   La piccola sta in un riquadro che si muove come il corpo (nk-an-…), così segue la testa anche quando salta o balla; quella di mezzo sta tra le due. */
+const NKT={seduto:{c:[186,92],a:[63,31]},saluta:{sp:1,c:[202,74],a:[64,33]},balla:{sp:1,c:[202,72],a:[65,33]},salto:{c:[187,62],a:[66,33]},
+  steso:{sp:1,c:[192,98],a:[61,33]},pancia:{sp:1,c:[236,92],a:[73,33]},verticale:{c:[179,172],a:[66,28]}};
+function nkScena(p){const t=NKT[p]||NKT.seduto,o=NKP[p],el=$('#mpf-cv');$('#mpf-nk').innerHTML=nk(p,t.sp?'spec':'');
+  const cx=t.c[0]/2.4,cy=100-t.c[1]/2.4,X=5+cx*.475,Y=cy*.475,k=.42,V={cx,cy,ax:t.a[0],ay:t.a[1],bx:X+(t.a[0]-X)*k,by:Y+(t.a[1]-Y)*k-.8};
+  for(const i in V)el.style.setProperty('--'+i,V[i].toFixed(2));$('#mpf-tr .nk-w').className='nk-w'+(o.an?' nk-an-'+o.an:'');}
 document.querySelectorAll('.cp-bot').forEach(b=>{b.innerHTML=b.closest('#gate')?nkTesta():nk('saluta');});
 const vgS=(id,st)=>`<svg style="${st}"><use href="#${id}"/></svg>`;
 const vgCl=(st,p)=>`<span class="vg-cl" style="${st}">${nk(p)}</span>`;
@@ -3765,7 +3772,7 @@ function mUI(){
   const L=muLikes(),playing=!AU.paused&&!AU.ended;
   if(mp.dataset.id!==id){mp.dataset.id=id;
     for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-ci','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=c==='#mpf-ci'?cvPanel(t):ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
-    mBg(t.cv);$('#mpf-nk').innerHTML=nkBrano(id,NKRE.test(muGenre(id)||''));
+    mBg(t.cv);nkScena(nkBrano(id,NKRE.test(muGenre(id)||'')));
     document.title=`${t.t} · ${t.a} — Capri`;}
   $('#mpf').classList.toggle('playing',playing);$('#mpf').classList.toggle('energico',NKRE.test(muGenre(MU.queue[MU.qi]||'')));
   for(const b of ['#mp-play','#mpf-play']){icoUse($(b),playing?'i-mpause':'i-mplay');$(b).setAttribute('aria-label',playing?'Pausa':'Riproduci');}
