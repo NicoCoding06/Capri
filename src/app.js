@@ -4106,7 +4106,8 @@ async function calNewToken(again){
 $('#c-grid').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(!b)return;S.calSel=b.dataset.cd;if(S.calSel.slice(0,7)!==S.calMonth)S.calMonth=S.calSel.slice(0,7);renderCal();
   if(matchMedia('(max-width:1000px)').matches)$('#c-day').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#v-calendario').addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(b){const f=CACT[+b.dataset.ca];if(f)f();}});
-const calShift=n=>{const [y,m]=S.calMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);S.calMonth=isoDay(d).slice(0,7);renderCal();swAnim($('#c-grid'),n);swAnim($('#c-title'),n);};
+/* 23 dic: sul telefono, con la sola striscia delle prossime settimane, ‹ › cambiavano solo il riepilogo: ora aprono anche il mese che mostrano */
+const calShift=n=>{const [y,m]=S.calMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);S.calMonth=isoDay(d).slice(0,7);const w=$('#v-calendario .cal-wrap');if(w&&!w.classList.contains('mopen')&&matchMedia('(max-width:699px)').matches)$('#c-mtog').onclick();renderCal();swAnim($('#c-grid'),n);swAnim($('#c-title'),n);};
 $('#c-prev').onclick=()=>calShift(-1);$('#c-next').onclick=()=>calShift(1);$('#c-today').onclick=()=>{S.calMonth=isoDay().slice(0,7);S.calSel=isoDay();renderCal();};
 
 /* ================= RIPASSO DEL DIARY ================= */
