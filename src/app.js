@@ -731,10 +731,15 @@ function ticketModal(t,opt={}){
     /* 17 dic: un solo aggiornamento per fotogramma (rAF), i campi si toccano solo se cambiano e l'anteprima si riscrive solo se diversa:
        a ogni lettera prima si ridisegnava tutta la finestra */
     let qpRaf=0,qpHtml='';const fld={};const fq=n=>fld[n]||(fld[n]=f.querySelector(`[name=${n}]`));
+    /* 23 dic: ciò che la scrittura veloce ha messo mentre scrivevi torna com'era quando la parola non vale più
+       (es. «dom» → domenica a metà di «domanda»: prima il ticket restava con quella scadenza) */
+    const QS={},qv=n=>{const el=fq(n);if(!el)return '';if(el.type==='radio'){const r=f.querySelector(`[name=${n}]:checked`);return r?r.value:'';}return el.value;};
+    const put=(n,v)=>{const el=fq(n);if(!el)return;if(el.type==='radio'){if(v===''){const c=f.querySelector(`[name=${n}]:checked`);if(c)c.checked=false;return;}const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r&&!r.checked)r.checked=true;}else if(el.value!==String(v))el.value=v;};
+    const set=(n,v)=>{if(QP.touched.has(n))return;if(v){if(!QS[n])QS[n]={prev:qv(n)};put(n,v);QS[n].val=qv(n);}else if(QS[n]){if(qv(n)===QS[n].val)put(n,QS[n].prev);delete QS[n];}};
     const qpRun=()=>{qpRaf=0;const p=parseQuick(ti.value,cfg().tcats);QP.p=p;
+      ['due','time','urg','cat','rep'].forEach(n=>set(n,p.any?p[n]:''));
       let h;if(!p.any)h='<span class="mini">Scrivi pure in modo naturale: giorno, ora, <b>!</b> o <b>!!</b> per l\'urgenza, <b>#categoria</b>, «ogni settimana».</span>';
-      else{const set=(n,v)=>{if(QP.touched.has(n))return;const el=fq(n);if(!el)return;if(el.type==='radio'){const r=f.querySelector(`[name=${n}][value="${CSS.escape(String(v))}"]`);if(r&&!r.checked)r.checked=true;}else if(el.value!==String(v))el.value=v;};
-        if(p.due)set('due',p.due);if(p.time)set('time',p.time);if(p.urg)set('urg',p.urg);if(p.cat)set('cat',p.cat);if(p.rep)set('rep',p.rep);
+      else{
         const ch=[];if(p.due)ch.push(`${ico('cal')}${esc(fmtDate(p.due))} · ${esc(relDays(daysTo(p.due)))}`);if(p.time)ch.push(`⏰ ${p.time}`);if(p.urg)ch.push(`<i style="background:${URG[p.urg].c}"></i>${URG[p.urg].n}`);if(p.cat)ch.push('#'+esc(p.cat));if(p.rep)ch.push('↻ '+esc(REP[p.rep]));
         h=`<span class="qp-t"></span>${ch.map(x=>`<span class="qp-c">${x}</span>`).join('')}`;}
       if(h!==qpHtml){qp.innerHTML=h;qpHtml=h;}
