@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-AI2zmqiw92DeEbbYq27vjOlHX7Hc5wn9hFmAtOhs9BU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-z6KiZ91h0GC67LxGbCoICqVXI+2F5fy7sWZ2YEackfA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -4098,6 +4098,25 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 .av-t{font-size:22px;font-weight:700;line-height:1.25;margin:4px 0;overflow-wrap:anywhere}.av-d{white-space:pre-wrap;color:var(--ink2);margin:10px 0;overflow-wrap:anywhere}
 .av-b{display:grid;gap:8px;margin-top:18px}.av-b .btn{min-height:48px;justify-content:center}
 #dm-lk .btn svg{width:18px;height:18px} 
+@media (max-width:699px) and (min-height:501px){
+.hm-top{--sun:calc(100% - 24px) 22px;--ray:27px}
+.hm-top::before{width:42px;height:42px;inset:1px 3px auto auto}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]) .hm-top::before{background:radial-gradient(circle 17px at 74% 26%,var(--p1) 0 15.5px,var(--ink) 15.5px 17px,transparent 17.5px),var(--py)}}
+:root[data-th=d] .hm-top::before{background:radial-gradient(circle 17px at 74% 26%,var(--p1) 0 15.5px,var(--ink) 15.5px 17px,transparent 17.5px),var(--py)}
+.hero .cp-line{margin-top:3px!important}
+}
+@media (min-width:1100px),(orientation:landscape) and (max-height:500px) and (min-width:560px){
+.hm-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+.hm-grid>*{grid-column:span 3}.hm-grid>:nth-child(n+5){grid-column:span 4}
+}
+@media (min-width:1100px){#n-filter button{padding:0 7px;font-size:13.5px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+.hm-top::before{display:none}
+.hm-nw{width:28px;height:28px;top:auto;bottom:7px;right:7px}.hm-c.np .hm-t b{padding-right:0;font-size:15.5px}.hm-c.np .hm-t small{padding-right:28px}
+#t-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important}#t-stats .stat{padding:8px;gap:6px}#t-stats .stat span{font-size:12px}
+.ov .dlg:not(.full){max-height:none;flex:none}
+.ov:not(.ov-full){align-items:flex-start}
+}
 </style>
 </head>
 <body data-v="oggi">
@@ -8498,7 +8517,7 @@ function calEvents(from,to){
   for(const k of S.tickets){if(k.status==='fatto'||!k.due)continue;const c=URG[k.urg||2].c;
     add(k.due,{k:'t',o:0,c,late:k.due<t,l:(k.time?k.time+' ':'')+(k.title||'Ticket'),s:'#'+(k.num||''),a:()=>ticketModal(k)});
     if(k.rep&&REP[k.rep]){let d=k.due;for(let i=0;i<60;i++){d=addPeriod(d,+k.rep.slice(1)||1,k.rep[0]);if(d>to)break;add(d,{k:'t',o:0,c,ghost:true,l:'↻ '+(k.title||'Ticket'),s:'si ripete',a:()=>ticketModal(k)});}}}
-  for(const e of evList())add(e.date,{k:'e',o:-2,c:'#3b82c4',t:e.time||'',l:'📅 '+(e.time?e.time+' ':'')+(e.title||'Appuntamento'),s:evWhen(e)+(e.luogo?' · '+e.luogo:''),a:()=>eventModal(e)});
+  for(const e of evList())add(e.date,{k:'e',o:-2,c:'#3b82c4',t:e.time||'',l:(e.time?e.time+' ':'')+(e.title||'Appuntamento'),s:[!e.time||e.end?evWhen(e):'',e.luogo].filter(Boolean).join(' · '),a:()=>eventModal(e)});
   for(const r of ricList()){const md=r.d.slice(5);for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}-${md}`;const an=ricAge(r,d);add(d,{k:'r',o:-1,c:'var(--og)',l:`${RIC_ICO[r.tipo||'compleanno']} ${r.nome}`,s:an?an+' anni':'',a:()=>ricModal(r)});}}
   for(const d in ev)ev[d].sort((a,b)=>a.o-b.o||String(a.t||'').localeCompare(String(b.t||''))||(b.late?1:0)-(a.late?1:0));
   return ev;

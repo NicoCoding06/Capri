@@ -4567,6 +4567,29 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 .av-t{font-size:22px;font-weight:700;line-height:1.25;margin:4px 0;overflow-wrap:anywhere}.av-d{white-space:pre-wrap;color:var(--ink2);margin:10px 0;overflow-wrap:anywhere}
 .av-b{display:grid;gap:8px;margin-top:18px}.av-b .btn{min-height:48px;justify-content:center}
 #dm-lk .btn svg{width:18px;height:18px} /* .dm-pv svg{height:auto} ingrandiva l'icona */
+/* 23 dic: giro di ritocchi */
+/* Menu su telefono: sole e luna piccoli nell'angolo in alto, non più tagliati dietro la ricerca */
+@media (max-width:699px) and (min-height:501px){
+  .hm-top{--sun:calc(100% - 24px) 22px;--ray:27px}
+  .hm-top::before{width:42px;height:42px;inset:1px 3px auto auto}
+  @media (prefers-color-scheme:dark){:root:not([data-th=l]) .hm-top::before{background:radial-gradient(circle 17px at 74% 26%,var(--p1) 0 15.5px,var(--ink) 15.5px 17px,transparent 17.5px),var(--py)}}
+  :root[data-th=d] .hm-top::before{background:radial-gradient(circle 17px at 74% 26%,var(--p1) 0 15.5px,var(--ink) 15.5px 17px,transparent 17.5px),var(--py)}
+  .hero .cp-line{margin-top:3px!important}
+}
+/* Menu su PC e Thor: quattro riquadri sopra e tre sotto, a tutta larghezza (prima restava un buco) */
+@media (min-width:1100px),(orientation:landscape) and (max-height:500px) and (min-width:560px){
+  .hm-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .hm-grid>*{grid-column:span 3}.hm-grid>:nth-child(n+5){grid-column:span 4}
+}
+@media (min-width:1100px){#n-filter button{padding:0 7px;font-size:13.5px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  .hm-top::before{display:none}
+  .hm-nw{width:28px;height:28px;top:auto;bottom:7px;right:7px}.hm-c.np .hm-t b{padding-right:0;font-size:15.5px}.hm-c.np .hm-t small{padding-right:28px}
+  #t-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important}#t-stats .stat{padding:8px;gap:6px}#t-stats .stat span{font-size:12px}
+  /* finestre lunghe: il riquadro cresce con il contenuto e scorre lo sfondo; con l'altezza bloccata finiva prima delle voci */
+  .ov .dlg:not(.full){max-height:none;flex:none}
+  .ov:not(.ov-full){align-items:flex-start}
+}
 </style>
 </head>
 <body data-v="oggi">
