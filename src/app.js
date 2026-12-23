@@ -4833,7 +4833,8 @@ async function start(session){
 /* 21 dic: avvio senza server (rete assente, tablet spento): l'ultima copia da IndexedDB, subito, senza fermarsi al login */
 /* 23 dic: «Esci» cancella anche la copia offline. Prima restava sul dispositivo e, col server spento, Capri si riapriva da sola con tutti i dati senza chiedere l'accesso.
    Le modifiche non ancora arrivate al server restano in coda (se ci sono) e partono al prossimo accesso. */
-async function escoDavvero(){OFFL.have=false;clearTimeout(OFFL.snapT);await IDB.del('snap');if(!UNS.size&&!INF.size)await IDB.del('uns');await authStorage.removeItem('capri-login-at');}
+async function escoDavvero(){OFFL.have=false;clearTimeout(OFFL.snapT);lsSet('capri-uscita',String(Date.now()));await IDB.del('snap');if(!UNS.size&&!INF.size)await IDB.del('uns');await authStorage.removeItem('capri-login-at');}
+addEventListener('storage',e=>{if(e.key==='capri-uscita'&&e.newValue){OFFL.have=false;clearTimeout(OFFL.snapT);IDB.del('snap');}}); /* «Esci» in un'altra scheda: questa non riscrive più la copia */
 async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID&&sn.uid!==UID))return false;
   const at=await loginAt();if(at&&Date.now()-at>LOGIN_TTL)return false;
   UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;

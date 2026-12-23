@@ -89,7 +89,8 @@ const getDoc = (c, id) => (DB.docs[c] || {})[id];
 const clients = new Set();
 function broadcast(ev) {
   const line = 'data: ' + JSON.stringify(ev) + '\n\n';
-  for (const c of clients) { try { c.write(line); } catch (e) { clients.delete(c); } }
+  // 23 dic: una sessione chiusa (Esci, password cambiata) non riceve più niente, anche se la pagina è rimasta aperta: prima il controllo era solo all'apertura
+  for (const c of clients) { if (c.skey && !DB.sessions[c.skey]) { clients.delete(c); try { c.end(); } catch (e) {} continue; } try { c.write(line); } catch (e) { clients.delete(c); } }
 }
 function setDoc(c, id, data, quiet, soloMemoria) {
   const had = id in col(c);
@@ -512,7 +513,7 @@ function thumbSigOk(id, q) {
   const e = +q.get('e') || 0, s = q.get('s') || '', t = now() / 1000;
   if (e < t - 60 || e > t + 3 * 86400) return false;
   const want = createHmac('sha256', musicKey()).update(`c.${id}.${e}`).digest('base64url').slice(0, 32);
-  return s.length === want.length && timingSafeEqual(Buffer.from(s), Buffer.from(want));
+  return /^[\w-]{32}$/.test(s) && timingSafeEqual(Buffer.from(s), Buffer.from(want));
 }
 function thumbJob(fn) { return new Promise((ok, ko) => { TH.q.push(() => fn().then(ok, ko)); thumbPump(); }); }
 function thumbPump() { while (TH.n < 2 && TH.q.length) { const f = TH.q.shift(); TH.n++; f().finally(() => { TH.n--; thumbPump(); }); } }
@@ -1747,7 +1748,7 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...SEC });
-    res.write('retry: 3000\n\n'); res.write(`data: ${JSON.stringify({ eventType: 'HELLO', v: SITE_VER })}\n\n`); clients.add(res);
+    res.write('retry: 3000\n\n'); res.write(`data: ${JSON.stringify({ eventType: 'HELLO', v: SITE_VER })}\n\n`); res.skey = s && s.key; clients.add(res);
     req.on('close', () => clients.delete(res)); return;
   }
   if (p === '/api/docs' && m === 'GET') {
