@@ -9,8 +9,9 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Niente sottolineature/evidenziatori gialli sotto i titoli: Nico vuole il testo giallo (`--pyt`, ocra scuro in chiaro). Calendario: solo ticket, appuntamenti, ricorrenze (niente Diary/Note).
   Colore in più con tinte ad acquerello (`--wc-*`, `--sec` per sezione, `--sea` di stagione), mai neon. Sfondo animato stagione/meteo (`SKY`, `skyKind`, spegnibile dal menu ⋯).
   Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
-- Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte: nuvoletta malinconica originale a matita, **senza nome**
-  (`sb-art`, fluttua `sbBob`, goccia `.nv-drop`). Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
+- Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte (23 dic): il **disegno di Nico** (omino con la frangia), ricalcato in simboli `nk-…` con corpo a stecchino; ha preso il posto della nuvoletta, senza nome.
+  Pose in `NKP`, HTML da `nk(posa)`, `nkParla` apre la bocca; strati HTML animati solo con transform/opacity. Non ridisegnare la testa: è la sua. Pelle rosa chiarissimo, capelli marroncino, maglietta gialla.
+  Nel lettore grande pensa alla canzone: copertina dentro la nuvoletta (`#mpf-ci`, scena `#mpf-cv`, posa scelta da `nkBrano`). Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
 - Logo: luna gialla a matita (`i-logo`). Con il PC tenuto sveglio (`body.awake`) la luna **gira** (`spinlogo` 14 s): è il segnale che Nico usa.
 - Priorità dei ticket a colori pieni (`--pr1..4`: verde, giallo, arancio, rosso), con fondo della scheda tinto e banda `border-left`.
 - Tolti e da NON riproporre senza richiesta: assistente vocale/IA locale, email → ticket, Finanze/Fogli, Wishlist, Abitudini, Podcast,
