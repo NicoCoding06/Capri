@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-USgH0S3/+HdukoW6ZmDc5nG5cJk3NCCn+AllqYhbqqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-geH1zrCyvfetRBuZxqBRbMcAF8HTIFEUvV/YEGP865g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -4071,6 +4071,24 @@ button.subp::after{content:"";position:absolute;inset:-9px 0}
 .mr .mi[data-more]{width:36px}
 .mu-ftog{min-height:44px}
 }
+.os .os-wm{fill:var(--py)}
+.os .os-al{fill:var(--py);opacity:.28}
+.os .os-xm{stroke:var(--ink);stroke-width:.5}
+.os .os-xa{opacity:.3}
+.os-my.nu{animation:osOn .7s ease-out both}
+@keyframes osOn{0%{opacity:0}35%{opacity:1}50%{opacity:.35}100%{opacity:1}}
+.tk.done .tk-ti{background:linear-gradient(var(--mut),var(--mut)) 0 58%/100% 1.5px no-repeat}
+.inking .tk-ti{background:linear-gradient(var(--ink),var(--ink)) 0 58%/100% 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 calc(58% + 3px)/94% 1px no-repeat}
+.inking .tk-ti{animation:inkBar .42s cubic-bezier(.5,.1,.3,1) both}
+@keyframes inkBar{from{background-size:0 2px,0 1px}}
+.ink-m{position:relative;display:inline-block;width:0;height:0;vertical-align:middle;pointer-events:none}
+.ink-m svg{position:absolute;left:1px;top:-13px;width:23px;height:23px;fill:var(--ink);transform:rotate(var(--mr)) scale(var(--ms))}
+.inking .ink-m{animation:inkDrop .22s .38s cubic-bezier(.2,1.6,.5,1) both}
+@keyframes inkDrop{from{opacity:0;transform:scale(.2)}}
+.tk h3:has(.ink-m){padding-right:26px}
+#o-dash .rowc.inking .ckb::before{background:var(--c)}
+@media (prefers-reduced-motion:reduce){.os-my.nu,.inking .tk-ti,.inking .ink-m{animation:none}}
+html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 </style>
 </head>
 <body data-v="oggi">
@@ -4745,12 +4763,17 @@ function tFiltered(){
   return a;
 }
 const TSUBO=new Set(); // schede dei ticket con i passi aperti (16 dic)
+/* 23 dic: un ticket completato viene barrato a mano (due tratti di penna che seguono il titolo riga per riga) con una macchia d'inchiostro in fondo */
+const inkSpot=id=>{let h=7;for(const c of String(id))h=(h*31+c.charCodeAt(0))%9973;return `<i class="ink-m" aria-hidden="true" style="--mr:${h%360}deg;--ms:${(.8+h%5/10).toFixed(1)}"><svg viewBox="0 0 32 32" focusable="false"><circle cx="15.5" cy="16" r="6.6"/><circle cx="20.6" cy="12.4" r="3.4"/><circle cx="10.6" cy="19.6" r="3.6"/><circle cx="19.4" cy="21" r="2.8"/><circle cx="11.4" cy="11.4" r="2.3"/><path d="M21 13.600Q25 9.500 27.200 8.700 26.500 11 22 16zM11 21Q8.500 25.500 5.600 27 6.500 24 8.500 19z"/><circle cx="28.400" cy="7.200" r="1.300"/><circle cx="4.400" cy="28.400" r="1.100"/><circle cx="25.200" cy="22.600" r="1.200"/><circle cx="7.200" cy="8.400" r=".9"/></svg></i>`;};
+/* se la pagina va in secondo piano l'attesa finisce subito: il completamento si salva comunque */
+const inkWait=ms=>new Promise(r=>{const ok=()=>{clearTimeout(t);document.removeEventListener('visibilitychange',ok);removeEventListener('pagehide',ok);r();},t=setTimeout(ok,ms);document.addEventListener('visibilitychange',ok);addEventListener('pagehide',ok);});
+const INKING=new Set(); // completamenti in corso: un doppio tocco non vale due volte
 function tCard(t){
   const ul=t.urg||2,u=URG[ul],c=catOf('tcats',t.cat),done=t.status==='fatto';
   const notes=t.notes||[],last=notes[notes.length-1],n=daysTo(t.due);
   return`<article class="tk u${ul}${done?' done':''}" style="--u:${u.c};--uo:${u.o}" data-id="${esc(t.id)}" tabindex="0">
     <div class="tk-h"><div class="tk-tags"><span class="pill">${um(ul)}${u.n}</span>${t.cat?`<span class="chip" style="--c:${cc(esc(c?c.c:'#9a9aa3'))}">${esc(t.cat)}</span>`:''}<span class="st ${esc(t.status)}">${STAT[t.status]||'Aperto'}</span>${t.rep&&REP[t.rep]?`<span class="st rep" title="Si ripete ${REP[t.rep]}">↻ ${REP[t.rep]}</span>`:''}</div>${countdown(t)}</div>
-    <h3>${esc(t.title||'Senza titolo')}</h3>
+    <h3><span class="tk-ti">${esc(t.title||'Senza titolo')}</span>${done?inkSpot(t.id):''}</h3>
     ${t.sub&&t.sub.length?(()=>{const k=t.sub.filter(x=>x.ok).length,op=TSUBO.has(t.id);return `<button type="button" class="subp" data-act="subs" aria-expanded="${op}" title="${op?'Nascondi':'Mostra'} i passi"><i><b style="width:${k/t.sub.length*100}%"></b></i>${k}/${t.sub.length} passi<span class="subc" aria-hidden="true">${op?'▴':'▾'}</span></button>${op?`<div class="subq">${t.sub.map((x,i)=>`<label class="cl-row${x.ok?' dn':''}"><input type="checkbox" data-tsub="${i}" ${x.ok?'checked':''}><span>${esc(x.x)}</span></label>`).join('')}</div>`:''}`;})():''}
     ${t.desc?`<p class="desc">${esc(t.desc)}</p>`:''}
     <dl class="meta">
@@ -4952,8 +4975,11 @@ async function spawnNext(b){
     notes:[{t:now,x:`Ricreato dal ticket #${b.num} (si ripete ${REP[b.rep]}).`}],created:now,upd:now,num};
   await put('tickets/'+id,n);return{num,due,id};
 }
-async function toggleDone(t,undo){
+async function toggleDone(t,undo){if(INKING.has(t.id))return;INKING.add(t.id);try{await toggleDone_(t,undo);}finally{INKING.delete(t.id);}}
+async function toggleDone_(t,undo){
   const b=body(t);const done=t.status!=='fatto';if(undo&&!done)delete b.repSpawned; /* annullato: il ricorrente potrà rinascere */
+  if(done&&!calm()){const el=document.querySelector(S.view==='oggi'?`#o-dash .rowc[data-tk="${CSS.escape(t.id)}"]`:`#t-grid .tk[data-id="${CSS.escape(t.id)}"]`),ti=el&&el.querySelector('.tk-ti');
+    if(ti){ti.insertAdjacentHTML('afterend',inkSpot(t.id));el.classList.add('inking');await inkWait(620);}}
   {const el=document.querySelector(`#t-grid .tk[data-id="${CSS.escape(t.id)}"]`);if(el&&S.tf.status!=='tutti'){el.classList.add(done?'leave-ok':'leave');await new Promise(r=>setTimeout(r,230));}}
   b.status=done?'fatto':'aperto';b.upd=Date.now();if(done)b.doneAt=Date.now();else delete b.doneAt;
   b.notes=(b.notes||[]).concat({t:Date.now(),x:done?'Ticket completato.':'Ticket riaperto.'});
@@ -6324,7 +6350,7 @@ function renderOggi(){
   const todo=act.slice().sort((a,b)=>(a.due?Date.parse(a.due):9e15)-(b.due?Date.parse(b.due):9e15)||String(a.time||'99').localeCompare(String(b.time||'99'))||(b.urg||2)-(a.urg||2)).slice(0,6);
   /* giro 14: ogni scheda di Oggi si chiude toccando il titolo (resta solo la riga del titolo); la scelta è ricordata su questo dispositivo */
   const shut=oShut(),card=(cl,icon,title,link,inner)=>{const k=icon+':'+String(title).replace(/<[^>]+>/g,'').trim().split(/\s+/)[0];return `<div class="card${shut.has(k)?' shut':''}" style="--c:${cc(cl)}" data-ok="${esc(k)}"><h2>${ico(icon)}${title}${link?`<a href="${link[0]}">${link[1]} →</a>`:''}<button class="o-fold" type="button" aria-label="Chiudi o apri la scheda" aria-expanded="${!shut.has(k)}"></button></h2>${inner}</div>`;};
-  const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${URG[t.urg||2].c}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${URG[t.urg||2].c}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}${esc(t.title)}</span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
+  const cTodo=card('var(--tk)','ticket','Da fare',['#ticket','Tutti'],todo.length?`<div class="rows">${todo.map(t=>{const n=daysTo(t.due);return`<div class="rowc" data-tk="${esc(t.id)}"><button class="ckb" data-oa="${A(()=>toggleDone(t))}" title="Segna come completato" aria-label="Completa ${esc(t.title)}" style="--c:${URG[t.urg||2].c}"></button><button class="rowi" data-oa="${A(()=>ticketModal(t))}" style="--c:${URG[t.urg||2].c}"><span class="dot"></span><span class="t">${t.time&&n!==null&&n<=1?`<b class="tm">${esc(t.time)}</b> `:''}<span class="tk-ti">${esc(t.title)}</span></span><span class="s${n!==null&&n<0?' late':n!==null&&n<=3?' soon':''}">${t.due?relDays(n):'senza scadenza'}</span></button></div>`;}).join('')}</div>`:`<p class="mini">Niente da fare. Goditela!</p>`);
   const pins=S.notes.filter(n=>n.pin).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,3);
   const cNotes=card('var(--nt)','note','Note fissate',['#note','Tutte'],pins.length?`<div class="onotes">${pins.map(n=>nCard(n,true)).join('')}</div>`:`<p class="mini">Fissa una nota per vederla qui.</p><button class="btn sm ghost" style="margin-top:12px;width:100%" data-oa="${A(()=>noteModal(null))}">${ico('plus')}Nuova nota</button>`);
   const dl=S.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0)).slice(0,3),stk=dStreak();
@@ -6454,7 +6480,20 @@ function osPhase(){const d=new Date(),p=OS.p||{};let h=p.h!=null?+p.h:d.getHours
 /* osBuild: la stessa periferia per la striscia di Oggi e per la scena del lettore grande (big). In big il cielo (luna/sole, stelle, nuvole)
    sta fuori dall'SVG, in HTML, così può muoversi; le finestre si dividono in due strati (fisse e «che si accendono piano»), sotto ai tratti. */
 function osWx(){const cu=skyCur();return OS.p&&OS.p.w!=null?OS.p.w:cu?skyWx(cu):'';}
-function osBuild(f,w,big){
+/* 23 dic: la città che vive con te. Nella striscia di Oggi (non nella scena della musica) ogni ticket chiuso oggi accende una finestra:
+   OS_SLOT = tutte le finestre [x,y,largo,alto], prima quelle al centro (sul telefono i lati sono tagliati), in un ordine che cambia ogni giorno.
+   A mezzanotte si ricomincia dal buio. Dall'8 dicembre al 6 gennaio, lucine sui fili. */
+const OS_SLOT=(()=>{const L=[],G=112,add=(x,s,W)=>W.forEach(([a,b,w,h])=>L.push([x+a*s/48,G-s+b*s/48,w*s/48,h*s/48]));
+  const PW=[];for(const y of [10.8,20,28.8,38])for(const x of [14.1,21.9,29.8])if(!(y===38&&x===21.9))PW.push([x,y,4.5,5]);
+  const CW=[[30,31,6,6],[12.4,31,5,5]];
+  add(14,84,PW);add(104,60,CW);add(272,66,CW);add(398,92,PW);add(500,58,CW);add(746,64,CW);add(822,80,PW);return L;})();
+const osClosed=()=>{const d=new Date();d.setHours(0,0,0,0);return S.tickets.filter(t=>t.status==='fatto'&&(+t.doneAt||0)>=+d).length;};
+const osXmas=()=>{const d=new Date(),m=d.getMonth(),g=d.getDate();return OS.p&&OS.p.xm!=null?OS.p.xm:(m===11&&g>=8)||(m===0&&g<=6);};
+function osLit(n,from){let h=0;for(const c of isoDay())h=(h*31+c.charCodeAt(0))%99991;const rnd=()=>(h=(h*137+29)%99991)/99991;
+  const A=OS_SLOT.map(q=>({q,k:(q[0]>215&&q[0]<745?0:1)+rnd()*.99})).sort((a,b)=>a.k-b.k);
+  return A.slice(0,n).map(({q},i)=>{const [x,y,w,h2]=q,nu=i>=from;
+    return `<g class="os-my${nu?' nu':''}"${nu?` style="animation-delay:${Math.min(i-from,6)*.18+.35}s"`:''}><rect class="os-al" x="${(x-2.5).toFixed(1)}" y="${(y-2.5).toFixed(1)}" width="${(w+5).toFixed(1)}" height="${(h2+5).toFixed(1)}" rx="3"/><rect class="os-wm" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}"/></g>`;}).join('');}
+function osBuild(f,w,big,my){
   const u=(id,x,y,wd,ht,c)=>`<use href="#${id}" x="${x}" y="${y}" width="${wd}" height="${ht}"${c?` class="${c}"`:''}/>`;
   const G=112,night=f==='notte',dusk=f==='tramonto',lit=night||dusk,clear=!w,P=[];
   /* cielo: sole o luna, stelle, nuvole */
@@ -6466,8 +6505,8 @@ function osBuild(f,w,big){
   /* periferia: luci prima dei tratti, così i tratti restano sopra */
   const L=[],L2=[];
   const win=(i,r)=>(big&&i%2?L2:L).push(r);
-  const pal=(x,s)=>{P.push(u('os-palazzo',x,G-s,s,s));if(lit)[[14,20],[29.5,11],[21.8,29],[29.5,38],[14,38]].forEach(([wx,wy],i)=>{if(big||(x+i*7)%3!==1)win(i+x,`<rect class="os-win" x="${(x+wx*s/48).toFixed(1)}" y="${(G-s+wy*s/48).toFixed(1)}" width="${(4.5*s/48).toFixed(1)}" height="${(5*s/48).toFixed(1)}"/>`);});};
-  const casa=(x,s,on)=>{P.push(u('os-casa',x,G-s,s,s));if(lit&&(on||big))win(on?0:1,`<rect class="os-win" x="${(x+30*s/48).toFixed(1)}" y="${(G-s+31*s/48).toFixed(1)}" width="${(6*s/48).toFixed(1)}" height="${(6*s/48).toFixed(1)}"/>`);};
+  const pal=(x,s)=>{P.push(u('os-palazzo',x,G-s,s,s));if(lit&&my==null)[[14,20],[29.5,11],[21.8,29],[29.5,38],[14,38]].forEach(([wx,wy],i)=>{if(big||(x+i*7)%3!==1)win(i+x,`<rect class="os-win" x="${(x+wx*s/48).toFixed(1)}" y="${(G-s+wy*s/48).toFixed(1)}" width="${(4.5*s/48).toFixed(1)}" height="${(5*s/48).toFixed(1)}"/>`);});};
+  const casa=(x,s,on)=>{P.push(u('os-casa',x,G-s,s,s));if(lit&&my==null&&(on||big))win(on?0:1,`<rect class="os-win" x="${(x+30*s/48).toFixed(1)}" y="${(G-s+31*s/48).toFixed(1)}" width="${(6*s/48).toFixed(1)}" height="${(6*s/48).toFixed(1)}"/>`);};
   const lamp=(x,s)=>{P.push(u('os-lamp',x,G-s,s/2,s));if(night||(big&&dusk)){const lx=x+17.6*s/48,ly=G-s+9.5*s/48;L.push(`<path class="os-cone" d="M${(lx-3).toFixed(1)} ${ly.toFixed(1)}L${(lx-26).toFixed(1)} ${G}H${(lx+26).toFixed(1)}L${(lx+3).toFixed(1)} ${ly.toFixed(1)}z"/><circle class="os-glow" cx="${lx.toFixed(1)}" cy="${(ly+1).toFixed(1)}" r="11"/>`);}};
   const palo=(x,s)=>{P.push(u('os-palo',x,G-s,s/2,s));return [x+5*s/48,x+19*s/48,G-s+6*s/48];};
   pal(14,84);casa(104,60,1);const p1=palo(176,104);P.push(u('os-albero',232,G-70,35,70));casa(272,66);lamp(352,92);pal(398,92);
@@ -6479,11 +6518,18 @@ function osBuild(f,w,big){
   const ink=`<g class="os-ink">${P.join('')}<path class="os-wire" d="${W}"/>`
     +`<path class="os-gr" d="M-10 ${G}.4C120 ${G-1}.2 240 ${G+1} 380 ${G}.2S640 ${G-.8} 760 ${G}.6S900 ${G}.1 970 ${G}.3"/></g>`;
   const fx=w==='pioggia'||w==='neve';
-  if(!big)return sv(L.join('')+ink)+(fx?'<i class="os-fx"></i>':'');
+  /* lucine: appese ai due fili bassi, lungo la stessa curva */
+  let xm='';if(!big&&osXmas()){const C=['var(--py)','var(--pr4)','var(--wc-sky)','var(--pr1)'];let i=0;
+    for(const [a,b,y,sag] of [[p1[1],p2[0],p1[2]+4,26],[p2[1],p3[0],p2[2]+4,22]]){const n=Math.round((b-a)/19);
+      for(let k=1;k<n;k++){const t=k/n,X=a+(b-a)*t,Y=(1-t)*(1-t)*y+2*t*(1-t)*(y+sag)+t*t*(y+.6)+3.2,c=C[i++%4];
+        xm+=`${lit?`<circle class="os-xa" cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="5.5" style="fill:${c}"/>`:''}<circle class="os-xm" cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="2.1" style="fill:${c}"/>`;}}}
+  if(!big)return sv(L.join('')+(my||'')+ink+xm)+(fx?'<i class="os-fx"></i>':'');
   return {ground:sv(L.join(''))+(L2.length?`<div class="mos-lt">${sv(L2.join(''))}</div>`:'')+sv(ink),fx};}
 function osDraw(){const el=$('#o-strip');if(!el)return;
-  const f=osPhase(),w=osWx(),k=f+'|'+w;if(k===OS.k)return;OS.k=k;
-  el.dataset.f=f;el.dataset.w=w||'sereno';el.innerHTML=osBuild(f,w);}
+  const f=osPhase(),w=osWx(),n=S.ready?Math.min(osClosed(),OS_SLOT.length):0,k=[f,w,n,osXmas(),isoDay()].join('|');if(k===OS.k)return;
+  const from=OS.n==null||calm()?n:Math.min(OS.n,n);OS.k=k;if(S.ready)OS.n=n;
+  el.dataset.f=f;el.dataset.w=w||'sereno';el.title=n?(n===1?'Una finestra accesa: hai chiuso un ticket oggi':`${n} finestre accese: i ticket chiusi oggi`):'';
+  el.innerHTML=osBuild(f,w,false,osLit(n,from));}
 /* 18 dic: scena dietro al lettore grande. Stessa periferia di Oggi (ora e meteo), più grande: cielo in HTML (luna o sole, stelle, nuvole su due file
    che scorrono), finestre che si accendono piano, pioggia/neve. Si muove solo mentre suona (#mpf.playing), in pausa si ferma; html.lite e
    prefers-reduced-motion la lasciano ferma. Si spegne dal menu ⋯ («Scena nel lettore», localStorage capri-scena=off). */

@@ -4537,6 +4537,26 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .mr .mi[data-more]{width:36px}
   .mu-ftog{min-height:44px}
 }
+/* ================= 23 dic: la città che vive con te (finestre dei ticket chiusi, lucine) e inchiostro sui ticket completati ================= */
+.os .os-wm{fill:var(--py)}
+.os .os-al{fill:var(--py);opacity:.28}
+.os .os-xm{stroke:var(--ink);stroke-width:.5}
+.os .os-xa{opacity:.3}
+.os-my.nu{animation:osOn .7s ease-out both}
+@keyframes osOn{0%{opacity:0}35%{opacity:1}50%{opacity:.35}100%{opacity:1}}
+/* due tratti di penna, col colore dell'inchiostro del tema: su più righe continuano da una all'altra */
+.tk.done .tk-ti{background:linear-gradient(var(--mut),var(--mut)) 0 58%/100% 1.5px no-repeat}
+.inking .tk-ti{background:linear-gradient(var(--ink),var(--ink)) 0 58%/100% 2px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 calc(58% + 3px)/94% 1px no-repeat}
+.inking .tk-ti{animation:inkBar .42s cubic-bezier(.5,.1,.3,1) both}
+@keyframes inkBar{from{background-size:0 2px,0 1px}}
+.ink-m{position:relative;display:inline-block;width:0;height:0;vertical-align:middle;pointer-events:none}
+.ink-m svg{position:absolute;left:1px;top:-13px;width:23px;height:23px;fill:var(--ink);transform:rotate(var(--mr)) scale(var(--ms))}
+.inking .ink-m{animation:inkDrop .22s .38s cubic-bezier(.2,1.6,.5,1) both}
+@keyframes inkDrop{from{opacity:0;transform:scale(.2)}}
+.tk h3:has(.ink-m){padding-right:26px}
+#o-dash .rowc.inking .ckb::before{background:var(--c)}
+@media (prefers-reduced-motion:reduce){.os-my.nu,.inking .tk-ti,.inking .ink-m{animation:none}}
+html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 </style>
 </head>
 <body data-v="oggi">
