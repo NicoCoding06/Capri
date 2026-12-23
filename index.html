@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-3+nzKLOSQbv9cwaMlV9TyknmJjOlVaf4nIQJyl+6b4o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e9VkC1X9rjy0gyuWdzM92gGJDSsF6rqwTo8G+0Rs24Q=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-USgH0S3/+HdukoW6ZmDc5nG5cJk3NCCn+AllqYhbqqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -6238,6 +6238,8 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;});
 addEventListener('appinstalled',()=>{BIP=null;toast('Capri installata: aprila dall\'icona nella schermata Home','ok');});
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
+/* app per AYN Thor: indirizzo della sua release, non «latest» (che può passare a un'altra app, es. il Guardiano) */
+const THOR_APK='https://github.com/NicoCoding06/Capri/releases/download/thor-app/capri-thor.apk';
 async function installModal(){
   if(isStandalone()||NATIVE){toast('Stai già usando Capri come app ✨','ok');return;}
   if(BIP){try{BIP.prompt();const r=await BIP.userChoice;if(r&&r.outcome==='accepted')BIP=null;}catch(e){}return;}
@@ -6255,7 +6257,7 @@ async function installModal(){
       <div class="inst-cp"><button class="btn" data-cp="chrome://flags/#unsafely-treat-insecure-origin-as-secure" type="button">Copia l'indirizzo dei flag</button><button class="btn" data-cp="${esc(org)}" type="button">Copia ${esc(org.replace(/^http:\/\//,''))}</button></div>`
     :`<ol class="inst"><li>Apri il menu <b>⋮</b> di Chrome (in alto a destra).</li><li>Tocca <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b> → <b>Installa</b>.<br><span class="mini">Se ti propone solo «Crea scorciatoia», ricarica la pagina, aspetta qualche secondo e riprova: Chrome deve prima scaricare il service worker.</span></li></ol>`;
   openModal(`<div class="mh"><h2>${ico('down')} Installa Capri</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
-    <div class="inst-b">${isAndroid()?`<div class="inst-apk"><b>🎮 App Capri per AYN Thor</b><span class="mini">Si collega da sola al tablet sulla rete di casa, apre il libro sopra e i comandi sotto, legge il joystick. Niente Tailscale né flag.</span><a class="btn pri" href="https://github.com/NicoCoding06/Capri/releases/latest/download/capri-thor.apk" target="_blank" rel="noopener">${ico('down')}Scarica l'app (APK)</a><span class="mini">Poi aprila e consenti a Chrome di «installare app sconosciute».</span></div><h3 class="inst-h">Oppure come web app</h3>`:''}${body}${isAndroid()?`<p class="mini">Sull'AYN Thor: dopo l'installazione tieni premuta l'icona di Capri → <i>Screen Launch</i> per scegliere su quale schermo aprirla. Tenendola premuta trovi anche le scorciatoie <b>Libri</b>, <b>Modalità focus</b> e <b>Schermo di sotto</b>.</p>`:''}</div>`);
+    <div class="inst-b">${isAndroid()?`<div class="inst-apk"><b>🎮 App Capri per AYN Thor</b><span class="mini">Si collega da sola al tablet sulla rete di casa, apre il libro sopra e i comandi sotto, legge il joystick. Niente Tailscale né flag.</span><a class="btn pri" href="${THOR_APK}" target="_blank" rel="noopener">${ico('down')}Scarica l'app (APK)</a><span class="mini">Poi aprila e consenti a Chrome di «installare app sconosciute».</span></div><h3 class="inst-h">Oppure come web app</h3>`:''}${body}${isAndroid()?`<p class="mini">Sull'AYN Thor: dopo l'installazione tieni premuta l'icona di Capri → <i>Screen Launch</i> per scegliere su quale schermo aprirla. Tenendola premuta trovi anche le scorciatoie <b>Libri</b>, <b>Modalità focus</b> e <b>Schermo di sotto</b>.</p>`:''}</div>`);
   DLG.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast('Copiato','ok');}catch(e){uiPrompt?uiPrompt('Copia da qui',b.dataset.cp):toast(b.dataset.cp,'ok');}});}
 /* su Android, la prima volta che apri Capri nel browser, un promemoria con il pulsante per installarla */
 setTimeout(()=>{try{if(NATIVE||!isAndroid()||isStandalone()||localStorage.getItem('capri-inst-hint'))return;localStorage.setItem('capri-inst-hint','1');toast('Vuoi Capri come app, senza barra dell\'indirizzo?','ok',{label:'Come fare',fn:installModal});}catch(e){}},6000);
@@ -8654,6 +8656,7 @@ $('#menu-btn').onclick=()=>{
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
     <button class="btn" id="m-fx" type="button">${ico('chart')}Fluidità: ${FX.lite?'modalità leggera':'completa'}${FX.mode==='auto'?' (automatica)':''}</button>
     ${NATIVE?'':`<button class="btn" id="m-inst" type="button">${ico('down')}Installa Capri come app</button>`}
+    ${NATIVE?'':`<a class="btn" id="m-thor" href="${THOR_APK}" target="_blank" rel="noopener">${ico('down')}Scarica l'app per AYN Thor (APK)</a>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
     ${LOCAL?`<button class="btn" id="m-claude" type="button">${ico('masc')}Claude (connettore)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
