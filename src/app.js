@@ -415,7 +415,7 @@ function tCard(t){
       <div><dt>Aperto il</dt><dd>${fmtDate(t.created)}<br><span class="mut" style="font-weight:400">#${esc(t.num||'')}</span></dd></div>
       ${done?`<div><dt>Completato</dt><dd>${fmtDate(t.doneAt)}</dd></div>`:`<div${(t.att||[]).length?'':' class="nil"'}><dt>Allegati</dt><dd>${(t.att||[]).length||'Nessuno'}</dd></div>`}
     </dl>
-    ${attChips(t.att)}
+    ${attChips(t.att)}${lkChips(t)}
     ${last?`<div class="lastnote"><time>${fmtTime(last.t)}${notes.length>1?` · ${notes.length} aggiornamenti`:''}</time>${esc(last.x)}</div>`:''}
     <div class="tk-f"><button class="btn ic-m sm ghost" data-act="open" aria-label="Apri">${ico('open')}<span class="bl">Apri</span></button>${!done&&n!==null&&n<=0?`<button class="btn sm ghost ic-m" data-act="snooze" title="Sposta la scadenza" aria-label="Rimanda">${ico('clock')}<span class="bl">Rimanda</span></button>`:''}${done?'':`<button class="btn sm ghost ic-m" data-act="focus" title="Lavoraci adesso, senza distrazioni" aria-label="Focus">${ico('timer')}<span class="bl">Focus</span></button>`}<button class="btn sm ${done?'ghost':'ok'}" data-act="toggle">${done?ico('refresh')+'Riapri':ico('check')+'Completa'}</button></div>
   </article>`;
@@ -588,6 +588,7 @@ $('#t-grid').addEventListener('click',e=>{
   if(act&&act.dataset.act==='toggle'){toggleDone(t);return;}
   if(act&&act.dataset.act==='snooze'){snoozeSheet(t);return;}
   if(act&&act.dataset.act==='focus'){focusMode(t);return;}
+  if(act&&act.dataset.act==='lk'){lkOpen(act.dataset.lk);return;}
   if(act&&act.dataset.act==='subs'){if(TSUBO.has(t.id))TSUBO.delete(t.id);else TSUBO.add(t.id);renderTickets();return;}
   ticketModal(t);
 });
@@ -597,6 +598,50 @@ async function snooze(t,days){
   b.notes=(b.notes||[]).concat({t:Date.now(),x:`Scadenza spostata: ${fmtDate(t.due)} → ${fmtDate(due)}`});b.due=due;b.upd=Date.now();
   if(await put('tickets/'+t.id,b))toast(`#${t.num} spostato a ${days===1?'domani':fmtDate(due)}`,'ok');
 }
+/* 23 dic: dalla notifica di un ticket (#avviso/ID). Su iPhone le notifiche web non hanno pulsanti: il tocco apre questa scheda, con le stesse azioni */
+function avvisoOpen(id,n=0){if(!S.ready){if(n<120)setTimeout(()=>avvisoOpen(id,n+1),250);return;}
+  const t=S.tickets.find(x=>x.id===id);if(!t){toast('Questo ticket non c\'è più','err');return;}
+  if(!OV.hidden||PANE.on){if($('#tf')){toast(`⏰ ${t.title}`,'ok',{label:'Apri',fn:()=>avvisoSheet(t)});return;}closeModal();}
+  avvisoSheet(t);}
+function avvisoSheet(t){const fatto=t.status==='fatto',n=daysTo(t.due),k=n>0?n+1:1,d=new Date();d.setDate(d.getDate()+k);
+  openModal(`<div class="mh"><h2>${fatto?'Già completato':'⏰ Promemoria'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+    <p class="av-t">${esc(t.title||'Senza titolo')}</p><p class="mini">#${esc(t.num||'')}${t.due?` · ${esc(fmtDate(t.due))}${t.time?' alle '+esc(t.time):''}`:''}</p>${t.desc?`<p class="av-d">${esc(t.desc.slice(0,240))}${t.desc.length>240?'…':''}</p>`:''}${lkChips(t)}
+    <div class="av-b">${fatto?'':`<button class="btn pri" data-av="fatto" type="button">${ico('check')}Fatto</button><button class="btn" data-av="rim" type="button">${ico('clock')}Rimanda a ${k===1?'domani':esc(DAYF.format(d))}</button><button class="btn ghost" data-av="altro" type="button">Altro giorno…</button>`}<button class="btn ghost" data-av="apri" type="button">${ico('open')}Apri il ticket</button></div>`);
+  DLG.querySelector('.av-b').onclick=e=>{const b=e.target.closest('[data-av]');if(!b)return;const a=b.dataset.av,x=S.tickets.find(y=>y.id===t.id);closeModal();if(!x)return;
+    if(a==='apri')ticketModal(x);else if(a==='altro')snoozeSheet(x);else if(x.status==='fatto')toast('Era già completato','ok');else if(a==='fatto')toggleDone(x);else snooze(x,k);};
+  const l=DLG.querySelector('.lk-cs');if(l)l.onclick=e=>{const b=e.target.closest('[data-lk]');if(b){closeModal();lkOpen(b.dataset.lk);}};}
+/* ---------- Ticket e note collegati (23 dic) ----------
+   Il legame sta solo nel ticket: links=[{c:'note'|'diary',id}]. Le note lo leggono al contrario, così non può restare a metà.
+   Una nota eliminata sparisce dall'elenco e ricompare se la ripristini dal Cestino. */
+const lkGet=k=>{const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1);return (c==='diary'?S.diary:S.notes).find(x=>x.id===id);};
+const lkKey=l=>l.c+'/'+l.id;
+const lkName=(c,x)=>x.title||(c==='diary'?'Pagina senza titolo':(x.body||'').trim().slice(0,60)||(x.kind==='lista'?'Lista':'Nota senza titolo'));
+const lkLive=t=>(t.links||[]).map(l=>({k:lkKey(l),c:l.c,x:lkGet(lkKey(l))})).filter(l=>l.x);
+function lkOpen(k){const x=lkGet(k);if(!x){toast('Questa nota non c\'è più','err');return;}if(k.startsWith('diary/'))diaryModal(x);else noteModal(x);}
+function lkChips(t){const L=lkLive(t);return L.length?`<div class="lk-cs">${L.slice(0,3).map(l=>`<button type="button" class="lk-c" data-act="lk" data-lk="${esc(l.k)}" title="Apri la nota collegata">${ico(l.c==='diary'?'book':'note')}<span>${esc(lkName(l.c,l.x))}</span></button>`).join('')}${L.length>3?`<span class="mini">+${L.length-3}</span>`:''}</div>`:'';}
+const lkOf=(c,id)=>S.tickets.filter(t=>(t.links||[]).some(l=>l.c===c&&l.id===id)).sort((a,b)=>(a.status==='fatto')-(b.status==='fatto')||(b.upd||0)-(a.upd||0));
+/* scelta con ricerca: rows=[{k,t,s,q}]; restituisce la chiave o null */
+function lkPick(msg,rows,vuoto){return new Promise(res=>{const t0=Date.now(),w=document.createElement('div');w.className='uia';
+  w.innerHTML=`<div class="uia-b lk-p" role="dialog" aria-modal="true" aria-label="${esc(msg)}"><p>${esc(msg)}</p><input type="search" class="fs-in" placeholder="Cerca" aria-label="Cerca" autocomplete="off"><div class="rows"></div><div class="uia-f"><button class="btn ghost" data-qx type="button">Annulla</button></div></div>`;
+  document.body.append(w);const q=w.querySelector('input'),box=w.querySelector('.rows');
+  const draw=()=>{const f=norm(q.value.trim()),L=rows.filter(r=>!f||norm(r.q).includes(f)).slice(0,40);box.innerHTML=L.map(r=>`<button type="button" class="rowi" data-qv="${esc(r.k)}"><span class="t">${esc(r.t)}</span><span class="s">${esc(r.s)}</span></button>`).join('')||`<p class="mini">${f?'Nessun risultato.':esc(vuoto)}</p>`;};
+  draw();q.addEventListener('input',draw);try{q.focus({preventScroll:true});}catch(e){}
+  const done=v=>{w.classList.add('out');setTimeout(()=>w.remove(),220);document.removeEventListener('keydown',kd,true);res(v);};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null);}};document.addEventListener('keydown',kd,true);
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-qv]');if(b)done(b.dataset.qv);else if(e.target.closest('[data-qx]')||(e.target===w&&Date.now()-t0>600))done(null);});});}
+const lkPickNota=gia=>lkPick('Quale nota o pagina colleghi?',[...S.notes.map(x=>({c:'note',x})),...S.diary.map(x=>({c:'diary',x}))].filter(l=>!gia.has(l.c+'/'+l.x.id)).sort((a,b)=>(b.x.upd||b.x.created||0)-(a.x.upd||a.x.created||0))
+  .map(l=>({k:l.c+'/'+l.x.id,t:lkName(l.c,l.x),s:l.c==='diary'?(l.x.cat||'Diary'):(l.x.fald||'Sparsi'),q:[l.x.title,l.x.body,l.x.cat,l.x.fald,(l.x.items||[]).map(i=>i.t).join(' ')].join(' ')})),'Non hai ancora note.');
+/* riquadro «Ticket collegati» in fondo a una nota (c='note') o a una pagina (c='diary'); salva = salva prima la nota, se è nuova */
+function lkBack(el,c,id,salva){if(!el)return;const draw=()=>{const L=lkOf(c,id);
+    el.innerHTML=`<div class="sh"><h3>Ticket collegati</h3><button class="btn sm ghost" data-lb="+" type="button">${ico('ticket')}Collega un ticket</button></div>`+(L.length?`<div class="lk-l">${L.map(t=>`<div class="lk-r"><button type="button" class="rowi" data-lb="${esc(t.id)}"><span class="t">${esc(t.title||'Senza titolo')}</span><span class="s">${t.status==='fatto'?'✓ completato':t.due?esc(relDays(daysTo(t.due))):'senza scadenza'}</span></button><button class="btn sm ghost" data-lx="${esc(t.id)}" type="button" aria-label="Scollega">×</button></div>`).join('')}</div>`:'');};
+  draw();el.onclick=async e=>{const o=e.target.closest('[data-lb]'),x=e.target.closest('[data-lx]');
+    const part=(t,links)=>persistTicketPart(t.id,{links});
+    if(x){const t=S.tickets.find(y=>y.id===x.dataset.lx);if(t){await part(t,(t.links||[]).filter(l=>!(l.c===c&&l.id===id)));if(el.isConnected)draw();}return;}
+    if(!o)return;
+    if(o.dataset.lb!=='+'){const t=S.tickets.find(y=>y.id===o.dataset.lb);if(t){closeModal();ticketModal(t);}return;}
+    if(salva)salva();if(!lkGet(c+'/'+id)){toast('Scrivi prima qualcosa nella nota','err');return;}
+    const gia=new Set(lkOf(c,id).map(t=>t.id)),k=await lkPick('Quale ticket colleghi?',S.tickets.filter(t=>!gia.has(t.id)).sort((a,b)=>(a.status==='fatto')-(b.status==='fatto')||(b.upd||0)-(a.upd||0)).map(t=>({k:t.id,t:t.title||'Senza titolo',s:`#${t.num||''}${t.status==='fatto'?' · ✓':''}`,q:[t.title,t.desc,t.cat,'#'+t.num].join(' ')})),'Non hai ancora ticket.');
+    const t=k&&S.tickets.find(y=>y.id===k);if(!t)return;await part(t,[...(t.links||[]),{c,id}]);if(el.isConnected)draw();toast(`Collegata a #${t.num}`,'ok');};}
 /* 17 dic: il numero nuovo tiene conto anche dei ticket nel Cestino, così ripristinandone uno non nascono due #N uguali */
 function tNextNum(){let m=0;for(const x of S.tickets)m=Math.max(m,+x.num||0);if(CACHE.cestino)for(const x of CACHE.cestino.values())if(x&&x.coll==='tickets'&&x.data)m=Math.max(m,+x.data.num||0);return m+1;}
 /* Ticket ricorrenti: completandone uno, se "si ripete", nasce il prossimo con la nuova scadenza */
@@ -606,7 +651,7 @@ async function spawnNext(b){
   if(!b.rep||!REP[b.rep]||b.repSpawned)return null;
   b.repSpawned=true;const now=Date.now(),num=tNextNum(),id=uid(),due=nextDue(b.rep,b.due);
   const n={title:b.title,cat:b.cat||'',urg:b.urg||2,status:'aperto',due,desc:b.desc||'',att:[],rep:b.rep,
-    notes:[{t:now,x:`Ricreato dal ticket #${b.num} (si ripete ${REP[b.rep]}).`}],created:now,upd:now,num};
+    notes:[{t:now,x:`Ricreato dal ticket #${b.num} (si ripete ${REP[b.rep]}).`}],created:now,upd:now,num,links:b.links&&b.links.length?clone(b.links):undefined};
   await put('tickets/'+id,n);return{num,due,id};
 }
 async function toggleDone(t,undo){if(INKING.has(t.id))return;INKING.add(t.id);try{await toggleDone_(t,undo);}finally{INKING.delete(t.id);}}
@@ -675,7 +720,7 @@ function ticketModal(t,opt={}){
   const isNew=!t;
   const d=t?clone(t):{id:uid(),title:'',cat:null,urg:2,status:'aperto',due:'',desc:'',att:[],notes:[],created:Date.now()};
   if(isNew&&LOCAL){const r=+lsGet('capri-tk-rem');if(r>0)d.remBefore=r;} /* 16 dic: l'ultimo «Avvisami» scelto */
-  d.att=d.att||[];d.notes=d.notes||[];d.sub=d.sub||[];const d0=body(d);
+  d.att=d.att||[];d.notes=d.notes||[];d.sub=d.sub||[];if(isNew&&opt.links)d.links=opt.links;const d0=body(d);d.links=d.links||[];
   const ed={busy:0};
   const cats=cfg().tcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
   openModal(`<div class="mh">${isNew?'':`<span class="mut">#${esc(d.num)}</span>`}<h2>${isNew?'Nuovo ticket':'Ticket'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
@@ -698,6 +743,7 @@ function ticketModal(t,opt={}){
   <div class="sec"><div class="sh"><h3>Allegati</h3><span class="att-btns"><label class="btn ghost sm" title="Scatta una foto con la fotocamera del telefono"><span aria-hidden="true">📷</span><input type="file" accept="image/*" capture="environment" hidden id="t-cam">Scatta foto</label><label class="btn ghost sm">${ico('clip')}<input type="file" multiple hidden id="t-file">Allega file</label></span></div>
     <div class="drop" id="t-drop">Trascina qui i file: PDF, foto, documenti, fogli di calcolo, archivi (fino a 50 MB l'uno)</div>
     <div class="attlist" id="t-att"></div></div>
+  <div class="sec" id="t-lk"></div>
   <div class="sec"><h3>Aggiornamenti</h3><div class="note-add" style="margin-top:10px"><textarea id="t-note" rows="2" placeholder="Scrivi un aggiornamento, una telefonata fatta, un passo successivo…"></textarea><button class="btn" id="t-addnote" type="button">Aggiungi</button></div><ol class="notes" id="t-notes"></ol></div>
   <div class="nm-tools" style="margin-top:6px">${isNew?'':'<button class="btn sm ghost" id="t-dup" type="button">Duplica</button>'}<button class="btn sm ghost" id="t-tpl" type="button">Salva come modello</button></div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="t-del" type="button">Elimina ticket</button>'}<span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="t-save" type="button">${isNew?'Crea ticket':'Salva modifiche'}</button></div>`,{wide:true});
@@ -711,7 +757,7 @@ function ticketModal(t,opt={}){
   $('#t-tpl').onclick=async()=>{read();if(!d.title){toast('Scrivi prima il titolo','err');return;}const name=await uiPrompt('Nome del modello',d.title);if(!name||!name.trim())return;
     await put('modelli/'+uid(),{name:name.trim(),title:d.title,desc:d.desc||'',cat:d.cat||'',urg:d.urg||2,rep:d.rep||'',sub:d.sub.map(x=>x.x),created:Date.now()});toast(`Modello «${name.trim()}» salvato: lo trovi in «Nuovo ticket»`,'ok');};
   const dup=$('#t-dup');if(dup)dup.onclick=async()=>{read();const num=tNextNum(),id=uid(),now=Date.now();
-    await put('tickets/'+id,{title:d.title+' (copia)',cat:d.cat||'',urg:d.urg||2,status:'aperto',due:d.due||'',time:d.time||undefined,desc:d.desc||'',att:[],sub:d.sub.map(x=>({x:x.x,ok:false})),rep:d.rep||undefined,notes:[{t:now,x:`Copiato dal ticket #${d.num}.`}],created:now,upd:now,num});
+    await put('tickets/'+id,{title:d.title+' (copia)',cat:d.cat||'',urg:d.urg||2,status:'aperto',due:d.due||'',time:d.time||undefined,desc:d.desc||'',att:[],sub:d.sub.map(x=>({x:x.x,ok:false})),rep:d.rep||undefined,notes:[{t:now,x:`Copiato dal ticket #${d.num}.`}],links:d.links.length?clone(d.links):undefined,created:now,upd:now,num});
     closeModal();toast(`Creato #${num}, copia di #${d.num}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===id);if(t)ticketModal(t);}});};
   const drawAtt=()=>{const el=$('#t-att');if(!el)return;el.innerHTML=attRows(d.att,true)+(ed.busy?`<p class="mut small" style="margin:0">Caricamento di ${ed.busy} file…</p>`:'');drawHd();};
   const drawNotes=()=>{const el=$('#t-notes');if(!el)return;el.innerHTML=d.notes.length?d.notes.map((n,i)=>({n,i})).reverse().map(({n,i})=>`<li><time>${fmtTime(n.t)}</time>${esc(n.x)}<button class="btn sm ghost" data-nrm="${i}" aria-label="Elimina aggiornamento" type="button">×</button></li>`).join(''):'<li class="mut small">Ancora nessun aggiornamento.</li>';};
@@ -723,6 +769,15 @@ function ticketModal(t,opt={}){
       `<span class="hd-d${st!=='fatto'&&n!==null?(n<0?' late':n<=3?' soon':''):''}">${ico('cal')}${due?esc(fmtDate(due))+(tm?' · '+esc(tm):'')+(st!=='fatto'?` <em>${esc(relDays(n))}</em>`:''):'Senza scadenza'}</span>`+
       (rp&&REP[rp]?`<span class="hd-x">↻ ${esc(REP[rp])}</span>`:'')+(d.sub.length?`<span class="hd-x"><i class="sb-bar"><b style="width:${k/d.sub.length*100}%"></b></i>${k}/${d.sub.length} passi</span>`:'')+(d.att.length?`<span class="hd-x">${ico('clip')}${d.att.length}</span>`:'');};
   if(!isNew)$('#tf').addEventListener('change',drawHd);
+  const drawLk=()=>{const el=$('#t-lk');if(!el)return;const L=lkLive(d);el.innerHTML=`<div class="sh"><h3>Note collegate</h3><button class="btn sm ghost" data-lka type="button">${ico('note')}Collega una nota</button></div>`+(L.length?`<div class="lk-l">${L.map(l=>`<div class="lk-r"><button type="button" class="rowi" data-lk="${esc(l.k)}"><span class="t">${esc(lkName(l.c,l.x))}</span><span class="s">${esc(l.c==='diary'?(l.x.cat||'Diary'):(l.x.fald||'Sparsi'))}</span></button><button class="btn sm ghost" data-lkx="${esc(l.k)}" type="button" aria-label="Scollega">×</button></div>`).join('')}</div>`:'<p class="mini">Collega la procedura o gli appunti che servono: li apri da qui con un tocco.</p>');};
+  const saveLk=()=>{drawLk();if(!isNew)persistTicketPart(d.id,{links:d.links});};drawLk();
+  $('#t-lk').addEventListener('click',async e=>{const o=e.target.closest('[data-lk]'),x=e.target.closest('[data-lkx]');
+    if(x){d.links=d.links.filter(l=>lkKey(l)!==x.dataset.lkx);saveLk();return;}
+    if(e.target.closest('[data-lka]')){const k=await lkPickNota(new Set(d.links.map(lkKey)));if(!k||!$('#t-lk'))return;const i=k.indexOf('/');d.links.push({c:k.slice(0,i),id:k.slice(i+1)});saveLk();return;}
+    if(!o)return;if(isNew){toast('Prima crea il ticket, poi apri la nota da lì','err');return;}
+    /* modifiche non salvate: prima salvo il ticket, poi apro la nota */
+    read();const js=JSON.stringify,a=body(d);if(['title','desc','urg','cat','status','due','time','rep','remBefore'].some(k=>js(a[k]||'')!==js(d0[k]||''))){$('#t-save').click();if($('#tf'))return;}else closeModal();
+    lkOpen(o.dataset.lk);});
   const saveSub=()=>{drawSub();if(!isNew)persistTicketPart(d.id,{sub:d.sub});};
   $('#t-sub').addEventListener('change',e=>{const c=e.target.closest('[data-si]');if(!c)return;d.sub[+c.dataset.si].ok=c.checked;saveSub();});
   $('#t-sub').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(!b)return;e.preventDefault();d.sub.splice(+b.dataset.sr,1);saveSub();});
@@ -782,7 +837,7 @@ function ticketModal(t,opt={}){
     read();if(!d.title){toast('Il ticket ha bisogno di un titolo','err');$('#tf [name=title]').focus();return;}
     if(d.cat===null){toast('Scegli la macrocategoria (o “Nessuna”)','err');const p=$('#t-cat-pick');p.classList.add('need');p.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>p.classList.remove('need'),1600);return;}
     if(ed.busy){toast('Attendi la fine del caricamento degli allegati','err');return;}
-    const b=body(d);
+    const b=body(d);if(!d.links.length)delete b.links;
     if(isNew)b.num=tNextNum();
     const prev=S.tickets.find(x=>x.id===d.id);
     /* 22 dic: salvo solo i campi cambiati qui; quelli cambiati intanto altrove (stato, passi, scadenza dal telefono) restano, prima tornavano indietro */
@@ -1014,6 +1069,7 @@ function noteModal(n,kind,fald){
    <label class="f row"><input type="checkbox" id="nm-pin" ${d.pin?'checked':''}><span>Fissa in alto e nella pagina Oggi</span></label>
   </div>
   <div class="nm-tools"><button class="btn sm ghost" id="nm-tk" type="button">${ico('ticket')}Crea un ticket</button><button class="btn sm ghost" id="nm-cp" type="button">Copia testo</button><button class="btn sm ghost" id="nm-clr" type="button">Togli le spuntate</button></div>
+  <div class="sec" id="nm-lk"></div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="nm-del" type="button">Elimina</button>'}<span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,full:true,close:()=>{clearTimeout(nmT);if(!deleted&&NM_CUR===nmAC)saveN();NM_SAVE=null;NM_CUR=null;nmAC.abort();}});
   /* salvataggio automatico (11 dic): bozza nel dispositivo a ogni tasto, salvataggio sul tablet 1,5 s dopo l'ultimo tasto e quando esci dall'app */
   /* 11 dic, correzione: gli ascoltatori stanno su DLG, che resta lo stesso per tutte le finestre. Senza toglierli, la nota chiusa
@@ -1095,7 +1151,8 @@ function noteModal(n,kind,fald){
   $('#nm-cp').onclick=()=>copyText(noteText());
   $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
   $('#nm-tk').onclick=()=>{read();const p=parseQuick(d.title||'',cfg().tcats);const desc=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>'- '+i.t).join('\n'):d.body;const sub=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>({x:i.t,ok:false})):[];
-    closeModal();ticketModal(null);setTimeout(()=>{const f=$('#tf');if(!f)return;const ti=f.querySelector('[name=title]');ti.value=d.title||'Dalla nota';ti.dispatchEvent(new Event('input'));f.querySelector('[name=desc]').value=desc;if(sub.length){const inp=$('#t-subin');sub.forEach(x=>{inp.value=x.x;$('#t-subadd').click();});}},60);};
+    closeModal();ticketModal(null,{links:[{c:'note',id:d.id}]});setTimeout(()=>{const f=$('#tf');if(!f)return;const ti=f.querySelector('[name=title]');ti.value=d.title||'Dalla nota';ti.dispatchEvent(new Event('input'));f.querySelector('[name=desc]').value=desc;if(sub.length){const inp=$('#t-subin');sub.forEach(x=>{inp.value=x.x;$('#t-subadd').click();});}},60);};
+  lkBack($('#nm-lk'),'note',d.id,()=>{if(mine())saveN();});
   const syncTools=()=>{$('#nm-clr').hidden=d.kind!=='lista';};syncTools();$('#nm-kind').addEventListener('click',()=>setTimeout(syncTools,0));
   const read=()=>{d.title=$('#nm-title').value.trim();const ed=$('#nm-body');if(d.kind==='lista'){delete d.rt;}else{const h=rtClean(ed.innerHTML);d.body=rtText(h);if(/<(?!\/?(div|br)>)/.test(h))d.rt=h;else delete d.rt;}d.color=(DLG.querySelector('[name=nc]:checked')||{}).value||d.color;d.pin=$('#nm-pin').checked;{const q=$('#nm-fald');if(q&&(q.value||d.fald))d.fald=q.value;}
     d.items=$$('#nm-list .cl-row').map(r=>({t:r.querySelector('[type=text]').value.trim(),d:r.querySelector('[type=checkbox]').checked})).filter(i=>i.t);};
@@ -2660,9 +2717,11 @@ function diaryModal(x,cat,pre){if(x&&x.foto)return fotoModal(x);if(!x&&!pre&&qFo
     <textarea id="dm-body" rows="12" placeholder="Scrivi qui i dettagli. Puoi usare **grassetto**, \`codice\`, elenchi con - e blocchi di codice tra \`\`\`">${esc(d.body)}</textarea>
     <div class="rd-wrap"><aside class="rd-l" id="dm-side" aria-label="Informazioni sulla pagina"></aside><div id="dm-prev" class="md dy-prev" hidden></div><nav class="rd-toc" id="dm-toc" aria-label="Indice del capitolo"></nav></div>
     <label class="f row"><input type="checkbox" id="dm-pin" ${d.pin?'checked':''}><span>Fissa in alto</span></label>
+    <div class="sec" id="dm-lk"></div>
   </div>
   <div class="mf">${isNew?'':'<button class="btn danger" id="dm-del" type="button">Elimina</button>'}<button class="btn ghost" id="dm-mv" type="button">Sposta in…</button><span class="sp"></span><button class="btn pri" data-close type="button">Fatto</button></div>`,{wide:true,close:()=>{if(!deleted)save();if(NM_SAVE===sv)NM_SAVE=null;}});
   const sv=()=>{if(!deleted&&$('#dm-body'))save();};NM_SAVE=sv;ED={coll:'diary',id:d.id,vivo:()=>!deleted&&NM_SAVE===sv&&!!$('#dm-body'),base:()=>base,sporca:()=>{read();return JSON.stringify(body(d))!==orig;},apri:y=>diaryModal(y)}; /* 22 dic: come le note, si salva anche uscendo dall'app o ricaricando: prima una pagina lunga andava persa */
+  lkBack($('#dm-lk'),'diary',d.id,sv);
   $('#dm-mv').onclick=async()=>{const r=DLG.querySelector('[name=dcat]:checked');const v=await qPick('Sposta la pagina in…',r?r.value:'',{sparsi:false});if(!v||!$('#dm-cat'))return;qSetCat(v);toast(`Pagina in «${v}»`,'ok');};
   const read=()=>{d.title=$('#dm-title').value.trim();d.body=$('#dm-body').value;d.cat=(DLG.querySelector('[name=dcat]:checked')||{}).value||'';d.date=$('#dm-date').value||isoDay();
     d.tags=[...new Set($('#dm-tags').value.split(',').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];d.pin=$('#dm-pin').checked;};
@@ -4646,6 +4705,7 @@ function route(){
   /* 16 dic: Note e Diary sono i Quaderni. I vecchi indirizzi (notifiche, iPhone, segnalibri) portano lì; #diary apre «Tutte» */
   if(hh==='note'||hh==='diary'){if(hh==='diary'){S.nf.fald='';S.nf.f='tutte';S.df.tag='';S.qDirty=true;}hh='quaderni';try{history.replaceState(null,'',location.pathname+location.search+'#quaderni');}catch(e){}}
   if(hh==='condividi'){hh='oggi';try{history.replaceState(null,'',location.pathname+location.search+'#oggi');}catch(e){}shareIn();} /* 21 dic: da «Condividi» (share_target) */
+  if(hh.startsWith('avviso/')){const id=decodeURIComponent(hh.slice(7));hh='oggi';try{history.replaceState(null,'',location.pathname+location.search+'#oggi');}catch(e){}setTimeout(()=>avvisoOpen(id),60);} /* 23 dic: dalla notifica di un ticket */
   if(hh==='sera'){hh='quaderni';try{history.replaceState(null,'',location.pathname+location.search+'#quaderni');}catch(e){}seraOpen();} /* 17 dic: dalla notifica della buonanotte */
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}

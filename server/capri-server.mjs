@@ -30,6 +30,7 @@ import { ruleClean, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 import { createMcp } from './mcp.mjs';
 import { NT_TIPI, ntRender, ntTplOf } from './notifiche.mjs';
+import { azione as tkAzione, dopo as tkDopo } from './ticket.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '..');
@@ -1152,7 +1153,8 @@ async function reminderTick() {
     const before = Math.max(0, +t.remBefore || 0), target = new Date(`${t.due}T${t.time}:00`).getTime() - before * 60000; // il tablet è sull'ora italiana
     const key = `${id}|${t.due}|${t.time}|${before}`; if (sent[key] || !isFinite(target) || now() < target || now() - target > 3 * 3600e3) continue;
     sent[key] = now(); changed = true;
-    const n = await pushAll(ntPush('tk', ntTk(t, before), { tag: 'capri-rem-' + id, url: './#ticket' }));
+    const n = await pushAll(ntPush('tk', ntTk(t, before), { tag: 'capri-rem-' + id, url: './#avviso/' + id, tk: { id, due: t.due },
+      actions: [{ action: 'fatto', title: '✓ Fatto' }, { action: 'rimanda', title: tkDopo(t.due, today) === tkDopo(today, today) ? 'Rimanda a domani' : 'Rimanda di un giorno' }] }));
     broadcast({ eventType: 'REMIND', id, title: t.title, time: t.time }); log(`⏰ Promemoria «${t.title}» (${n} dispositivi)`);
   }
   // appuntamenti (16 dic): avviso «avviso» minuti prima; se è tutto il giorno, alle 9 del giorno (o del giorno prima)
@@ -1764,6 +1766,15 @@ async function api(req, res, u, ip) {
   if (dm && [dm[1], dm[2]].some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return fail(res, 400, 'nome non valido');
   if (dm && m === 'PUT') { const b = await readJson(req); if (!b || typeof b.data !== 'object' || b.data === null) return fail(res, 400, 'dati mancanti'); setDoc(dm[1], dm[2], b.data); return send(res, 200, { ok: true }); }
   if (dm && m === 'DELETE') { delDoc(dm[1], dm[2]); return send(res, 200, { ok: true }); }
+  // pulsanti «Fatto» e «Rimanda» delle notifiche (23 dic): li manda sw.js, con la sessione del dispositivo
+  if (p === '/api/ticket-azione' && m === 'POST') {
+    const b = await readJson(req) || {}, id = String(b.id || ''), T = DB.docs.tickets || {};
+    if (!Object.hasOwn(T, id) || !['fatto', 'rimanda'].includes(b.a)) return fail(res, 400, 'ticket o azione non validi');
+    const nums = [...Object.values(T), ...Object.values(DB.docs.cestino || {}).filter((x) => x && x.coll === 'tickets').map((x) => x.data)].map((x) => +(x && x.num) || 0);
+    const r = tkAzione(T[id], b.a, String(b.due || ''), { today: romeToday(), now: now(), num: Math.max(0, ...nums) + 1 });
+    if (r) { setDoc('tickets', id, r.t); if (r.nuovo) setDoc('tickets', randomBytes(8).toString('hex'), r.nuovo); }
+    return send(res, 200, { ok: true, fatto: !!r });
+  }
   if (p === '/api/files' && m === 'POST') {
     const fp = u.searchParams.get('path');
     if (!okPath(fp)) return fail(res, 400, 'nome file non valido');

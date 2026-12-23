@@ -92,8 +92,10 @@ self.addEventListener('push', function (e) {
     tag: d.tag || 'capri',
     renotify: true,
     timestamp: Date.now(),
-    data: { url: d.url || './#oggi' }
+    data: { url: d.url || './#oggi', tk: d.tk || null, title: title }
   };
+  // 23 dic: pulsanti (Android, PC). Safari su iPhone non li mostra: lì il tocco apre la scheda con le stesse azioni (#avviso/…)
+  if (Array.isArray(d.actions) && d.actions.length) opts.actions = d.actions.slice(0, 2);
   var jobs = [self.registration.showNotification(title, opts)];
   if (typeof d.badge === 'number' && self.navigator && self.navigator.setAppBadge) {
     jobs.push((d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(function () {}));
@@ -103,6 +105,17 @@ self.addEventListener('push', function (e) {
 
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var nd = e.notification.data || {};
+  if (e.action && nd.tk) {
+    var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 15000);
+    e.waitUntil(fetch(new URL('api/ticket-azione', self.registration.scope).href, { method: 'POST', credentials: 'same-origin', signal: ac.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Capri': '1' }, body: JSON.stringify({ id: nd.tk.id, due: nd.tk.due, a: e.action }) })
+      .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error('http ' + r.status); })
+      .catch(function () { // tablet irraggiungibile o sessione scaduta: non far finta di niente
+        return self.registration.showNotification('Non salvato: ' + (nd.title || 'ticket'), { body: 'Capri non ha risposto. Tocca per riprovare dalla pagina.', icon: 'icon-192.png', badge: 'badge-96.png', tag: e.notification.tag, renotify: true, data: { url: nd.url } });
+      }));
+    return;
+  }
   var url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
