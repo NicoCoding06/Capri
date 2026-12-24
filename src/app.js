@@ -2038,7 +2038,8 @@ function temaOggi(d){const el=$('#o-tema'),T=TEMI[skGet()];if(!el)return;const h
 let MASC='';
 const mascOk=v=>/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v||'')?v:'';
 function mascSet(v){v=mascOk(v);if(v===MASC)return;MASC=v;mascPaint();if(S.ready)renderHome();if(S.view==='impostazioni')renderImpostazioni();}
-function mascPaint(){document.body.classList.toggle('has-masc',!!MASC);let b=$('#masc');
+function mascPaint(){{const c=$('#mpf-ci .cv-pan');if(c)c.outerHTML=cvPanel();for(const u of ARTC.values())URL.revokeObjectURL(u);ARTC.clear();}
+  document.body.classList.toggle('has-masc',!!MASC);let b=$('#masc');
   if(!MASC){if(b)b.remove();const i=$('.brand .masc');if(i)i.remove();return;}
   const lg=$('.brand .lg-w');let i=lg&&lg.querySelector('.masc');if(lg&&!i){i=new Image();i.className='masc';i.alt='';lg.append(i);}if(i)i.src=MASC;
   if(!b){b=new Image();b.id='masc';b.className='masc';b.alt='';const t=$('.top .tright');if(t)t.before(b);}b.src=MASC;}
@@ -2052,7 +2053,7 @@ function renderImpostazioni(){const el=$('#im-main');if(!el)return;const k=skGet
   const sw=(id,n,d,on)=>`<button class="im-sw" type="button" role="switch" aria-checked="${on}" data-im="${id}"><span><b>${n}</b><small>${d}</small></span><i class="im-lv" aria-hidden="true"></i></button>`;
   el.innerHTML=`<h2 class="im-h">Tema</h2><div class="im-t">${SK_ALL.map(x=>{const T=TEMI[x];return T?`<button class="im-c" type="button" data-sk="${x}" aria-pressed="${x===k}"><span class="im-a">${T.svg}</span><span class="im-l"><b>${T.n}</b><small>${T.d}</small></span>${x===k?'<em>In uso</em>':''}</button>`:'';}).join('')}</div>
     <h2 class="im-h">Uso</h2><div class="im-u">${sw('lav','Al lavoro','In Oggi solo i ticket di categoria Lavoro, senza decorazioni',lavOn())}${skNew()?'':`<button class="btn" type="button" id="im-cs">${ico('moon')}<span>Chiaro o scuro: ${TEMA_L[temaGet()]}</span></button>`}</div>
-    <h2 class="im-h">Mascotte</h2><div class="im-u im-ma">${MASC?`<img class="masc" src="${MASC}" alt="La tua mascotte">`:''}<div><p>${MASC?'Sta ferma e gira solo quando Capri tiene sveglio il computer.':'Scegli un’immagine, meglio un PNG con lo sfondo trasparente. Resta solo nei tuoi dati.'}</p><label class="btn" for="im-mf">${ico('face')}${MASC?'Cambia immagine':'Scegli immagine'}</label><input hidden type="file" id="im-mf" accept="image/png,image/webp,image/jpeg">${MASC?`<button class="btn" type="button" id="im-mx">${ico('trash')}Togli</button>`:''}</div></div>
+    <h2 class="im-h">Mascotte</h2><div class="im-u im-ma">${MASC?`<img class="masc" src="${MASC}" alt="La tua mascotte">`:''}<div><p>${MASC?'Gira quando Capri tiene sveglio il computer e, nel lettore, con i brani senza copertina.':'Scegli un’immagine, meglio un PNG con lo sfondo trasparente. Resta solo nei tuoi dati.'}</p><label class="btn" for="im-mf">${ico('face')}${MASC?'Cambia immagine':'Scegli immagine'}</label><input hidden type="file" id="im-mf" accept="image/png,image/webp,image/jpeg">${MASC?`<button class="btn" type="button" id="im-mx">${ico('trash')}Togli</button>`:''}</div></div>
     <h2 class="im-h">Altro</h2><div class="im-u"><button class="btn" type="button" id="im-menu">${ico('menu')}Notifiche, copie, sicurezza e account</button></div>`;
   const cs=$('#im-cs');if(cs)cs.onclick=()=>{const o=['auto','l','d'];temaSet(o[(o.indexOf(temaGet())+1)%3]);renderImpostazioni();};
   $('#im-mf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let v='';try{v=await mascFile(f);}catch(x){toast('Non riesco a leggere questa immagine','err');return;}if(await put('config/mascotte',{img:v})){mascSet(v);toast('Mascotte salvata','ok');}};
@@ -2891,8 +2892,9 @@ const CVOK=new Map();
 // grandezza della miniatura decisa dal posto in cui sta (schede, testata, lettore = grande), senza misurare: misurare obbligava il browser a ricalcolare tutta la pagina
 const cvW=el=>el.closest('.mu-card,.mu-head,.mpf-cv,.mu-grid')||(devicePixelRatio||1)>4?480:160;
 function cvPut(el,u){const im=new Image();im.decoding='async';im.alt='';im.src=u;el.textContent='';el.append(im);}
-/* brano senza copertina nel lettore grande: una vignetta con didascalia, luna e periferia al posto della nota grigia */
-const cvPanel=t=>`<span class="cv-pan"><span class="cv-cap"><b>${esc(t.t||'')}</b><i>${esc(t.a||'')}</i></span><svg class="cv-moon" aria-hidden="true"><use href="#i-logo"/></svg></span>`;
+/* brano senza copertina nel lettore grande (24 dic, Nico): la mascotte che gira, come quando Capri tiene sveglio il computer; senza immagine gira la luna piccola.
+   Gira con la musica e si ferma in pausa (.cv-ma in shell.html). */
+const cvPanel=()=>`<span class="cv-pan">${MASC?`<img class="cv-ma" src="${MASC}" alt="">`:'<svg class="cv-ma" aria-hidden="true"><use href="#i-logo"/></svg>'}</span>`;
 function muFillCover(el){const id=el.dataset.cv;if(!id||el.dataset.cvd)return;el.dataset.cvd=1;CVQ.q.push(el);cvPump();}
 function cvPump(){const max=MU.aLoading?1:4;
   while(CVQ.n<max&&CVQ.q.length){const el=CVQ.q.shift();if(!el.isConnected)continue;const w=cvW(el),u=muCvUrl(el.dataset.cv,w);if(!u)continue;
@@ -3700,30 +3702,15 @@ try{const st=JSON.parse(localStorage.getItem('capri-mstate')||'null');if(st&&Arr
 function mSession(t){if(!('mediaSession' in navigator))return;mSessionActions();try{const cu=t.cv?muCvUrl(t.cv,480):'';
   navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
   /* 16 dic: la vignetta (canvas 512×512 + PNG) costava decine di ms proprio tra il tocco e il primo suono: la disegno dopo che il brano è partito */
-  if(!cu){const go=()=>{if(MU.queue[MU.qi]!==t.i)return;mArt(t).then(u=>{if(u&&MU.queue[MU.qi]===t.i)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:[{src:u,sizes:'512x512',type:'image/png'}]});}).catch(()=>{});};
-    if(ARTC.has(t.i)||(!AU.paused&&AU.readyState>=3))go();else AU.addEventListener('playing',()=>setTimeout(go,200),{once:true});}}catch(e){}}
-/* copertina per la schermata di blocco dei brani senza copertina: la stessa vignetta del lettore (cvPanel) disegnata su un canvas 512×512.
-   Colori fissi del tema chiaro (la schermata di blocco non conosce il nostro tema); ultime 8 tenute in memoria come blob: */
+  if(!cu){const go=()=>{if(MU.queue[MU.qi]!==t.i)return;mArt().then(u=>{if(u&&MU.queue[MU.qi]===t.i)navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.al||'',artwork:[{src:u,sizes:'512x512',type:'image/png'}]});}).catch(()=>{});};
+    if(ARTC.has(MASC)||(!AU.paused&&AU.readyState>=3))go();else AU.addEventListener('playing',()=>setTimeout(go,200),{once:true});}}catch(e){}}
+/* copertina per la schermata di blocco dei brani senza copertina: la mascotte su fondo scuro (canvas 512×512); senza mascotte basta l'icona di Capri.
+   È uguale per tutti i brani: un blob solo, rifatto se cambia la mascotte (mascPaint svuota ARTC) */
 const ARTC=new Map();
-function mArt(t){if(ARTC.has(t.i))return Promise.resolve(ARTC.get(t.i));
-  return new Promise(res=>{try{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
-    g.fillStyle='#ebe7de';g.fillRect(0,0,S,S);
-    g.fillStyle='rgba(29,28,26,.14)';for(let y=4;y<S;y+=9)for(let x=(y/9|0)%2?8:4;x<S;x+=9){g.beginPath();g.arc(x,y,1.6,0,7);g.fill();}
-    g.strokeStyle='#1d1c1a';g.lineWidth=3;g.lineJoin='round';g.lineCap='round';
-    // periferia: case e pali in fondo
-    g.fillStyle='#ebe7de';let x=-10;const hs=[70,110,58,140,84,62,120,76];let k=0;while(x<S){const w=48+(k*37%40),h=hs[k%hs.length];g.fillRect(x,S-h,w,h);g.strokeRect(x,S-h,w,h);
-      for(let wy=S-h+16;wy<S-18;wy+=26)for(let wx=x+10;wx<x+w-14;wx+=18)g.strokeRect(wx,wy,8,10);x+=w+6+(k*13%18);k++;}
-    g.beginPath();g.moveTo(0,S-150);g.quadraticCurveTo(S/2,S-128,S,S-152);g.lineWidth=1.6;g.stroke();g.lineWidth=3;
-    // luna gialla
-    g.save();g.translate(S*.75,S*.6);g.rotate(-.25);g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.arc(23,-13,43,0,Math.PI*2,true);g.fillStyle='#f0c229';g.fill('evenodd');
-    g.beginPath();g.arc(0,0,50,.9,5.4);g.stroke();g.restore();
-    // didascalia
-    const fit=(txt,max,font)=>{g.font=font;const w=txt.split(' '),L=[];let cur='';for(const v of w){const tt=cur?cur+' '+v:v;if(g.measureText(tt).width>max&&cur){L.push(cur);cur=v;}else cur=tt;}if(cur)L.push(cur);return L.slice(0,3);};
-    const tl=fit(t.t||'',300,'700 38px "DM Sans",sans-serif'),al=(t.a||'').slice(0,40),bh=24+tl.length*46+(al?52:0);
-    g.save();g.translate(40,40);g.rotate(.012);g.fillStyle='#1d1c1a';g.fillRect(7,7,350,bh);g.fillStyle='#faf8f3';g.fillRect(0,0,350,bh);g.strokeRect(0,0,350,bh);
-    g.fillStyle='#1d1c1a';g.font='700 38px "DM Sans",sans-serif';tl.forEach((l,i)=>g.fillText(l,22,58+i*46));
-    if(al){g.font='26px "DM Sans",sans-serif';g.fillStyle='#5f5b53';g.fillText(al,22,58+tl.length*46+4);}g.restore();
-    c.toBlob(b=>{if(!b)return res('');const u=URL.createObjectURL(b);ARTC.set(t.i,u);if(ARTC.size>8){const [k0,u0]=ARTC.entries().next().value;ARTC.delete(k0);URL.revokeObjectURL(u0);}res(u);},'image/png');}catch(e){res('');}});}
+function mArt(){if(!MASC)return Promise.resolve('');if(ARTC.has(MASC))return Promise.resolve(ARTC.get(MASC));const v=MASC;
+  return new Promise(res=>{const im=new Image();im.onerror=()=>res('');im.onload=()=>{try{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+    g.fillStyle='#1d1a2f';g.fillRect(0,0,S,S);const w=S*.8;g.drawImage(im,(S-w)/2,(S-w)/2,w,w);
+    c.toBlob(b=>{if(!b)return res('');if(v!==MASC)return res('');const u=URL.createObjectURL(b);ARTC.set(v,u);res(u);},'image/png');}catch(e){res('');}};im.src=v;});}
 /* iPhone a volte dimentica i gestori quando cambia brano: li registro di nuovo a ogni brano (vedi mSession) */
 function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   set('play',()=>{/* dal blocco schermo: riprendi subito lo stesso brano, senza passare da mToggle (che a volte ricarica) */if(AU.src&&!AU.error&&AU.paused){const p=AU.play();if(p&&p.catch)p.catch(()=>mToggle());}else if(AU.paused)mToggle();});set('pause',()=>{if(!AU.paused)AU.pause();});set('stop',()=>{AU.pause();});set('nexttrack',()=>mNext());set('previoustrack',()=>mPrev());
@@ -3750,7 +3737,7 @@ function mUI(){
   const id=MU.queue[MU.qi],t=MU.by[id],mp=$('#mp');const show=!!t;mp.hidden=!show;document.body.classList.toggle('has-mp',show);if(!t)return;
   const L=muLikes(),playing=!AU.paused&&!AU.ended;
   if(mp.dataset.id!==id){mp.dataset.id=id;
-    for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-ci','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=c==='#mpf-ci'?cvPanel(t):ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
+    for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-ci','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=c==='#mpf-ci'?cvPanel():ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
     mBg(t.cv);
     document.title=`${t.t} · ${t.a} — Capri`;}
   $('#mpf').classList.toggle('playing',playing);$('#mpf').classList.toggle('energico',NKRE.test(muGenre(MU.queue[MU.qi]||'')));

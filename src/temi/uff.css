@@ -272,8 +272,7 @@
 :root[data-sk=uff] #mp .mp-seek span{font-size:14px}
 :root[data-sk=uff] #mpf :is(.mpf-top,.mpf-info) .mp-b{width:56px;height:56px}
 :root[data-sk=uff] #mpf :is(#mpf-shuf,#mpf-rep){width:56px;height:56px}
-:root[data-sk=uff] #mpf .mpf-ci,:root[data-sk=uff] #mpf .cv-pan{background:#000!important}
-:root[data-sk=uff] #mpf .cv-cap{transform:none;border:0;background:#000;box-shadow:none}
+:root[data-sk=uff] #mpf .mpf-ci{background:#000!important}
 :root[data-sk=uff] .mk-nu .mk-om{display:none}
 @media (max-width:760px){:root[data-sk=uff] .nav a.on[data-nav],:root[data-sk=uff] .nav a.on[data-nav]:hover{background:#000!important}
 :root[data-sk=uff] .nav a span{font:inherit!important;font-size:14px!important}

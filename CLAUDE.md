@@ -10,7 +10,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   `html[data-sk]` li accende sopra le regole scure; `TEMI.<stile>.oggi(o)` disegna la testata di Oggi (`#o-tema`), `cc()` porta i colori dei dati alla palette. Niente nomi, loghi o sigle della serie oltre al nome del tema.
   **Più bianco** (24 dic): riquadri, campi e blocchi del Menu bianchi su fondo nero, testo `#1D1A2F`. **Ogni sezione ha i suoi colori**, dalle livree delle varie unità: `body[data-v=…]` ridefinisce `--k-*` in `z-carte.css`
   (Menu/Oggi/Impostazioni viola e lime, Ticket rosso, Quaderni arancio, Calendario blu, Musica rosa e acqua, Libri argento, Fitness verde). Nei temi usare sempre le variabili, mai i codici fissi (`--k-su` = tono leggibile sul bianco).
-  Evangelion (`z-eva.css`) riprende le sfumature, i retini e le ombre del Quaderno con cerchi e archi concentrici, trama di cerchi e strisce di pericolo; forme **tonde** (Nico: «troppo squadrato»): pulsanti a pillola, riquadri raggio 22.
+  Evangelion (`z-eva.css`), regola del 24 dic notte: ciò che **contiene** è squadrato (testate, blocchi, schede, campi, linguette, barra), ciò che si **preme** da solo è tondo (pulsanti, icone, spunte), come le etichette piccole.
+  Bianco e nero dosati: testate nere, fogli bianchi pieni, blocchi metà neri e metà bianchi con una riga netta nel colore della sezione. **Niente sfumature** di colore nei blocchi (restano solo nel cielo della sera); cerchi concentrici e strisce di pericolo sì.
   Elementi solo Evangelion, mai in «Al lavoro» (24 dic): onda quando chiudi un ticket (`evOnda`), Pomodoro a segmenti, rosso negli ultimi 5 minuti (`TEMI.eva.clock`, `.fine`), allarme per critici scaduti e tre pannelli che votano la giornata (`zeva-a.js`),
   cartello d'avvio, onde in sintonia nel lettore e cielo rosso di sera (`zeva-b.js`, `html[data-sera]`).
   «Al lavoro» `html.lav` (`capri-lavoro`): in Oggi solo categoria Lavoro, senza decorazioni. Cambio di stile senza ricaricare: `aspettoSet`.
@@ -19,7 +20,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Colore in più con tinte ad acquerello (`--wc-*`, `--sec` per sezione, `--sea` di stagione), mai neon. Sfondo animato stagione/meteo (`SKY`, `skyKind`, spegnibile dal menu ⋯).
   Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
 - Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Via per sempre (24 dic) il personaggio di Nico e l'omino di prima: non rimetterli.
-  Mascotte: un'immagine scelta da Nico in Impostazioni, salvata solo nei dati (`config/mascotte`, `mascSet`, `.masc`). **Mai metterla nel repository**, che è pubblico (è un personaggio protetto). Sta ferma, nessuna animazione: gira solo con `body.awake`. Senza immagine c'è la luna.
+  Mascotte: un'immagine scelta da Nico in Impostazioni, salvata solo nei dati (`config/mascotte`, `mascSet`, `.masc`). **Mai metterla nel repository**, che è pubblico (è un personaggio protetto). Gira solo con `body.awake` e, nel lettore grande, al posto della copertina che manca (`cvPanel`, `.cv-ma`; ferma in pausa). Senza immagine c'è la luna.
   Icona dell'app (`icon*.png`, `icon.svg`, `apple-touch-icon.png`): luna bianca negli anelli tondi lime e viola, su nero (`?v=luna5`); il logo dentro il sito resta la luna.
   Lettore grande: copertina al centro (`#mpf-ci`), sfondo nero e basta, resto del lettore all'80% (`zoom:.8`).
 - Logo: luna gialla a matita (`i-logo`). Con il PC tenuto sveglio (`body.awake`) la luna **gira** (`spinlogo` 14 s): è il segnale che Nico usa.

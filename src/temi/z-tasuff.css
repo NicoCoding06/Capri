@@ -51,9 +51,4 @@
 :root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid>.hm-c{border-bottom:1px solid #C9C5D6!important}
 /* Ufficio: copertina senza immagine = foglio bianco, luna in alto e titolo in basso */
 :root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-nu .mpf-cv.mk-ci{outline:0!important;border:1px solid #fff!important;background:#fff!important}
-:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-pan{background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime) 22%,#fff),#fff 64%)!important}
-:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci svg.cv-moon{left:50%;right:auto;top:13%;width:44%;height:44%;margin-left:-22%;color:#1D1A2F!important;transform:rotate(-14deg)}
-:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-cap{left:8%;right:8%;top:auto;bottom:7%;max-width:none;padding:14px 0 0!important;border:0!important;border-top:2px solid #1D1A2F!important;border-radius:0;background:none!important;transform:none!important}
-:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-cap b{color:#1D1A2F!important}
-:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-cap i{color:#55506B!important}
 :root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #c-day .rowi{align-items:center}

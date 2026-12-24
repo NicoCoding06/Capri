@@ -2368,15 +2368,13 @@ html.lite ,html.lite .empty .eb{animation:none}
 /* mentre suona: tre note disegnate che salgono dall'angolo della copertina, come gli effetti sonori dei fumetti */
 .mpf-main{container-type:size;--cvs:44vh}
 .mpf-cv{width:min(100%,var(--cvs))}
-/* copertina mancante = vignetta disegnata (cvPanel) */
+/* copertina mancante (cvPanel): la mascotte gira con la musica, ferma in pausa */
 .mpf-cv{position:relative}
-#mpf:has(#mpf-cv:not([hidden]) .cv-pan) .mpf-moon{display:none}
-.mpf-cv .cv-pan{position:absolute;inset:0;background:var(--city) 50% 100%/auto 32% repeat-x}
-.mpf-cv svg.cv-moon{position:absolute;right:11%;top:34%;width:27%;height:27%;opacity:1;color:var(--ink);transform:rotate(-14deg)}
-.mpf-cv .cv-cap{position:absolute;left:7%;top:7%;max-width:74%;display:flex;flex-direction:column;gap:.25em;padding:.55em .75em;text-align:left;
-  background:var(--p1);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:rotate(.8deg)}
-.mpf-cv .cv-cap b{font:700 clamp(17px,3.3vh,30px)/1.12 var(--serif);color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.mpf-cv .cv-cap i{font:400 clamp(12px,1.8vh,16px)/1.2 var(--serif);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpf-cv .cv-pan{position:absolute;inset:0;display:grid;place-items:center;background:#1D1A2F}
+.mpf-cv .cv-pan .cv-ma{display:block;width:64%;height:64%;object-fit:contain;opacity:1;color:#fff;animation:spinlogo 14s linear infinite;animation-play-state:paused}
+.mpf-cv .cv-pan svg.cv-ma{width:34%;height:34%}
+#mpf.playing .cv-pan .cv-ma{animation-play-state:running}
+@media (prefers-reduced-motion:reduce){.mpf-cv .cv-pan .cv-ma{animation:none}}
 .mpf-sfx{position:absolute;--side:min(100cqw,100cqh,var(--cvs));right:calc((100cqw - var(--side))/2 - 30px);top:calc((100cqh - var(--side))/2 - 62px);width:60px;height:80px;pointer-events:none}
 .mpf-sfx i{position:absolute;bottom:0;left:0;font:700 26px/1 var(--serif);font-style:normal;color:var(--ink);opacity:0;-webkit-text-stroke:.5px var(--p1)}
 #mpf.playing .mpf-sfx i{animation:sfxUp 3.6s ease-out infinite}
@@ -3493,7 +3491,6 @@ body[data-v=fitness]{--sec:var(--wc-ft)}
 /* --- Musica: copertine segnaposto e cielo del lettore in lavanda, radio con la tinta del genere --- */
 .mcv:not(.mu-auto):not(:has(img)){background:var(--tone-i) 0 0/4px 4px,var(--wash,var(--p2))}
 .mu-card .mcv:not(.mu-auto):not(:has(img)),.mu-head .mcv:not(.mu-auto):not(:has(img)){background:var(--city) 50% 100%/auto 30% repeat-x,var(--tone-i) 0 0/4px 4px,radial-gradient(120% 90% at 30% 20%,var(--wash,var(--p2)),var(--wash2,var(--py)))}
-.mpf-cv .cv-pan{background:var(--city) 50% 100%/auto 32% repeat-x,radial-gradient(110% 80% at 70% 25%,color-mix(in srgb,var(--sec) 24%,transparent),transparent 70%)}
 .mu-rc{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,var(--p1)),var(--p1) 70%)}
 .mu-rc .gn-cv{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .ms-bars i{background:var(--tone-i) 0 0/4px 4px,var(--wash2,var(--py))}

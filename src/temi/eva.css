@@ -157,7 +157,7 @@
 :root[data-sk=eva] input[type=range]::-moz-range-thumb{width:12px!important;height:28px!important;background:var(--k-lime)!important;border:0!important;border-radius:0!important}
 /* lettore grande: copertina tonda dentro gli anelli */
 :root[data-sk=eva] #mpf .mk-sc:not([hidden]){--mh:1!important;width:min(100cqw,100cqh,620px)!important;height:min(100cqw,100cqh,620px)!important;margin:auto}
-:root[data-sk=eva] #mpf :is(.mpf-sfx,.cv-cap){display:none!important}
+:root[data-sk=eva] #mpf .mpf-sfx{display:none!important}
 :root[data-sk=eva] #mpf .mk-sc::before,:root[data-sk=eva] #mpf .mk-sc::after{content:"";display:block!important;position:absolute;inset:1%;pointer-events:none;background:center/100% no-repeat}
 :root[data-sk=eva] #mpf .mk-sc::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' fill='none'%3E%3Ccircle cx='150' cy='150' r='146' stroke='%232F7F68' stroke-width='6' stroke-dasharray='9.29 6'/%3E%3Ccircle cx='150' cy='150' r='146' stroke='%23FF6FA8' stroke-width='6' stroke-dasharray='9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 6 9.29 2000'/%3E%3Ccircle cx='150' cy='150' r='116' stroke='%235FE0B5' stroke-width='5' stroke-dasharray='150 14 40 14 90 57'/%3E%3C/svg%3E")}
 :root[data-sk=eva] #mpf .mk-sc::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' fill='none'%3E%3Ccircle cx='150' cy='150' r='138' stroke='%23B8447A'/%3E%3Ccircle cx='150' cy='150' r='127' stroke='%23FF6FA8' stroke-width='6' stroke-dasharray='170 10 30 10 4 10 110 40'/%3E%3Ccircle cx='150' cy='150' r='106' stroke='%235FE0B5' stroke-width='1.500'/%3E%3Ccircle cx='150' cy='150' r='101' stroke='%23B8447A' stroke-width='5' stroke-dasharray='1.500 5.550'/%3E%3C/svg%3E")}
@@ -268,5 +268,5 @@
 }
 @media (prefers-reduced-motion:reduce){:root[data-sk=eva] :is(#mpf .mk-sc,.x)::before,:root[data-sk=eva] #mpf .mk-sc::after,}
 
-:root[data-sk=eva] #mpf .mk-nu{inset:20.5%}:root[data-sk=eva] #mpf .mk-nu .mpf-cv.mk-ci{border:0!important;border-radius:50%!important;background:#fff!important}
-:root[data-sk=eva] #mpf .cv-pan{background:#fff!important}:root[data-sk=eva] #mpf svg.cv-moon{inset:24%!important;width:52%!important;height:52%!important;color:#000!important;transform:none}
+:root[data-sk=eva] #mpf .mk-nu{inset:20.5%}:root[data-sk=eva] #mpf .mk-nu .mpf-cv.mk-ci{border:0!important;border-radius:50%!important;background:#000!important}
+:root[data-sk=eva] #mpf .cv-pan{background:#1D1A2F!important}
