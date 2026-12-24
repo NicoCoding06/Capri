@@ -3163,7 +3163,7 @@ const NKA={cammina:{seq:['cammina','fermo','passo','fermo'],ms:720,an:'passo'},e
   panico:{an:'trema',fx:'raggi'},relax:{an:'dorme'},figo:{an:'dondola'},capriola:{an:'capriola'},dice:{fx:'fumetto'},abbraccio:{an:'dondola'},pancia:{an:'dorme'},sdraiato:{an:'dorme',fx:'cuore'},calcetto:{an:'dondola',fx:'cuore'},spalle:{an:'passo'},shock:{an:'trema'},scettico:{},serio:{}};
 const nkP=v=>+v.toFixed(2)+'%';
 /* un fotogramma: strati con posizioni in % di un riquadro B×A (così pose diverse stanno nella stessa scala, coi piedi alla stessa altezza) */
-function nkFr(p,B,A,fx,cl){const f=NKF[p],ox=(B-f.w)/2,oy=A-f.h,u=`url(mascotte/${p}.webp)`;let H='',T='',tp='50% 60%';
+function nkFr(p,B,A,fx,cl){const f=NKF[p],ox=(B-f.w)/2,oy=A-f.h,u=`url(mascotte/${p}.webp?n)`;let H='',T='',tp='50% 60%';
   for(const [k,x,y,w,h,ax,ay,px,py] of f.l){
     const s=`left:${nkP((x+ox)/B*100)};top:${nkP((y+oy)/A*100)};width:${nkP(w/B*100)};height:${nkP(h/A*100)};background:${u} ${nkP(f.W>w?ax/(f.W-w)*100:0)} ${nkP(f.H>h?ay/(f.H-h)*100:0)}/${nkP(f.W/w*100)} ${nkP(f.H/h*100)} no-repeat`,
       o=px!=null?`;transform-origin:${nkP((px-x)/w*100)} ${nkP((py-y)/h*100)}`:'';
