@@ -56,7 +56,7 @@ self.addEventListener('fetch', function (e) {
   var cdn = u.hostname === 'cdn.jsdelivr.net';
   if (!same && !cdn) return;
   // Capri Server: dati, allegati, musica e aggiornamenti in tempo reale non passano mai dalla cache
-  if (same && /^\/(api|musica-api|cal|rest)\//.test(u.pathname)) return;
+  if (same && /^\/((api|musica-api|cal|rest)\/|giochi|festa)/.test(u.pathname)) return;
   // 16 dic: rete prima, ma senza aspettare all'infinito. Se la rete non risponde entro 2,5 s (pagina) o 4 s (resto) e c'è una copia
   // salvata, apro subito quella: con un collegamento lento Capri parte lo stesso. La rete intanto finisce e aggiorna la copia.
   var net = fetch(r).then(function (res) {

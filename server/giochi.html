@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12070a">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<title>Gran Casinò</title>
+<style>
+@font-face{font-family:"Abril Fatface";src:url(/vendor/caratteri/AbrilFatface.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/vendor/caratteri/BarlowCondensed-600.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/vendor/caratteri/BarlowCondensed-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--oro:#f2c14e;--crema:#fff4dc;--rosa:#e6c9b4;--vel:#8f1224;--buio:#12070a;--tit:"Abril Fatface",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--buio);color:var(--crema);font:600 18px/24px "Barlow Condensed","Arial Narrow",sans-serif}
+[hidden]{display:none!important}
+/* sipario ai lati, luce dall'alto, lampadine */
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(70% 380px at 50% 40px,#5a1220,transparent),var(--buio)}
+.sip{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#8f1224 0 6px,#5c0a14 6px 10px,#7a1020 10px 14px) left/14px 100% no-repeat,repeating-linear-gradient(90deg,#8f1224 0 6px,#5c0a14 6px 10px,#7a1020 10px 14px) right/14px 100% no-repeat}
+.lam{position:absolute;left:14px;right:14px;top:calc(8px + env(safe-area-inset-top));height:12px;background:radial-gradient(circle,#ffe9a8 0 4px,#f2c14e55 4.5px 6px,transparent 6.5px) center/25px 12px repeat-x;pointer-events:none}
+main{position:relative;max-width:440px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:calc(38px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+section{flex:1;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font:400 44px/1.06 var(--tit);text-align:center;overflow-wrap:anywhere}
+p{margin:0;text-align:center;color:var(--rosa)}
+.fine{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:14px}
+.gran{padding-top:24px;display:flex;flex-direction:column;gap:10px}.gran h1{font-size:66px;line-height:62px;color:var(--oro)}
+.inv{padding:24px 20px;background:var(--crema);color:#2b070d;border-radius:4px;box-shadow:inset 0 0 0 6px var(--crema),inset 0 0 0 8px var(--vel);display:flex;flex-direction:column;gap:14px}
+.inv label,.inv legend{font-size:20px;font-weight:700;padding:0}
+#nome{width:100%;height:54px;padding:0 4px;border:0;border-bottom:3px solid var(--vel);border-radius:0;background:transparent;color:#2b070d;font:400 30px/1.2 var(--tit)}
+#nome::placeholder{color:#8d5a5a;opacity:1}
+fieldset{margin:0;padding:0;border:0;min-width:0}.fs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 4px;margin-top:10px;justify-items:center}
+.fs label{position:relative;width:42px;height:42px;cursor:pointer}.fs input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.fs i{display:block;width:42px;height:42px}
+.fs input:checked+i{outline:3px solid #2b070d;outline-offset:2px}
+.f{flex:none;border:2px solid var(--oro);border-radius:50%;background:radial-gradient(var(--c) 56%,transparent 58%),repeating-conic-gradient(var(--crema) 0 15deg,var(--c) 15deg 45deg);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:23px}
+button{font:400 24px/1.1 var(--tit);width:100%;min-height:60px;padding:8px 18px;border:0;border-radius:30px;cursor:pointer;background:var(--oro);color:#1b0508;box-shadow:inset 0 0 0 4px var(--oro),inset 0 0 0 6px #7a1020;touch-action:manipulation}
+button:active{transform:translateY(2px)}button[disabled]{opacity:.6}
+button.due{min-height:44px;background:none;box-shadow:none;color:var(--rosa);font:600 18px/24px "Barlow Condensed",sans-serif;text-decoration:underline;text-underline-offset:4px}
+button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset 0 0 0 2px var(--oro)}
+:is(button,#nome,.fs input:focus-visible+i):focus-visible{outline:3px solid #fff;outline-offset:3px}.inv :focus-visible{outline-color:#2b070d}
+.err{color:var(--vel);text-align:left;font-weight:700}.err:empty{display:none}
+.arco{margin-top:14px;padding:30px 16px 22px;border:3px solid var(--oro);border-radius:180px 180px 0 0;background:var(--vel);display:flex;flex-direction:column;gap:8px}.arco p{color:var(--crema)}
+.posti{list-style:none;margin:0;padding:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 6px}
+.posti li{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;text-align:center}
+.posti .f{width:62px;height:62px;position:relative}.posti b{hyphens:auto;font-size:19px;line-height:21px;max-width:100%;overflow-wrap:anywhere}
+.posti small{font-size:15px;line-height:17px;color:var(--rosa)}
+.posti .via .f{filter:grayscale(1) brightness(.6)}
+.posti .ok .f::after{content:"";position:absolute;right:-5px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--oro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='%231b0508' stroke-width='3.500'/%3E%3C/svg%3E")}
+.vuoto{width:62px;height:62px;border:2px dashed #c98f6e;border-radius:50%}
+.palco{padding:16px 18px;border:1px solid var(--oro);background:#3d0a14}.palco p{text-align:left;font-size:17px}.palco strong{font:400 24px/29px var(--tit)}
+.net{position:fixed;left:50%;top:calc(26px + env(safe-area-inset-top));transform:translateX(-50%);padding:8px 16px;background:var(--crema);color:#2b070d;font-weight:700;white-space:nowrap;z-index:2}
+#chiusa{justify-content:center;gap:16px}
+@media (max-height:700px){.gran h1{font-size:52px;line-height:50px}.gran{padding-top:8px}}
+</style>
+</head>
+<body>
+<div class="sip" aria-hidden="true"></div><div class="lam" aria-hidden="true"></div>
+<div class="net" id="net" role="status" hidden>Collegamento perso, riprovo…</div>
+<main>
+  <section id="entra" hidden>
+    <div class="gran"><p>Sei nella lista degli invitati del</p><h1>Gran<br>Casinò</h1></div>
+    <form class="inv" id="modulo" novalidate>
+      <label for="nome">Il tuo nome sulla lista</label>
+      <input id="nome" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Come ti chiami?" aria-describedby="err">
+      <p class="err" id="err" role="alert"></p>
+      <fieldset><legend>La tua fiche</legend><div class="fs" id="fiches"></div></fieldset>
+    </form>
+    <div class="fine"><button id="vai" type="submit" form="modulo">Entra in sala</button><p>Niente app e niente account.<br>Si gioca solo a fiches finte.</p></div>
+  </section>
+  <section id="sala" hidden>
+    <div class="arco"><h1 id="s-t">La sala<br>si riempie</h1><p id="s-n" role="status"></p></div>
+    <ul class="posti" id="posti"></ul>
+    <div class="palco"><p>In arrivo sul palco</p><strong>Aspettiamo il primo gioco</strong></div>
+    <div class="fine"><button id="pronto" type="button" aria-pressed="false">Sono pronto</button><button class="due" id="esci" type="button">Esci dalla sala</button></div>
+  </section>
+  <section id="chiusa" hidden><h1 id="c-t">La sala è chiusa</h1><p id="c-p"></p></section>
+</main>
+<script>
+(function(){
+  'use strict';
+  var $=function(i){return document.getElementById(i);},COL=['#b3261e','#1f7a4d','#27509b','#6d3b8c','#a8500f','#1d6b78','#8a2c5b','#3d3a38','#5b6b1e','#4a4fb0','#7a4a2a','#2f5d50'],
+    NC=['rossa','verde','blu','viola','arancio','ottanio','prugna','nera','oliva','indaco','marrone','bosco'],ES=null,ST=null,NT=0,RT=0;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function mem(k,v){try{if(v===undefined)return localStorage.getItem('giochi-'+k)||'';localStorage.setItem('giochi-'+k,v);}catch(e){return '';}}
+  function vedi(k){['entra','sala','chiusa'].forEach(function(x){$(x).hidden=x!==k;});}
+  function api(m,u,b){return fetch('/giochi/api/'+u,{method:m,headers:b?{'Content-Type':'application/json','X-Capri':'1'}:{'X-Capri':'1'},body:b?JSON.stringify(b):undefined,credentials:'same-origin',cache:'no-store'})
+    .then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok){var e=new Error(j.message||'Qualcosa non va, riprova');e.code=r.status;throw e;}return j;});});}
+  var codice=(location.hash.slice(1).match(/^[\w-]{16}$/)||[''])[0];
+  function basta(t,p){if(ES){ES.close();ES=null;}clearTimeout(RT);$('net').hidden=true;$('c-t').textContent=t;$('c-p').textContent=p;vedi('chiusa');}
+  function ingresso(){if(ES){ES.close();ES=null;}if(!codice)return basta('Ti serve l’invito','Inquadra il QR sul telefono di chi ha aperto la sala.');vedi('entra');}
+  $('fiches').innerHTML=COL.map(function(c,i){return '<label><input type="radio" name="col" value="'+i+'" aria-label="Fiche '+NC[i]+'"><i class="f" style="--c:'+c+'"></i></label>';}).join('');
+  (function(){var k=mem('col');if(!/^([0-9]|1[01])$/.test(k))k=String(Math.floor(Math.random()*12));$('fiches').querySelector('input[value="'+k+'"]').checked=true;$('nome').value=mem('nome');})();
+  $('modulo').addEventListener('submit',function(e){e.preventDefault();var n=$('nome').value.trim();$('err').textContent='';
+    if(!n){$('err').textContent='Scrivi il tuo nome';$('nome').focus();return;}
+    var c=$('fiches').querySelector('input:checked');$('vai').disabled=true;
+    api('POST','entra',{codice:codice,nome:n,col:c?+c.value:0}).then(function(){mem('nome',n);if(c)mem('col',c.value);$('nome').blur();scrollTo(0,0);ascolta();})
+      .catch(function(x){if(x.code===410)return basta('La sala è chiusa','Chiedi a chi l’ha aperta un nuovo invito.');$('err').textContent=x.code?x.message:'Non riesco a collegarmi: controlla la rete e riprova';}).then(function(){$('vai').disabled=false;});});
+  function disegna(s){ST=s;if(!s.aperta){return basta(s.perche==='fuori'?'Sei fuori dalla sala':s.perche==='uscito'?'A presto!':'La sala è chiusa',s.perche==='fuori'?'Il tuo posto è stato liberato.':s.perche==='uscito'?'Per rientrare inquadra di nuovo il QR.':'Grazie per aver giocato!');}
+    var io=s.gg.filter(function(g){return g.id===s.io;})[0],n=s.gg.length,P=s.gg.filter(function(g){return g.pronto&&g.on;}).length;
+    $('s-n').textContent=n===1?'Per ora ci sei solo tu':n+' in sala, '+(P===n?'tutti pronti':P+(P===1?' pronto':' pronti'));
+    $('s-t').innerHTML=P===n&&n>2?'Ci siamo<br>tutti':'La sala<br>si riempie';
+    var h=s.gg.map(function(g){return '<li class="'+(g.on?'':'via ')+(g.pronto?'ok':'')+'"><i class="f" style="--c:'+COL[g.col]+'" aria-hidden="true">'+esc(Array.from(g.nome)[0].toUpperCase())+'</i><b>'+esc(g.nome)+'</b><small>'+(!g.on?'Scollegato':g.id===s.io?'Tu':g.host?'Il banco':g.pronto?'Pronto':'')+'</small></li>';});
+    for(var i=n;i<Math.min(s.max,Math.max(8,Math.ceil((n+1)/4)*4));i++)h.push('<li><span class="vuoto"></span><small>Libero</small></li>');
+    $('posti').innerHTML=h.join('');
+    if(io){$('pronto').setAttribute('aria-pressed',io.pronto);$('pronto').textContent=io.pronto?'Sei pronto!':'Sono pronto';}
+    vedi('sala');}
+  function rete(ok){clearTimeout(NT);if(ok)$('net').hidden=true;else NT=setTimeout(function(){if(ST&&ST.aperta)$('net').hidden=false;},2500);}
+  function ascolta(){if(ES)ES.close();clearTimeout(RT);var es=ES=new EventSource('/giochi/api/eventi');
+    es.onmessage=function(e){if(ES!==es)return;rete(true);try{disegna(JSON.parse(e.data));}catch(x){}};
+    es.onerror=function(){if(ES!==es)return;rete(false);if(es.readyState===2)RT=setTimeout(controlla,1500);};}
+  /* il browser ha rinunciato (o il telefono si è risvegliato): chiedo com'è la situazione prima di riprovare */
+  function controlla(){api('GET','stato').then(ascolta).catch(function(e){if(e.code===401)ingresso();else if(e.code===410||e.code===404)basta('La sala è chiusa','Chiedi a chi l’ha aperta un nuovo invito.');else{rete(false);clearTimeout(RT);RT=setTimeout(controlla,3000);}});}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('sala').hidden)controlla();});
+  addEventListener('hashchange',function(){location.reload();});
+  $('pronto').addEventListener('click',function(){var b=$('pronto');api('POST','pronto',{si:b.getAttribute('aria-pressed')!=='true'}).catch(function(e){if(e.code===401||e.code===410)controlla();});});
+  $('esci').addEventListener('click',function(){api('POST','esci',{}).then(function(){basta('A presto!','Per rientrare inquadra di nuovo il QR.');}).catch(controlla);});
+  controlla();
+})();
+</script>
+</body>
+</html>

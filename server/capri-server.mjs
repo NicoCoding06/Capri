@@ -30,6 +30,7 @@ import { ruleClean, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 import { createMcp } from './mcp.mjs';
 import { NT_TIPI, ntRender, ntTplOf } from './notifiche.mjs';
+import { createGiochi } from './giochi.mjs';
 import { azione as tkAzione, dopo as tkDopo } from './ticket.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -399,6 +400,7 @@ function updReadResult() { // esito dell'ultimo aggiornamento (scritto dallo scr
 function updWhyWait() {
   if (now() - UPD.audio < 3 * 60e3) return 'stai ascoltando musica';
   if (YT.jobs.some((j) => !['fatto', 'errore'].includes(j.st))) return 'sta scaricando musica';
+  if (GIOCHI.aperta()) return 'la sala giochi è aperta';
   if (CV.run || GN.run || ID.run || NM.run) return 'sta sistemando la libreria musicale';
   return '';
 }
@@ -1487,6 +1489,33 @@ async function festa(req, res, u) {
 }
 
 
+// ------------------------------------------------------------------ giochi: la sala dove si entra col QR (server/giochi.mjs)
+// «A tutti» = indirizzo pubblico (Funnel) acceso solo finché la sala è aperta; se era già acceso da Nico non lo tocco, né prima né dopo.
+// DB.meta.pubblico.giochi segna che l'ha acceso la sala: se il server si riavvia a metà, all'avvio lo richiudo.
+const GIOCHI = createGiochi({ dir: HERE, sec: SEC, send, fail, cookies, tooMany, log, broadcast, segna: (k) => (tries.get(k) || tries.set(k, []).get(k)).push(now()) });
+const giochiPub = () => !!(DB.meta.pubblico && DB.meta.pubblico.giochi) && !fs.existsSync(pubFile());
+let gxBusy = false;
+function giochiLink() { const base = GIOCHI.stato().fuori ? DB.meta.url : DB.meta.lan; return base && GIOCHI.aperta() ? base.replace(/\/*$/, '/') + 'giochi#' + GIOCHI.codice() : ''; }
+function giochiHost() {
+  const link = giochiLink(), pb = DB.meta.pubblico || {}, sala = GIOCHI.stato();
+  return { sala, link, qr: link ? 'data:image/svg+xml;utf-8,' + encodeURIComponent(qrSvg(link)) : '',
+    fino: sala.fuori && !fs.existsSync(pubFile()) && pb.until > now() ? Math.min(pb.until, sala.fine) : 0 };
+}
+async function giochiChiudi() { GIOCHI.chiudi(); if (giochiPub()) await pubOff(); }
+async function giochiApri(req, b) {
+  if (!b.fuori) { if (!DB.meta.lan) throw Object.assign(new Error('Il tablet non è collegato al Wi-Fi di casa'), { code: 409 }); if (GIOCHI.aperta()) await giochiChiudi(); GIOCHI.apri({ nome: b.nome, fuori: false }); return; }
+  const st = await pubState();
+  if (!st.on) {
+    if (!['lan', 'tailnet', 'locale'].includes(origin(req))) throw Object.assign(new Error('Per aprire a tutti collegati al Wi-Fi di casa o accendi Tailscale su questo dispositivo.'), { code: 403 });
+    if (!tfa().on) throw Object.assign(new Error('Per aprire a tutti attiva prima la verifica in due passaggi (menu ⋯): protegge il resto di Capri mentre l’indirizzo è pubblico.'), { code: 409 });
+    await pubOn(6); DB.meta.pubblico.giochi = true; save();
+  }
+  if (!DB.meta.url) { if (giochiPub()) await pubOff(); throw Object.assign(new Error('Capri non ha ancora un indirizzo Tailscale'), { code: 409 }); }
+  GIOCHI.apri({ nome: b.nome, fuori: true });
+}
+setInterval(() => { if (GIOCHI.scaduta()) giochiChiudi().catch((e) => log('⚠ Giochi:', e.message)); }, 60e3).unref();
+setTimeout(() => { if (!GIOCHI.aperta() && !gxBusy && giochiPub()) pubOff().catch((e) => log('⚠ Giochi:', e.message)); }, 15e3).unref();
+
 // ------------------------------------------------------------------ stato del tablet
 let BAT = { at: 0, v: null };
 function battery() {
@@ -1634,6 +1663,7 @@ const handler = async (req, res) => {
   const ip = (() => { const a = String((!req.lan && fwdIp(req)) || req.socket.remoteAddress || '').replace(/^::ffff:/, ''); return a.includes(':') ? 'v6:' + v6net(a) : a; })(); // IPv6: un attaccante ha un /64 intero, quindi si conta per /64
   try {
     if (p === '/festa' || p.startsWith('/festa/')) { if (!req.lan) return fail(res, 404, 'non trovato'); return await festa(req, res, u); }
+    if (p === '/giochi' || p.startsWith('/giochi/')) return await GIOCHI.ospiti(req, res, u, ip, trusted(req));
     if (p.startsWith('/musica-api/c/')) return await coverThumb(req, res, p.slice('/musica-api/c/'.length), u.searchParams);
     if (p.startsWith('/musica-api/')) return proxyMusic(req, res, p.slice('/musica-api'.length) + u.search);
     if (p.startsWith('/cal/') && /^\/cal\/[\w-]{32,80}\.ics$/.test(p)) {
@@ -1946,6 +1976,16 @@ async function api(req, res, u, ip) {
     return res.end(enc);
   }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
+  if (p === '/api/giochi' && m === 'GET') return send(res, 200, giochiHost());
+  if (p === '/api/giochi' && m === 'POST') {
+    const b = await readJson(req);
+    if (gxBusy) return fail(res, 409, 'Un attimo, sto ancora aprendo o chiudendo la sala');
+    gxBusy = true;
+    try { if (b.via) GIOCHI.manda(String(b.via)); else if (b.chiudi) await giochiChiudi(); else if (b.apri) await giochiApri(req, b); else return fail(res, 400, 'richiesta non valida'); }
+    catch (e) { return fail(res, Number.isInteger(e.code) ? e.code : 500, e.message + (e.link ? ' ' + e.link : '')); }
+    finally { gxBusy = false; }
+    return send(res, 200, giochiHost());
+  }
   if (p === '/api/festa' && m === 'GET') { partyActive(); return send(res, 200, { on: PARTY.on, code: PARTY.code, host: PARTY.host, until: PARTY.until, url: DB.meta.lan ? DB.meta.lan + 'festa' : '', ospiti: PARTY.guests.size, req: PARTY.req.slice(-20) }); }
   if (p === '/api/festa' && m === 'POST') {
     const b = await readJson(req);

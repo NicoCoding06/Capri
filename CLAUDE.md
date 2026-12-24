@@ -36,7 +36,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   `config.js` servito dal tablet = `{local:true}` → in app.js `LOCAL` vale true. Ogni differenza tablet/Pages passa da `LOCAL`.
   Salvataggi falliti per la rete restano in `UNS` e si rimandano da soli (al `RESYNC`, `online`, ogni 20 s): `loadAll` li rimette sopra i dati del server.
   Offline (21 dic): copia di tutte le raccolte e coda `UNS` in IndexedDB, avvio senza rete fino a 7 giorni dall'ultimo collegamento (`OFF_TTL`; col server acceso il login vale 48 ore), conflitti note/Diary → copia «(conflitto)», pannello «in attesa»; sw.js precarica i file statici.
-- `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`).
+- `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`, `giochi.mjs` + `giochi.html`).
 - `musica/capri-musica.py`: programma musica (avviato dal server con `--locale` su 127.0.0.1:47123, URL firmate HMAC).
 - `server/installa-termux.sh` (comando `capri …`), `server/aggiorna-auto.sh`, `server/capri-batteria.sh`.
 - `android/` app per AYN Thor (doppio schermo, solo rete locale), `guardiano/` app Capri Guardiano (riavvia Termux se Capri tace),
@@ -82,6 +82,10 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Lettore grande sempre notte (`#mpf.dk`, `mNight`), occhietto = Wake Lock (`#mpf-eye`, `capri-occhio`), equalizzatore finto solo CSS (niente Web Audio: rompe l'iPhone in sottofondo).
   Scaffali «Fatti per te» (mix giornalieri per genere/artista, Scoperte della settimana: `muForYou`) e filtro «Solo Mi piace».
   Finita la coda continua con brani simili (`mAutoMore`). Radio da artista o genere (`muRadioSeed`); ascolti per mese in `plays.pm`. Scarica in playlist (`dlPlSync`). Elenchi lunghi si allungano scorrendo (`moreRows`).
+- Giochi (24 dic, `#giochi`): tema suo «Gran Casinò» (velluto, oro; Abril Fatface + Barlow Condensed) uguale in tutti gli stili, in `src/giochi/` (`.css/.js` uniti da `build.py`, classi `gx-…`, mai `.btn/.card/.hero`).
+  Nico apre la sala, il QR porta gli ospiti su `/giochi` (`server/giochi.html`, solo dopo il codice dopo il `#`; cookie `capri_gp`). Sala in memoria, max 12, 6 ore, `GIOCHI` in `capri-server.mjs`; eventi `GIOCHI` via SSE.
+  «Apri a tutti» accende il Funnel e lo spegne alla chiusura (`meta.pubblico.giochi`); se era già acceso non lo tocca. Con la sala aperta niente aggiornamento automatico.
+  Giochi da fare UNO ALLA VOLTA, solo quando lo dice Nico: L'impostore, Chi è più probabile che…, Chi l'ha scritto?, Fronte alta, Disegna e indovina, Il disegno a più mani, Borsa impazzita, Astronave nel panico, Lupus. Fiches solo per i punti, mai soldi.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
