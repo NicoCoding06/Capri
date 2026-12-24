@@ -11,14 +11,14 @@
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .pill .um i{background:rgba(0,0,0,.28)!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .pill .um i.on{background:#000!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .chip{background:color-mix(in srgb,var(--c) 26%,#fff)!important;border:1px solid var(--c)!important;color:#1D1A2F!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .st{background:#fff!important;border:1px solid #B9B3CC!important}
-:root[data-sk][data-sk][data-sk][data-sk] body .tk .st.corso{border-color:#965FD4!important;background:#EFE6FA!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .st.corso{border-color:var(--k-viola)!important;background:#EFE6FA!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .cd{background:#fff!important;border:2px solid #B9B3CC!important;color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd :is(b,small){color:#1D1A2F!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.late{background:#FF5A52!important;border-color:#FF5A52!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.late :is(b,small){color:#000!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.soon{background:#FF8A33!important;border-color:#FF8A33!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.soon :is(b,small){color:#000!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk :is(.meta,.lastnote,.file){background:transparent!important;border-color:#D9D6E3!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .btn{background:#fff!important;border:1px solid #1D1A2F!important;color:#1D1A2F!important;box-shadow:none!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn svg{color:inherit!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .tk .btn.ok{background:#1D1A2F!important;color:#fff!important}
-:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn:active{background:#8BD450!important;color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn:active{background:var(--k-lime)!important;color:#000!important}
 /* gruppi per scadenza, conteggi e spunte: stesso codice di colori */
 :root[data-sk][data-sk][data-sk][data-sk] body .tk-gh.g-late{--g:#FF5A52}
 :root[data-sk][data-sk][data-sk][data-sk] .rowi .dot{border-color:var(--c)!important}
@@ -29,8 +29,8 @@
 :root[data-sk][data-sk][data-sk][data-sk] body :is(.nt,.q-item) :is(small,time){color:#55506B!important}
 :root[data-sk][data-sk][data-sk][data-sk] body :is(.nt,.q-item) .pin{color:#C21F1A!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .q-item .q-date,:root[data-sk][data-sk][data-sk][data-sk] body .q-item .q-date *{color:#1D1A2F!important;border-color:var(--c)!important}
-:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item).pane-on{outline:3px solid #8BD450!important;outline-offset:2px}
-:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item) ::selection{background:#8BD450;color:#000}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item).pane-on{outline:3px solid var(--k-lime)!important;outline-offset:2px}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item) ::selection{background:var(--k-lime);color:#000}
 :root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item){color-scheme:light}
 :root[data-sk][data-sk][data-sk][data-sk] body .nt input[type=checkbox]{accent-color:#1D1A2F}
 /* Ufficio: le righe restano da tabella, ma su bianco e con la priorità piena */
@@ -62,3 +62,54 @@
 :root[data-sk] :is(#mp,.mr) :is(.mi,.mp-side .mp-b),:root[data-sk] :is([data-cmd],[data-pop]){min-width:44px;min-height:44px}
 :root[data-sk] :is(#mpf-q .btn.sm,.pm-fo,.mf-c,.card>h2 a,.c-ag .ag-d){min-height:44px}:root[data-sk] .c-ag .ag-d,:root[data-sk] .card>h2 a{align-items:center}
 :root[data-sk] .card .o-fold{width:44px;height:44px}:root[data-sk] #n-filter [data-v]{min-width:44px}
+/* ===== più bianco (24 dic, Nico): fondo nero, fogli bianchi. Riquadri di Oggi e Calendario, Menu iniziale, campi, avvisi. Lime = attivo o da premere, viola = linee e icone ===== */
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.card,.hm-t,.alert,.mu-list,.o-nota,.empty,.mu-empty,.im-c,#mp){--tx:#1D1A2F;--tx2:#55506B;--ink:#1D1A2F;--ink2:#1D1A2F;--mut:#55506B;--dim:#55506B;--p1:#fff;--p2:#fff;--p3:#EFECF5;--line:#D9D6E3;--line2:var(--k-su);--ink-rgb:29,26,47;--u1:#2C7A3B;--u2:#8A6500;--u3:#A8430A;--u4:#C21F1A;--k-notte:#fff;--acc:var(--k-su);color-scheme:light}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.card,.hm-t,.alert,.mu-list,.o-nota,.empty,.mu-empty,#mp){background:#fff!important;color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card :is(h2,h2 *,h3,p,b,small,span,a,label,time,li,dt,dd,button:not(.pri)):not(.sr):not(svg *){color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card :is(small,.mini,.s,.mut,.pm-cfg):not(.late,.soon){color:#55506B!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card :is(.late,.s.late){color:#C21F1A!important;font-weight:600}:root[data-sk][data-sk][data-sk][data-sk] body .card :is(.soon,.s.soon){color:#A8430A!important;font-weight:600}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.card h2 svg,.hm-i,.hm-i svg){color:var(--k-su)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card :is(.rowc,.rowi,.rv,.tb-t,.pl-r,.md,.md *){background-color:transparent!important}:root[data-sk][data-sk][data-sk][data-sk] body .card :is(.rowc,.rows>.rowi,h2){border-color:#D9D6E3!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card .btn:not(.pri),:root[data-sk][data-sk][data-sk][data-sk] body .card .pm-b:not(.pm-go){background:#fff!important;border-color:#1D1A2F!important;color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card :is(.btn.pri,.pm-go),:root[data-sk][data-sk][data-sk][data-sk] body .card :is(.btn.pri,.pm-go) *{background:var(--k-lime)!important;border-color:var(--k-lime)!important;color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card .pm-clock{color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .card .pm-tr{stroke:#E4E0EE!important}:root[data-sk][data-sk][data-sk][data-sk] body .card .pm-rg{stroke:var(--k-su)!important}:root[data-sk][data-sk][data-sk][data-sk] body .card .pm-dial{background:#fff!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card .ckb::before,:root[data-sk][data-sk][data-sk][data-sk] body #o-dash .rowc .ckb::before{background:#fff!important;border-color:var(--c)!important;border-width:2.5px!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .hm-t :is(b,small){color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .hm-t small{color:#55506B!important}:root[data-sk][data-sk][data-sk][data-sk] body .hm-t{border-color:#fff!important}:root[data-sk][data-sk][data-sk][data-sk] body .hm-t:is(:hover,:active){border-color:var(--k-lime)!important;outline:2px solid var(--k-lime)}
+:root[data-sk][data-sk][data-sk][data-sk] body .hm-nw{background:#1D1A2F!important;color:#fff!important;border-color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .hm-t em{background:#FF5A52!important;color:#000!important;border:0!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .alert :is(b,.t,.s,small){color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .o-nota :is(span,.x){color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .o-nota :is(.btn,.x){background:#fff!important;border-color:#1D1A2F!important;color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.empty,.mu-empty) :is(b,h3,p,span,code){color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body :is(.empty,.mu-empty) .btn:not(.pri){background:#fff!important;color:#1D1A2F!important;border-color:#1D1A2F!important}
+/* campi: bianchi con testo scuro */
+:root[data-sk][data-sk][data-sk][data-sk] body :is(input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file]),select,textarea),:root[data-sk][data-sk][data-sk][data-sk] body .hm-find{background-color:#fff!important;color:#1D1A2F!important;border-color:#fff!important;color-scheme:light;-webkit-text-fill-color:currentColor}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(input,textarea)::placeholder{color:#6B6584!important;opacity:1}:root[data-sk][data-sk][data-sk][data-sk] body .srch svg,:root[data-sk][data-sk][data-sk][data-sk] body .hm-find svg{color:var(--k-su)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea):focus{border-color:var(--k-lime)!important;outline:2px solid var(--k-lime)!important;outline-offset:0}
+/* musica: elenco e lettore piccolo su bianco */
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.mu-list,#mp) :is(b,span,.mn,.mi,.mp-b:not(.mp-play)):not(.liked){color:#1D1A2F!important;background-color:transparent}:root[data-sk][data-sk][data-sk][data-sk] body :is(.mu-list .mr,#mp){border-color:#D9D6E3!important;background-color:#fff!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .mu-list .mt span,:root[data-sk][data-sk][data-sk][data-sk] body #mp .mp-tx span{color:#55506B!important}:root[data-sk][data-sk][data-sk][data-sk] body .mu-list .mr.cur{background-color:#E9F7DD!important}:root[data-sk][data-sk][data-sk][data-sk] body #mp .mp-play{background:var(--k-lime)!important;color:#000!important;border-color:var(--k-lime)!important}
+/* Impostazioni */
+:root[data-sk][data-sk][data-sk][data-sk] body .im-c{background:#fff!important;border-color:#fff!important}:root[data-sk][data-sk][data-sk][data-sk] body .im-c :is(b,small,em){color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .im-c[aria-pressed=true]{border-color:var(--k-lime)!important;outline:2px solid var(--k-lime)}:root[data-sk][data-sk][data-sk][data-sk] body .im-c em{background:var(--k-lime);padding:2px 8px}
+/* giorni col bianco: oggi e giorno scelto */
+:root[data-sk][data-sk][data-sk][data-sk] body .cday.today,:root[data-sk][data-sk][data-sk][data-sk] body .c-week .today{background:#fff!important;border-color:#fff!important}:root[data-sk][data-sk][data-sk][data-sk] body .cday.today :is(b,span,i,small),:root[data-sk][data-sk][data-sk][data-sk] body .c-week .today :is(b,i){color:#1D1A2F!important}
+/* ===== ogni sezione ha i suoi colori (24 dic, Nico): le livree delle diverse unità. Menu, Oggi e Impostazioni restano viola e lime (Unità 01).
+   --k-lime = attivo e pulsante principale, --k-viola = secondo colore e icone, --k-spento/--k-bosco = linee, --k-notte = fondo scuro, --k-su = tono leggibile sul bianco. Nei testi del sito nessun nome della serie. ===== */
+:root{--k-su:#734F9A}
+/* Unità 02: rosso e arancio */
+:root[data-sk] body[data-v=ticket],:root[data-sk] body .hm-t[data-s=ticket]{--k-lime:#FF4B3E;--k-viola:#FF9A2E;--k-spento:#B5301F;--k-bosco:#7A3216;--k-notte:#2A100D;--k-su:#B3241A}
+/* Unità 00 prototipo: arancio e bianco */
+:root[data-sk] body[data-v=quaderni],:root[data-sk] body .hm-t[data-s=quaderni]{--k-lime:#FFB01F;--k-viola:#FFE2AE;--k-spento:#B8740F;--k-bosco:#7A4D0C;--k-notte:#2A1C08;--k-su:#8F5600}
+/* Unità 00: blu e bianco */
+:root[data-sk] body[data-v=calendario],:root[data-sk] body .hm-t[data-s=calendario]{--k-lime:#4FA8FF;--k-viola:#BFDDFF;--k-spento:#2F63C0;--k-bosco:#234A80;--k-notte:#0E1A33;--k-su:#1F56B5}
+/* Unità 08: rosa e verde acqua */
+:root[data-sk] body[data-v=musica],:root[data-sk] body .hm-t[data-s=musica],:root[data-sk] body #mpf,:root[data-sk] body[data-v] #mp{--k-lime:#FF6FA8;--k-viola:#5FE0B5;--k-spento:#B8447A;--k-bosco:#2F7F68;--k-notte:#2C1020;--k-su:#B02C68}
+/* Unità 04: argento e rosso */
+:root[data-sk] body[data-v=libri],:root[data-sk] body .hm-t[data-s=libri]{--k-lime:#D5DCE4;--k-viola:#FF5348;--k-spento:#7F8A97;--k-bosco:#4A535E;--k-notte:#171B21;--k-su:#B3261E}
+/* Unità 05: verde e arancio */
+:root[data-sk] body[data-v=fitness],:root[data-sk] body .hm-t[data-s=fitness]{--k-lime:#35C27A;--k-viola:#FF9440;--k-spento:#2C7A50;--k-bosco:#7A4A1A;--k-notte:#0C2418;--k-su:#1D6B43}
+:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=ticket]:not(.on) svg{color:#FF4B3E!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=quaderni]:not(.on) svg{color:#FFB01F!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=calendario]:not(.on) svg{color:#4FA8FF!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=musica]:not(.on) svg{color:#FF6FA8!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=libri]:not(.on) svg{color:#D5DCE4!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=fitness]:not(.on) svg{color:#35C27A!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=home]:not(.on) svg{color:#8BD450!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=oggi]:not(.on) svg{color:#965FD4!important}:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=impostazioni]:not(.on) svg{color:#965FD4!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .hm-t{border-color:#fff!important;border-top:8px solid var(--k-lime)!important}:root[data-sk][data-sk][data-sk][data-sk] body .hm-t[data-s=libri]{border-top-color:#9AA6B3!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .hero h1,:root[data-sk][data-sk][data-sk][data-sk] body .hm-top h1{color:#fff!important}:root[data-sk][data-sk][data-sk][data-sk] body .hero .kicker{color:var(--k-lime)!important}
+/* aggiustamenti del bianco */
+:root[data-sk][data-sk][data-sk][data-sk] body .card:not(.pm-card,.shut){padding:14px 16px 16px!important}:root[data-sk][data-sk][data-sk][data-sk] body .card.pm-card,:root[data-sk][data-sk][data-sk][data-sk] body .card.shut{padding:12px 16px!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .im-c,:root[data-sk][data-sk][data-sk][data-sk] body .im-c:is(:hover,[aria-pressed=true]){background-color:#fff!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .cday.today .cev{background:#fff!important;color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .card .btn.pri svg{background:none!important}:root[data-sk][data-sk][data-sk][data-sk] body .card .btn.pri,:root[data-sk][data-sk][data-sk][data-sk] body .card .btn.pri *{background-color:var(--k-lime)!important;color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.mu-list,#mp) :is(.mc,.mp-cv):not([style*=url]){background:var(--k-notte)!important;color:#fff!important}:root[data-sk][data-sk][data-sk][data-sk] body :is(.mu-list .mc,#mp .mp-cv) svg{color:#fff!important}

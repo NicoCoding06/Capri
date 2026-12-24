@@ -217,7 +217,7 @@ function perfRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'f
 async function readJson(req) { const b = await readBody(req); try { return b.length ? JSON.parse(b) : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
-const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|mascotte\/[a-z0-9]+\.webp|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
+const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
 // compressione: le pagine e i dati viaggiano compressi (brotli/gzip) e le pagine già scaricate non si riscaricano (ETag → 304)
 const ZC = new Map();
 function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }
@@ -377,7 +377,7 @@ if (DB.docs && DB.docs.manga) { delete DB.docs.manga; save(); } // e la cronolog
 // ------------------------------------------------------------------ Capri come connettore per Claude (MCP)
 const MCP = createMcp({ docs: () => DB.docs, meta: () => DB.meta, add: capriAdd, today: romeToday, log, save });
 
-// ------------------------------------------------------------------ mascotte con Claude (solo se Nico la accende)
+// ------------------------------------------------------------------ frase con Claude (solo se Nico la accende)
 
 // ------------------------------------------------------------------ aggiornamento automatico (al posto di «capri aggiorna»)
 // Ogni ora (dalle 8 alle 23) il tablet chiede a GitHub qual è l'ultima versione di Capri. Se è nuova e nessuno sta ascoltando musica

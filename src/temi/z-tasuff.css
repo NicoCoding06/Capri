@@ -1,0 +1,59 @@
+/* ===== Tastierina e Ufficio: rifiniture (24 dic). I codici di sezione si ricalcolano su body: su :root resterebbero viola =====  */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y),:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf{--kc:var(--k-spento)}
+/* Tastierina: titoli bianchi sul nero, scuri sulle caselle bianche */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .q-head :is(h2,b),:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .dy-m,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .tk-gh b,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf-t,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mpf-info b,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .im-h,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .dlg h3,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .spl-e :is(p,b){color:#fff!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card>h2,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #o-dash .card>h2,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card>h2 *,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(.card,.empty) h3{color:#1D1A2F!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card>h2>svg{color:var(--k-su)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .cday.out .n{color:#CFC7E0!important}
+/* schede dei temi e campi */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .im-c,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .im-c .im-l{background:#fff!important;color:#1D1A2F!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .im-c .im-l b{color:#1D1A2F!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .im-c .im-l small{color:#55506B!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .im-c em{color:#000!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(.srch,.hm-find,.fbar) :is(input,select),:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-find{background-color:#fff!important;color:#1D1A2F!important;border-color:var(--k-spento)!important}
+/* bordi e spessori del colore della sezione */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(.stat,.ibtn,.btn,.seg>button,.c-week button,.mf-c):not(:hover,.on,.sel,.pri,.danger,#add-btn,.tk *,.card *,.empty *,.o-nota *,.alert *){border-color:var(--k-spento)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .top .brand::before{background:radial-gradient(circle,var(--k-spento) 2.6px,transparent 3.1px) 0 0/10px 10px!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .mu-list,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .empty,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .o-nota,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .alert{--kc:var(--k-spento)}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card :is(.pm-go,.btn.pri){background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime) 60%,#fff),var(--k-lime) 60%)!important;border-color:var(--k-lime)!important;color:#000!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card :is(.pm-go,.btn.pri) *{background:none!important;color:#000!important}
+/* tasti pieni: leggera sfumatura */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(.btn.pri,#add-btn):not(.card *){background:linear-gradient(180deg,color-mix(in srgb,var(--k-viola) 55%,#fff),var(--k-viola) 62%)!important;color:#000!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .nav a.on,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .seg>button.on,:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .stat.on{background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime) 80%,#000),var(--k-lime) 40%)!important}
+/* Menu: dal colore della sezione al bianco */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t{--h:var(--k-lime);background:linear-gradient(180deg,color-mix(in srgb,var(--h) 48%,#fff),#fff 68%)!important;border:2px solid var(--h)!important;border-top-width:7px!important;box-shadow:0 4px 0 var(--k-spento)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t[data-s=libri]{--h:#9AA6B3}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t[data-s=oggi]{--h:#965FD4}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t:is(:hover,:active){background:linear-gradient(180deg,color-mix(in srgb,var(--h) 70%,#fff),#fff 80%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-t .hm-i svg{color:#1D1A2F!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c .hm-nw{--h:#8BD450;background:#1D1A2F!important;color:#fff!important;border:2px solid var(--h)!important;box-shadow:0 3px 0 var(--h)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c .hm-nw svg{color:#fff!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c:has([data-s=ticket]) .hm-nw{--h:#FF4B3E}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c:has([data-s=calendario]) .hm-nw{--h:#4FA8FF}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c:has([data-s=quaderni]) .hm-nw{--h:#FFB01F}
+/* lettore: pomello e guida del colore della sezione */
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(#mp,#mpf) input[type=range]::-webkit-slider-thumb{border:0!important;border-radius:6px!important;background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4.5px) 50% 42%/11px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf input[type=range]::-webkit-slider-thumb{border-radius:9px!important;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px) 50% 42%/21px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(#mp,#mpf) input[type=range]::-moz-range-thumb{border:0!important;border-radius:6px!important;background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4.5px) 50% 42%/11px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf input[type=range]::-moz-range-thumb{border-radius:9px!important;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px) 50% 42%/21px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp input[type=range]{border-color:#B8447A!important;background:linear-gradient(90deg,#FF6FA8 var(--p,0%),#F3E3EB var(--p,0%))!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)){background:linear-gradient(200deg,#B8447A,#2C1020)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)) svg{color:#fff!important;opacity:1}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)){background:linear-gradient(200deg,#B8447A,#2C1020)!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)) svg{color:#fff!important;opacity:1}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card .dg-a i{color:var(--k-su)!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card .dg-a i{color:var(--k-su)!important}
+/* Ufficio: Menu con la banda a sinistra */
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t{border:0!important;border-left:6px solid var(--k-lime)!important;background:#fff!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t[data-s=libri]{border-left-color:#9AA6B3!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t[data-s=oggi]{border-left-color:#965FD4!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid .hm-c .hm-t:is(:hover,:active){background:#EFECF5!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-grid>.hm-c{border-bottom:1px solid #C9C5D6!important}
+/* Ufficio: copertina senza immagine = foglio bianco, luna in alto e titolo in basso */
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-nu .mpf-cv.mk-ci{outline:0!important;border:1px solid #fff!important;background:#fff!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-pan{background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime) 22%,#fff),#fff 64%)!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci svg.cv-moon{left:50%;right:auto;top:13%;width:44%;height:44%;margin-left:-22%;color:#1D1A2F!important;transform:rotate(-14deg)}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-cap{left:8%;right:8%;top:auto;bottom:7%;max-width:none;padding:14px 0 0!important;border:0!important;border-top:2px solid #1D1A2F!important;border-radius:0;background:none!important;transform:none!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-cap b{color:#1D1A2F!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf .mk-ci .cv-cap i{color:#55506B!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #c-day .rowi{align-items:center}

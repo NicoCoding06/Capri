@@ -32,16 +32,16 @@ const TEMA_L={auto:'automatico',l:'chiaro (carta)',d:'scuro (notte)'};
 function temaGet(){try{const t=localStorage.getItem('capri-tema');return t==='l'||t==='d'?t:'auto';}catch(e){return 'auto';}}
 /* 24 dic, stile: Evangelion (eva), Tastierina (tas), Ufficio (uff) o Quaderno (qua, quello di prima). Scelto in Impostazioni, vale per dispositivo.
    html[data-sk] accende src/temi/<stile>.css; i tre nuovi sono sempre scuri (nero puro) e stanno sopra le regole di data-th=d.
-   «Al lavoro» = html.lav (in Oggi solo i ticket di categoria Lavoro, niente decorazioni); personaggio nascosto = html.nop */
+   «Al lavoro» = html.lav (in Oggi solo i ticket di categoria Lavoro, niente decorazioni); */
 const SK_ALL=['eva','tas','uff','qua'];
 function skGet(){try{const s=localStorage.getItem('capri-stile');return SK_ALL.includes(s)?s:'eva';}catch(e){return 'eva';}}
-const skNew=()=>skGet()!=='qua',lavOn=()=>document.documentElement.classList.contains('lav'),nopOn=()=>document.documentElement.classList.contains('nop');
+const skNew=()=>skGet()!=='qua',lavOn=()=>document.documentElement.classList.contains('lav');
 function temaApply(){const sk=skGet(),t=sk==='qua'?temaGet():'d',h=document.documentElement;if(sk==='qua')delete h.dataset.sk;else h.dataset.sk=sk;if(t==='auto')delete h.dataset.th;else h.dataset.th=t;
   const dark=t==='d'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
   if(h.classList.contains('mpf-on'))return; /* lettore grande aperto: comanda lui (mNight) */
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=sk!=='qua'?'#000000':dark?'#151514':'#ebe7de';});}
 function temaSet(t){try{if(t==='auto')localStorage.removeItem('capri-tema');else localStorage.setItem('capri-tema',t);}catch(e){}temaApply();}
-/* cambia stile, «Al lavoro» o personaggio: si ridisegna tutto, senza ricaricare (la musica continua) */
+/* cambia stile, «Al lavoro»: si ridisegna tutto, senza ricaricare (la musica continua) */
 function aspettoSet(k,v){const h=document.documentElement;try{if(k==='stile')localStorage.setItem('capri-stile',v);else if(v)localStorage.setItem(k==='lav'?'capri-lavoro':'capri-nop','1');else localStorage.removeItem(k==='lav'?'capri-lavoro':'capri-nop');}catch(e){}
   if(k!=='stile')h.classList.toggle(k,!!v);temaApply();for(const x in LAZY)if(LAZY[x]&&LAZY[x].f)LAZY[x].dirty=true;OS.k='';skySet(true);S.qDirty=true;route();}
 temaApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaApply);}catch(e){}
@@ -1413,7 +1413,7 @@ function speakMorning(){if(!('speechSynthesis' in window)){toast('Questo browser
   const u=new SpeechSynthesisUtterance(morningText());u.lang='it-IT';u.rate=1.02;const v=ss.getVoices().find(x=>/^it/i.test(x.lang));if(v)u.voice=v;ss.speak(u);}
 /* ---------- un anno fa oggi ---------- */
 function yearAgo(){const t=isoDay(),md=t.slice(5);return S.diary.filter(x=>{if(dAuto(x))return false;const d=String(x.date||'').slice(0,10);return d.slice(5)===md&&d<t;}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
-/* ---------- Claude: connettore (Capri dentro l'app Claude) e mascotte con Claude ---------- */
+/* ---------- Claude: connettore (Capri dentro l'app Claude) ---------- */
 /* Indirizzo pubblico (menu ⋯): Capri raggiungibile da tutto internet per un tempo scelto, con password + codice a 6 cifre */
 async function pubModal(){
   const call=async(b)=>{const r=await fetch('api/pubblico',{method:b?'POST':'GET',headers:{'X-Capri':'1',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined,cache:'no-store'});
@@ -2014,14 +2014,13 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   const cur=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],play=cur&&AU.src&&!AU.paused;
   add('#musica','music','Musica',cur?`${play?'▶ ':'⏸ '}${cur.t}${cur.a?' · '+cur.a:''}`:'Metti su qualcosa');
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
-  add('#impostazioni','gear','Impostazioni','Tema, Al lavoro, personaggio');
+  add('#impostazioni','gear','Impostazioni','Tema e modalità Al lavoro');
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
     <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}" data-s="${t.href.slice(1)}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>
-    <button class="hm-nk" id="hm-nk" type="button" aria-label="Cambia posa alla mascotte">${nk(nkMenu())}</button>
     <p class="hm-foot">Tocca la luna in alto per tornare qui da ogni sezione.</p>`;
   const f=$('#hm-find');if(f)f.onclick=()=>{const b=$('#find-btn');if(b)b.click();};
-  const mk=$('#hm-nk');if(mk)mk.onclick=()=>{NKH=NKL[(NKL.indexOf(NKH)+1)%NKL.length];mk.innerHTML=nk(NKH,'pop');};}
+}
 /* 16 dic: «+» nei riquadri del Menu iniziale: apre subito il modulo, senza passare dalla sezione (un tocco invece di due o tre).
    Il «+» è fratello del collegamento, non dentro: il tocco non attiva anche il riquadro. NEWK = nome e tasto (computer). */
 const NEWK={quaderni:['Nuova nota, lista o pagina','Shift N / D'],ticket:['Nuovo ticket','N'],nota:['Nuova nota','Shift N'],evento:['Nuovo appuntamento','E'],diary:['Nuovo appunto nel Diary','D']};
@@ -2034,12 +2033,12 @@ function temaOggi(d){const el=$('#o-tema'),T=TEMI[skGet()];if(!el)return;const h
 function renderImpostazioni(){const el=$('#im-main');if(!el)return;const k=skGet();
   const sw=(id,n,d,on)=>`<button class="im-sw" type="button" role="switch" aria-checked="${on}" data-im="${id}"><span><b>${n}</b><small>${d}</small></span><i class="im-lv" aria-hidden="true"></i></button>`;
   el.innerHTML=`<h2 class="im-h">Tema</h2><div class="im-t">${SK_ALL.map(x=>{const T=TEMI[x];return T?`<button class="im-c" type="button" data-sk="${x}" aria-pressed="${x===k}"><span class="im-a">${T.svg}</span><span class="im-l"><b>${T.n}</b><small>${T.d}</small></span>${x===k?'<em>In uso</em>':''}</button>`:'';}).join('')}</div>
-    <h2 class="im-h">Uso</h2><div class="im-u">${sw('lav','Al lavoro','In Oggi solo i ticket di categoria Lavoro, senza decorazioni',lavOn())}${sw('nop','Personaggio visibile','Se lo nascondi sparisce da tutte le sezioni',!nopOn())}${skNew()?'':`<button class="btn" type="button" id="im-cs">${ico('moon')}<span>Chiaro o scuro: ${TEMA_L[temaGet()]}</span></button>`}</div>
-    <h2 class="im-h">Altro</h2><div class="im-u"><button class="btn" type="button" id="im-menu">${ico('menu')}Notifiche, copie, sicurezza e account</button></div><div class="im-nk" aria-hidden="true">${nk('fermo')}</div>`;
+    <h2 class="im-h">Uso</h2><div class="im-u">${sw('lav','Al lavoro','In Oggi solo i ticket di categoria Lavoro, senza decorazioni',lavOn())}${skNew()?'':`<button class="btn" type="button" id="im-cs">${ico('moon')}<span>Chiaro o scuro: ${TEMA_L[temaGet()]}</span></button>`}</div>
+    <h2 class="im-h">Altro</h2><div class="im-u"><button class="btn" type="button" id="im-menu">${ico('menu')}Notifiche, copie, sicurezza e account</button></div>`;
   const cs=$('#im-cs');if(cs)cs.onclick=()=>{const o=['auto','l','d'];temaSet(o[(o.indexOf(temaGet())+1)%3]);renderImpostazioni();};
   $('#im-menu').onclick=()=>$('#menu-btn').click();}
 $('#im-main').addEventListener('click',e=>{const c=e.target.closest('.im-c[data-sk]');if(c){if(c.dataset.sk!==skGet())aspettoSet('stile',c.dataset.sk);const n=$(`#im-main [data-sk="${c.dataset.sk}"]`);if(n)n.focus({preventScroll:true});return;}
-  const s=e.target.closest('[data-im]');if(s){const k=s.dataset.im;aspettoSet(k,k==='lav'?!lavOn():!nopOn());const n=$(`#im-main [data-im="${k}"]`);if(n)n.focus({preventScroll:true});}});
+  const s=e.target.closest('[data-im]');if(s){const k=s.dataset.im;aspettoSet(k,!lavOn());const n=$(`#im-main [data-im="${k}"]`);if(n)n.focus({preventScroll:true});}});
 function renderOggi(){
   osDraw();if(!S.ready)return;
   OACT=[];const A=fn=>{OACT.push(fn);return OACT.length-1;};
@@ -3168,14 +3167,9 @@ const CPL={
   note:['Pensieri sparsi, appoggiati qui.','Scarabocchi che un giorno serviranno.','Meglio scriverlo che dimenticarlo.'],
   libri:['Un capitolo e poi a dormire. Forse.','Le pagine aspettano, pazienti.','Leggere è stare altrove per un po\'.'],
 };
-const CPBIT=['…ciao.','Piove piano. Passerà.','Tutto salvato. Anche i pensieri storti.','Hai bevuto un po\' d\'acqua?','Una goccia alla volta, come te.','È già sera? Ah, no.','Va tutto bene. Più o meno.','Se ti serve, sono qui nell\'angolo.'];
 function cpLines(){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate();
   Object.entries(CPL).forEach(([v,L],i)=>{const h=document.querySelector(`#v-${v} .hero-top>div:first-child h1`);if(!h)return;let p=h.parentNode.querySelector('.cp-line');
     if(!p){p=document.createElement('p');p.className='cp-line';h.after(p);}p.textContent=L[(k+i)%L.length];});}
-let cpT=0,cpN=0;
-function cpSay(t){const b=$('#cp-say');if(!b)return;b.textContent=t;b.classList.add('on');clearTimeout(cpT);cpT=setTimeout(()=>b.classList.remove('on'),3800);}
-document.querySelectorAll('.cp-bot').forEach(bot=>bot.addEventListener('click',()=>{bot.classList.add('zap');setTimeout(()=>bot.classList.remove('zap'),700);nkParla(bot,2600);
-  if(bot.closest('#gate'))return;cpSay(CPBIT[(cpN++ + new Date().getMinutes())%CPBIT.length]);}));
 cpLines();
 /* ---------- Vignette dei momenti importanti (scene originali a matita: periferia, cielo, luna, la nuvoletta senza nome) ---------- */
 const VGL={
@@ -3183,49 +3177,15 @@ const VGL={
   fitness:['Il fiato torna piano, come la sera sulle case.','Fatto. Le gambe stanche dicono che c\'eri.','Un altro giorno in cui non ti sei arreso.','Sudato e un po\' più leggero. Basta così.'],
   libro:['L\'ultima pagina lascia sempre un po\' di silenzio.','Finito. Le persone del libro restano lì, ad aspettare qualcuno.','Chiudi il libro. Il mondo è un po\' diverso, o forse no.','Un\'altra storia è passata di qui. Grazie di averla accompagnata.'],
 };
-/* ---------- La mascotte (24 dic): gli sprite disegnati da Nico, separati in strati animabili ----------
-   Un file per posa in mascotte/<posa>.webp (tutti i pezzi vicini), con le misure qui in NKF: w,h = posa; W,H = file; t = riquadro della testa;
-   l = strati [tipo,x,y,largo,alto,xFile,yFile(,pernoX,pernoY)]. Tipi: z sfondo · c corpo · m mano · g gambe · w bianco degli occhi · p pupille · q pupille ruotate
-   (lo scarabocchio «vive») · t testa · l palpebre · f effetti (cuori, stelle, lineette). Si muovono solo gli strati, con transform/opacity. Non ridisegnare: sono i suoi. */
-const NKF={fermo:{w:376,h:463,W:376,H:463,t:[28,28,333,259],l:[['b',0,0,376,463,0,0]]},ehi:{w:479,h:454,W:460,H:454,t:[31,29,379,277],l:[['b',0,0,393,454,0,0],['f',416,51,63,185,397,0]]},attesa:{w:460,h:465,W:420,H:449,t:[29,40,359,263],l:[['b',0,16,378,449,0,0],['f',422,0,38,125,382,0]]},soffia2:{w:393,h:481,W:393,H:481,t:[26,28,365,253],l:[['b',0,0,393,481,0,0]]},cotto:{w:456,h:487,W:459,H:487,t:[31,30,370,336],l:[['b',0,0,391,487,0,0],['f',392,15,64,129,395,0]]},irritato:{w:399,h:468,W:431,H:468,t:[28,29,327,270],l:[['b',0,0,349,468,0,0],['f',321,4,78,88,353,0]]},evviva:{w:452,h:462,W:452,H:462,t:[29,30,356,291],l:[['b',0,0,452,462,0,0]]},evviva2:{w:462,h:461,W:521,H:449,t:[30,38,359,261],l:[['b',0,12,442,449,0,0],['f',387,0,75,90,446,0]]},annoiato:{w:498,h:426,W:574,H:318,t:[142,122,470,319],l:[['b',114,108,384,318,0,0],['f',0,0,186,206,388,0]]},dorme:{w:932,h:372,W:1178,H:269,t:[81,114,394,268],l:[['b',0,103,932,269,0,0],['f',647,0,242,128,936,0]]},vinco:{w:960,h:543,W:960,H:543,t:[316,59,918,465],l:[['b',0,0,960,543,0,0]]},clip:{w:879,h:552,W:879,H:552,t:[461,67,850,348],l:[['b',0,0,879,552,0,0]]},cosa:{w:404,h:547,W:537,H:470,t:[26,98,314,358],l:[['b',0,77,404,470,0,0],['f',244,0,129,117,408,0]]},canta:{w:623,h:459,W:733,H:459,t:[29,29,327,258],l:[['b',0,0,472,459,0,0],['f',366,8,257,344,476,0]]},legge:{w:421,h:438,W:421,H:438,t:[46,30,385,259],l:[['b',0,0,421,438,0,0]]},tablet:{w:400,h:446,W:400,H:446,t:[30,28,348,259],l:[['b',0,0,400,446,0,0]]},scatto:{w:574,h:487,W:815,H:448,t:[199,57,537,280],l:[['b',0,39,574,448,0,0],['f',28,0,237,260,578,0]]},indica:{w:521,h:439,W:506,H:439,t:[117,29,372,231],l:[['b',92,0,429,439,0,0],['f',0,89,73,99,433,0]]},la:{w:537,h:407,W:537,H:407,t:[80,30,392,238],l:[['b',0,0,537,407,0,0]]},panico:{w:625,h:412,W:1119,H:379,t:[154,55,469,316],l:[['b',72,33,490,379,0,0],['f',0,0,625,324,494,0]]}};
-/* movimento di tutto il corpo (an), degli effetti (fx), fotogrammi alternati (seq, ms) */
-/* movimento della figura (an) e degli effetti staccati (fx). 24 dic sera: la figura si muove tutta insieme, mai a pezzi; di norma respira appena */
-const NKA={evviva:{an:'salta'},evviva2:{an:'salta',fx:'stella'},canta:{an:'dondola',fx:'raggi'},scatto:{an:'corre',fx:'vento'},dorme:{an:'dorme',fx:'zeta'},panico:{an:'trema',fx:'raggi'},irritato:{fx:'scatto'},cosa:{an:'balzo',fx:'scatto'},ehi:{an:'balzo',fx:'scatto'},
-  attesa:{fx:'scatto'},indica:{an:'balzo',fx:'stella'},cotto:{an:'dondola',fx:'cuore'},annoiato:{fx:'nuvolo'}};
-const nkP=v=>+v.toFixed(3)+'%';
-/* un fotogramma: strati con posizioni in % di un riquadro B×A (così pose diverse stanno nella stessa scala, coi piedi alla stessa altezza) */
-function nk(p,cl){if(!NKF[p])p='fermo';const f=NKF[p],o=NKA[p]||{},u=`url(mascotte/${p}.webp?n6)`,
-    box=f.w>=f.h?`width:100%;height:${nkP(f.h/f.w*100)}`:`height:100%;width:${nkP(f.w/f.h*100)}`,
-    pz=([k,x,y,w,h,ax,ay])=>`<i class="nk-${k}${k==='f'&&o.fx?' fx-'+o.fx:''}" style="left:${nkP(x/f.w*100)};top:${nkP(y/f.h*100)};width:${nkP(w/f.w*100)};height:${nkP(h/f.h*100)};background:${u} ${nkP(f.W>w?ax/(f.W-w)*100:0)} ${nkP(f.H>h?ay/(f.H-h)*100:0)}/${nkP(f.W/w*100)} ${nkP(f.H/h*100)} no-repeat"></i>`;
-  return `<span class="nk ${cl||''}" data-p="${p}" aria-hidden="true"><span class="nk-bx" style="${box}"><span class="nk-w nk-an-${o.an||'respira'}">${pz(f.l[0])}</span>${f.l[1]?pz(f.l[1]):''}</span></span>`;}
-/* reagisce: per un attimo cambia posa (di solito «ehi!») e poi torna com'era */
-function nkParla(el,ms=1500,p='ehi'){const n=el&&el.querySelector('.nk');if(!n)return;const was=el.dataset.nk||n.dataset.p;el.dataset.nk=was;el.innerHTML=nk(p,'pop');clearTimeout(el._nk);el._nk=setTimeout(()=>{delete el.dataset.nk;if(el.isConnected)el.innerHTML=nk(was,'pop');},ms);}
-const NKM={search:'cosa',ticket:'evviva',note:'tablet',libri:'legge',fit:'scatto',mus:'canta',ok:'evviva',err:'panico'};
-/* Menu: posa del giorno, ogni tocco mostra la successiva (di notte dorme) */
-const NKL=['evviva','legge','indica','cosa','canta','dorme','cotto','annoiato','clip','panico','vinco','tablet','fermo','irritato','ehi','scatto','la','soffia2','attesa','evviva2'];let NKH='';
-const nkMenu=()=>{const h=new Date().getHours();return NKH||(NKH=h>=23||h<7?'dorme':NKL[Math.floor(Date.now()/864e5)%NKL.length]);};
-/* Oggi: chi c'è in piedi nella periferia, secondo l'ora */
-const nkOggi=()=>{const h=new Date().getHours();return h<7||h>=23?'dorme':h<10?'soffia2':h<13?'attesa':h<15?'tablet':h<19?'la':'fermo';};
-/* Lettore: posa scelta dal brano */
-const NKS={calmo:['legge','fermo','tablet','annoiato','dorme','soffia2'],mosso:['canta','evviva','indica','evviva2','scatto','la']};
-function nkBrano(id,mosso){let h=5;for(const c of String(id))h=(h*31+c.charCodeAt(0))%9973;const L=NKS[mosso?'mosso':'calmo'];return L[h%L.length];}
-/* La scia di nuvolette parte sempre dalla testa: il punto si calcola dal riquadro della testa (NKF.t) di ogni posa. Se la testa è a sinistra la posa si specchia,
-   così sta dalla parte della scia. La nuvoletta piccola sta in un riquadro che si muove come il corpo. */
-function nkScena(p){const o=NKA[p]||{},f=NKF[p],B=f.w,A=f.h,M=Math.max(A,B),el=$('#mpf-cv'),[x0,y0,x1,y1]=f.t;
-  const ox=(M-B)/2+(B-f.w)/2,oy=M-f.h,mid=(x0+x1)/2/f.w,sp=mid<.42&&f.w>f.h*1.05;$('#mpf-nk').innerHTML=nk(p,sp?'spec':'');
-  const hx=(sp?M-(ox+x0):ox+x1)/M*100,hy=100-(oy+y0+(y1-y0)*.2)/M*100,cx=Math.min(hx+3,103),cy=hy+3,L=5,k=.475,X=L+cx*k,Y=cy*k,ax=Math.max(X+17,60),ay=Math.min(35,Math.max(30,Y+3)),V={cx,cy,ax,ay,bx:X+(ax-X)*.42,by:Y+(ay-Y)*.42-.6};
-  for(const i in V)el.style.setProperty('--'+i,V[i].toFixed(2));$('#mpf-tr .nk-w').className='nk-w nk-an-'+(o.an==='capriola'?'fermo':o.an||'respira');}
-document.querySelectorAll('.cp-bot').forEach(b=>{b.innerHTML=nk(b.closest('#gate')?'ehi':nkOggi());});
 const vgS=(id,st)=>`<svg style="${st}"><use href="#${id}"/></svg>`;
-const vgCl=(st,p)=>`<span class="vg-cl" style="${st}">${nk(p)}</span>`;
 const VGK={ticket:'Per oggi è tutto',fitness:'Allenamento fatto',libro:'Libro finito'};
 const VGSC={
   ticket:()=>vgS('i-logo','right:8%;top:8px;width:30px;height:30px')+vgS('vg-stella','left:22%;top:14px;width:9px;height:9px')+vgS('vg-stella','right:30%;top:30px;width:7px;height:7px')
-    +vgS('vg-palazzo','left:4%;bottom:9px;width:66px;height:66px')+vgS('vg-casa','left:27%;bottom:9px;width:44px;height:44px')+vgS('vg-palo','right:12%;bottom:9px;width:70px;height:70px')+vgCl('left:44%;bottom:7px;width:104px;height:104px','evviva'),
+    +vgS('vg-palazzo','left:4%;bottom:9px;width:66px;height:66px')+vgS('vg-casa','left:27%;bottom:9px;width:44px;height:44px')+vgS('vg-palo','right:12%;bottom:9px;width:70px;height:70px'),
   fitness:()=>vgS('i-logo','left:8%;top:9px;width:26px;height:26px')+vgS('vg-stella','left:30%;top:22px;width:7px;height:7px')
-    +vgS('vg-lampione','right:8%;bottom:9px;width:78px;height:78px')+vgS('vg-palazzo','left:5%;bottom:9px;width:54px;height:54px')+vgS('vg-palo','left:24%;bottom:9px;width:60px;height:60px')+vgCl('left:42%;bottom:7px;width:106px;height:106px','evviva2'),
+    +vgS('vg-lampione','right:8%;bottom:9px;width:78px;height:78px')+vgS('vg-palazzo','left:5%;bottom:9px;width:54px;height:54px')+vgS('vg-palo','left:24%;bottom:9px;width:60px;height:60px'),
   libro:()=>vgS('i-logo','right:9%;top:9px;width:28px;height:28px')+vgS('vg-stella','left:12%;top:16px;width:8px;height:8px')+vgS('vg-stella','right:28%;top:38px;width:6px;height:6px')
-    +vgS('vg-casa','left:5%;bottom:9px;width:52px;height:52px')+vgCl('left:32%;bottom:4px;width:108px;height:108px','legge')+vgS('vg-palo','right:6%;bottom:9px;width:56px;height:56px'),
+    +vgS('vg-casa','left:5%;bottom:9px;width:52px;height:52px')+vgS('vg-palo','right:6%;bottom:9px;width:56px;height:56px'),
 };
 function vgShow(kind){const L=VGL[kind];if(!L)return;const td=isoDay();
   try{const k='capri-vg-'+kind;if(localStorage.getItem(k)===td)return;localStorage.setItem(k,td);}catch(e){} /* al massimo una volta al giorno per evento */
@@ -3750,7 +3710,7 @@ function mSessionActions(){if(!('mediaSession' in navigator))return;const ms=nav
 mSessionActions();AU.addEventListener('playing',mSessionActions);
 const icoUse=(el,name)=>{const u=el&&el.querySelector('use');if(u)u.setAttribute('href','#'+name);};
 $('#mpf-sleep').onclick=()=>sleepModal();
-window.capriTest=()=>({NKF,NKL,NKS,nk,muForYou,muSetLib,muLikes,CACHE,qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind,OS,osDraw}); /* per le prove automatiche */
+window.capriTest=()=>({muForYou,muSetLib,muLikes,CACHE,qNew,qMove,qAdd,qBooks,LAZY,AU,MU,MUAUTO,muRadioSuggest,muRadioSeed,mPlays,mCountFlush,muRadio,sleepSet,OFF,MSEL,DL,dlPlSync,muPls,mArt,ftGet,ftSave,isoDay,SKY,skySet,skyKind,OS,osDraw}); /* per le prove automatiche */
 setInterval(()=>{const e=$('#mpf-sl');if(!e)return;e.textContent=SLEEP.eot?'fine':SLEEP.end?Math.max(1,Math.ceil((SLEEP.end-Date.now())/60000))+'′':'';},10000);
 /* sfondo del lettore grande: la copertina ridotta a 8×8 pixel in un canvas e poi allargata dal browser è già «sfocata»
    (sfumature morbide) senza il filtro blur(50px) a tutto schermo, che sui telefoni costava centinaia di millisecondi all'apertura */
@@ -3769,7 +3729,7 @@ function mUI(){
   const L=muLikes(),playing=!AU.paused&&!AU.ended;
   if(mp.dataset.id!==id){mp.dataset.id=id;
     for(const [c,tt,a] of [['#mp-cv','#mp-t','#mp-a'],['#mpf-ci','#mpf-t','#mpf-a']]){$(tt).textContent=t.t;$(a).textContent=t.a+(t.al?' · '+t.al:'');const cv=$(c);cv.innerHTML=c==='#mpf-ci'?cvPanel(t):ico('music');delete cv.dataset.cvd;if(t.cv){cv.dataset.cv=t.cv;muFillCover(cv);}else delete cv.dataset.cv;}
-    mBg(t.cv);nkScena(nkBrano(id,NKRE.test(muGenre(id)||'')));
+    mBg(t.cv);
     document.title=`${t.t} · ${t.a} — Capri`;}
   $('#mpf').classList.toggle('playing',playing);$('#mpf').classList.toggle('energico',NKRE.test(muGenre(MU.queue[MU.qi]||'')));
   for(const b of ['#mp-play','#mpf-play']){icoUse($(b),playing?'i-mpause':'i-mplay');$(b).setAttribute('aria-label',playing?'Pausa':'Riproduci');}
@@ -4448,7 +4408,7 @@ $('#menu-btn').onclick=()=>{
     ${NATIVE?'':`<a class="btn" id="m-thor" href="${THOR_APK}" target="_blank" rel="noopener">${ico('down')}Scarica l'app per AYN Thor (APK)</a>`}
     <button class="btn" id="m-ios" type="button">${ico('play')}Siri e widget iPhone</button>
     <button class="btn" id="m-bc" type="button">${ico('timer')}Modalità focus (Pomodoro e ticket)</button>
-    ${LOCAL?`<button class="btn" id="m-claude" type="button">${ico('masc')}Claude (connettore)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
+    ${LOCAL?`<button class="btn" id="m-claude" type="button">${ico('star')}Claude (connettore)</button><button class="btn" id="m-keys" type="button">${ico('lock')}Servizi aperti (AcoustID)</button>`:''}
     ${LOCAL?`<button class="btn" id="m-pub" type="button">${ico('logo')}Indirizzo pubblico</button>`:''}
     <button class="btn" id="m-sec" type="button">${ico('lock')}Sicurezza dell'account</button>
     ${LOCAL?`<div class="note-box"><b>I tuoi dati sono a casa tua</b><br><span class="mini">Capri vive sul tuo dispositivo: nessun cloud. Ogni notte fa una copia di sicurezza<span id="m-bk-t"></span>.</span><span class="mini" id="m-casa" style="display:block;margin-top:6px"></span>
@@ -4759,7 +4719,7 @@ function route(){
   let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
   if(!hh||hh==='capri'||hh==='menu')v='home'; // 16 dic: all'apertura il Menu chiede dove andare
-  else if(hh==='mascotte'||hh==='voce'||hh==='assistente')v='oggi'; // l'assistente è stato tolto (8 dic)
+  else if(hh==='voce'||hh==='assistente')v='oggi'; // l'assistente è stato tolto (8 dic)
   if(hh==='sotto'){v='libri';setTimeout(()=>{if(S.ready)duoOpen();},0);}
   else if(DUO.el)duoClose();
   if(BC.el&&hh!=='bacheca'&&hh!=='focus')bachecaClose();
@@ -4789,10 +4749,11 @@ addEventListener('hashchange',route);
    Toccare di nuovo la sezione in cui sei: torna in cima (e in Musica, se eri dentro un artista/album/playlist, torna all'elenco). */
 const SCR={};
 /* ================= DESIGN (8 dic) =================
-   - stati vuoti con la mascotte Bit (al posto dell'icona) e il pulsante giusto
+   - stati vuoti con la l'icona della sezione e il pulsante giusto
    - pillola della barra delle sezioni che scivola da una voce all'altra
    - macchia d'inchiostro dal punto toccato sui pulsanti + vibrazione breve su Android */
-function emptyBot(k){return `<span class="eb">${nk(NKM[k]||'annoiato')}</span>`;}
+const EBI={search:'search',ticket:'ticket',note:'note',libri:'books',fit:'gym',mus:'music',ok:'check',err:'refresh'};
+function emptyBot(k){return `<span class="eb" aria-hidden="true">${ico(EBI[k]||'logo')}</span>`;} /* 24 dic: niente personaggio, solo l'icona */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-empty]');if(!b)return;const k=b.dataset.empty;
   if(k==='tfreset'){S.tf={status:S.tf.status,cat:'',urg:0,q:'',sort:S.tf.sort,late:false,soon:false,view:S.tf.view};const q=$('#t-q');if(q)q.value='';['#t-cat','#t-urg'].forEach(x=>{const el=$(x);if(el)el.value=x==='#t-urg'?'0':'';});renderTickets();}
   else if(k==='ticket')ticketModal();else if(k==='nota')noteModal();else if(k==='diary')diaryModal();});
