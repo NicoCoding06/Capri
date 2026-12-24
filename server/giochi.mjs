@@ -230,8 +230,8 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     const tok = cookies(req).capri_gp, g = tok && tok !== 'host' ? S.gg.get(tok) : null;
 
     if (p === '/giochi/api/entra' && m === 'POST') {
-      if (tooMany('giochi' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto');
       const b = await corpo(req);
+      if (tooMany('giochi' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto'); // dopo la lettura: tante richieste insieme non lo saltano
       if (!S) return fail(res, 410, 'La sala è chiusa');
       if (!giusto(b.codice)) { segna('giochi' + ip); return fail(res, 403, 'Questo invito non vale più: inquadra di nuovo il QR'); }
       const nome = pulisci(b.nome); if (!nome) return fail(res, 400, 'Scrivi il tuo nome');

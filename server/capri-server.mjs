@@ -10,7 +10,6 @@
 // Opzioni: --porta N  --dati CARTELLA  --musica CARTELLA  --senza-musica  --indirizzo https://…ts.net
 
 import http from 'node:http';
-import https from 'node:https';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import zlib from 'node:zlib';
@@ -215,7 +214,8 @@ function readBody(req, limit = 2e6) {
   });
 }
 function perfRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'fluidita.json'), 'utf8')) || {}; } catch (e) { return {}; } }
-async function readJson(req) { const b = await readBody(req); try { return b.length ? JSON.parse(b) : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
+// un corpo «null» o un numero è JSON valido ma non è una richiesta: vale come vuoto
+async function readJson(req, limit) { const b = await readBody(req, limit); try { const j = b.length ? JSON.parse(b) : {}; return j && typeof j === 'object' ? j : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
 const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
@@ -287,7 +287,7 @@ function quaderniNomi() {
 }
 async function capriApi(b) {
   if (!apiTokenOk(b.p_token)) throw Object.assign(new Error('token non valido'), { code: 400 });
-  const today = romeToday(), month = today.slice(0, 7), ms = now();
+  const today = romeToday();
   if (b.p_action === 'riepilogo') {
     const L = (c) => Object.values(DB.docs[c] || {});
     const cfg = getDoc('config', 'main') || {};
@@ -1460,8 +1460,8 @@ async function festa(req, res, u) {
   if (p === '/festa' || p === '/festa/') return send(res, 200, FESTA_HTML, MIME['.html'], { 'Content-Security-Policy': FESTA_CSP });
   if (m !== 'GET' && req.headers['x-capri'] !== '1') return fail(res, 403, 'richiesta non valida');
   if (p === '/festa/api/entra' && m === 'POST') {
-    if (tooMany('festa' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto');
-    const b = await readJson(req);
+    const b = await readJson(req, 4096);
+    if (tooMany('festa' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto'); // dopo la lettura, come in /api/login
     if (!partyActive()) return fail(res, 400, 'La festa non è attiva');
     if (String(b.code || '') !== PARTY.code) { (tries.get('festa' + ip) || []).push(now()); return fail(res, 400, 'Codice sbagliato'); }
     const g = randomBytes(18).toString('base64url'); PARTY.guests.set(g, { ip, at: now(), n: 0 });
@@ -1677,7 +1677,8 @@ const handler = async (req, res) => {
     if (p === '/condividi' && req.method === 'POST') { req.resume(); res.writeHead(303, { Location: './#condividi', ...SEC }); return res.end(); }
     if (p === '/api/rpc/capri_api' || p === '/rest/v1/rpc/capri_api') {
       if (req.method === 'OPTIONS') return send(res, 204, '');
-      return send(res, 200, await capriApi(await readJson(req)));
+      const b = await readJson(req); if (tooMany('tok' + ip)) return fail(res, 429, 'Troppi tentativi: riprova tra qualche minuto'); // anche dopo la lettura, come in /api/login
+      return send(res, 200, await capriApi(b));
     }
     if (p.startsWith('/mcp/')) return await MCP.handle(req, res, p.slice(5), readJson, send);
     if (p.startsWith('/api/')) return await api(req, res, u, ip); // await: così un errore dentro api() arriva al catch e riceve una risposta
@@ -1705,9 +1706,10 @@ async function api(req, res, u, ip) {
     return send(res, 200, { ok: true });
   }
   if (p === '/api/login' && m === 'POST') {
-    if (tooMany(ip)) return fail(res, 429, 'Troppi tentativi: riprova tra qualche minuto');
     { const w = netSlow(req); if (w) await new Promise((r) => setTimeout(r, w)); }
-    const b = await readJson(req);
+    const b = await readJson(req, 4096);
+    // DOPO aver letto la richiesta, e da qui al conteggio nessuna attesa: prima tante richieste insieme passavano tutte il controllo (24 dic)
+    if (tooMany(ip)) return fail(res, 429, 'Troppi tentativi: riprova tra qualche minuto');
     if (!DB.user || !DB.user.hash) return fail(res, 400, 'Password non ancora impostata: esegui capri-server con --password o --importa');
     const okMail = !b.email || !DB.user.email || String(b.email).trim().toLowerCase() === DB.user.email.toLowerCase();
     const from = origin(req);
@@ -1725,8 +1727,9 @@ async function api(req, res, u, ip) {
   // verifica in due passaggi
   if (p === '/api/2fa' && m === 'GET') return send(res, 200, { on: !!tfa().on, origine: origin(req), funnel: fs.existsSync(path.join(DATA, 'ovunque')) });
   if (p === '/api/2fa/codice' && m === 'POST') {
-    if (tooMany('2fa' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto');
-    const b = await readJson(req), t = tfa();
+    const b = await readJson(req, 4096), t = tfa();
+    if (tooMany('2fa' + ip)) return fail(res, 429, 'Troppi tentativi: aspetta qualche minuto'); // dopo la lettura, come in /api/login
+    if (!DB.sessions[s.key]) return fail(res, 401, 'Troppi codici sbagliati: rifai l’accesso'); // sessione chiusa mentre la richiesta arrivava
     if (t.pending && !need2) { // conferma dell'attivazione
       if (!totpCheck(t.pending, b.code)) { (tries.get('2fa' + ip) || tries.set('2fa' + ip, []).get('2fa' + ip)).push(now()); return fail(res, 400, 'Codice non valido'); }
       DB.meta.totp = { on: true, secret: t.pending, at: now() }; DB.sessions[s.key].aal2 = true; save(); log('🔐 Verifica in due passaggi attivata');
@@ -2280,40 +2283,6 @@ if (process.env.CAPRI_HOMEIP) HOMEIP = { ip: process.env.CAPRI_HOMEIP, at: now()
 setTimeout(async function nomiAuto(tries = 0) { if ((DB.meta.nomiAuto || 0) >= 2) return;
   try { await musicLib(); } catch (e) { if (tries < 20) setTimeout(() => nomiAuto(tries + 1), 60000); return; }
   DB.meta.nomiAuto = 2; save(); nomiRun(true).catch((e) => log('Pulizia automatica:', e.message)); }, 45000);
-// 11 dic: riparazione una tantum delle note rovinate dal salvataggio automatico (dalle 15:31): una nota chiusa restava in ascolto
-// e si salvava con il testo della finestra successiva. Le note sovrascritte tornano come nella copia notturna di oggi; le copie
-// identiche di note nuove vanno nel Cestino. Prima di toccare qualcosa salvo tutte le note in note-prima-della-riparazione.json.
-async function riparaNote() {
-  const T0 = Date.parse('2026-12-11T15:25:00+01:00');
-  if (DB.meta.riparaNote1 || now() > T0 + 5 * 864e5 || !DB.docs.note) return;
-  const notes = DB.docs.note;
-  const key = (n) => JSON.stringify([n.title || '', n.body || '', n.kind || 'testo', (n.items || []).map((i) => [i.t, !!i.d])]);
-  const groups = {};
-  for (const [id, n] of Object.entries(notes)) (groups[key(n)] ||= []).push(id);
-  const bad = Object.values(groups).filter((g) => g.length > 1 && g.some((id) => (notes[id].upd || 0) >= T0));
-  if (!bad.length) { DB.meta.riparaNote1 = { at: now(), rip: [], dup: 0 }; save(); return; }
-  const dir = backupDir();
-  const files = (await fsp.readdir(dir).catch(() => [])).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
-  let old = null;
-  for (const f of files) { try { const st = await fsp.stat(path.join(dir, f)); if (st.mtimeMs < T0) { old = JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')); break; } } catch (e) {} }
-  const bn = (old && old.docs && old.docs.note) || {};
-  await fsp.writeFile(path.join(DATA, 'note-prima-della-riparazione.json'), JSON.stringify(notes), { mode: 0o600 });
-  const rip = [], tc = (DB.docs.cestino ||= {}); let dup = 0;
-  for (const g of bad) {
-    // la nota «vera» è quella che ha ancora il suo titolo (stessa della copia notturna) o, se nessuna, quella nuova creata per ultima
-    const same = g.filter((id) => bn[id] && (bn[id].title || '') === (notes[id].title || ''));
-    const nuove = g.filter((id) => !bn[id]).sort((a, b) => (notes[b].created || 0) - (notes[a].created || 0));
-    const owner = same.length === 1 ? same[0] : nuove[0] || same[0] || g[0];
-    for (const id of g) {
-      if (id === owner || (notes[id].upd || 0) < T0) continue;
-      if (bn[id]) { notes[id] = { ...bn[id], upd: now() }; rip.push(bn[id].title || (bn[id].body || '').slice(0, 40) || 'Nota'); }
-      else if ((notes[id].created || 0) >= T0) { const d = notes[id]; tc['note~' + id] = { coll: 'note', id, data: d, at: now(), t: d.title || (d.body || '').slice(0, 60) || 'Senza titolo' }; delete notes[id]; dup++; }
-    }
-  }
-  DB.meta.riparaNote1 = { at: now(), rip, dup, copia: old ? 'sì' : 'no' };
-  save(); log(`🩹 Note riparate: ${rip.length} riportate come nella copia notturna${rip.length ? ' (' + rip.join(', ') + ')' : ''}, ${dup} copie doppie nel Cestino`);
-}
-await riparaNote().catch((e) => log('⚠ Riparazione delle note:', e.message));
 setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message)); reminderTick().catch((e) => log('⚠ Promemoria:', e.message)); momentiTick().catch((e) => log('⚠ Momenti:', e.message)); calState(); alarmTick(); const h = rome(new Date()).hour; if (h >= 3) backup(false); }, 60000);
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });

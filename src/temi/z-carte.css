@@ -116,3 +116,6 @@
 /* Giochi: oro e rosso velluto, come la sala */
 :root[data-sk] body[data-v=giochi],:root[data-sk] body .hm-t[data-s=giochi]{--k-lime:#F2C14E;--k-viola:#E6C9B4;--k-spento:#A3203A;--k-bosco:#5C1020;--k-notte:#24060D;--k-su:#8F1224}
 :root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=giochi]:not(.on) svg{color:#F2C14E!important}
+
+/* pagine del Diary: il foglio disegnato del Quaderno (::after) qui diventava un riquadro nero sopra il testo */
+:root[data-sk] body .q-item.pagina::after{display:none}

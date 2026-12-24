@@ -1,9 +1,8 @@
 # Capri
 
-Sito personale: pagina Oggi, ticket con urgenze e allegati, wishlist con prezzi Magic automatici
-(Scryfall/Cardmarket), finanze (spese, abbonamenti e scadenze, fogli in stile Excel), note e
-notifiche giornaliere su iPhone.
+Sito personale: pagina Oggi, ticket con urgenze e allegati, quaderni (note e diario), calendario,
+musica, libri, fitness, giochi di gruppo e notifiche giornaliere.
 
-- Pubblicato con GitHub Pages da questo repository.
-- Dati e allegati su Supabase, visibili solo dopo il login (vedi `setup.sql`).
+- Gira su un tablet Android con Termux (`server/`); i dati restano lì.
+- Una copia del sito è pubblicata con GitHub Pages da questo repository e usa Supabase (vedi `setup.sql`).
 - Per modificare il sito: vedi `CLAUDE.md`.

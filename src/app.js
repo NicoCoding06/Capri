@@ -3,7 +3,6 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clone=o=>JSON.parse(JSON.stringify(o??null));
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ico=(n,cls='')=>`<svg${cls?` class="${cls}"`:''}><use href="#i-${n}"/></svg>`;
 /* timbri a inchiostro (grafica 18 dic): cornice a matita i-timbro, testo in HTML; storto di qualche grado, sempre uguale per lo stesso testo */
@@ -695,7 +694,7 @@ function parseQuick(text,cats,base){
   const now=base?new Date(base):new Date();now.setHours(12,0,0,0);
   const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const add=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d;};
-  let t=' '+String(text||'')+' ',due='',time='',urg=0,cat='',rep='';const hit=[];
+  let t=' '+String(text||'')+' ',due='',time='',urg=0,cat='',rep='';
   const cut=(re,fn)=>{const m=t.match(re);if(!m)return false;if(fn(m)===false)return false;t=t.replace(m[0],' ');return true;};
   const W='(?=[\\s.,;!?]|$)';
   // urgenza
@@ -707,7 +706,7 @@ function parseQuick(text,cats,base){
   // ripetizione
   cut(/\s(?:ogni|tutti i|tutte le)\s+(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)/i,m=>{rep={giorno:'g1',giorni:'g1',settimana:'s1',settimane:'s1',mese:'m1',mesi:'m1',anno:'a1',anni:'a1'}[m[1].toLowerCase()];});
   // ora
-  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.](\d{2}))?(?=[\s,;!]|$)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
+  cut(/\s(?:alle|alle ore|ore|h)\s*(\d{1,2})(?:[:.,](\d{2}))?(?=[\s,;!]|$)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;})
     ||cut(/\s(\d{1,2})[:.](\d{2})(?=\s)/,m=>{const h=+m[1],mi=+m[2];if(h>23||mi>59)return false;time=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;});
   cut(/\s(?:a |di )?(mattina|stamattina|pomeriggio|stasera|sera)(?=\s)/i,m=>{const w=m[1].toLowerCase();if(time){const h=+time.slice(0,2);if((/sera/.test(w)&&h>4||w==='pomeriggio'&&h>0)&&h<12)time=(h+12)+time.slice(2);if(/^sta/.test(w))due=iso(now);return;} /* 22 dic: «stasera alle 8» = 20:00 */
     time={mattina:'09:00',stamattina:'09:00',pomeriggio:'15:00',stasera:'20:00',sera:'20:00'}[w];if(/^sta/.test(w))due=due||iso(now);});
@@ -722,9 +721,9 @@ function parseQuick(text,cats,base){
   ||cut(new RegExp(pre+'(domani)'+W,'i'),()=>{due=iso(add(1));})
   ||cut(/\s(?:tra|fra)\s+(\d+|un|una|due|tre)\s+(giorn[oi]|settiman[ae]|mes[ei])(?=\s)/i,m=>{const n={un:1,una:1,due:2,tre:3}[m[1].toLowerCase()]||+m[1];const u=m[2][0].toLowerCase();if(u==='m'){const d=new Date(now.getFullYear(),now.getMonth()+n,1,12);d.setDate(Math.min(now.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));due=iso(d);}else due=iso(add(u==='s'?7*n:n));})
   ||cut(/\s(?:la\s+)?settimana\s+prossima(?=\s)|\s(?:la\s+)?prossima\s+settimana(?=\s)/i,()=>{due=iso(add(((8-now.getDay())%7)||7));})
-  ||cut(new RegExp(pre+'(lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica|lun|mar|mer|gio|ven|sab|dom)(?:\\s+prossim[oa])?'+W,'i'),m=>{const w=m[1].toLowerCase().replace('i','ì').slice(0,3);const k=QD_WD.findIndex(x=>x.slice(0,3)===w.replace('ì','i')||x.startsWith(m[1].toLowerCase().replace(/i$/,'ì')));const idx=k>=0?k:QD_WD.findIndex(x=>x.slice(0,3)===m[1].toLowerCase().slice(0,3));if(idx<0)return false;let n=(idx-now.getDay()+7)%7;if(n===0)n=7;due=iso(add(n));})
+  ||cut(new RegExp(pre+'(?:prossim[oa]\\s+)?(lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica|lun|mar|mer|gio|ven|sab|dom)(?:\\s+prossim[oa])?'+W,'i'),m=>{const w=m[1].toLowerCase().replace('i','ì').slice(0,3);const k=QD_WD.findIndex(x=>x.slice(0,3)===w.replace('ì','i')||x.startsWith(m[1].toLowerCase().replace(/i$/,'ì')));const idx=k>=0?k:QD_WD.findIndex(x=>x.slice(0,3)===m[1].toLowerCase().slice(0,3));if(idx<0)return false;let n=(idx-now.getDay()+7)%7;if(n===0)n=7;due=iso(add(n));})
   ||cut(new RegExp(pre+'(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{2,4}))?'+W),m=>{let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;const d=new Date(y,+m[2]-1,+m[1],12);if(d.getMonth()!==+m[2]-1)return false;if(!m[3]&&d<add(-1))d.setFullYear(d.getFullYear()+1);due=iso(d);})
-  ||cut(/\s(?:entro\s+il|il)\s+(\d{1,2})(?=\s)/i,m=>{const n=+m[1];if(n<1||n>31)return false;for(let k=0;k<4;k++){const d=new Date(now.getFullYear(),now.getMonth()+k,n,12);if(d.getDate()===n&&d>=now){due=iso(d);return;}}return false;});
+  ||cut(/\s(?:entro\s+il|il)\s+(\d{1,2})(?=\s)(?!\s+(?:gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\s)/i,m=>{const n=+m[1];if(n<1||n>31)return false;for(let k=0;k<4;k++){const d=new Date(now.getFullYear(),now.getMonth()+k,n,12);if(d.getDate()===n&&d>=now){due=iso(d);return;}}return false;});
   if(time&&!due)due=iso(now);
   const title=t.replace(/\s+/g,' ').replace(/\s([,.;])/g,'$1').trim().replace(/[,;:\-–]+$/,'').trim();
   return{title:title?title[0].toUpperCase()+title.slice(1):'',due,time,urg,cat,rep,any:!!(due||time||urg||cat||rep)};
@@ -867,7 +866,7 @@ function ticketModal(t,opt={}){
     if(await put('tickets/'+d.id,b))toast(isNew?`Ticket #${b.num} creato`:'Ticket salvato','ok');
   };
   const del=$('#t-del');
-  if(del)del.onclick=async()=>{if(!armed(del,'Conferma eliminazione'))return;const att=d.att.map(a=>a.p);closeModal();await dropUndo('tickets/'+d.id,'Ticket eliminato');};
+  if(del)del.onclick=async()=>{if(!armed(del,'Conferma eliminazione'))return;closeModal();await dropUndo('tickets/'+d.id,'Ticket eliminato');};
 }
 
 /* ================= NOTE ================= */
@@ -1163,7 +1162,7 @@ function noteModal(n,kind,fald){
   const noteText=()=>{read();return (d.title?d.title+'\n\n':'')+(d.kind==='lista'?d.items.map(i=>(i.d?'☑ ':'☐ ')+i.t).join('\n'):d.body);};
   $('#nm-cp').onclick=()=>copyText(noteText());
   $('#nm-clr').onclick=()=>{read();const n0=d.items.length;d.items=d.items.filter(i=>!i.d);if(!d.items.length)d.items=[{t:'',d:false}];drawList();toast(`${n0-d.items.filter(i=>i.t).length} ${plural(n0-d.items.filter(i=>i.t).length,'elemento tolto','elementi tolti')}`,'ok');};
-  $('#nm-tk').onclick=()=>{read();const p=parseQuick(d.title||'',cfg().tcats);const desc=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>'- '+i.t).join('\n'):d.body;const sub=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>({x:i.t,ok:false})):[];
+  $('#nm-tk').onclick=()=>{read();const desc=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>'- '+i.t).join('\n'):d.body;const sub=d.kind==='lista'?d.items.filter(i=>!i.d).map(i=>({x:i.t,ok:false})):[];
     closeModal();ticketModal(null,{links:[{c:'note',id:d.id}]});setTimeout(()=>{const f=$('#tf');if(!f)return;const ti=f.querySelector('[name=title]');ti.value=d.title||'Dalla nota';ti.dispatchEvent(new Event('input'));f.querySelector('[name=desc]').value=desc;if(sub.length){const inp=$('#t-subin');sub.forEach(x=>{inp.value=x.x;$('#t-subadd').click();});}},60);};
   lkBack($('#nm-lk'),'note',d.id,()=>{if(mine())saveN();});
   const syncTools=()=>{$('#nm-clr').hidden=d.kind!=='lista';};syncTools();$('#nm-kind').addEventListener('click',()=>setTimeout(syncTools,0));
@@ -2304,7 +2303,7 @@ function meteoCard(card,A){if(!LOCAL)return '';const c=cfg();
   if(!c.meteo)return card('#3aa0ff','sun','Meteo',null,`<p class="mini" style="margin-top:0">Vedi il tempo di oggi e domani, con l'avviso di pioggia anche nel riepilogo del mattino.</p><button class="btn sm" data-oa="${A(()=>meteoModal())}" type="button">Imposta la città</button>`);
   const d=MT.data;if(!d){if(!MT.busy&&!MT.err)setTimeout(()=>meteoLoad(),0);return card('#3aa0ff','sun','Meteo · '+esc(c.meteo.name||''),null,MT.err?`<p class="mini">${esc(MT.err)}</p><button class="btn sm ghost" data-oa="${A(()=>meteoLoad(true))}" type="button">Riprova</button>`:'<div class="skel" style="height:90px"></div>');}
   if(Date.now()-MT.at>15*6e4)setTimeout(()=>meteoLoad(),0);
-  const cu=d.current||{},dy=d.daily||{},hr=d.hourly||{},w=wmo(cu.weather_code,cu.is_day===0),nowH=new Date().toISOString().slice(0,13);
+  const cu=d.current||{},dy=d.daily||{},hr=d.hourly||{},w=wmo(cu.weather_code,cu.is_day===0);
   const hi=Math.max(0,(hr.time||[]).findIndex(t=>t.slice(0,13)>=`${isoDay()}T${String(new Date().getHours()).padStart(2,'0')}`));
   const hrs=(hr.time||[]).slice(hi,hi+12).map((t,i)=>{const k=hi+i,pp=hr.precipitation_probability[k];return `<div class="mh-h"><small>${i?t.slice(11,13):'Ora'}</small><span>${wmo(hr.weather_code[k],+t.slice(11,13)<7||+t.slice(11,13)>19)[0]}</span><b>${Math.round(hr.temperature_2m[k])}°</b>${pp>=20?`<i style="--p:${pp}%">${pp}%</i>`:'<i></i>'}</div>`;}).join('');
   const days=(dy.time||[]).slice(0,3).map((t,i)=>`<div class="md-d"><b>${i===0?'Oggi':i===1?'Domani':esc(new Intl.DateTimeFormat('it-IT',{weekday:'short'}).format(new Date(t+'T12:00')))}</b><span>${wmo(dy.weather_code[i])[0]}</span><small>${Math.round(dy.temperature_2m_min[i])}° / <b>${Math.round(dy.temperature_2m_max[i])}°</b></small>${dy.precipitation_probability_max[i]>=30?`<small class="rain">☔ ${dy.precipitation_probability_max[i]}%</small>`:'<small>&nbsp;</small>'}</div>`).join('');
@@ -3229,7 +3228,6 @@ function renderMusic(){
   $$('#mu-tabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===MU.tab));
   const body=$('#mu-body'),L=muLikes(),on=muOnline(),A=fn=>MACT.push(fn)-1;
   if(MU.tab==='scarica'){if(LOCAL)return dlRender(body);MU.tab='brani';}
-  if(MU.tab==='podcast')MU.tab='brani';
   if(!MU.lib.length&&MU.tab!=='playlist'){
     body.innerHTML=!muKey()||!muHost()?`<div class="mu-empty">${emptyBot()}<b>Collega il tuo PC</b>Un piccolo programma sul PC legge la cartella Musica e la fa ascoltare qui, anche fuori casa. Funziona quando il PC è acceso.<br><br><button class="btn pri" data-ma="${A(muSetupModal)}">Collega un dispositivo</button></div>`
       :on?`<div class="mu-empty">${emptyBot('mus')}<b>${MU.loading?'Carico la libreria…':'Nessun brano trovato'}</b>${MU.loading?'':'Controlla la cartella scelta sul PC (mp3, m4a, flac, ogg, wav).'}</div>`
@@ -3837,7 +3835,7 @@ AU.addEventListener('error',async()=>{if(!AU.src||AU.src===location.href||AU.src
   const t=MU.by[id];toast(`«${(t&&t.t)||'Brano'}» non si riesce a leggere: passo al successivo`,'err');mNext(true);});
 /* brani rovinati (il file c'è ma il browser non lo legge): in questa sessione li salto senza riprovarli */
 MU.bad=new Set();
-function mQueue(){const el=$('#mpf-q'),L=muLikes();const n=uqN(),up=MU.queue.slice(MU.qi+1,MU.qi+101),mine=up.slice(0,n),rest=up.slice(n);
+function mQueue(){const el=$('#mpf-q');const n=uqN(),up=MU.queue.slice(MU.qi+1,MU.qi+101),mine=up.slice(0,n),rest=up.slice(n);
   el.innerHTML=`<h3>In riproduzione</h3>${qRow(MU.queue[MU.qi],MU.qi,true)}<h3 class="q-h"><span>${n?'In coda':'Prossimi'+(MU.from?' · '+esc(MU.from):'')}</span>${up.length?`<span><button class="btn ghost sm" id="q-save" type="button">Salva come playlist</button><button class="btn ghost sm" id="q-clear" type="button">Svuota</button></span>`:''}</h3>
   <div id="q-up">${mine.map((id,j)=>qRow(id,MU.qi+1+j)).join('')}${n?`<h3 class="q-sep" data-sep>Prossimi${MU.from?' da: '+esc(MU.from):''}</h3>`:''}${rest.map((id,j)=>qRow(id,MU.qi+1+n+j)).join('')}${up.length?'':'<p class="mini" style="padding:0 6px">Fine della coda. Trascina un brano a sinistra o usa «Aggiungi in coda» per metterlo qui.</p>'}</div>`;
   el.insertAdjacentHTML('beforeend',`<label class="q-auto"><input type="checkbox" id="q-auto"${muAutoOn()?' checked':''}><span>Alla fine della coda continua con brani simili</span></label>`);
@@ -4161,7 +4159,7 @@ function renderCal(){
       <span class="n">${+d.slice(8)}</span>
       ${e.slice(0,3).map(x=>`<span class="cev${x.ghost?' ghost':''}${x.late?' late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}">${esc(x.l)}</span>`).join('')}${e.length>3?`<span class="cmore">+${e.length-3}</span>`:''}
       ${e.length?`<span class="cdots">${e.slice(0,4).map(x=>`<i class="${x.late?'late':''}" style="--c:${x.k==='t'?x.c:cc(x.c)}"></i>`).join('')}</span>`:''}</button>`;}).join('');
-  const inMonth=Object.entries(ev).filter(([d])=>d.slice(0,7)===S.calMonth),nT=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='t'&&!x.ghost).length,0),nP=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='p').length,0);
+  const inMonth=Object.entries(ev).filter(([d])=>d.slice(0,7)===S.calMonth),nT=inMonth.reduce((s,[,e])=>s+e.filter(x=>x.k==='t'&&!x.ghost).length,0);
   const nR=inMonth.reduce((s2,[,e])=>s2+e.filter(x=>x.k==='r').length,0),nE=inMonth.reduce((s2,[,e])=>s2+e.filter(x=>x.k==='e').length,0);
   $('#c-sum').innerHTML=`In ${esc(MONTHF.format(first).split(' ')[0])}: ${nE?`<b>${nE}</b> ${plural(nE,'appuntamento','appuntamenti')}, `:''}<b>${nT}</b> ${plural(nT,'ticket in scadenza','ticket in scadenza')}${nR?` e <b>${nR}</b> ${plural(nR,'ricorrenza','ricorrenze')}`:''}.`;
   // giorno scelto
@@ -4714,7 +4712,6 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
 const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','giochi','calendario','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
-const HALIAS={};
 function route(){
   setTimeout(paneSync,0);
   let hh=location.hash.slice(1);
@@ -4725,7 +4722,7 @@ function route(){
   if(hh==='condividi'){hh='oggi';try{history.replaceState(null,'',location.pathname+location.search+'#oggi');}catch(e){}shareIn();} /* 21 dic: da «Condividi» (share_target) */
   if(hh.startsWith('avviso/')){const id=decodeURIComponent(hh.slice(7));hh='oggi';try{history.replaceState(null,'',location.pathname+location.search+'#oggi');}catch(e){}setTimeout(()=>avvisoOpen(id),60);} /* 23 dic: dalla notifica di un ticket */
   if(hh==='sera'){hh='quaderni';try{history.replaceState(null,'',location.pathname+location.search+'#quaderni');}catch(e){}seraOpen();} /* 17 dic: dalla notifica della buonanotte */
-  let v=hh;if(HALIAS[hh]){v=HALIAS[hh][0];S.fsub=HALIAS[hh][1];}
+  let v=hh;
   if(MSEL.on&&v!=='musica'){MSEL.on=false;MSEL.ids.clear();document.body.classList.remove('msel');mselBar();}
   if(!hh||hh==='capri'||hh==='menu')v='home'; // 16 dic: all'apertura il Menu chiede dove andare
   else if(hh==='voce'||hh==='assistente')v='oggi'; // l'assistente è stato tolto (8 dic)
