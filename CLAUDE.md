@@ -89,7 +89,10 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Giochi (24 dic, `#giochi`): tema suo «Gran Casinò» (velluto, oro; Abril Fatface + Barlow Condensed) uguale in tutti gli stili, in `src/giochi/` (`.css/.js` uniti da `build.py`, classi `gx-…`, mai `.btn/.card/.hero`).
   Nico apre la sala, il QR porta gli ospiti su `/giochi` (`server/giochi.html`, solo dopo il codice dopo il `#`; cookie `capri_gp`). Sala in memoria, max 12, 6 ore, `GIOCHI` in `capri-server.mjs`; eventi `GIOCHI` via SSE.
   «Apri a tutti» accende il Funnel e lo spegne alla chiusura (`meta.pubblico.giochi`); se era già acceso non lo tocca. Con la sala aperta niente aggiornamento automatico.
-  Giochi da fare UNO ALLA VOLTA, solo quando lo dice Nico: L'impostore, Chi è più probabile che…, Chi l'ha scritto?, Fronte alta, Disegna e indovina, Il disegno a più mani, Borsa impazzita, Astronave nel panico, Lupus. Fiches solo per i punti, mai soldi.
+  Elenco dei giochi (min/ideale/max, `ok` = costruito) solo in `GIOCHI` di `server/giochi.mjs`; `consiglia(n)` propone in base ai collegati, sempre un gioco `ok`. Mai imporre 8 posti: si gioca in pochi (24 dic).
+  Fatto: L'impostore (3-12; parole in `server/parole-impostore.mjs`). Il disegno della partita (`gxTavolo`, classi `gi-…`, non `gp-`: è del joystick) sta fra i segni `/*PARTITA*/` di `src/giochi/` e il server lo mette uguale in `giochi.html`: lì niente funzioni di Capri.
+  Segreti solo in `gioco.tu` (`stato(g)`, uno per giocatore), mai nello stato comune; ogni mossa porta `passo`; ridisegni solo con `gxCalmo`/`gxMetti` (mai sotto il dito).
+  Altri giochi UNO ALLA VOLTA, solo quando lo dice Nico: Chi è più probabile che…, Chi l'ha scritto?, Fronte alta, Disegna e indovina, Il disegno a più mani, Borsa impazzita, Astronave nel panico, Lupus. Fiches solo per i punti, mai soldi.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
