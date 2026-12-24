@@ -99,7 +99,9 @@
 /* Unità 00: blu e bianco */
 :root[data-sk] body[data-v=calendario],:root[data-sk] body .hm-t[data-s=calendario]{--k-lime:#4FA8FF;--k-viola:#BFDDFF;--k-spento:#2F63C0;--k-bosco:#234A80;--k-notte:#0E1A33;--k-su:#1F56B5}
 /* Unità 08: rosa e verde acqua */
-:root[data-sk] body[data-v=musica],:root[data-sk] body .hm-t[data-s=musica],:root[data-sk] body #mpf,:root[data-sk] body[data-v] #mp{--k-lime:#FF6FA8;--k-viola:#5FE0B5;--k-spento:#B8447A;--k-bosco:#2F7F68;--k-notte:#2C1020;--k-su:#B02C68}
+:root[data-sk] body[data-v=musica],:root[data-sk] body .hm-t[data-s=musica]{--k-lime:#FF6FA8;--k-viola:#5FE0B5;--k-spento:#B8447A;--k-bosco:#2F7F68;--k-notte:#2C1020;--k-su:#B02C68}
+/* il lettore, grande e piccolo, ha sempre i codici di Nico (viola e verde), in qualunque sezione: MAI i colori di Musica (24 dic notte) */
+:root[data-sk] body #mpf,:root[data-sk] body[data-v] #mp{--k-lime:#8BD450;--k-viola:#965FD4;--k-spento:#734F9A;--k-bosco:#3F6D4E;--k-notte:#1D1A2F;--k-su:#734F9A}
 /* Unità 04: argento e rosso */
 :root[data-sk] body[data-v=libri],:root[data-sk] body .hm-t[data-s=libri]{--k-lime:#D5DCE4;--k-viola:#FF5348;--k-spento:#7F8A97;--k-bosco:#4A535E;--k-notte:#171B21;--k-su:#B3261E}
 /* Unità 05: verde e arancio */

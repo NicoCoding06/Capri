@@ -32,14 +32,14 @@
 :root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c:has([data-s=calendario]) .hm-nw{--h:#4FA8FF}
 :root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .hm-c:has([data-s=quaderni]) .hm-nw{--h:#FFB01F}
 /* lettore: pomello e guida del colore della sezione */
-:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(#mp,#mpf) input[type=range]::-webkit-slider-thumb{border:0!important;border-radius:6px!important;background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4.5px) 50% 42%/11px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
-:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf input[type=range]::-webkit-slider-thumb{border-radius:9px!important;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px) 50% 42%/21px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
-:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(#mp,#mpf) input[type=range]::-moz-range-thumb{border:0!important;border-radius:6px!important;background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4.5px) 50% 42%/11px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
-:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf input[type=range]::-moz-range-thumb{border-radius:9px!important;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px) 50% 42%/21px 50% no-repeat,linear-gradient(#5FE0B5 0 86%,#2F7F68 86%)!important}
-:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp input[type=range]{border-color:#B8447A!important;background:linear-gradient(90deg,#FF6FA8 var(--p,0%),#F3E3EB var(--p,0%))!important}
-:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)){background:linear-gradient(200deg,#B8447A,#2C1020)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(#mp,#mpf) input[type=range]::-webkit-slider-thumb{border:0!important;border-radius:6px!important;background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4.5px) 50% 42%/11px 50% no-repeat,linear-gradient(#965FD4 0 86%,#3F6D4E 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf input[type=range]::-webkit-slider-thumb{border-radius:9px!important;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px) 50% 42%/21px 50% no-repeat,linear-gradient(#965FD4 0 86%,#3F6D4E 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) :is(#mp,#mpf) input[type=range]::-moz-range-thumb{border:0!important;border-radius:6px!important;background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4.5px) 50% 42%/11px 50% no-repeat,linear-gradient(#965FD4 0 86%,#3F6D4E 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mpf input[type=range]::-moz-range-thumb{border-radius:9px!important;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px) 50% 42%/21px 50% no-repeat,linear-gradient(#965FD4 0 86%,#3F6D4E 86%)!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp input[type=range]{border-color:#734F9A!important;background:linear-gradient(90deg,#8BD450 var(--p,0%),#F3E3EB var(--p,0%))!important}
+:root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)){background:linear-gradient(200deg,#734F9A,#1D1A2F)!important}
 :root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)) svg{color:#fff!important;opacity:1}
-:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)){background:linear-gradient(200deg,#B8447A,#2C1020)!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)){background:linear-gradient(200deg,#734F9A,#1D1A2F)!important}
 :root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) #mp .mp-cv:not(:has(img)) svg{color:#fff!important;opacity:1}
 :root[data-sk=tas][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card .dg-a i{color:var(--k-su)!important}
 :root[data-sk=uff][data-sk][data-sk][data-sk] body:not(#x):not(#y) .card .dg-a i{color:var(--k-su)!important}
