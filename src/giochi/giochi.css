@@ -1,0 +1,41 @@
+/* ===== GIOCHI (24 dic): «Gran Casinò», tema suo in tutti gli stili di Capri. Classi gx-…: i temi non le toccano ===== */
+@font-face{font-family:"Abril Fatface";src:url(vendor/caratteri/AbrilFatface.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(vendor/caratteri/BarlowCondensed-600.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(vendor/caratteri/BarlowCondensed-700.woff2) format("woff2");font-weight:700;font-display:swap}
+#gx{--oro:#f2c14e;--crema:#fff4dc;--rosa:#e6c9b4;--vel:#8f1224;--tit:"Abril Fatface",Georgia,serif;position:relative;min-height:calc(100dvh - 210px);padding:44px 30px 32px;color:var(--crema);font:600 18px/24px "Barlow Condensed","Arial Narrow",sans-serif;
+  background:radial-gradient(circle,#ffe9a8 0 4px,#f2c14e55 4.5px 6px,transparent 6.5px) 50% 10px/25px 12px repeat-x,repeating-linear-gradient(90deg,#8f1224 0 6px,#5c0a14 6px 10px,#7a1020 10px 14px) left/14px 100% no-repeat,repeating-linear-gradient(90deg,#8f1224 0 6px,#5c0a14 6px 10px,#7a1020 10px 14px) right/14px 100% no-repeat,radial-gradient(70% 420px at 50% 30px,#5a1220,transparent),#12070a}
+#gx h1{margin:0;font:400 38px/1.08 var(--tit)!important;letter-spacing:0!important;transform:none!important;text-transform:none;color:var(--crema)!important;text-align:center;width:auto}
+#gx p{margin:0;color:var(--rosa);text-align:center}
+.gx-in{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.gx-gran{padding:20px 0 14px;display:flex;flex-direction:column;gap:16px}#gx .gx-gran h1{font-size:66px!important;line-height:62px!important;color:var(--oro)!important}
+.gx-ap{display:flex;flex-direction:column;gap:8px}
+.gx-b{width:100%;min-height:60px;padding:8px 18px;border:2px solid #7a1020;outline:4px solid var(--oro);outline-offset:0;border-radius:30px;background:var(--oro);color:#1b0508;font:400 24px/1.1 var(--tit);cursor:pointer}
+.gx-b.gx-2{background:#3d0a14;color:var(--crema);border-color:var(--oro);outline:0}.gx-b[disabled]{opacity:.6}.gx-b:active{transform:translateY(2px)}
+.gx-l{min-height:44px;padding:4px 10px;border:0;background:none;color:inherit;font:700 18px/24px "Barlow Condensed",sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.gx-ch{align-self:center;color:var(--rosa)}
+#gx :is(button):focus-visible{outline:3px solid #fff;outline-offset:3px}#gx .gx-inv button:focus-visible{outline-color:#2b070d}
+#gx .gx-err{padding:12px 14px;border:2px solid var(--oro);background:#3d0a14;color:var(--crema);text-align:left}
+.gx-inv{padding:22px 18px 12px;background:var(--crema);color:#2b070d;outline:2px solid var(--vel);outline-offset:-8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.gx-inv img{display:block;width:240px;height:240px;max-width:100%;background:#fff;image-rendering:pixelated}.gx-inv b{margin-top:8px;font-size:21px}
+.gx-dx{display:flex;flex-direction:column;gap:18px}#gx .gx-n{font-size:20px;color:var(--crema)}
+.gx-p{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 6px}
+.gx-p li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.gx-p b{font-size:19px;line-height:21px;max-width:100%;overflow-wrap:anywhere}.gx-p small{font-size:15px;line-height:17px;color:var(--rosa)}
+.gx-f{position:relative;width:60px;height:60px;flex:none;border:2px solid var(--oro);border-radius:50%;background:radial-gradient(var(--c) 56%,transparent 58%),repeating-conic-gradient(var(--crema) 0 15deg,var(--c) 15deg 45deg);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:23px}
+.gx-v{width:60px;height:60px;border:2px dashed #c98f6e;border-radius:50%}.gx-p .via .gx-f{filter:grayscale(1) brightness(.6)}
+.gx-p .ok .gx-f::after{content:"";position:absolute;right:-5px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--oro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='%231b0508' stroke-width='3.500'/%3E%3C/svg%3E")}
+.gx-x{position:absolute;top:-14px;right:-6px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--crema);cursor:pointer;display:grid;place-items:center}
+.gx-x::before{content:"×";width:24px;height:24px;border-radius:50%;background:#12070a;border:1px solid var(--rosa);font:700 19px/20px sans-serif}
+.gx-palco{padding:14px 18px;border:1px solid var(--oro);background:#3d0a14;display:flex;flex-direction:column;gap:2px}.gx-palco span{font-size:17px;color:var(--rosa)}.gx-palco strong{font:400 23px/28px var(--tit)}
+@media (max-width:699px){#gx{padding:42px 26px 28px}}
+@media (min-width:900px){.gx-2c{max-width:940px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:26px 48px;align-items:start}.gx-2c>:is(.gx-h,.gx-err){grid-column:1/-1}.gx-p{gap:24px 10px}}
+/* i temi spianano angoli, caratteri e colori con !important: qui il casinò resta com'è */
+#gx#gx :is(.gx-f,.gx-f::after,.gx-v){border-radius:50%!important}#gx#gx :is(.gx-f,.gx-x)::after,#gx#gx .gx-x::before{border-radius:50%!important}#gx#gx .gx-b{border-radius:30px!important;font:400 24px/1.1 var(--tit)!important}
+#gx#gx .gx-p small,#gx#gx .gx-palco span{color:var(--rosa)!important}#gx#gx .gx-l{font:700 18px/24px "Barlow Condensed",sans-serif!important}#gx .gx-p b{hyphens:auto}
+/* voce nel Menu e nella barra: riquadro doppio, così la griglia resta piena (4 + 4 + 2 su due colonne, 5 + 5 sul PC) */
+.nav a[data-nav=giochi]{--sc:#f2c14e}body[data-v=giochi]{--acc:#f2c14e}:root .nav a[data-nav=giochi]:not(.on) svg{color:#f2c14e!important}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x){--tc:#f2c14e;background:repeating-linear-gradient(90deg,#8f1224 0 6px,#5c0a14 6px 10px,#7a1020 10px 14px) right/28px 100% no-repeat,#3d0a14!important;border-color:#f2c14e!important;color:#fff4dc!important}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x) :is(b,small){color:#fff4dc!important;-webkit-text-fill-color:currentColor}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x) :is(.hm-i,.hm-i svg){color:#f2c14e!important;background:none!important}
+:root .hm-grid>.hm-c:has([data-s=giochi]):not(#x){grid-column:1/-1!important}
+:root[data-sk=uff] .hm-grid>.hm-c:has([data-s=giochi]):not(#x){grid-column:auto!important}
+@media (min-width:1100px){:root:not([data-sk=uff]) .hm-grid:not(#x){grid-template-columns:repeat(5,minmax(0,1fr))!important}:root:not([data-sk=uff]) .hm-grid>.hm-c:not(#x){grid-column:auto!important}:root:not([data-sk=uff]) .hm-grid>.hm-c:has([data-s=giochi]):not(#x):not(#y){grid-column:span 2!important}}

@@ -113,3 +113,6 @@
 :root[data-sk][data-sk][data-sk][data-sk] body .cday.today .cev{background:#fff!important;color:#1D1A2F!important}
 :root[data-sk][data-sk][data-sk][data-sk] body .card .btn.pri svg{background:none!important}:root[data-sk][data-sk][data-sk][data-sk] body .card .btn.pri,:root[data-sk][data-sk][data-sk][data-sk] body .card .btn.pri *{background-color:var(--k-lime)!important;color:#000!important}
 :root[data-sk][data-sk][data-sk][data-sk] body :is(.mu-list,#mp) :is(.mc,.mp-cv):not([style*=url]){background:var(--k-notte)!important;color:#fff!important}:root[data-sk][data-sk][data-sk][data-sk] body :is(.mu-list .mc,#mp .mp-cv) svg{color:#fff!important}
+/* Giochi: oro e rosso velluto, come la sala */
+:root[data-sk] body[data-v=giochi],:root[data-sk] body .hm-t[data-s=giochi]{--k-lime:#F2C14E;--k-viola:#E6C9B4;--k-spento:#A3203A;--k-bosco:#5C1020;--k-notte:#24060D;--k-su:#8F1224}
+:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=giochi]:not(.on) svg{color:#F2C14E!important}

@@ -9,7 +9,10 @@ app = (root / 'src/app.js').read_text()
 temi = sorted((root / 'src/temi').glob('*.css')), sorted((root / 'src/temi').glob('*.js'))
 assert app.count('/*TEMI*/') == 1
 app = app.replace('/*TEMI*/', '\n'.join(f.read_text() for f in temi[1]))
-shell = shell.replace('</style>', '\n'.join(f.read_text() for f in temi[0]) + '\n</style>', 1)
+shell = shell.replace('</style>', '\n'.join(f.read_text() for f in temi[0]) + '\n' + (root / 'src/giochi/giochi.css').read_text() + '\n</style>', 1)
+# giochi (24 dic): sezione a parte, src/giochi/ (.css in fondo allo stile, .js al posto di /*GIOCHI*/ in app.js)
+assert app.count('/*GIOCHI*/') == 1
+app = app.replace('/*GIOCHI*/', (root / 'src/giochi/giochi.js').read_text())
 out = shell.replace('/*APP*/', app)
 # grafica: i commenti restano in src/shell.html (spiegano il perché delle regole), ma non viaggiano verso il telefono
 _a = out.index('<style>') + 7; _b = out.index('</style>')
