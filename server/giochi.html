@@ -43,15 +43,22 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
 .arco{margin-top:14px;padding:30px 16px 22px;border:3px solid var(--oro);border-radius:180px 180px 0 0;background:var(--vel);display:flex;flex-direction:column;gap:8px}.arco p{color:var(--crema)}
 .posti{list-style:none;margin:0;padding:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 6px}
 .posti li{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;text-align:center}
-.posti .f{width:62px;height:62px;position:relative}.posti b{hyphens:auto;font-size:19px;line-height:21px;max-width:100%;overflow-wrap:anywhere}
+.posti b{hyphens:auto;font-size:19px;line-height:21px;max-width:100%;overflow-wrap:anywhere}
 .posti small{font-size:15px;line-height:17px;color:var(--rosa)}
-.posti .via .f{filter:grayscale(1) brightness(.6)}
-.posti .ok .f::after{content:"";position:absolute;right:-5px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--oro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='%231b0508' stroke-width='3.500'/%3E%3C/svg%3E")}
-.vuoto{width:62px;height:62px;border:2px dashed #c98f6e;border-radius:50%}
+.posti .via .gx-f{filter:grayscale(1) brightness(.6)}
+.posti .ok .gx-f::after{content:"";position:absolute;right:-5px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--oro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='%231b0508' stroke-width='3.500'/%3E%3C/svg%3E")}
 .palco{padding:16px 18px;border:1px solid var(--oro);background:#3d0a14}.palco p{text-align:left;font-size:17px}.palco strong{font:400 24px/29px var(--tit)}
 .net{position:fixed;left:50%;top:calc(26px + env(safe-area-inset-top));transform:translateX(-50%);padding:8px 16px;background:var(--crema);color:#2b070d;font-weight:700;white-space:nowrap;z-index:2}
 #chiusa{justify-content:center;gap:16px}
 @media (max-height:700px){.gran h1{font-size:52px;line-height:50px}.gran{padding-top:8px}}
+/* il tavolo della partita: il resto dello stile arriva da src/giochi/giochi.css */
+#gx{padding-bottom:10px}#gx .gx-b{border-radius:30px}#gx .gx-b.gx-2{background:#3d0a14;color:var(--crema);box-shadow:inset 0 0 0 2px var(--oro)}
+#gx .gx-l{width:auto;min-height:44px;padding:4px 10px;background:none;box-shadow:none;color:var(--rosa);font:700 18px/24px "Barlow Condensed",sans-serif;text-decoration:underline;text-underline-offset:4px}
+#gx .gi-carta:active,#gx .gi-g button:active,#gx .gi-q button:active{transform:none}
+.palco{display:flex;flex-direction:column;gap:4px}.palco:empty{display:none}.palco h2{margin:0;font:400 30px/34px var(--tit)}.palco .co{color:var(--oro)}.posti .gx-f{width:62px;height:62px}.gx-v{width:62px;height:62px;border:2px dashed #c98f6e;border-radius:50%}.posti .gx-lib{padding-bottom:26px;opacity:.45}
+.avv{padding:12px 14px;border:2px solid var(--oro);background:#3d0a14;color:var(--crema)}
+/*PARTITA-CSS*/
+#gx-cl h2{margin:0 0 8px!important}
 </style>
 </head>
 <body>
@@ -71,19 +78,21 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
   <section id="sala" hidden>
     <div class="arco"><h1 id="s-t">La sala<br>si riempie</h1><p id="s-n" role="status"></p></div>
     <ul class="posti" id="posti"></ul>
-    <div class="palco"><p>In arrivo sul palco</p><strong>Aspettiamo il primo gioco</strong></div>
+    <p class="avv" id="avviso" role="status" hidden></p>
+    <div class="palco" id="palco"></div><div id="gx-cl"></div>
     <div class="fine"><button id="pronto" type="button" aria-pressed="false">Sono pronto</button><button class="due" id="esci" type="button">Esci dalla sala</button></div>
   </section>
+  <section id="partita" hidden><div id="gx"><div></div></div></section>
   <section id="chiusa" hidden><h1 id="c-t">La sala è chiusa</h1><p id="c-p"></p></section>
 </main>
 <script>
 (function(){
   'use strict';
-  var $=function(i){return document.getElementById(i);},COL=['#b3261e','#1f7a4d','#27509b','#6d3b8c','#a8500f','#1d6b78','#8a2c5b','#3d3a38','#5b6b1e','#4a4fb0','#7a4a2a','#2f5d50'],
-    NC=['rossa','verde','blu','viola','arancio','ottanio','prugna','nera','oliva','indaco','marrone','bosco'],ES=null,ST=null,NT=0,RT=0;
-  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/*PARTITA-JS*/
+  var $=function(i){return document.getElementById(i);},COL=GXC,esc=gxE,
+    NC=['rossa','verde','blu','viola','arancio','ottanio','prugna','nera','oliva','indaco','marrone','bosco'],ES=null,ST=null,TAV=null,NT=0,RT=0;
   function mem(k,v){try{if(v===undefined)return localStorage.getItem('giochi-'+k)||'';localStorage.setItem('giochi-'+k,v);}catch(e){return '';}}
-  function vedi(k){['entra','sala','chiusa'].forEach(function(x){$(x).hidden=x!==k;});}
+  function vedi(k){['entra','sala','partita','chiusa'].forEach(function(x){$(x).hidden=x!==k;});}
   function api(m,u,b){return fetch('/giochi/api/'+u,{method:m,headers:b?{'Content-Type':'application/json','X-Capri':'1'}:{'X-Capri':'1'},body:b?JSON.stringify(b):undefined,credentials:'same-origin',cache:'no-store'})
     .then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok){var e=new Error(j.message||'Qualcosa non va, riprova');e.code=r.status;throw e;}return j;});});}
   var codice=(location.hash.slice(1).match(/^[\w-]{16}$/)||[''])[0];
@@ -96,13 +105,18 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
     var c=$('fiches').querySelector('input:checked');$('vai').disabled=true;
     api('POST','entra',{codice:codice,nome:n,col:c?+c.value:0}).then(function(){mem('nome',n);if(c)mem('col',c.value);$('nome').blur();scrollTo(0,0);ascolta();})
       .catch(function(x){if(x.code===410)return basta('La sala è chiusa','Chiedi a chi l’ha aperta un nuovo invito.');$('err').textContent=x.code?x.message:'Non riesco a collegarmi: controlla la rete e riprova';}).then(function(){$('vai').disabled=false;});});
-  function disegna(s){ST=s;if(!s.aperta){return basta(s.perche==='fuori'?'Sei fuori dalla sala':s.perche==='uscito'?'A presto!':'La sala è chiusa',s.perche==='fuori'?'Il tuo posto è stato liberato.':s.perche==='uscito'?'Per rientrare inquadra di nuovo il QR.':'Grazie per aver giocato!');}
-    var io=s.gg.filter(function(g){return g.id===s.io;})[0],n=s.gg.length,P=s.gg.filter(function(g){return g.pronto&&g.on;}).length;
-    $('s-n').textContent=n===1?'Per ora ci sei solo tu':n+' in sala, '+(P===n?'tutti pronti':P+(P===1?' pronto':' pronti'));
-    $('s-t').innerHTML=P===n&&n>2?'Ci siamo<br>tutti':'La sala<br>si riempie';
-    var h=s.gg.map(function(g){return '<li class="'+(g.on?'':'via ')+(g.pronto?'ok':'')+'"><i class="f" style="--c:'+COL[g.col]+'" aria-hidden="true">'+esc(Array.from(g.nome)[0].toUpperCase())+'</i><b>'+esc(g.nome)+'</b><small>'+(!g.on?'Scollegato':g.id===s.io?'Tu':g.host?'Il banco':g.pronto?'Pronto':'')+'</small></li>';});
-    for(var i=n;i<Math.min(s.max,Math.max(8,Math.ceil((n+1)/4)*4));i++)h.push('<li><span class="vuoto"></span><small>Libero</small></li>');
-    $('posti').innerHTML=h.join('');
+  function disegna(s){if(ST&&s.v<ST.v)return;if(s.v)ST=s;else ST={aperta:false,v:0};if(!s.aperta){return basta(s.perche==='fuori'?'Sei fuori dalla sala':s.perche==='uscito'?'A presto!':'La sala è chiusa',s.perche==='fuori'?'Il tuo posto è stato liberato.':s.perche==='uscito'?'Per rientrare inquadra di nuovo il QR.':'Grazie per aver giocato!');}
+    if(s.gioco){if(!TAV)TAV=gxTavolo($('gx').firstElementChild,{manda:function(m){return api('POST','gioco',m);},esci:esci});
+      if($('partita').hidden){vedi('partita');scrollTo(0,0);}TAV.mostra(s);sveglio();return;}
+    if(!$('partita').hidden){TAV.via();scrollTo(0,0);}
+    gxCalmo('sala',function(){if(ST&&ST.aperta&&!ST.gioco)sala(ST);});}
+  function sala(s){
+    var io=s.gg.filter(function(g){return g.id===s.io;})[0],n=s.n,k=s.consiglio,H=s.gg.filter(function(g){return g.host;})[0],g=s.giochi.filter(function(x){return x.id===k.id;})[0];
+    gxMetti($('s-t'),'Siete in '+n);$('s-n').textContent=k.manca?gxPers(k.manca)+' per cominciare':'Si può già giocare';
+    gxMetti($('posti'),gxPosti(s,function(g){return '<li class="'+(g.on?'':'via ')+(g.pronto?'ok':'')+'">'+gxChip(g)+'<b>'+esc(g.nome)+'</b><small>'+(!g.on?'Scollegato':g.id===s.io?'Tu':g.host?'Il banco':g.pronto?'Pronto':'In sala')+'</small></li>';}));
+    $('avviso').hidden=!s.avviso;$('avviso').textContent=s.avviso;
+    gxMetti($('palco'),'<p class="co">'+(k.manca?'Il primo gioco che potrete fare':'Consigliato per voi in '+n)+'</p><h2>'+esc(g.nome)+'</h2><p>'+esc(g.cosa)+(k.manca?'':' Lo fa partire '+esc(H.nome)+'.')+'</p>');
+    gxMetti($('gx-cl'),s.punti.some(function(x){return x.p;})?'<div class="gp"><h2>Classifica della serata</h2>'+gxClass(s)+'</div>':'');
     if(io){$('pronto').setAttribute('aria-pressed',io.pronto);$('pronto').textContent=io.pronto?'Sei pronto!':'Sono pronto';}
     vedi('sala');}
   function rete(ok){clearTimeout(NT);if(ok)$('net').hidden=true;else NT=setTimeout(function(){if(ST&&ST.aperta)$('net').hidden=false;},2500);}
@@ -111,10 +125,13 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
     es.onerror=function(){if(ES!==es)return;rete(false);if(es.readyState===2)RT=setTimeout(controlla,1500);};}
   /* il browser ha rinunciato (o il telefono si è risvegliato): chiedo com'è la situazione prima di riprovare */
   function controlla(){api('GET','stato').then(ascolta).catch(function(e){if(e.code===401)ingresso();else if(e.code===410||e.code===404)basta('La sala è chiusa','Chiedi a chi l’ha aperta un nuovo invito.');else{rete(false);clearTimeout(RT);RT=setTimeout(controlla,3000);}});}
-  document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('sala').hidden)controlla();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!$('sala').hidden||!$('partita').hidden))controlla();});
   addEventListener('hashchange',function(){location.reload();});
   $('pronto').addEventListener('click',function(){var b=$('pronto');api('POST','pronto',{si:b.getAttribute('aria-pressed')!=='true'}).catch(function(e){if(e.code===401||e.code===410)controlla();});});
-  $('esci').addEventListener('click',function(){api('POST','esci',{}).then(function(){basta('A presto!','Per rientrare inquadra di nuovo il QR.');}).catch(controlla);});
+  function esci(){api('POST','esci',{}).then(function(){basta('A presto!','Per rientrare inquadra di nuovo il QR.');}).catch(controlla);}
+  $('esci').addEventListener('click',esci);
+  /* in partita lo schermo resta acceso, dove il browser lo permette (serve https: in casa, su http, no) */
+  var WL=null;function sveglio(){if(WL||!navigator.wakeLock||document.hidden)return;WL=true;navigator.wakeLock.request('screen').then(function(w){WL=w;w.addEventListener('release',function(){WL=null;});}).catch(function(){WL=null;});}
   controlla();
 })();
 </script>

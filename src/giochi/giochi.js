@@ -1,36 +1,152 @@
 /* ================= GIOCHI (24 dic): sezione «Gran Casinò» =================
-   Nico apre la sala, il QR porta gli altri su /giochi (server/giochi.html + server/giochi.mjs). Qui c'è solo la parte di Nico.
-   Tema suo, uguale nei quattro stili di Capri: classi gx-…, mai .btn/.card/.hero (i temi le ridipingono). */
-const GX={s:null,qr:'',link:'',err:'',busy:false,cap:0};
+   Nico apre la sala, il QR porta gli altri su /giochi (server/giochi.html + server/giochi.mjs). Qui c'è la sala di Nico
+   e, fra i due segni PARTITA, il disegno della partita: server/giochi.mjs lo mette uguale anche nella pagina degli ospiti
+   (quindi lì in mezzo niente funzioni di Capri: né esc, né $, né toast).
+   Tema suo, uguale nei quattro stili di Capri: classi gx-… e gi-…, mai .btn/.card/.hero (i temi le ridipingono). */
+/*PARTITA*/
 const GXC=['#b3261e','#1f7a4d','#27509b','#6d3b8c','#a8500f','#1d6b78','#8a2c5b','#3d3a38','#5b6b1e','#4a4fb0','#7a4a2a','#2f5d50']; /* come COLORI in server/giochi.mjs */
+const gxE=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gxChip=g=>`<i class="gx-f" style="--c:${GXC[g.col]||GXC[0]}" aria-hidden="true">${gxE((Array.from(g.nome)[0]||'?').toUpperCase())}</i>`;
+const gxPers=n=>n===1?'Manca 1 persona':`Mancano ${n} persone`;
+/* gli aggiornamenti arrivano in ogni momento: finché c'è un dito giù non si ridisegna niente, si recupera appena si alza */
+const GXD={giu:false,coda:new Map(),t:0};
+function gxCalmo(k,fn){if(GXD.giu)GXD.coda.set(k,fn);else fn();}
+function gxAlza(){clearTimeout(GXD.t);GXD.t=setTimeout(()=>{GXD.giu=false;const c=[...GXD.coda.values()];GXD.coda.clear();c.forEach(f=>f());},90);}
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#gx,#sala')){clearTimeout(GXD.t);GXD.giu=true;}},true);
+['pointerup','pointercancel','blur'].forEach(k=>addEventListener(k,()=>{if(GXD.giu)gxAlza();},true));
+document.addEventListener('visibilitychange',()=>{if(GXD.giu)gxAlza();});
+/* riscrive un pezzo solo se è cambiato, e rimette il fuoco dov'era */
+function gxMetti(el,h){if(el._h===h)return;const a=document.activeElement;let q='';
+  if(a&&a!==el&&el.contains(a))q=['gx','gp','id','v'].filter(k=>a.dataset[k]!=null).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
+  el._h=h;el.innerHTML=h;if(q){const b=el.querySelector(q);if(b)b.focus({preventScroll:true});}}
+/* posti: chi c'è, più quelli che servono a chiudere la riga da quattro */
+const gxPosti=(s,riga)=>{let h=s.gg.map(riga).join('');for(let i=s.gg.length;i<Math.min(s.max,Math.ceil(s.gg.length/4)*4);i++)h+='<li class="gx-lib" aria-hidden="true"><span class="gx-v"></span></li>';return h;};
+const gxClass=(s,sotto,piu)=>`<ol class="gi-cl">${s.punti.map(x=>`<li>${gxChip(x)}<span><b>${gxE(x.nome)}</b>${sotto&&sotto(x.id)?`<small>${sotto(x.id)}</small>`:''}</span>${piu&&piu(x.id)?`<em>+${piu(x.id)}</em>`:''}<strong>${x.p}</strong></li>`).join('')}</ol>`;
+/* la partita. manda(mossa) → Promise; esci = solo ospiti; extra() = solo Nico, il pannello «Gestisci» */
+function gxTavolo(root,o){
+  root.className='gp';root.innerHTML='<div class="gi-t"></div><p class="gi-e" role="alert" hidden></p><div class="gi-b"></div><button type="button" class="gi-carta" data-tieni hidden><span class="gi-d">Tieni premuto<small>per vedere la tua parola</small></span><span class="gi-f" aria-live="assertive"></span></button><div class="gi-a"></div><div class="gi-x"></div>';
+  const q=c=>root.querySelector(c),T=q('.gi-t'),E=q('.gi-e'),B=q('.gi-b'),C=q('.gi-carta'),A=q('.gi-a'),X=q('.gi-x');
+  let s=null,passo=-1,sel='',vista=0,conf='',cT=0,occ=false,err='',gest=false;
+  const host=()=>s.gg.find(g=>g.host)||{nome:'Nico'};
+  const nome=id=>{const c=s.gioco.chi.find(x=>x.id===id)||s.punti.find(x=>x.id===id);return c?gxE(c.nome):'?';};
+  const due=(k,a,b,cl)=>`<button type="button" class="${cl||'gx-l'}" data-gp="${k}" data-due>${conf===k?b:a}</button>`;
+  const b=(k,t,no)=>`<button type="button" class="gx-b" data-gp="${k}"${no||occ?' disabled':''}>${t}</button>`;
+  function testa(G,tu){let t='',p='';const n=G.chi.length;
+    if(G.fase==='ruolo'){t=tu.gioca?'La tua carta':'Round in corso';p=tu.gioca?(G.quanti>1?'Fra voi ci sono due impostori.':'Tutti hanno la stessa parola, tranne uno.'):'Stanno guardando le carte.';}
+    else if(G.fase==='giro'){t=G.giro===1?'Primo giro':'Secondo giro';p='A turno, a voce: una parola collegata.';}
+    else if(G.fase==='voto'){t=G.quanti>1?'Chi è un impostore?':'Chi è l’impostore?';p=`Hanno votato ${G.votato.length} di ${n}`;}
+    else if(G.fase==='ultima'){t=G.scoperto===s.io?'Ti hanno scoperto':`Era ${nome(G.scoperto)}!`;p=G.scoperto===s.io?'Ultima possibilità: qual era la parola?':'Impostore scoperto. Ora prova a indovinare la parola fra quattro.';}
+    else{const e=G.esito;t=e.come==='annullato'?'Round annullato':e.come==='scoperto'?'Impostore scoperto':e.come==='indovina'?'Scoperto, ma indovina':G.quanti>1?'La fanno franca':'La fa franca';
+      p=e.come==='annullato'?gxE(e.testo):e.come==='franca'?(e.eletto?`Avete accusato ${nome(e.eletto)}, ma non c’entrava.`:Object.keys(e.voti).length?'Parità: nessuno è stato scoperto.':'Non ha votato nessuno.'):e.scelta?`${nome(G.scoperto)} ha scelto «${gxE(e.scelta)}».`:`${nome(G.scoperto)} non ha risposto.`;}
+    return `<span class="gi-r">L’impostore, round ${G.round}</span><h1>${t}</h1><p role="status">${p}</p>${tu.gioca||G.fase==='esito'?'':`<p class="gi-asp">Entri dal prossimo round</p>`}`;}
+  function corpo(G,tu){
+    if(G.fase==='giro')return `<ol class="gi-o${G.ordine.length>6?' gi-o2':''}">${G.ordine.map((id,i)=>{const c=G.chi.find(x=>x.id===id);return `<li class="${c.on?'':'via'}${id===s.io?' io':''}"><span>${i+1}</span>${gxChip(c)}<b>${gxE(c.nome)}</b>${!c.on?'<small>Scollegato</small>':i===0?'<small>Inizia</small>':''}</li>`;}).join('')}</ol>`;
+    if(G.fase==='voto'){const fatto=!tu.gioca||tu.votato,l=G.chi.filter(c=>fatto||c.id!==s.io);
+      return `<div class="gi-g${l.length>6?' gi-g4':''}${l.length===2||l.length===4?' gi-g2':''}"${fatto?'':' role="group" aria-label="Scegli chi votare"'}>${l.map(c=>{const d=`${gxChip(c)}<b>${gxE(c.nome)}</b>${!c.on?'<small>Scollegato</small>':G.votato.includes(c.id)?'<small>Ha votato</small>':''}`,k=(G.votato.includes(c.id)?'ok ':'')+(c.on?'':'via');
+        return fatto?`<div class="${k}">${d}</div>`:`<button type="button" class="${k}" data-gp="sel" data-v="${c.id}" aria-pressed="${sel===c.id}">${d}</button>`;}).join('')}</div>`;}
+    if(G.fase==='ultima'&&tu.opz)return `<div class="gi-q" role="group" aria-label="Le quattro parole">${tu.opz.map(w=>`<button type="button" data-gp="sel" data-v="${gxE(w)}" aria-pressed="${sel===w}">${gxE(w)}</button>`).join('')}</div>`;
+    if(G.fase==='ultima')return `<div class="gi-uno">${gxChip(G.chi.find(c=>c.id===G.scoperto))}</div>`;
+    if(G.fase==='esito'){const e=G.esito,F=G.fiches;
+      const sotto=id=>{if(e.come==='annullato'||!G.chi.some(c=>c.id===id))return '';const v=e.voti[id]?'ha votato '+nome(e.voti[id]):'non ha votato';return e.imp.includes(id)?'impostore, '+v:v;};
+      return `<div class="gi-sv"><div><small>La parola era</small><b>${gxE(e.parola)}</b></div><div><small>${e.imp.length>1?'Gli impostori erano':'L’impostore era'}</small><b>${e.imp.map(nome).join(' e ')}</b></div></div>
+        <h2>Classifica della serata</h2>${gxClass(s,sotto,id=>e.giu[id])}
+        <p class="gi-reg">Voti un impostore: ${F.voto} fiches. Impostore che la fa franca: ${F.franca}. Scoperto ma indovina la parola: ${F.indovina}.</p>`;}
+    return '';}
+  function azioni(G,tu){const H=o.host,N=gxE(host().nome);
+    if(G.fase==='ruolo'){let h=tu.gioca&&!tu.visto?b('visto',vista===G.round?'Ho visto':'Prima guarda la carta',vista!==G.round):`<p>Hanno visto la carta ${G.visti} di ${G.chi.length}</p>`;
+      return h+(H&&tu.visto?due('avanti','Comincia senza aspettare','Tocca ancora: si comincia'):'');}
+    if(G.fase==='giro')return H?b('avanti',G.giro===1?'Secondo giro':'Si vota'):`<p>${G.giro===1?`Finito il giro, ${N} fa partire il secondo.`:`Finito il giro, ${N} apre il voto.`}</p>`;
+    if(G.fase==='voto'){const c=G.chi.find(x=>x.id===sel);return (tu.gioca&&!tu.votato?b('voto',c?'Vota '+gxE(c.nome):'Scegli chi votare',!c):tu.gioca?'<p>Il tuo voto è segreto fino alla fine.</p>':'')+(H?due('avanti','Chiudi il voto adesso','Tocca ancora: chi manca non vota'):'');}
+    if(G.fase==='ultima')return tu.opz?b('parola',sel?'È questa':'Scegli una parola',!sel):H?due('avanti','Vai avanti senza risposta','Tocca ancora: niente risposta'):'';
+    const manca=Math.max(0,G.min-s.n),off=s.gg.filter(g=>!g.on).map(g=>gxE(g.nome));
+    return H?(off.length?`<p>${off.join(', ')}: telefono scollegato, fuori dal prossimo round.</p>`:'')+b('ancora',manca?gxPers(manca):'Un’altra',manca>0)+'<button type="button" class="gx-b gx-2" data-gp="sala">Torna in sala</button>':`<p>${N} decide se farne un’altra.</p>`;}
+  function disegna(){if(!s||!s.gioco)return;const G=s.gioco,tu=G.tu;
+    const nuovo=passo!==G.passo;if(nuovo){sel='';conf='';err='';occ=false;}
+    if(sel&&G.fase==='voto'&&!G.chi.some(c=>c.id===sel))sel='';
+    root.dataset.fase=G.fase;
+    gxMetti(T,testa(G,tu));E.hidden=!err;if(E.textContent!==err)E.textContent=err;
+    gxMetti(B,corpo(G,tu));B.hidden=!B._h;
+    C.hidden=!tu.gioca||G.fase==='esito'||G.fase==='ultima';C.classList.toggle('gi-pic',G.fase!=='ruolo');
+    gxMetti(A,azioni(G,tu));A.hidden=!A._h;
+    gxMetti(X,o.host?`<button type="button" class="gx-l" data-gp="gest" aria-expanded="${gest}">${gest?'Chiudi la gestione':'Gestisci la partita'}</button>${gest?o.extra(s)+due('sala','Interrompi e torna in sala','Tocca ancora: la partita finisce'):''}`:due('esci','Esci dalla sala','Tocca ancora per uscire'));
+    if(nuovo){passo=G.passo;scrollTo(0,0);}}
+  const giu=()=>{if(!s||!s.gioco||C.classList.contains('su'))return;const tu=s.gioco.tu;if(!tu.gioca)return;
+    C.lastChild.innerHTML=`<small>${tu.imp?'Sei':'La tua parola'}</small><b>${tu.imp?'L’impostore':gxE(tu.parola)}</b><small>${tu.cat?'Categoria: '+gxE(tu.cat):'Categoria segreta'}</small>`;C.classList.add('su');vista=s.gioco.round;};
+  const su=()=>{if(!C.classList.contains('su'))return;C.classList.remove('su');C.lastChild.textContent='';gxCalmo(root,disegna);};
+  C.addEventListener('pointerdown',e=>{if(e.button)return;giu();});
+  C.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); /* niente lente e niente selezione del testo su iPhone */
+  C.addEventListener('contextmenu',e=>e.preventDefault());
+  C.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();giu();}});
+  C.addEventListener('keyup',su);C.addEventListener('blur',su);
+  ['pointerup','pointercancel','blur'].forEach(k=>addEventListener(k,su));document.addEventListener('visibilitychange',su);
+  root.addEventListener('click',e=>{const t=e.target.closest('[data-gp]');if(!t||!s||!s.gioco||occ)return;const k=t.dataset.gp;
+    if(t.hasAttribute('data-due')&&conf!==k){conf=k;clearTimeout(cT);cT=setTimeout(()=>{conf='';gxCalmo(root,disegna);},4000);return disegna();}
+    conf='';if(k==='sel'){sel=t.dataset.v;return disegna();}
+    if(k==='gest'){gest=!gest;return disegna();}
+    if(k==='esci')return o.esci();
+    const m={fai:k==='ancora'?'avvia':k,passo:s.gioco.passo};if(k==='voto')m.chi=sel;if(k==='parola')m.parola=sel;
+    const p=passo;occ=true;err='';disegna();
+    /* 409 = il gioco è già andato avanti: il nuovo stato sta arrivando da solo */
+    o.manda(m).catch(x=>{if(p===passo)err=x.message||'Non riesco a collegarmi, riprova';}).then(()=>{occ=false;gxCalmo(root,disegna);});});
+  return {mostra(n){s=n;gxCalmo(root,disegna);},via(){passo=-1;vista=0;gest=false;su();}};
+}
+/*PARTITA*/
+
+const GX={s:null,qr:'',link:'',err:'',busy:false,cap:0,via:'',op:{cat:'',aiuto:true,imp:1},tav:null};
 const gxMe=()=>{let n=(cfg().name||'').trim();if(!n&&EMAIL)n=cap(EMAIL.split('@')[0].replace(/[._\d]+/g,' ').trim().split(' ')[0]||'');return n||'Nico';};
-function gxSet(j){GX.s=j.sala;GX.qr=j.qr||'';GX.link=j.link||'';GX.fino=j.fino||0;GX.err='';}
-async function gxLoad(){if(!LOCAL)return;try{gxSet(await dlApi('GET','api/giochi'));}catch(e){GX.err='Non riesco a leggere la sala: '+errMsg(e);}if(S.view==='giochi')renderGiochi();}
+/* v cresce a ogni modifica: una risposta lenta non riporta indietro la partita */
+const gxNuovo=s=>{if(GX.s&&s.v<GX.s.v)return false;GX.s=s;return true;};
+function gxSet(j){if(!gxNuovo(j.sala))return;GX.qr=j.qr||'';GX.link=j.link||'';GX.fino=j.fino||0;GX.err='';}
+async function gxLoad(zitto){if(!LOCAL)return;try{gxSet(await dlApi('GET','api/giochi'));}catch(e){if(zitto)return;GX.err='Non riesco a leggere la sala: '+errMsg(e);}if(S.view==='giochi')renderGiochi();}
 async function gxDo(b){if(GX.busy)return;GX.busy=true;GX.err='';renderGiochi();try{gxSet(await dlApi('POST','api/giochi',b));}catch(e){GX.err=errMsg(e);}GX.busy=false;renderGiochi();}
-/* dal server, in tempo reale: chi entra, chi è pronto, chi esce */
-function gxEvent(pl){const era=GX.s&&GX.s.aperta;GX.s=pl.sala;if(!pl.sala.aperta){GX.qr=GX.link='';}else if(!GX.qr&&!GX.busy){gxLoad();return;}
+async function gxMossa(m){gxSet(await dlApi('POST','api/giochi',{gioco:m}));renderGiochi();}
+/* dal server, in tempo reale: chi entra, chi è pronto, come va la partita */
+function gxEvent(pl){const era=GX.s&&GX.s.aperta;if(!gxNuovo(pl.sala))return;if(!pl.sala.aperta){GX.qr=GX.link='';}else if(!GX.qr&&!GX.busy){gxLoad();return;}
   if(S.view==='giochi'&&!GX.busy)renderGiochi();else if(S.view==='home'&&era!==pl.sala.aperta)homeSoon();}
-const gxChip=(g)=>`<i class="gx-f" style="--c:${GXC[g.col]||GXC[0]}" aria-hidden="true">${esc(Array.from(g.nome)[0].toUpperCase())}</i>`;
-function renderGiochi(){const el=$('#gx');if(!el)return;const s=GX.s;
+/* se il telefono si è addormentato o la rete è caduta, gli eventi persi non tornano: rileggo la sala */
+const gxRipassa=()=>{if(S.view==='giochi'&&!document.hidden&&GX.s&&GX.s.aperta&&!GX.busy)gxLoad(true);};
+document.addEventListener('visibilitychange',gxRipassa);addEventListener('online',gxRipassa);setInterval(gxRipassa,10000);
+function renderGiochi(){gxCalmo('sala',gxDraw);}
+function gxGuscio(el,k,h){if(el._g!==k||!el.firstElementChild){el._g=k;el.innerHTML=h;return true;}return false;}
+const gxInv=s=>`${GX.qr?`<img src="${GX.qr}" width="240" height="240" alt="QR per entrare nella sala">`:''}<b>Inquadra per entrare</b><span>${s.fuori?'Funziona anche fuori casa':'Solo dal Wi-Fi di casa'}, fino alle ${new Date(GX.fino||s.fine).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</span><button class="gx-l" type="button" data-gx="link">Manda il link</button>`;
+const gxVia=g=>`<button type="button" class="gx-l" data-gx="via" data-id="${esc(g.id)}">${GX.via===g.id?'Tocca ancora: esce '+esc(g.nome):'Fai uscire '+esc(g.nome)}</button>`;
+function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
   const err=GX.err?`<p class="gx-err" role="alert">${esc(GX.err)}</p>`:'';
+  if(!LOCAL||!s||!s.aperta){el._g='';if(GX.tav){GX.tav.via();GX.tav=null;}}
   if(!LOCAL){el.innerHTML='<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1><p>I giochi funzionano solo dal Capri sul tablet: questa copia non può aprire la sala.</p></div></div>';return;}
   if(!s){el.innerHTML=`<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1>${err||'<p>Accendo le luci…</p>'}</div>${err?'<button class="gx-b" type="button" data-gx="load">Riprova</button>':''}</div>`;return;}
   if(!s.aperta){el.innerHTML=`<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1><p>Apri la sala e fai inquadrare il QR: gli altri entrano dal loro telefono, senza app e senza account.</p></div>${err}
     <div class="gx-ap"><button class="gx-b" type="button" data-gx="fuori"${GX.busy?' disabled':''}>${GX.busy?'Un attimo…':'Apri a tutti'}</button><p>Si entra anche da fuori casa. Capri accende il suo indirizzo pubblico e lo spegne quando chiudi la sala.</p></div>
     <div class="gx-ap"><button class="gx-b gx-2" type="button" data-gx="casa"${GX.busy?' disabled':''}>Solo in casa</button><p>Entra solo chi è collegato al tuo Wi-Fi.</p></div></div>`;return;}
-  const n=s.gg.length,P=s.gg.filter(g=>g.pronto&&g.on).length;
-  const posti=s.gg.map(g=>`<li class="${g.on?'':'via '}${g.pronto?'ok':''}">${gxChip(g)}<b>${esc(g.nome)}</b><small>${!g.on?'Scollegato':g.host?'Il banco':g.pronto?'Pronto':'In sala'}</small>${g.host?'':`<button type="button" class="gx-x" data-gx="via" data-id="${esc(g.id)}" aria-label="Fai uscire ${esc(g.nome)}"></button>`}</li>`);
-  for(let i=n;i<Math.min(s.max,Math.max(8,Math.ceil((n+1)/4)*4));i++)posti.push('<li><span class="gx-v"></span><small>Libero</small></li>');
-  const ore=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),y=el.querySelector('.gx-2c')?scrollY:null;
-  el.innerHTML=`<div class="gx-in gx-2c"><h1 class="gx-h">La tua sala</h1>${err}
-    <div class="gx-inv">${GX.qr?`<img src="${GX.qr}" width="240" height="240" alt="QR per entrare nella sala">`:''}<b>Inquadra per entrare</b><span>${s.fuori?'Funziona anche fuori casa':'Solo dal Wi-Fi di casa'}, fino alle ${ore(GX.fino||s.fine)}</span><button class="gx-l" type="button" data-gx="link">Manda il link</button></div>
-    <div class="gx-dx"><p class="gx-n" role="status">${n===1?'Non è ancora arrivato nessuno':`${n} in sala, ${P===n?'tutti pronti':P+' '+plural(P,'pronto','pronti')}`}</p><ul class="gx-p">${posti.join('')}</ul>
-    <div class="gx-palco"><span>In arrivo sul palco</span><strong>L’impostore sarà il primo gioco</strong></div>
-    <button class="gx-l gx-ch" type="button" data-gx="chiudi">${GX.cap>Date.now()?'Tocca ancora: escono tutti':'Chiudi la sala'}</button></div></div>`;
-  if(y!==null&&scrollY!==y)scrollTo(0,y);}
+  if(s.gioco){if(gxGuscio(el,'partita','<div></div>')||!GX.tav)GX.tav=gxTavolo(el.firstElementChild,{host:true,manda:gxMossa,
+      extra:x=>`<div class="gi-ges"><div class="gx-inv">${gxInv(x)}</div><p>Chi entra adesso gioca dal prossimo round.</p>${x.gg.filter(g=>!g.host).map(gxVia).join('')}</div>`});
+    GX.tav.mostra(s);return;}
+  if(GX.tav){GX.tav.via();GX.tav=null;scrollTo(0,0);}
+  gxGuscio(el,'sala','<div class="gx-in gx-2c"><div class="gx-te"></div><div class="gx-inv"></div><div class="gx-dx"><div class="gx-ge"></div><div class="gx-palco"><div class="gx-co"></div><div class="gx-av"></div><div class="gx-op"></div></div><div class="gx-al"></div><button class="gx-l gx-ch" type="button" data-gx="chiudi"></button></div></div>');
+  const q=c=>el.querySelector(c),n=s.n,k=s.consiglio,per=Object.fromEntries(s.giochi.map(g=>[g.id,g])),g=per[k.id],P=s.gg.filter(x=>x.on&&x.pronto).length;
+  q('.gx-2c').classList.toggle('gx-gia',!k.manca); /* sul telefono, quando si può giocare il gioco viene prima del QR */
+  gxMetti(q('.gx-te'),`<h1 class="gx-h">${n===1?'La tua sala':`Siete in ${n}`}</h1>${s.avviso?`<p class="gx-err" role="status">${esc(s.avviso)}</p>`:''}${err}`);
+  gxMetti(q('.gx-inv'),gxInv(s));
+  gxMetti(q('.gx-ge'),`<div class="gx-n" role="status"><b>${k.manca?`${gxPers(k.manca)} per cominciare`:'Si può già giocare'}</b><span>${k.manca?n===1?'Per ora ci sei solo tu':'':P===n?'Tutti pronti':`${P} su ${n} ${plural(P,'pronto','pronti')}, ma puoi partire lo stesso`}</span></div>
+    <ul class="gx-p">${gxPosti(s,x=>`<li class="${x.on?'':'via '}${x.pronto?'ok':''}">${gxChip(x)}<b>${esc(x.nome)}</b><small>${!x.on?'Scollegato':x.host?'Il banco':GX.via===x.id?'Esce?':x.pronto?'Pronto':'In sala'}</small>${x.host?'':`<button type="button" class="gx-x${GX.via===x.id?' gx-si':''}" data-gx="via" data-id="${esc(x.id)}" aria-label="${GX.via===x.id?'Conferma: fai':'Fai'} uscire ${esc(x.nome)}"></button>`}</li>`)}</ul>`);
+  gxMetti(q('.gx-co'),`<span>${k.manca?'Il primo gioco che potrete fare':`Consigliato per voi in ${n}`}</span><h2>${esc(g.nome)}</h2><p>${esc(g.cosa)}</p><p>Da ${g.min} a ${g.max}, ideale in ${g.da}-${g.a}</p>`);
+  const op=GX.op,due=n>=s.dueDa,imp=due?op.imp:1,sg=(c,v,t,si)=>`<button type="button" data-gx="op" data-id="${c}" data-v="${v}" aria-pressed="${si}">${t}</button>`;
+  gxMetti(q('.gx-op'),`<label for="gx-cat">Categoria</label><select id="gx-cat" data-gx="cat"><option value="">Mista</option>${s.categorie.map(c=>`<option${op.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
+    <span id="gx-l1">L’impostore la vede</span><div class="gx-sg" role="group" aria-labelledby="gx-l1">${sg('aiuto',1,'Sì',op.aiuto)}${sg('aiuto',0,'No',!op.aiuto)}</div>
+    ${due?`<span id="gx-l2">Impostori</span><div class="gx-sg" role="group" aria-labelledby="gx-l2">${sg('imp',1,'1',imp===1)}${sg('imp',2,'2',imp===2)}</div>`:''}`); /* due impostori solo da 7 in su */
+  gxMetti(q('.gx-av'),`<button type="button" class="gx-b" data-gx="gioca"${k.manca||GX.busy?' disabled':''}>${k.manca?gxPers(k.manca):'Si gioca'}</button>`);
+  const altri=s.giochi.filter(x=>x.id!==g.id),riga=x=>`<li><b>${esc(x.nome)}</b><span>${x.min}+ giocatori, ideale ${x.da}-${x.a}</span>${x.ok?`<button type="button" class="gx-l" data-gx="gioca">Gioca</button>`:'<em>In arrivo</em>'}</li>`,
+    si=k.adatti.map(i=>per[i]).filter(x=>altri.includes(x)),no=altri.filter(x=>!si.includes(x));
+  gxMetti(q('.gx-al'),`${s.punti.some(x=>x.p)?`<h2>Classifica della serata</h2>${gxClass(s)}`:''}${si.length?`<h2>Adatti anche a voi in ${n}</h2><ul class="gx-el">${si.map(riga).join('')}</ul>`:''}${no.length?`<h2>${k.manca?'Quando sarete di più':`Non per ${n} giocatori`}</h2><ul class="gx-el gx-no">${no.map(riga).join('')}</ul>`:''}`);
+  gxMetti(q('.gx-ch'),GX.cap>Date.now()?'Tocca ancora: escono tutti':'Chiudi la sala');}
+$('#gx').addEventListener('change',e=>{if(e.target.id==='gx-cat')GX.op.cat=e.target.value;});
 $('#gx').addEventListener('click',async e=>{const b=e.target.closest('[data-gx]');if(!b)return;const k=b.dataset.gx;
   if(k==='load')gxLoad();else if(k==='fuori'||k==='casa')gxDo({apri:true,fuori:k==='fuori',nome:gxMe()});
-  else if(k==='via'){try{gxSet(await dlApi('POST','api/giochi',{via:b.dataset.id}));renderGiochi();}catch(x){toast(errMsg(x),'err');}}
-  else if(k==='chiudi'){if(GX.cap>Date.now()){GX.cap=0;gxDo({chiudi:true});}else{GX.cap=Date.now()+4000;renderGiochi();const c=$('#gx .gx-ch');if(c)c.focus({preventScroll:true});setTimeout(()=>{if(GX.cap&&S.view==='giochi'){GX.cap=0;renderGiochi();}},4100);}}
+  else if(k==='op'){GX.op[b.dataset.id]=b.dataset.id==='aiuto'?b.dataset.v==='1':+b.dataset.v;renderGiochi();}
+  else if(k==='gioca'){const c=$('#gx-cat');if(c)GX.op.cat=c.value;gxDo({gioco:{fai:'avvia',...GX.op}});}
+  else if(k==='via'){const id=b.dataset.id; /* due tocchi: a metà partita far uscire l'impostore annulla il round */
+    if(GX.via!==id){GX.via=id;renderGiochi();setTimeout(()=>{if(GX.via===id){GX.via='';if(S.view==='giochi')renderGiochi();}},4000);return;}
+    GX.via='';try{gxSet(await dlApi('POST','api/giochi',{via:id}));renderGiochi();}catch(x){toast(errMsg(x),'err');}}
+  else if(k==='chiudi'){if(GX.cap>Date.now()){GX.cap=0;gxDo({chiudi:true});}else{GX.cap=Date.now()+4000;renderGiochi();setTimeout(()=>{if(GX.cap&&S.view==='giochi'){GX.cap=0;renderGiochi();}},4100);}}
   else if(k==='link'){if(navigator.share){try{await navigator.share({title:'Gran Casinò',text:'Entra nella sala giochi',url:GX.link});return;}catch(x){if(x&&x.name==='AbortError')return;}}
     if(await copyText(GX.link))toast('Link copiato','ok');}});
