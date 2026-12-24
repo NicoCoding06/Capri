@@ -7,7 +7,9 @@ var CACHE = 'capri-shell-v2';
 // 21 dic, offline vero: all'installazione (anche dopo un aggiornamento) salvo subito la pagina e i file che servono per partire senza rete.
 // La cache ha sempre lo stesso nome: la copia vecchia resta finché quella nuova non la sostituisce, così il primo avvio offline dopo un
 // aggiornamento trova comunque una pagina. Ogni file è facoltativo (config.js su GitHub Pages può mancare): un errore non blocca l'installazione.
-var PRE = ['./', 'index.html', 'config.js', 'capri-local.js', 'digest.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'vendor/supabase.js', 'vendor/caratteri/DMSans.woff2'];
+var PRE = ['./', 'index.html', 'config.js', 'capri-local.js', 'digest.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'vendor/supabase.js', 'vendor/caratteri/DMSans.woff2',
+  'vendor/caratteri/ArchivoNarrow.woff2', 'vendor/caratteri/Michroma.woff2', 'vendor/caratteri/Shippori.woff2', 'vendor/caratteri/Righteous.woff2', 'vendor/caratteri/Lexend.woff2',
+  'vendor/caratteri/PlexSans-400.woff2', 'vendor/caratteri/PlexSans-500.woff2', 'vendor/caratteri/PlexSans-600.woff2'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) {

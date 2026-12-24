@@ -5,6 +5,10 @@ La copia su GitHub Pages (https://nicocoding06.github.io/Capri/, ramo `main`) us
 I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, regole e decisioni. Tieni questo file corto.
 
 ## Regole fisse (decisioni di Nico)
+- **Temi (24 dic)**: quattro stili scelti in Impostazioni (`#impostazioni`, `localStorage capri-stile`): Evangelion `eva` (predefinito), Tastierina `tas`, Ufficio `uff`, Quaderno `qua` (quello di prima).
+  I tre nuovi: solo i codici di Nico `#3F6D4E #8BD450 #1D1A2F #965FD4 #734F9A` su **nero puro predominante**, niente altri colori, grigi o sfumature. Stanno in `src/temi/` (`0-comune.css` + `<stile>.css/.js`, uniti da `build.py`);
+  `html[data-sk]` li accende sopra le regole scure; `TEMI.<stile>.oggi(o)` disegna la testata di Oggi (`#o-tema`), `cc()` porta i colori dei dati alla palette. Niente nomi, loghi o sigle della serie oltre al nome del tema.
+  «Al lavoro» `html.lav` (`capri-lavoro`): in Oggi solo categoria Lavoro, senza decorazioni; personaggio nascosto `html.nop` (`capri-nop`). Cambio di stile senza ricaricare: `aspettoSet`.
 - Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
   Niente sottolineature/evidenziatori gialli sotto i titoli: Nico vuole il testo giallo (`--pyt`, ocra scuro in chiaro). Calendario: solo ticket, appuntamenti, ricorrenze (niente Diary/Note).
   Colore in più con tinte ad acquerello (`--wc-*`, `--sec` per sezione, `--sea` di stagione), mai neon. Sfondo animato stagione/meteo (`SKY`, `skyKind`, spegnibile dal menu ⋯).
@@ -12,7 +16,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte (24 dic): il **personaggio di Nico** (pelle rosa, felpa nera), dal suo foglio di sprite; ha preso il posto dell'omino a stecchino. Non ridisegnarlo.
   83 pose in `mascotte/<posa>.webp`, separate in strati (testa, corpo, mani, gambe, pupille, palpebre, effetti) da `tools/mascotte/` (`strati.py`, `pacchetti.py`, `bordo.py` una volta sola; il foglio originale `sprite.png` non va nel repository, che è pubblico: chiederlo a Nico); misure in `NKF`, movimenti in `NKA`, HTML da `nk(posa)`,
   `nkParla` = reazione al tocco. Si muovono solo gli strati, con transform/opacity. Contorno esterno NERO (24 dic, scelta di Nico: quello chiaro stonava); restano chiari solo i segni già neri (!, ?, zzz).
-  Icona dell'app (`icon*.png`, `icon.svg`, `apple-touch-icon.png`, `badge-96.png`): metà omino di prima e metà robot, su verde petrolio a scarabocchi; il logo dentro il sito resta la luna.
+  Icona dell'app (`icon*.png`, `icon.svg`, `apple-touch-icon.png`, `badge-96.png`): dal 24 dic il personaggio con gli occhiali dentro gli anelli lime e viola, su nero (`?v=anelli`); il logo dentro il sito resta la luna.
   Nel lettore grande pensa alla canzone: copertina dentro la nuvoletta (`#mpf-ci`, scena `#mpf-cv`, posa scelta da `nkBrano`, messa da `nkScena`); la scia di nuvolette punta sempre alla testa: il punto si calcola dal riquadro della testa (`NKF[posa].t`). Sfondo del lettore nero e basta (24 dic: tolte periferia, luna e scena). Il resto del lettore sta all'80% (`zoom:.8`), la scena è grande. Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
 - Logo: luna gialla a matita (`i-logo`). Con il PC tenuto sveglio (`body.awake`) la luna **gira** (`spinlogo` 14 s): è il segnale che Nico usa.
 - Priorità dei ticket a colori pieni (`--pr1..4`: verde, giallo, arancio, rosso), con fondo della scheda tinto e banda `border-left`.
@@ -86,7 +90,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Telefono (23 dic, iPhone 13 mini 375×812): intestazioni basse, pulsanti rari `.h-x` dietro «Altro» (`.h-more` → `.hero.open`), barra a cinque voci (`.nav-x` = solo dal Menu, `navMenuOn`), in Oggi 3 avvisi (`S.alAll`). Con il lettore grande aperto `html.mpf-on` = tutto nero.
 - Layout PC (18 dic): barra laterale da 1100 px (`SBQ`, comprimibile `capri-sb`), lettore a striscia in basso, intestazioni compatte `.hmin`; elenco+dettaglio da 1360 px (`PANE`, `paneWrap`, `.view.split`); barra filtri `.fbar`;
   Oggi a cruscotto, Calendario con agenda (`calAgenda`, `#c-week`), colonna di lettura con margini (`dmMargins`); pagina che gira, timbri (`timbro()`), caricamenti a matita.
-- Tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
+- Quaderno: tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
   (tranne le priorità). Nuove icone: disegnale pulite e passale a `tools/matita.py`.
 - Fluidità: sezioni nascoste preparate a telefono libero (`warmViews`), `md`/`rtOk` con memoria, animazione d'ingresso solo sui primi 8 elementi,
   service worker con rete prima ma copia salvata dopo 2,5 s, libreria musicale compressa in `proxyMusic`.

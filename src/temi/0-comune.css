@@ -1,0 +1,37 @@
+
+/* ================= TEMI (24 dic): Evangelion, Tastierina, Ufficio =================
+   Palette di Nico, codici esatti: bosco #3F6D4E, lime #8BD450, nero-viola #1D1A2F, viola #965FD4, viola spento #734F9A, più il nero puro come sfondo (predominante).
+   Qui le cose comuni ai tre (html[data-sk]) e la pagina Impostazioni; il resto in eva.css, tas.css, uff.css. */
+@font-face{font-family:"Archivo Narrow";src:url(vendor/caratteri/ArchivoNarrow.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Michroma;src:url(vendor/caratteri/Michroma.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Shippori Mincho B1";src:url(vendor/caratteri/Shippori.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Righteous;src:url(vendor/caratteri/Righteous.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Lexend;src:url(vendor/caratteri/Lexend.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(vendor/caratteri/PlexSans-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(vendor/caratteri/PlexSans-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(vendor/caratteri/PlexSans-600.woff2) format("woff2");font-weight:600 800;font-display:swap}
+:root{--k-lime:#8BD450;--k-viola:#965FD4;--k-spento:#734F9A;--k-bosco:#3F6D4E;--k-notte:#1D1A2F}
+:root[data-sk],:root[data-sk] .dk{color-scheme:dark;--bg:#000;--p1:#000;--p2:#000;--p3:#1D1A2F;--line:#3F6D4E;--line2:#734F9A;--ink:#8BD450;--ink2:#8BD450;--mut:#965FD4;--dim:#965FD4;--ink-rgb:139,212,80;--city:none;--paper:none;--paper-o:0;
+  --py:#8BD450;--pyt:#8BD450;--py2:#3F6D4E;--py-on:#000;--on:#000;--sh:0,0,0;--shk:1;--shc:#000;--gry:#965FD4;--tone:transparent;--prx:0%;--film:#000;
+  --tk:#8BD450;--wl:#965FD4;--fn:#8BD450;--og:#965FD4;--nt:#8BD450;--wt:#965FD4;--dy:#965FD4;--cpp:#965FD4;--cpg:#8BD450;--cpb:#965FD4;--cpy:#8BD450;--cpv:#965FD4;--cl:#965FD4;--mu:#8BD450;--lb:#965FD4;
+  --u1:#965FD4;--u2:#965FD4;--u3:#8BD450;--u4:#8BD450;--pr1:#3F6D4E;--pr2:#734F9A;--pr3:#965FD4;--pr4:#8BD450;--pro1:#8BD450;--pro2:#8BD450;--pro3:#000;--pro4:#000;
+  --wc-sky:#000;--wc-rose:#000;--wc-sage:#000;--wc-lilac:#000;--wc-sand:#000;--wc-og:#965FD4;--wc-mu:#8BD450;--wc-lb:#965FD4;--wc-ft:#8BD450;--wc-qd:#965FD4;--wc-cl:#965FD4;--rtb:#8BD450;--rtv:#965FD4;--sea:#734F9A;
+  --hs-oggi:#8BD450;--hs-ticket:#965FD4;--hs-quaderni:#965FD4;--hs-calendario:#965FD4;--hs-libri:#965FD4;--hs-musica:#8BD450;--hs-fitness:#965FD4}
+:root[data-sk] body{background:#000}
+:root[data-sk] :is(#o-strip,.hero-art,.hm-foot),:root.lav :is(#o-strip,.hero-art,.o-nota,.cp-bot,.cp-say,.hm-nk,.im-nk),:root.nop :is(.nk,.cp-bot,.cp-say,.hm-nk,.im-nk){display:none!important}
+.o-lav{display:block;margin:0 0 14px;padding:10px 0;min-height:44px;border:0;background:none;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.im-h{margin:22px 0 10px;font-size:20px}.im-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.im-c{position:relative;display:flex;flex-direction:column;padding:0;text-align:left;border:2px solid var(--line2);background:var(--p1);color:var(--ink);border-radius:var(--r);cursor:pointer;overflow:hidden}
+.im-c[aria-pressed=true]{border-color:var(--k-lime)}.im-a{display:block;background:#000;border-bottom:inherit}.im-a svg{display:block;width:100%;height:auto}
+.im-l{padding:12px 14px}.im-l b,.im-l small{display:block}.im-l small,.im-sw small{font-size:14px;line-height:19px;color:var(--ink2)}.im-c em{position:absolute;right:12px;bottom:14px;font-size:13px;font-weight:700}
+.im-u{max-width:720px}.im-sw{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left;cursor:pointer}.im-sw b,.im-sw small{display:block}
+.im-lv{flex:none;width:50px;height:28px;border:2px solid var(--line2);border-radius:var(--r);position:relative}.im-lv::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:calc(var(--r)*.7);background:var(--line2);transition:transform .15s}
+.im-sw[aria-checked=true] .im-lv{border-color:var(--ink)}.im-sw[aria-checked=true] .im-lv::after{background:var(--ink);transform:translateX(22px)}.im-nk{width:130px;height:150px;margin:24px 0 0 auto}
+@media (max-width:699px){.im-t{gap:10px}.im-c{flex-direction:row;align-items:center}.im-a{width:42%;flex:none;border-bottom:0}.im-c em{bottom:auto;top:10px;right:12px}}
+@media (prefers-reduced-motion:reduce){.im-lv::after{transition:none}}
+/* 24 dic: «Impostazioni» nella barra laterale e nel Menu (ottavo riquadro) */
+.nav a[data-nav=impostazioni]{--sc:var(--ink)}
+@media (max-width:699px){.hm-c:nth-child(n+5){grid-column:span 3!important}}
+@media (min-width:1100px),(orientation:landscape) and (max-height:500px) and (min-width:560px){.hm-grid>:nth-child(n+5){grid-column:span 3!important}}
+.hm-t[data-s=impostazioni]{--tc:var(--ink)}body[data-v=impostazioni]{--acc:var(--ink)}
+@media (orientation:landscape) and (max-height:500px){body .top .nav a[data-nav=impostazioni]{display:none!important}} /* telefono in orizzontale: ci si arriva dal Menu */

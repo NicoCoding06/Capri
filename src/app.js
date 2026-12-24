@@ -30,16 +30,26 @@ const DEF={
 /* ---------- tema: automatico (segue il telefono), chiaro (pagina di carta), scuro (notte) ---------- */
 const TEMA_L={auto:'automatico',l:'chiaro (carta)',d:'scuro (notte)'};
 function temaGet(){try{const t=localStorage.getItem('capri-tema');return t==='l'||t==='d'?t:'auto';}catch(e){return 'auto';}}
-function temaApply(){const t=temaGet(),h=document.documentElement;if(t==='auto')delete h.dataset.th;else h.dataset.th=t;
+/* 24 dic, stile: Evangelion (eva), Tastierina (tas), Ufficio (uff) o Quaderno (qua, quello di prima). Scelto in Impostazioni, vale per dispositivo.
+   html[data-sk] accende src/temi/<stile>.css; i tre nuovi sono sempre scuri (nero puro) e stanno sopra le regole di data-th=d.
+   «Al lavoro» = html.lav (in Oggi solo i ticket di categoria Lavoro, niente decorazioni); personaggio nascosto = html.nop */
+const SK_ALL=['eva','tas','uff','qua'];
+function skGet(){try{const s=localStorage.getItem('capri-stile');return SK_ALL.includes(s)?s:'eva';}catch(e){return 'eva';}}
+const skNew=()=>skGet()!=='qua',lavOn=()=>document.documentElement.classList.contains('lav'),nopOn=()=>document.documentElement.classList.contains('nop');
+function temaApply(){const sk=skGet(),t=sk==='qua'?temaGet():'d',h=document.documentElement;if(sk==='qua')delete h.dataset.sk;else h.dataset.sk=sk;if(t==='auto')delete h.dataset.th;else h.dataset.th=t;
   const dark=t==='d'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
   if(h.classList.contains('mpf-on'))return; /* lettore grande aperto: comanda lui (mNight) */
-  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=dark?'#151514':'#ebe7de';});}
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=sk!=='qua'?'#000000':dark?'#151514':'#ebe7de';});}
 function temaSet(t){try{if(t==='auto')localStorage.removeItem('capri-tema');else localStorage.setItem('capri-tema',t);}catch(e){}temaApply();}
+/* cambia stile, «Al lavoro» o personaggio: si ridisegna tutto, senza ricaricare (la musica continua) */
+function aspettoSet(k,v){const h=document.documentElement;try{if(k==='stile')localStorage.setItem('capri-stile',v);else if(v)localStorage.setItem(k==='lav'?'capri-lavoro':'capri-nop','1');else localStorage.removeItem(k==='lav'?'capri-lavoro':'capri-nop');}catch(e){}
+  if(k!=='stile')h.classList.toggle(k,!!v);temaApply();for(const x in LAZY)if(LAZY[x]&&LAZY[x].f)LAZY[x].dirty=true;OS.k='';skySet(true);S.qDirty=true;route();}
 temaApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaApply);}catch(e){}
 /* colori vivi (categorie, generi, note): mescolati al grigio del tema, così stanno bene su carta e di notte */
 /* 16 dic: piccole preferenze del dispositivo (ultime scelte nei moduli); mai errori se localStorage è bloccato */
 const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},lsSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(e){}};
-function cc(c){c=String(c||'');return !c||c.startsWith('var(')||c.startsWith('color-mix')?c:`color-mix(in oklab,${c} 58%,var(--gry))`;}
+/* nei tre stili nuovi i colori dei dati diventano quelli della palette (lime o viola, sempre lo stesso per lo stesso colore) */
+function cc(c){c=String(c||'');if(c&&skNew()&&!c.startsWith('var(')&&!c.startsWith('color-mix')){let n=0;for(const x of c)n=(n*31+x.charCodeAt(0))%997;return n%2?'var(--k-lime)':'var(--k-viola)';}return !c||c.startsWith('var(')||c.startsWith('color-mix')?c:`color-mix(in oklab,${c} 58%,var(--gry))`;}
 const URG=[null,{n:'Bassa',c:'var(--pr1)',o:'var(--pro1)'},{n:'Media',c:'var(--pr2)',o:'var(--pro2)'},{n:'Alta',c:'var(--pr3)',o:'var(--pro3)'},{n:'Critica',c:'var(--pr4)',o:'var(--pro4)'}];
 const STAT={aperto:'Aperto',corso:'In corso',attesa:'In attesa',fatto:'Completato'};
 const um=u=>`<span class="um" aria-hidden="true">${[1,2,3,4].map(i=>`<i${i<=u?' class="on"':''}></i>`).join('')}</span>`;
@@ -2004,6 +2014,7 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   const cur=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],play=cur&&AU.src&&!AU.paused;
   add('#musica','music','Musica',cur?`${play?'▶ ':'⏸ '}${cur.t}${cur.a?' · '+cur.a:''}`:'Metti su qualcosa');
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
+  add('#impostazioni','gear','Impostazioni','Tema, Al lavoro, personaggio');
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
     <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}" data-s="${t.href.slice(1)}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>
@@ -2016,6 +2027,19 @@ function renderHome(){const el=$('#h-main');if(!el)return;
 const NEWK={quaderni:['Nuova nota, lista o pagina','Shift N / D'],ticket:['Nuovo ticket','N'],nota:['Nuova nota','Shift N'],evento:['Nuovo appuntamento','E'],diary:['Nuovo appunto nel Diary','D']};
 const PCK=()=>matchMedia('(pointer:fine)').matches;
 $('#h-main').addEventListener('click',e=>{const b=e.target.closest('[data-nw]');if(!b)return;e.preventDefault();if(b.dataset.nw==='quaderni')qAdd('');else quickAdd(b.dataset.nw);});
+/* ---------- stili: ogni file di src/temi/*.js registra TEMI.<stile>={n,d,svg,oggi(o)}; oggi() disegna il riquadro in testa a Oggi (#o-tema) ---------- */
+const TEMI={qua:{n:'Quaderno',d:'Il Capri di prima: carta, matita e giallo',svg:'<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#151514"/><g fill="none" stroke="#ebe7de" stroke-width="2"><rect x="18" y="16" width="204" height="44"/><rect x="18" y="72" width="96" height="42"/><rect x="126" y="72" width="96" height="42"/></g><circle cx="196" cy="34" r="12" fill="#f1cc2a"/><circle cx="202" cy="30" r="10" fill="#151514"/><path d="M32 34h70M32 46h44M32 88h50M140 88h50" stroke="#ebe7de" stroke-width="4"/></svg>'}};
+/*TEMI*/
+function temaOggi(d){const el=$('#o-tema'),T=TEMI[skGet()];if(!el)return;const h=T&&T.oggi?T.oggi(d):'';el.hidden=!h;el.innerHTML=h||'';}
+function renderImpostazioni(){const el=$('#im-main');if(!el)return;const k=skGet();
+  const sw=(id,n,d,on)=>`<button class="im-sw" type="button" role="switch" aria-checked="${on}" data-im="${id}"><span><b>${n}</b><small>${d}</small></span><i class="im-lv" aria-hidden="true"></i></button>`;
+  el.innerHTML=`<h2 class="im-h">Tema</h2><div class="im-t">${SK_ALL.map(x=>{const T=TEMI[x];return T?`<button class="im-c" type="button" data-sk="${x}" aria-pressed="${x===k}"><span class="im-a">${T.svg}</span><span class="im-l"><b>${T.n}</b><small>${T.d}</small></span>${x===k?'<em>In uso</em>':''}</button>`:'';}).join('')}</div>
+    <h2 class="im-h">Uso</h2><div class="im-u">${sw('lav','Al lavoro','In Oggi solo i ticket di categoria Lavoro, senza decorazioni',lavOn())}${sw('nop','Personaggio visibile','Se lo nascondi sparisce da tutte le sezioni',!nopOn())}${skNew()?'':`<button class="btn" type="button" id="im-cs">${ico('moon')}<span>Chiaro o scuro: ${TEMA_L[temaGet()]}</span></button>`}</div>
+    <h2 class="im-h">Altro</h2><div class="im-u"><button class="btn" type="button" id="im-menu">${ico('menu')}Notifiche, copie, sicurezza e account</button></div><div class="im-nk" aria-hidden="true">${nk('fermo')}</div>`;
+  const cs=$('#im-cs');if(cs)cs.onclick=()=>{const o=['auto','l','d'];temaSet(o[(o.indexOf(temaGet())+1)%3]);renderImpostazioni();};
+  $('#im-menu').onclick=()=>$('#menu-btn').click();}
+$('#im-main').addEventListener('click',e=>{const c=e.target.closest('.im-c[data-sk]');if(c){if(c.dataset.sk!==skGet())aspettoSet('stile',c.dataset.sk);const n=$(`#im-main [data-sk="${c.dataset.sk}"]`);if(n)n.focus({preventScroll:true});return;}
+  const s=e.target.closest('[data-im]');if(s){const k=s.dataset.im;aspettoSet(k,k==='lav'?!lavOn():!nopOn());const n=$(`#im-main [data-im="${k}"]`);if(n)n.focus({preventScroll:true});}});
 function renderOggi(){
   osDraw();if(!S.ready)return;
   OACT=[];const A=fn=>{OACT.push(fn);return OACT.length-1;};
@@ -2024,7 +2048,9 @@ function renderOggi(){
   const h=new Date().getHours();const greet=h<5?'Buonanotte':h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera';
   $('#o-hi').textContent=name?`${greet}, ${name}`:greet;
   {const u=$('#o-art use');if(u)u.setAttribute('href',h>=19||h<6?'#i-moon':'#i-home');}
-  const act=S.tickets.filter(t=>t.status!=='fatto');
+  /* 24 dic, «Al lavoro»: in Oggi restano i ticket di categoria Lavoro (S.lavTutti = mostrati tutti fino alla prossima apertura) */
+  const lavF=lavOn()&&!S.lavTutti?(t=>/^lavoro$/i.test(t.cat||'')):(()=>true),tutti=S.tickets.filter(lavF),nasc=S.tickets.filter(t=>t.status!=='fatto'&&!lavF(t)).length;
+  const act=tutti.filter(t=>t.status!=='fatto');
   const late=act.filter(t=>t.due&&daysTo(t.due)<0),soonT=act.filter(t=>t.due&&daysTo(t.due)>=0&&daysTo(t.due)<=1);
   const al=[];
   late.sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)).slice(0,3).forEach(t=>al.push({c:'var(--u4)',u:URG[t.urg||2].c,t:`<b>${esc(t.title)}</b>`,s:relDays(daysTo(t.due)),a:A(()=>ticketModal(t))}));
@@ -2035,6 +2061,7 @@ function renderOggi(){
       .forEach(e=>al.unshift({c:'#3b82c4',t:`📅 <b>${esc(e.title)}</b>${e.luogo?` · ${esc(e.luogo)}`:''}`,s:(e.date===td?'oggi ':'domani ')+evWhen(e),a:A(()=>eventModal(e))}));}
   if(!(CACHE.push&&CACHE.push.size)&&!(S.cfg&&S.cfg.notifHide))al.push({c:'var(--wt)',t:'Ricevi ogni giorno il riepilogo dei ticket sul telefono',s:'Attiva notifiche',a:A(()=>notifModal())});
   /* ticket: banda del colore della priorità, pallino del colore della scadenza (rosso scaduto, arancio vicino) */
+  if(skNew())for(let i=al.length;i--;)if(al[i].u||/ticket scaduti$/.test(al[i].t))al.splice(i,1); /* nei tre stili nuovi i ticket sono già nel riquadro e in «Da fare» */
   /* 23 dic: sul telefono i primi 3 avvisi, gli altri con un tocco (restano comunque anche in «Da fare») */
   if(!S.alAll&&al.length>4&&matchMedia('(max-width:699px)').matches){const n=al.length-3;al.splice(3,n,{more:1,c:'var(--mut)',t:`Altri ${n} avvisi`,s:'',a:A(()=>{S.alAll=true;renderOggi();})});}
   $('#o-alerts').innerHTML=al.map(x=>x.more?`<button class="alert al-more" data-oa="${x.a}"><span class="t">${x.t}</span></button>`:`<button class="alert${x.u?' al-tk':''}" style="--c:${x.u||cc(x.c)}" data-oa="${x.a}"><span class="dot" style="--c:${cc(x.c)}"></span><span class="t">${x.t}</span><span class="s">${esc(x.s)}</span></button>`).join('');
@@ -2053,6 +2080,12 @@ function renderOggi(){
   const cYa=ya.length?card('var(--cpp)','book','Un anno fa oggi',null,ya.slice(0,3).map(x=>`<button class="rowi yago" data-oa="${A(()=>diaryModal(x))}" style="text-align:left;width:100%;background:none;border:0;color:inherit"><b>${esc(x.title||'Appunto')}</b><small>${esc(String(x.date).slice(0,4))} · ${esc(CapriDigest.plain(x.body).slice(0,90))}</small></button>`).join('')):'';
   /* layout (18 dic): su PC/tablet cruscotto a 3 colonne; le schede piccole (pomodoro, meteo, tablet) stanno impilate in .o-mini a destra, le altre in .o-main (2 colonne).
      Sotto i 1000 px .o-mini/.o-main sono display:contents: l'ordine resta quello di prima */
+  if(skNew()){const td=isoDay(),nowHM=new Date().toTimeString().slice(0,5),fatti=tutti.filter(t=>t.status==='fatto'&&t.doneAt&&isoDay(new Date(+t.doneAt))===td);
+    const evs=evList().filter(e=>e.date>td||(e.date===td&&(!e.time||(e.end||e.time)>=nowHM))).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||'')));
+    temaOggi({name,greet,data:DAYF.format(new Date()),lav:lavOn(),act,late,todo,fatti,oggi:act.filter(t=>t.due===td),urg:[4,3,2,1].map(u=>({u,n:URG[u].n,da:act.filter(t=>(t.urg||2)===u).length,ok:fatti.filter(t=>(t.urg||2)===u).length})),
+      giorni:[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()+i);const k=isoDay(d);return {k,g:d.toLocaleDateString('it-IT',{weekday:'short'}),n:d.getDate(),tk:act.filter(t=>t.due===k).length,ev:evList().filter(e=>e.date===k).length};}),ev:evs[0]||null,A});}
+  else temaOggi(null);
+  {const x=$('#o-lav');if(x)x.remove();if(nasc||S.lavTutti&&lavOn()){const b=document.createElement('button');b.id='o-lav';b.type='button';b.className='o-lav';b.textContent=nasc?`${nasc} ticket personali nascosti. Mostra`:'Nascondi i ticket personali';b.onclick=()=>{S.lavTutti=!S.lavTutti;renderOggi();};$('#o-alerts').after(b);}}
   $('#o-dash').innerHTML=notaOggi(A)+`<div class="o-mini">${pmCard(card)+meteoCard(card,A)+tabCard(card,A)}</div><div class="o-main">${settCard(card)+cTodo+ricCard(card,A)+cYa+reviewCard(card,A)+cDiary+cNotes}</div>`;
 }
 /* ================= MOMENTI (17 dic): buongiorno, buonanotte, la tua settimana, Capri che ti nota ================= */
@@ -3158,12 +3191,12 @@ const NKF={"fermo2":{"w":472,"h":540,"W":476,"H":995,"t":[35,31,414,302],"l":[["
 /* movimento di tutto il corpo (an), degli effetti (fx), fotogrammi alternati (seq, ms) */
 const NKA={cammina:{seq:['cammina','fermo','passo','fermo'],ms:720,an:'passo'},evviva:{seq:['evviva','evviva2'],ms:640,an:'salta',fx:'stella'},evviva2:{an:'salta',fx:'stella'},balla:{seq:['balla','balla2','calcio','indica2'],ms:1920,an:'balla'},soffia:{seq:['soffia','soffia2'],ms:900,an:'trema'},
   balla2:{an:'balla'},calcio:{an:'balla'},marcia:{an:'passo'},ehi:{an:'balzo',fx:'scatto'},attesa:{fx:'scatto'},cotto:{an:'dondola',fx:'cuore'},urla:{an:'trema'},irritato:{an:'trema',fx:'scatto'},mani:{an:'trema'},annoiato:{fx:'nuvolo'},dorme:{an:'dorme',fx:'zeta'},crolla:{an:'dorme',fx:'scatto'},
-  vinco:{fx:'fumetto'},clip:{fx:'fumetto',an:'balzo'},cupo:{an:'fermo'},cosa:{an:'balzo',fx:'scatto'},aura:{an:'fluttua'},spavaldo:{an:'passo'},indica:{an:'balzo',fx:'stella'},scatto:{an:'corre',fx:'vento'},corre:{an:'corre',fx:'vento'},boh:{fx:'scatto',an:'dondola'},canta:{an:'dondola',fx:'raggi'},
+  vinco:{},clip:{fx:'fumetto',an:'balzo'},cupo:{an:'fermo'},cosa:{an:'balzo',fx:'scatto'},aura:{an:'fluttua'},spavaldo:{an:'passo'},indica:{an:'balzo',fx:'stella'},scatto:{an:'corre',fx:'vento'},corre:{an:'corre',fx:'vento'},boh:{fx:'scatto',an:'dondola'},canta:{an:'dondola',fx:'raggi'},
   cade:{an:'dondola',fx:'scatto'},steso:{an:'dorme'},gira:{an:'trema',fx:'vento'},brilla:{fx:'stella'},amore:{fx:'cuore'},porta:{an:'fermo'},ansia:{an:'trema',fx:'goccia'},rabbia:{an:'trema',fx:'scatto'},lingua:{an:'dondola'},piange:{an:'trema',fx:'goccia'},giu:{an:'dorme',fx:'scatto'},nuvolo:{fx:'nuvolo'},
   panico:{an:'trema',fx:'raggi'},relax:{an:'dorme'},figo:{an:'dondola'},capriola:{an:'capriola'},dice:{fx:'fumetto'},abbraccio:{an:'dondola'},pancia:{an:'dorme'},sdraiato:{an:'dorme',fx:'cuore'},calcetto:{an:'dondola',fx:'cuore'},spalle:{an:'passo'},shock:{an:'trema'},scettico:{},serio:{}};
 const nkP=v=>+v.toFixed(2)+'%';
 /* un fotogramma: strati con posizioni in % di un riquadro B×A (così pose diverse stanno nella stessa scala, coi piedi alla stessa altezza) */
-function nkFr(p,B,A,fx,cl){const f=NKF[p],ox=(B-f.w)/2,oy=A-f.h,u=`url(mascotte/${p}.webp?n)`;let H='',T='',tp='50% 60%';
+function nkFr(p,B,A,fx,cl){const f=NKF[p],ox=(B-f.w)/2,oy=A-f.h,u=`url(mascotte/${p}.webp?n3)`;let H='',T='',tp='50% 60%';
   for(const [k,x,y,w,h,ax,ay,px,py] of f.l){
     const s=`left:${nkP((x+ox)/B*100)};top:${nkP((y+oy)/A*100)};width:${nkP(w/B*100)};height:${nkP(h/A*100)};background:${u} ${nkP(f.W>w?ax/(f.W-w)*100:0)} ${nkP(f.H>h?ay/(f.H-h)*100:0)}/${nkP(f.W/w*100)} ${nkP(f.H/h*100)} no-repeat`,
       o=px!=null?`;transform-origin:${nkP((px-x)/w*100)} ${nkP((py-y)/h*100)}`:'';
@@ -4416,7 +4449,7 @@ $('#menu-btn').onclick=()=>{
   <div class="menu">
     <div style="display:flex;gap:8px"><input id="m-name" placeholder="Come ti chiamo?" value="${esc(cfg().name)}" maxlength="30" aria-label="Il tuo nome"><button class="btn ic-m" id="m-name-ok" type="button" aria-label="Salva nome">${ico('check')}<span class="bl">Salva nome</span></button></div>
     <button class="btn" id="m-notif" type="button">${ico('bell')}Notifiche giornaliere</button>
-    <button class="btn" id="m-tema" type="button">${ico('moon')}<span>Tema: ${TEMA_L[temaGet()]}</span></button>
+    <button class="btn" id="m-tema" type="button">${ico('gear')}<span>Impostazioni e tema: ${TEMI[skGet()].n}</span></button>
     <button class="btn" id="m-sky" type="button">${ico('star')}<span>Sfondo animato: ${skyOn()?'sì':'no'}</span></button>
     <button class="btn" id="m-trash" type="button">${ico('trash')}Cestino${CACHE.cestino&&CACHE.cestino.size?` <span class="mut">(${CACHE.cestino.size})</span>`:''}</button>
     ${NATIVE||matchMedia('(pointer:coarse)').matches?`<button class="btn" id="m-rot" type="button">${ROT_SVG}Rotazione schermo: ${ROT_L[rotGet()]}</button>`:''}
@@ -4440,7 +4473,7 @@ $('#menu-btn').onclick=()=>{
   </div>`);
   $('#m-name-ok').onclick=async()=>{const n=$('#m-name').value.trim();await put('config/main',{...(S.cfg||{}),...cfg(),name:n});toast('Nome salvato','ok');renderOggi();};
   $('#m-notif').onclick=()=>{closeModal();notifModal();};
-  $('#m-tema').onclick=()=>{const o=['auto','l','d'],t=o[(o.indexOf(temaGet())+1)%3];temaSet(t);$('#m-tema span').textContent='Tema: '+TEMA_L[t];};
+  $('#m-tema').onclick=()=>{closeModal();location.hash='#impostazioni';};
   $('#m-sky').onclick=()=>{const on=!skyOn();try{if(on)localStorage.removeItem('capri-cielo');else localStorage.setItem('capri-cielo','off');}catch(e){}skySet(true);$('#m-sky span').textContent='Sfondo animato: '+(on?'sì':'no');};
   $('#m-trash').onclick=()=>{closeModal();trashModal();};
   $('#m-ios').onclick=()=>{closeModal();iphoneModal();};
@@ -4721,7 +4754,7 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
       <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
-const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','calendario']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','calendario','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 const HALIAS={};
 function route(){
   setTimeout(paneSync,0);
@@ -4754,7 +4787,7 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&(k==='oggi'?Date.now()-LAZY[k].at<60e3:isoDay(new Date(LAZY[k].at))===isoDay()); // 16 dic: Note e Diary non hanno orari: si ridisegnano solo se cambia qualcosa o il giorno
-  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();
+  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='impostazioni')renderImpostazioni();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='quaderni'&&sy)qFill(sy);scrollTo(0,sy);};

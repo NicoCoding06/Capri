@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Capri">
 <meta name="robots" content="noindex">
 <title>Capri</title>
-<script>try{var t=localStorage.getItem('capri-tema');if(t==='l'||t==='d')document.documentElement.dataset.th=t;if(localStorage.getItem('capri-sb')==='mini')document.documentElement.classList.add('sb-mini')}catch(e){}</script>
+<script>try{var H=document.documentElement,K=localStorage.getItem('capri-stile')||'eva',t=localStorage.getItem('capri-tema');if(K==='eva'||K==='tas'||K==='uff'){H.dataset.sk=K;H.dataset.th='d'}else if(t==='l'||t==='d')H.dataset.th=t;if(localStorage.getItem('capri-lavoro')==='1')H.classList.add('lav');if(localStorage.getItem('capri-nop')==='1')H.classList.add('nop');if(localStorage.getItem('capri-sb')==='mini')document.documentElement.classList.add('sb-mini')}catch(e){}</script>
 <!-- 16 dic, avvio: sul tablet (capri-pre, messo da start) chiedo subito i dati, mentre la pagina ancora arriva; loadAll li usa se sono freschi -->
 <script>try{if(localStorage.getItem('capri-pre')==='1')window.CAPRI_PRE={at:Date.now(),p:fetch('api/docs?from=0&to=999',{headers:{'X-Capri':'1'},credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}}catch(e){}</script>
 <!-- 16 dic, avvio: i tre script in fondo alla pagina Chrome li scaricava uno dopo l'altro (priorità bassa, uno alla volta);
@@ -23,8 +23,8 @@
 <link rel="preload" href="capri-local.js" as="script">
 <link rel="preload" href="digest.js" as="script">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=omino" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=omino">
+<link rel="icon" href="icon.svg?v=anelli" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=anelli">
 <style>
 /* 23 dic, carattere: Nico non amava il vecchio (Palatino nei titoli, Helvetica nel testo, corsivi ovunque). Ora una famiglia sola, DM Sans
    (licenza OFL, vendor/caratteri): tonda, chiara, ben leggibile da piccola. File variabile unico (400-800); il corsivo si scarica solo se una pagina lo usa.
@@ -4785,6 +4785,7 @@ html.lite :is(.mk-nu,.mk-p){animation:none}
     <a href="#musica" data-nav="musica"><svg><use href="#i-music"/></svg><span>Musica</span></a>
     <a href="#fitness" data-nav="fitness" class="nav-x"><svg><use href="#i-gym"/></svg><span>Fitness</span></a>
     <a href="#calendario" data-nav="calendario" class="nav-desk"><svg><use href="#i-cal"/></svg><span>Calendario</span></a>
+    <a href="#impostazioni" data-nav="impostazioni" class="nav-desk"><svg><use href="#i-gear"/></svg><span>Impostazioni</span></a>
   </nav>
   <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="find-btn" aria-label="Cerca in tutto Capri"><svg><use href="#i-search"/></svg></button><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button><button class="ibtn sb-tog" id="sb-tog" type="button" aria-label="Comprimi la barra laterale" title="Comprimi o allarga la barra"><svg><use href="#i-down"/></svg></button></div>
 </header>
@@ -4801,6 +4802,7 @@ html.lite :is(.mk-nu,.mk-p){animation:none}
       <div class="hero-top"><div><p class="kicker" data-today></p><h1 id="o-hi">Ciao</h1><p class="sum" id="o-sum">&nbsp;</p></div>
         <div class="right qa"><button class="btn ghost" data-quick="voce" title="Ti leggo il riepilogo del giorno"><svg><use href="#i-vol"/></svg>Ascolta</button><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
     </div>
+    <div class="o-tema" id="o-tema" hidden></div>
     <div class="alerts" id="o-alerts"></div>
     <div class="dash" id="o-dash"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   </section>
@@ -4820,6 +4822,11 @@ html.lite :is(.mk-nu,.mk-p){animation:none}
       <select id="t-sort" class="fb-sort" aria-label="Ordina"><option value="due">Per scadenza</option><option value="urg">Per urgenza</option><option value="new">Più recenti</option><option value="upd">Ultima modifica</option></select>
     </div>
     <div class="tgrid" id="t-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <section class="view" id="v-impostazioni" hidden>
+    <div class="hero"><svg class="hero-art" viewBox="0 0 24 24"><use href="#i-gear"/></svg>
+      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Impostazioni</h1><p class="sum">Aspetto di Capri su questo dispositivo.</p></div></div></div>
+    <div id="im-main"></div>
   </section>
   <section class="view" id="v-fitness" hidden>
     <div class="hero">
