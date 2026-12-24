@@ -9,10 +9,11 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Niente sottolineature/evidenziatori gialli sotto i titoli: Nico vuole il testo giallo (`--pyt`, ocra scuro in chiaro). Calendario: solo ticket, appuntamenti, ricorrenze (niente Diary/Note).
   Colore in più con tinte ad acquerello (`--wc-*`, `--sec` per sezione, `--sea` di stagione), mai neon. Sfondo animato stagione/meteo (`SKY`, `skyKind`, spegnibile dal menu ⋯).
   Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
-- Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte (23 dic): il **disegno di Nico** (omino con la frangia), ricalcato in simboli `nk-…` con corpo a stecchino; ha preso il posto della nuvoletta, senza nome.
-  Pose in `NKP`, HTML da `nk(posa)`, `nkParla` apre la bocca; strati HTML animati solo con transform/opacity. Non ridisegnare la testa: è la sua. Pelle rosa chiarissimo, capelli marroncino, maglietta gialla.
-  Icona dell'app (`icon*.png`, `icon.svg`, `apple-touch-icon.png`, `badge-96.png`): metà lui e metà robot, su verde petrolio a scarabocchi; il logo dentro il sito resta la luna.
-  Nel lettore grande pensa alla canzone: copertina dentro la nuvoletta (`#mpf-ci`, scena `#mpf-cv`, posa scelta da `nkBrano`, messa da `nkScena`); la scia di nuvolette punta sempre alla testa: ogni posa del lettore ha i suoi punti in `NKT`. Il resto del lettore sta all'80% (`zoom:.8`), la scena è grande. Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
+- Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Mascotte (24 dic): il **personaggio di Nico** (pelle rosa, felpa nera), dal suo foglio di sprite; ha preso il posto dell'omino a stecchino. Non ridisegnarlo.
+  83 pose in `mascotte/<posa>.webp`, separate in strati (testa, corpo, mani, gambe, pupille, palpebre, effetti) da `tools/mascotte/` (`strati.py` poi `pacchetti.py`); misure in `NKF`, movimenti in `NKA`, HTML da `nk(posa)`,
+  `nkParla` = reazione al tocco. Si muovono solo gli strati, con transform/opacity. Contorno crema per staccarlo dal nero.
+  Icona dell'app (`icon*.png`, `icon.svg`, `apple-touch-icon.png`, `badge-96.png`): metà omino di prima e metà robot, su verde petrolio a scarabocchi; il logo dentro il sito resta la luna.
+  Nel lettore grande pensa alla canzone: copertina dentro la nuvoletta (`#mpf-ci`, scena `#mpf-cv`, posa scelta da `nkBrano`, messa da `nkScena`); la scia di nuvolette punta sempre alla testa: il punto si calcola dal riquadro della testa (`NKF[posa].t`). Sfondo del lettore nero e basta (24 dic: tolte periferia, luna e scena). Il resto del lettore sta all'80% (`zoom:.8`), la scena è grande. Frasi malinconiche originali (`CPL`/`CPBIT`), mai citazioni dal manga.
 - Logo: luna gialla a matita (`i-logo`). Con il PC tenuto sveglio (`body.awake`) la luna **gira** (`spinlogo` 14 s): è il segnale che Nico usa.
 - Priorità dei ticket a colori pieni (`--pr1..4`: verde, giallo, arancio, rosso), con fondo della scheda tinto e banda `border-left`.
 - Tolti e da NON riproporre senza richiesta: assistente vocale/IA locale, email → ticket, Finanze/Fogli, Wishlist, Abitudini, Podcast,
@@ -73,7 +74,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
   iPhone in sottofondo: `AU.loop=true` sempre e la fine si riconosce dal salto a 0:00 (`mWrapCheck` → `mEnd`): non toglierlo.
   Album raggruppati (`muAlbums`/`alNorm`, «Singoli» a parte) e schede artista da MusicBrainz (`/api/artisti`, cache 90 gg in `music/artisti`). Pulizia libreria: correzioni solo come metadati `music/meta`, mai sui file.
-  Scena animata nel lettore grande (`mosDraw`, spegnibile: `capri-scena`). Lettore grande sempre notte (`#mpf.dk`, `mNight`), occhietto = Wake Lock (`#mpf-eye`, `capri-occhio`), equalizzatore finto solo CSS (niente Web Audio: rompe l'iPhone in sottofondo).
+  Lettore grande sempre notte (`#mpf.dk`, `mNight`), occhietto = Wake Lock (`#mpf-eye`, `capri-occhio`), equalizzatore finto solo CSS (niente Web Audio: rompe l'iPhone in sottofondo).
   Scaffali «Fatti per te» (mix giornalieri per genere/artista, Scoperte della settimana: `muForYou`) e filtro «Solo Mi piace».
   Finita la coda continua con brani simili (`mAutoMore`). Radio da artista o genere (`muRadioSeed`); ascolti per mese in `plays.pm`. Scarica in playlist (`dlPlSync`). Elenchi lunghi si allungano scorrendo (`moreRows`).
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
