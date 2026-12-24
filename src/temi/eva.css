@@ -246,7 +246,7 @@
 :root[data-sk=eva] .ev-q .ev-u text{font-size:17px}:root[data-sk=eva] .ev-q .ev-o text{font-size:15px}:root[data-sk=eva] .ev-q .ev-f{font-size:18px}
 :root[data-sk=eva] .ev-g{display:none;margin:8px 0 0;padding:0;list-style:none;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:15px;line-height:20px;white-space:nowrap}
 :root[data-sk=eva] .ev-g i{display:inline-block;width:8px;height:12px;margin-right:6px}
-.ev .u4{background:#8BD450}.ev .u3{background:#965FD4}.ev .u2{background:#734F9A}.ev .u1{background:#3F6D4E}
+.ev .u4{background:var(--pr4)}.ev .u3{background:var(--pr3)}.ev .u2{background:var(--pr2)}.ev .u1{background:var(--pr1)}
 :root[data-sk=eva] .ev-e{border-top:2px solid #734F9A;border-bottom:2px solid #3F6D4E}
 :root[data-sk=eva] .ev-e button{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 :root[data-sk=eva] .ev-e .ev-h{font-size:28px;line-height:32px;font-weight:700;min-width:74px}:root[data-sk=eva] .ev-e span{min-width:0}:root[data-sk=eva] .ev-e span b{display:block;font-size:19px;line-height:23px;font-weight:600;overflow:hidden;text-overflow:ellipsis}:root[data-sk=eva] .ev-e small{display:block;color:#8BD450!important;font-size:16px;line-height:20px}

@@ -23,8 +23,8 @@
 <link rel="preload" href="capri-local.js" as="script">
 <link rel="preload" href="digest.js" as="script">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=anelli" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=anelli">
+<link rel="icon" href="icon.svg?v=anelli2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=anelli2">
 <style>
 /* 23 dic, carattere: Nico non amava il vecchio (Palatino nei titoli, Helvetica nel testo, corsivi ovunque). Ora una famiglia sola, DM Sans
    (licenza OFL, vendor/caratteri): tonda, chiara, ben leggibile da piccola. File variabile unico (400-800); il corsivo si scarica solo se una pagina lo usa.
@@ -4526,56 +4526,46 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
   .ov .dlg:not(.full){max-height:none;flex:none}
   .ov:not(.ov-full){align-items:flex-start}
 }
+/* 24 dic sera: «mi piace» si vede davvero. Il disegno del cuore sta nel simbolo #i-heart: si riempie con una variabile, non con «.liked svg path» */
+#i-heart path{fill:var(--cuore,none)}
+:root .liked:is(.mi,#mp-like,#mpf-like){--cuore:currentColor;color:#FF4F6D!important}
+.liked:is(.mi,#mp-like,#mpf-like) svg{animation:cuorePop .34s cubic-bezier(.2,1.7,.4,1)}@keyframes cuorePop{from{transform:scale(.6)}to{transform:none}}
+#mpf #mpf-like,#mpf #mpf-del{min-width:55px;min-height:55px} /* nel lettore grande tutto sta all'80% */
+#mpf .mpf-next{min-height:55px;align-items:center}
+.toast-act{min-height:44px}
+@media (max-width:760px){body:has(.toast) .vg{bottom:calc(200px + var(--sab))}body.has-mp .toasts{bottom:calc(168px + var(--sab))}body.lock .toasts{top:calc(72px + var(--sat));bottom:auto}}
+@media (prefers-reduced-motion:reduce){.liked svg{animation:none!important}}
 /* ================= LA MASCOTTE (24 dic): sprite di Nico a strati (mascotte/*.webp). Si muovono solo transform/opacity ================= */
 .nk{position:relative;display:block;width:100%;aspect-ratio:1;pointer-events:none}
 .nk.spec{transform:scaleX(-1)}
 .nk-bx{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
-.nk-w,.nk-fr,.nk-h{position:absolute;inset:0;display:block;transform-origin:50% 100%}
+.nk-w{position:absolute;inset:0;display:block;transform-origin:50% 100%}
 .nk i{position:absolute;display:block}
 .nk.pop .nk-bx{animation:nkPop .32s cubic-bezier(.2,1.7,.4,1)}
 @keyframes nkPop{from{transform:translateX(-50%) scale(1.14,.8)}to{transform:translateX(-50%)}}
-/* testa, mani, gambe, occhi */
-.nk-h{animation:nkTesta 3.4s ease-in-out infinite}
-.nk-c{transform-origin:50% 100%;animation:nkFiato 3.4s ease-in-out infinite}
-.nk-m{animation:nkMano .62s ease-in-out infinite alternate}.nk-m+.nk-m{animation-duration:.74s;animation-direction:alternate-reverse}
-.nk-g{animation:nkGamba 1.05s ease-in-out infinite alternate}
-.nk-p,.nk-q{animation:nkSguardo 7.5s ease-in-out infinite}
-.nk i.nk-q{animation:nkSguardo 7.5s ease-in-out infinite,nkScara .44s step-end infinite}
-.nk i.nk-l{opacity:0;animation:nkBat 4.6s step-end infinite}
-.nk-z{transform-origin:50% 100%;animation:nkFiamma .34s ease-in-out infinite alternate}
-@keyframes nkTesta{0%,100%{transform:rotate(-1.6deg)}28%{transform:rotate(.6deg) translateY(.7%)}55%{transform:rotate(2.4deg) translateY(-.6%)}80%{transform:rotate(.2deg) translateY(.5%)}}
-@keyframes nkFiato{0%,100%{transform:none}50%{transform:scale(.988,1.018)}}
-@keyframes nkMano{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}
-@keyframes nkGamba{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
-@keyframes nkSguardo{0%,24%{transform:none}28%,44%{transform:translate(4.5%,-3%)}48%,62%{transform:translate(-4%,2%)}66%,80%{transform:translate(1%,6%)}86%,100%{transform:none}}
-@keyframes nkScara{0%{opacity:1}50%{opacity:0}}
-@keyframes nkBat{0%{opacity:0}46%{opacity:1}49%{opacity:0}92%{opacity:1}94.5%{opacity:0}96.5%{opacity:1}99%{opacity:0}}
-@keyframes nkFiamma{from{transform:scale(.97,.96)}to{transform:scale(1.04,1.06)}}
-/* tutto il corpo */
-.nk-an-salta{animation:nkSalta .64s cubic-bezier(.3,0,.4,1) infinite}
-.nk-an-balzo{animation:nkBalzo 1.9s ease-in-out infinite}
-.nk-an-balla{animation:nkBalla .48s ease-in-out infinite alternate}
-.nk-an-dondola{animation:nkDond 1.5s ease-in-out infinite alternate}
-.nk-an-trema{animation:nkTrema .22s linear infinite}
-.nk-an-passo{animation:nkPasso .36s ease-in-out infinite alternate}
-.nk-an-corre{animation:nkCorre .26s ease-in-out infinite alternate}
-.nk-an-dorme{animation:nkDorme 3.6s ease-in-out infinite}
-.nk-an-fluttua{animation:nkFlut 2.4s ease-in-out infinite alternate}
-.nk-an-capriola{transform-origin:50% 55%;animation:nkCapri 2.6s cubic-bezier(.5,0,.3,1) infinite}
-@keyframes nkSalta{0%,100%{transform:scale(1.05,.93)}18%{transform:scale(.97,1.05)}50%{transform:translateY(-9%) scale(.98,1.03)}84%{transform:none}}
-@keyframes nkBalzo{0%,72%,100%{transform:none}78%{transform:scale(1.06,.92)}86%{transform:translateY(-6%) scale(.97,1.05)}94%{transform:scale(1.03,.97)}}
-@keyframes nkBalla{from{transform:rotate(-4deg) scale(1.02,.97)}to{transform:rotate(4deg) translateY(-3%)}}
-@keyframes nkDond{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
-@keyframes nkTrema{0%,100%{transform:none}25%{transform:translate(.7%,-.4%)}50%{transform:translate(-.6%,.2%)}75%{transform:translate(.4%,.3%)}}
-@keyframes nkPasso{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg) translateY(-2.6%)}}
-@keyframes nkCorre{from{transform:translate(-1.2%,0) rotate(-1.5deg)}to{transform:translate(1.6%,-3.4%) rotate(1.5deg)}}
-@keyframes nkDorme{0%,100%{transform:none}50%{transform:scale(1.012,1.045)}}
-@keyframes nkFlut{from{transform:translateY(0)}to{transform:translateY(-3.5%)}}
-@keyframes nkCapri{0%,12%{transform:rotate(0)}70%{transform:rotate(360deg) translateY(-3%)}78%{transform:rotate(360deg) scale(1.08,.92)}86%,100%{transform:rotate(360deg)}}
-/* fotogrammi alternati */
-.nk-fr.sq{animation:nkSq2 1s step-end infinite}.nk-fr.sq4{animation-name:nkSq4}
-@keyframes nkSq2{0%{opacity:1}50%{opacity:0}}
-@keyframes nkSq4{0%{opacity:1}25%{opacity:0}}
+/* la figura si muove tutta insieme (24 dic sera): movimenti piccoli e lenti, sempre dai piedi */
+.nk-an-respira{animation:nkResp 3.8s ease-in-out infinite}
+.nk-an-salta{animation:nkSalta 1.1s cubic-bezier(.35,0,.35,1) infinite}
+.nk-an-balzo{animation:nkBalzo 3.2s ease-in-out infinite}
+.nk-an-balla{animation:nkBalla .62s ease-in-out infinite alternate}
+.nk-an-dondola{animation:nkDond 1.8s ease-in-out infinite alternate}
+.nk-an-trema{animation:nkTrema .36s linear infinite}
+.nk-an-passo{animation:nkPasso .52s ease-in-out infinite alternate}
+.nk-an-corre{animation:nkCorre .34s ease-in-out infinite alternate}
+.nk-an-dorme{animation:nkDorme 4.2s ease-in-out infinite}
+.nk-an-fluttua{animation:nkFlut 2.6s ease-in-out infinite alternate}
+.nk-an-capriola{transform-origin:50% 50%;animation:nkCapri 3.4s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes nkResp{0%,100%{transform:none}50%{transform:scale(1.006,.984)}}
+@keyframes nkSalta{0%,100%{transform:scale(1.03,.96)}45%{transform:translateY(-6%)}85%{transform:none}}
+@keyframes nkBalzo{0%,78%,100%{transform:none}83%{transform:scale(1.03,.96)}90%{transform:translateY(-4%)}96%{transform:scale(1.015,.985)}}
+@keyframes nkBalla{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-2%)}}
+@keyframes nkDond{from{transform:rotate(-1.8deg)}to{transform:rotate(1.8deg)}}
+@keyframes nkTrema{0%,100%{transform:none}25%{transform:translate(.5%,0)}75%{transform:translate(-.5%,0)}}
+@keyframes nkPasso{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg) translateY(-2%)}}
+@keyframes nkCorre{from{transform:translate(-.8%,0)}to{transform:translate(1%,-2.4%)}}
+@keyframes nkDorme{0%,100%{transform:none}50%{transform:scale(1.004,1.03)}}
+@keyframes nkFlut{from{transform:none}to{transform:translateY(-3%)}}
+@keyframes nkCapri{0%,14%{transform:rotate(0)}76%,100%{transform:rotate(360deg)}}
 /* effetti */
 .fx-cuore{animation:fxCuore 1.7s ease-in-out infinite}.fx-stella{animation:fxStella 1.1s ease-in-out infinite}.fx-scatto{animation:fxScatto .5s step-end infinite}.fx-raggi{animation:fxRaggi .56s ease-out infinite}
 .fx-vento{animation:fxVento .42s linear infinite}.fx-zeta{animation:fxZeta 2.8s ease-in-out infinite}.fx-goccia{animation:fxGoccia .9s ease-in infinite}.fx-nuvolo{animation:fxNuvolo .5s step-end infinite}.fx-fumetto{animation:fxFum 2.6s ease-in-out infinite;transform-origin:60% 100%}
@@ -4588,8 +4578,8 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 @keyframes fxGoccia{0%{transform:translateY(-3%)}70%{opacity:1}100%{transform:translateY(7%);opacity:.35}}
 @keyframes fxNuvolo{0%{transform:none}50%{transform:rotate(7deg) scale(1.05)}}
 @keyframes fxFum{0%,100%{transform:none}50%{transform:translateY(-2.5%) scale(1.025)}}
-html.lite .nk *{animation:none!important}html.lite .nk-fr.sq~.nk-fr.sq{opacity:0}
-@media (prefers-reduced-motion:reduce){.nk *{animation:none!important}.nk-fr.sq~.nk-fr.sq{opacity:0}}
+html.lite .nk *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.nk *{animation:none!important}}
 /* dove compare: elenchi vuoti, accesso, Oggi, momenti, Menu */
 .eb,.empty .eb{width:148px;height:148px;margin:0 auto 10px;animation:none!important;filter:none}
 /* in Oggi sta in piedi nella periferia, sulla riga di terra */
@@ -4639,7 +4629,7 @@ html.lite .nk *{animation:none!important}html.lite .nk-fr.sq~.nk-fr.sq{opacity:0
   #mpf .mpf-main{padding-bottom:0}#mpf .mk-sc{--mh:1.16;width:min(100cqw,calc(100cqh/var(--mh)));height:calc(min(100cqw,calc(100cqh/var(--mh)))*var(--mh))}
 }
 /* suona = si muove; in pausa si calma: restano solo il respiro e gli occhi */
-#mpf:not(.playing) .mk-nk :is(.nk-w,.nk-m,.nk-g,.nk-f,.nk-fr,.nk-z){animation-play-state:paused}
+#mpf:not(.playing) .mk-nk :is(.nk-w,.nk-f){animation-play-state:paused}
 html.lite :is(.mk-nu,.mk-p){animation:none}
 @media (prefers-reduced-motion:reduce){.mk-nu,.mk-p{animation:none}}
 :root{--mk-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 250' preserveAspectRatio='none'%3E%3Cg transform='translate(-2 -2) scale(1.01 1.095)'%3E%3Cpath d='M62 196A46 46 0 0 1 30 122A44 44 0 0 1 58 52A58 58 0 0 1 150 26A56 56 0 0 1 240 50A46 46 0 0 1 274 124A42 42 0 0 1 240 194A52 52 0 0 1 152 204A52 52 0 0 1 62 196Z' /%3E%3C/g%3E%3C/svg%3E")}

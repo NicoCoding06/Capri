@@ -1,6 +1,7 @@
 
 /* ================= TEMI (24 dic): Evangelion, Tastierina, Ufficio =================
    Palette di Nico, codici esatti: bosco #3F6D4E, lime #8BD450, nero-viola #1D1A2F, viola #965FD4, viola spento #734F9A, più il nero puro come sfondo (predominante).
+   24 dic sera, Nico: palette non più rigida. Bianco per le caselle di ticket e note, colori veri per priorità, scadenze, categorie, note e quaderni (z-carte.css).
    Qui le cose comuni ai tre (html[data-sk]) e la pagina Impostazioni; il resto in eva.css, tas.css, uff.css. */
 @font-face{font-family:"Archivo Narrow";src:url(vendor/caratteri/ArchivoNarrow.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:Michroma;src:url(vendor/caratteri/Michroma.woff2) format("woff2");font-display:swap}
@@ -14,7 +15,7 @@
 :root[data-sk],:root[data-sk] .dk{color-scheme:dark;--bg:#000;--p1:#000;--p2:#000;--p3:#1D1A2F;--line:#3F6D4E;--line2:#734F9A;--ink:#8BD450;--ink2:#8BD450;--mut:#965FD4;--dim:#965FD4;--ink-rgb:139,212,80;--city:none;--paper:none;--paper-o:0;
   --py:#8BD450;--pyt:#8BD450;--py2:#3F6D4E;--py-on:#000;--on:#000;--sh:0,0,0;--shk:1;--shc:#000;--gry:#965FD4;--tone:transparent;--prx:0%;--film:#000;
   --tk:#8BD450;--wl:#965FD4;--fn:#8BD450;--og:#965FD4;--nt:#8BD450;--wt:#965FD4;--dy:#965FD4;--cpp:#965FD4;--cpg:#8BD450;--cpb:#965FD4;--cpy:#8BD450;--cpv:#965FD4;--cl:#965FD4;--mu:#8BD450;--lb:#965FD4;
-  --u1:#965FD4;--u2:#965FD4;--u3:#8BD450;--u4:#8BD450;--pr1:#3F6D4E;--pr2:#734F9A;--pr3:#965FD4;--pr4:#8BD450;--pro1:#8BD450;--pro2:#8BD450;--pro3:#000;--pro4:#000;
+  --u1:#4FBF63;--u2:#F7C62F;--u3:#FF8A33;--u4:#FF5A52;--pr1:#4FBF63;--pr2:#F7C62F;--pr3:#FF8A33;--pr4:#FF5A52;--pro1:#000;--pro2:#000;--pro3:#000;--pro4:#000;
   --wc-sky:#000;--wc-rose:#000;--wc-sage:#000;--wc-lilac:#000;--wc-sand:#000;--wc-og:#965FD4;--wc-mu:#8BD450;--wc-lb:#965FD4;--wc-ft:#8BD450;--wc-qd:#965FD4;--wc-cl:#965FD4;--rtb:#8BD450;--rtv:#965FD4;--sea:#734F9A;
   --hs-oggi:#8BD450;--hs-ticket:#965FD4;--hs-quaderni:#965FD4;--hs-calendario:#965FD4;--hs-libri:#965FD4;--hs-musica:#8BD450;--hs-fitness:#965FD4}
 :root[data-sk] body{background:#000}

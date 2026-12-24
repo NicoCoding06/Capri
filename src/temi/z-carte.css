@@ -1,0 +1,64 @@
+/* ===== caselle bianche (24 dic sera): ticket, note e pagine nei tre stili nuovi. Sta per ultimo.
+   Colore = significato: --u priorità (verde, giallo, arancio, rosso), --c categoria o colore della nota. Il testo sul bianco è sempre nero-viola. ===== */
+:root[data-sk][data-sk][data-sk][data-sk] :is(.tk,.nt,.q-item,.kb-k){--ink:#1D1A2F;--ink2:#1D1A2F;--mut:#55506B;--dim:#55506B;--line:#D9D6E3;--line2:#B9B3CC;--ink-rgb:29,26,47;--u3:#A8430A;--u4:#C21F1A;--on:#000;color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.kb-k){background:color-mix(in srgb,var(--u) 9%,#fff)!important;border-color:var(--u)!important;border-left:10px solid var(--u)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk.done{background:#ECEAF1!important;border-color:#B9B3CC!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk :is(h3,h3 *,dt,dd,dd span,.desc,.lastnote,.subp,.subp *,.file,.meta *,.tk-sub *,.lkc,.st){color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk :is(dt,.lastnote time,small){color:#55506B!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk :is(.late,.late span,dd.late,dd.late span){color:#C21F1A!important;font-weight:700}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk :is(.soon,.soon span,dd.soon,dd.soon span){color:#A8430A!important;font-weight:700}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .pill{background:var(--u)!important;border-color:var(--u)!important;color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .pill .um i{background:rgba(0,0,0,.28)!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .pill .um i.on{background:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .chip{background:color-mix(in srgb,var(--c) 26%,#fff)!important;border:1px solid var(--c)!important;color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .st{background:#fff!important;border:1px solid #B9B3CC!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .st.corso{border-color:#965FD4!important;background:#EFE6FA!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd{background:#fff!important;border:2px solid #B9B3CC!important;color:#1D1A2F!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd :is(b,small){color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.late{background:#FF5A52!important;border-color:#FF5A52!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.late :is(b,small){color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.soon{background:#FF8A33!important;border-color:#FF8A33!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .cd.soon :is(b,small){color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk :is(.meta,.lastnote,.file){background:transparent!important;border-color:#D9D6E3!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn{background:#fff!important;border:1px solid #1D1A2F!important;color:#1D1A2F!important;box-shadow:none!important}:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn svg{color:inherit!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn.ok{background:#1D1A2F!important;color:#fff!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .tk .btn:active{background:#8BD450!important;color:#000!important}
+/* gruppi per scadenza, conteggi e spunte: stesso codice di colori */
+:root[data-sk][data-sk][data-sk][data-sk] body .tk-gh.g-late{--g:#FF5A52}
+:root[data-sk][data-sk][data-sk][data-sk] .rowi .dot{border-color:var(--c)!important}
+:root[data-sk][data-sk][data-sk][data-sk] .rowi .dot{background:var(--c)!important}
+/* note e pagine: carta bianca tinta del loro colore, linguetta piena a sinistra */
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.nt,.q-item){background:color-mix(in srgb,var(--c) 13%,#fff)!important;border:1px solid var(--c)!important;border-left:10px solid var(--c)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.nt,.q-item) :is(h3,b,p,span,label,small,time,.q-tx,.q-tx *,.nt-rt,.nt-rt *,.ck,.ck *){color:#1D1A2F!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.nt,.q-item) :is(small,time){color:#55506B!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.nt,.q-item) .pin{color:#C21F1A!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .q-item .q-date,:root[data-sk][data-sk][data-sk][data-sk] body .q-item .q-date *{color:#1D1A2F!important;border-color:var(--c)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item).pane-on{outline:3px solid #8BD450!important;outline-offset:2px}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item) ::selection{background:#8BD450;color:#000}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk,.nt,.q-item){color-scheme:light}
+:root[data-sk][data-sk][data-sk][data-sk] body .nt input[type=checkbox]{accent-color:#1D1A2F}
+/* Ufficio: le righe restano da tabella, ma su bianco e con la priorità piena */
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk{border:0!important;border-left:8px solid var(--u)!important;border-bottom:1px solid #C9C5D6!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk .pill{padding:2px 8px;border-radius:4px;color:#000!important;font-weight:600}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk [data-act=toggle],:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk .tk-f .btn{background:none!important;border:0!important;font-size:0}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk [data-act=toggle]::before{background:#fff!important;border:2px solid #1D1A2F!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk.done [data-act=toggle]::before{background:#1D1A2F!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tk .subp>i{background:#C9C5D6!important}:root[data-sk=uff][data-sk][data-sk][data-sk] body .tk .subp>i b{background:#1D1A2F!important}
+/* scheda del ticket aperta: priorità, scelta e testata coi colori pieni */
+:root[data-sk][data-sk][data-sk][data-sk] body .tk-hd .pill{background:var(--u)!important;border-color:var(--u)!important;color:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk-hd .pill,.pick input:checked+b) .um i{background:rgba(0,0,0,.28)!important}:root[data-sk][data-sk][data-sk][data-sk] body :is(.tk-hd .pill,.pick input:checked+b) .um i.on{background:#000!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .pick label b{border-color:var(--u)!important;color:var(--u)!important}:root[data-sk][data-sk][data-sk][data-sk] body .pick b .um i.on{background:var(--u)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .pick input:checked+b{background:var(--u)!important;color:#000!important}
+/* numeri in testa a Ticket */
+:root[data-sk][data-sk][data-sk][data-sk] body #t-stats .stat:not(.on) b{color:var(--c,var(--ink))!important}
+/* quaderni: ogni copertina del suo colore, etichetta bianca */
+:root[data-sk][data-sk][data-sk][data-sk] body .nq,:root[data-sk][data-sk][data-sk][data-sk] body .nq *,:root[data-sk][data-sk][data-sk][data-sk] body .q-head{--cv:var(--c);--qy:#fff}
+:root:is([data-sk=eva],[data-sk=tas])[data-sk][data-sk][data-sk] body .nq,:root:is([data-sk=eva],[data-sk=tas])[data-sk][data-sk][data-sk] body .nq svg{color:#0B0A12!important}
+:root:is([data-sk=eva],[data-sk=tas])[data-sk][data-sk][data-sk] body .nq :is(b,small){color:#1D1A2F!important}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .nshelf .nq{border-left:6px solid var(--c)!important}
+/* Oggi e Calendario: la barra dice priorità o tipo */
+:root[data-sk][data-sk][data-sk][data-sk] body #o-dash .rowc .ckb::before{border-color:var(--c)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body :is(#c-day,#c-agenda) .rowi{border-left:6px solid var(--c)!important;padding-left:12px!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .alert{border-left:6px solid var(--c)!important}
+:root[data-sk][data-sk][data-sk][data-sk] body .nq,:root[data-sk][data-sk][data-sk][data-sk] body .q-head .qc{--p1:#fff;--p3:#DDD8EA}
+:root[data-sk=uff][data-sk][data-sk][data-sk] body .tgrid:not(.kbw)>.tk dd span{flex:none}
+/* bersagli comodi da toccare */
+:root[data-sk] :is(#mp,.mr) :is(.mi,.mp-side .mp-b),:root[data-sk] :is([data-cmd],[data-pop]){min-width:44px;min-height:44px}
+:root[data-sk] :is(#mpf-q .btn.sm,.pm-fo,.mf-c,.card>h2 a,.c-ag .ag-d){min-height:44px}:root[data-sk] .c-ag .ag-d,:root[data-sk] .card>h2 a{align-items:center}
+:root[data-sk] .card .o-fold{width:44px;height:44px}:root[data-sk] #n-filter [data-v]{min-width:44px}
