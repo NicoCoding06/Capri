@@ -257,6 +257,7 @@ async function loadAll1(late){
   for(const k in CACHE)CACHE[k]=new Map();
   for(const r of rows){(CACHE[r.coll]=CACHE[r.coll]||new Map()).set(r.id,r.data);srvSet(r.coll+'/'+r.id,r.data);}
   for(const [path,x] of [...UNS,...late]){const[coll,id]=path.split('/');const m=CACHE[coll]=CACHE[coll]||new Map();if(x.del)m.delete(id);else m.set(id,clone(x.d));} /* le modifiche non ancora salvate restano visibili */
+  authStorage.setItem('capri-visto',String(Date.now())).catch(()=>{});
   OFFL.have=true;LAZY.bulk=true;try{for(const k in CACHE)emit(k);}finally{LAZY.bulk=false;} /* 22 dic: la sezione aperta si ridisegna una volta alla fine, non a ogni raccolta (Oggi: 7 volte) */
   {const L=LAZY[S.view];if(L&&L.dirty){L.dirty=false;L.at=Date.now();L.f();}}
 }
@@ -4977,10 +4978,10 @@ async function start(session){
 /* 21 dic: avvio senza server (rete assente, tablet spento): l'ultima copia da IndexedDB, subito, senza fermarsi al login */
 /* 23 dic: «Esci» cancella anche la copia offline. Prima restava sul dispositivo e, col server spento, Capri si riapriva da sola con tutti i dati senza chiedere l'accesso.
    Le modifiche non ancora arrivate al server restano in coda (se ci sono) e partono al prossimo accesso. */
-async function escoDavvero(){OFFL.have=false;clearTimeout(OFFL.snapT);lsSet('capri-uscita',String(Date.now()));await IDB.del('snap');if(!UNS.size&&!INF.size)await IDB.del('uns');await authStorage.removeItem('capri-login-at');}
+async function escoDavvero(){OFFL.have=false;clearTimeout(OFFL.snapT);lsSet('capri-uscita',String(Date.now()));await IDB.del('snap');if(!UNS.size&&!INF.size)await IDB.del('uns');await authStorage.removeItem('capri-login-at');await authStorage.removeItem('capri-visto');}
 addEventListener('storage',e=>{if(e.key==='capri-uscita'&&e.newValue){OFFL.have=false;clearTimeout(OFFL.snapT);IDB.del('snap');}}); /* «Esci» in un'altra scheda: questa non riscrive più la copia */
 async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID&&sn.uid!==UID))return false;
-  const at=await loginAt();if(at&&Date.now()-at>LOGIN_TTL)return false;
+  const at=await vistoAt();if(at&&Date.now()-at>OFF_TTL)return false;
   UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;
   for(const k in CACHE)emit(k);
   S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(S.view==='calendario')renderCal();if(S.view==='musica')renderMusic();
@@ -4989,7 +4990,8 @@ async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID
   clearInterval(OFFL.rt);OFFL.rt=setInterval(offRetry,15000);return true;}
 async function offRetry(force){if(!OFFL.on||OFFL.busy||(!force&&!navigator.onLine))return;OFFL.busy=1;
   try{const{data,error}=await SB.auth.getSession();const ses=data&&data.session;
-    if(ses)await proceed(ses);
+    const at=ses?await loginAt():0,old=at&&Date.now()-at>LOGIN_TTL;if(old)try{await SB.auth.signOut();}catch(e){}
+    if(ses&&!old)await proceed(ses);
     else if(!error){clearInterval(OFFL.rt);OFFL.on=false;S.ready=false;gateShow('login','La sessione è scaduta: entra di nuovo. Le modifiche fatte offline restano su questo dispositivo e partono dopo l’accesso.');}}
   catch(e){}OFFL.busy=0;syncState();}
 const PQ_N={fitness:'Fitness',config:'Impostazioni',cestino:'Cestino',pomodoro:'Pomodoro',music:'Musica',libri:'Libri'};
@@ -5069,6 +5071,9 @@ const authStorage={
   async removeItem(k){try{localStorage.removeItem(k);}catch(e){}await IDB.del(k);}
 };
 const LOGIN_TTL=48*3600e3;
+/* 24 dic: la copia offline si apre fino a 7 giorni dopo l'ultimo collegamento riuscito al server ('capri-visto'); appena il server risponde valgono di nuovo le 48 ore */
+const OFF_TTL=7*864e5;
+async function vistoAt(){const v=await authStorage.getItem('capri-visto');return Math.max(v?+v:0,await loginAt());}
 async function loginAt(){const v=await authStorage.getItem('capri-login-at');return v?+v:0;}
 /* carica uno script solo quando serve (Supabase solo per la versione su GitHub Pages, Readability solo per «Da leggere») */
 const JSL={};function loadJs(src){return JSL[src]||(JSL[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete JSL[src];ko(new Error('script non caricato'));};document.head.append(e);}));}
