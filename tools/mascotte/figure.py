@@ -22,7 +22,7 @@ def su(rgb,a):
     """colore e trasparenza ×4: la trasparenza passa dalla stessa rete, così il bordo è netto"""
     q=a[...,None]/255.;f=(rgb*q+255*(1-q)).astype(np.uint8);f=cv2.copyMakeBorder(f,P,P,P,P,cv2.BORDER_CONSTANT,value=(255,)*3);g=cv2.copyMakeBorder(255-cv2.merge([a]*3),P,P,P,P,cv2.BORDER_CONSTANT,value=(255,)*3)
     c=rete(f)[P*4:-P*4,P*4:-P*4];b=255-rete(g)[P*4:-P*4,P*4:-P*4].mean(2);return c,b
-SENZA={'fermo2','porta','cupo','sbircia','primo','aura','schermo','tablet','scatto','foglio','beve'} # oggetti o fondi chiari sul bordo: niente pulizia
+FONDO={'cupo'} # riquadro intero: niente alone
 META={};solo=sys.argv[4].split(',') if len(sys.argv)>4 else None
 for b in big:
     nm=N.get(b)
@@ -45,23 +45,24 @@ for b in big:
         elif ll[0,0]!=i and nm not in('porta','annoiato'): # buco vero nel foglio dentro il bianco di un occhio: torna bianco
             g_=cv2.dilate((ll==i).astype(np.uint8),K(7))>0;an=g_&~(ll==i)&(ac>.6)
             if an.any() and (c[an].min(1)>195).mean()>.6:ac[g_]=1;c=c.copy();c[g_&(c.max(2)>60)]=(253,253,253);c[ll==i]=(253,253,253)
-    # sfumo chiaro attorno ai capelli (alone del foglio bianco): sul bordo, chiaro e senza colore, in macchie piccole → inchiostro. Occhi, denti e suole sono macchie grandi e restano
-    dd=cv2.distanceTransform((ac>.5).astype(np.uint8),cv2.DIST_L2,5);ci=c.astype(int);mn,mx=ci.min(2),ci.max(2)
-    ch=(mx>62)&(mx-mn<34)&(ac>.05)&(dd<13);ch[int(h*4*.66):]=False
-    grande=cv2.morphologyEx(((mn>200)&(ac>.5)).astype(np.uint8),cv2.MORPH_OPEN,K(5));k,ll,st,_=cv2.connectedComponentsWithStats(grande);G=np.zeros_like(ch)
+    # NIENTE contorno aggiunto (Nico, 24 dic): restano le linee del disegno. Attorno alla figura c'è l'alone del foglio bianco (linea scura sfumata nel bianco):
+    # lì il grigio è inchiostro semitrasparente, quindi colore = inchiostro e trasparenza = quanto è scuro. Dove non è grigio si allunga il colore appena più interno.
+    pieno=(ac>.5).astype(np.uint8);dd=cv2.distanceTransform(pieno,cv2.DIST_L2,5);df=cv2.distanceTransform(1-pieno,cv2.DIST_L2,5);ci=c.astype(int);mn,mx=ci.min(2),ci.max(2)
+    grande=cv2.morphologyEx(((mn>200)&(dd>0)).astype(np.uint8),cv2.MORPH_OPEN,K(5));k,ll,st,_=cv2.connectedComponentsWithStats(grande);G=np.zeros((h*4,w*4),np.uint8)
     for i in range(1,k):
-        if st[i,4]>500:G|=ll==i
-    ch&=cv2.dilate(G.astype(np.uint8),K(7))==0
-    if nm not in SENZA:
-        k,ll,st,_=cv2.connectedComponentsWithStats(ch.astype(np.uint8));z=np.zeros_like(ch)
-        for i in range(1,k):
-            if st[i,4]<1400:z|=ll==i
-        z=cv2.GaussianBlur(cv2.dilate(z.astype(np.uint8),K(1)).astype(np.float32),(0,0),1)[...,None];c=(c*(1-z)+INK*z).astype(np.uint8)
-    # contorno nero regolare attorno a tutta la figura
-    d=cv2.distanceTransform(1-(ac>.5).astype(np.uint8),cv2.DIST_L2,5);bordo=np.clip(4.2-d,0,1);orl=cv2.GaussianBlur(bordo.astype(np.float32),(0,0),.8);T=ac+orl*(1-ac)
-    # sul bordo il colore della rete è mescolato al bianco del foglio: lì vince l'inchiostro
-    dentro=cv2.distanceTransform((ac>.5).astype(np.uint8),cv2.DIST_L2,5);peso=np.clip((dentro-.5)/2,0,1)[...,None]
-    col=c*peso+INK*(1-peso);corpoI=np.dstack([col,T*255]).round().astype(np.uint8)
+        if st[i,4]>500 and dd[ll==i].max()>7:G|=(ll==i).astype(np.uint8)
+    chiuso=cv2.dilate(G,K(4))>0
+    # si entra dall'esterno finché è grigio o bianco: ci si ferma alla prima linea scura o al primo colore
+    chiaro=((mx-mn<40)&(mx>60)&~chiuso&(dd<20))|((pieno==0)&(df<9)&~chiuso)
+    seme=(pieno==0);k,ll=cv2.connectedComponents((chiaro|seme).astype(np.uint8),connectivity=4);ok=np.unique(ll[seme]);alone=np.isin(ll,ok[ok>0])&(chiaro|(df<9))&~chiuso
+    if nm in FONDO:alone&=False
+    scuro=np.clip((238-mx)/178.,0,1);T=np.where(alone,scuro*(df<9),ac);T=np.where(alone&(T<.06),0,T)
+    sano=(dd>2.5)&~alone;_,lb=cv2.distanceTransformWithLabels((~sano).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);tav=np.zeros((lb.max()+1,3),np.float32);tav[lb[sano]]=c[sano];col=np.where(sano[...,None],c,tav[lb]);col=np.where(alone[...,None],INK,col)
+    # briciole staccate
+    k,ll,st,_=cv2.connectedComponentsWithStats((T>.12).astype(np.uint8))
+    for i in range(1,k):
+        if st[i,4]<120:T[ll==i]=0
+    corpoI=np.dstack([col,T*255]).round().astype(np.uint8)
     pezzi=[('b',corpoI)]
     # effetti
     aa=np.where(np.isin(L,fx),a,0).astype(np.uint8)
