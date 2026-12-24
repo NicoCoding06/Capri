@@ -514,6 +514,15 @@ html{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
 body.awake .brand svg{animation:spinlogo 14s linear infinite!important;transform-origin:50% 50%}
 @keyframes moonSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes spinlogo{to{transform:rotate(360deg)}}
+/* mascotte: ferma, gira solo col computer tenuto sveglio */
+body .masc{display:block;object-fit:contain;animation:none;transform-origin:50% 50%;border-radius:0!important;background:none!important}
+body.awake .masc{animation:spinlogo 14s linear infinite!important}
+body.has-masc .brand .lg-w>svg{display:none!important}.brand .masc{width:38px;height:38px}
+#masc{display:none}@media (min-width:1100px) and (min-height:700px){#masc{display:block;width:132px;height:132px;margin:auto auto 10px;flex:none}html.sb-mini #masc{width:52px;height:52px}}
+.hm-top:has(.hm-masc){padding-right:min(34%,190px)!important}.hm-masc{position:absolute!important;right:10px;top:50%;width:min(30%,170px);height:auto;aspect-ratio:1;margin-top:max(-15%,-85px);z-index:2}
+@media (max-width:699px){.hm-top:has(.hm-masc){padding-right:18px!important}.hm-masc{top:16px;right:14px;width:62px;margin:0}}
+html.lav .hm-masc{display:none}html.lav .hm-top:has(.hm-masc){padding-right:18px!important}
+.im-ma{display:flex;gap:16px;align-items:center}.im-ma>.masc{width:110px;height:110px;flex:none}.im-ma p{margin:0 0 10px}.im-ma .btn{margin:0 8px 8px 0;cursor:pointer}
 /* gate */
 .gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;overflow:auto}
 .gcard{width:min(420px,100%);background:color-mix(in srgb,var(--p1) 92%,transparent);border-radius:4px;padding:30px}
@@ -4637,6 +4646,13 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 <!-- 17 dic: schermata di avvio disegnata, vedi #boot nello stile; il tocco la toglie subito -->
 <div id="boot" aria-hidden="true"><div class="bo"><div class="bo-st"><svg class="bo-moon" viewBox="0 0 24 24" focusable="false"><use href="#i-logo"/></svg><svg class="bo-city" viewBox="0 0 300 100" focusable="false"><rect class="os-win" x="26.4" y="57.2" width="6.5" height="7.2"/><rect class="os-win" x="49" y="44" width="6.5" height="7.2"/><rect class="os-win" x="110.5" y="79.6" width="6.5" height="6.5"/><path class="os-cone" d="M267 55L244 98H290L273 55z"/><circle class="os-glow" cx="270" cy="56" r="10"/><g fill="none" stroke="currentColor"><use href="#os-palazzo" x="6" y="28" width="70" height="70"/><use href="#os-casa" x="78" y="46" width="52" height="52"/><use href="#os-palo" x="128" y="12" width="43" height="86"/><use href="#os-albero" x="170" y="42" width="28" height="56"/><use href="#os-casa" x="196" y="44" width="54" height="54"/><use href="#os-lamp" x="246" y="22" width="38" height="76"/><path stroke-width=".9" opacity=".7" d="M-4 25Q60 36 138.6 22.7M161 22.7Q240 34 304 26"/><path stroke-width="1.7" stroke-linecap="round" d="M-4 98.3C70 97.6 150 98.9 220 98.1S280 98.4 304 98.2"/></g></svg></div><p class="bo-name">Capri</p></div></div>
 <script>(function(){var b=document.getElementById('boot');if(b)b.addEventListener('pointerdown',function(){b.remove()})})()</script>
+<script>/* 24 dic: avvio del tema Evangelion (mai «Al lavoro»): cartello di titoli al posto della scena, una frase al giorno. Una volta al giorno si vede comunque ~1,2 s: b._min, letto da bootEnd */
+(function(){try{var b=document.getElementById('boot'),H=document.documentElement;if(!b||H.dataset.sk!=='eva'||H.classList.contains('lav'))return;
+var F="Anche oggi|qualcosa resta aperto/Il mare|non risponde mai/Domani era|una buona idea/Piove solo|sulle cose urgenti/Nessuno chiama,|tutto funziona/La luna|fa gli straordinari/Ho dimenticato|cosa ricordare/Il silenzio|ha sempre campo/Meglio tardi|che lunedì/Le finestre accese|degli altri/Ancora cinque minuti,|poi vivere/Tutto passa,|tranne le scadenze/Il corridoio|era più corto/Un caffè contro|l’infinito/Forse era|questa la strada/Torno subito,|dissero gli anni/La notte|non chiede permesso/Si comincia|dalle briciole/Quasi felice,|salvo imprevisti/Ogni lista|sogna di finire/Il tempo|non trova parcheggio/Oggi basta|esserci/Le stelle|sono in ritardo/Qualcuno|ha lasciato acceso/Respira,|poi rispondi/La pioggia|conosce il citofono/Niente di grave,|solo martedì/Mi manca|un posto inventato/Il vuoto|è ben arredato/Prima o poi|è adesso/L’ultimo treno|era vuoto/Anche le ombre|vanno a letto/Un giorno|di seconda mano/Resta qui|ancora un po’/Le chiavi|sanno dove sono/Fuori stagione,|come sempre/Il futuro|ha già disdetto/Sognavo|di essere sveglio/Piccoli passi,|scale enormi/Il cielo|non ha notifiche/Ricominciare|è già qualcosa/Parole poche,|finestre tante/La domenica|dura un attimo/Chi aspetta|impara i lampioni/Nulla da segnalare,|purtroppo/Ho salvato|tutto, credo/Il buio|vede benissimo/Tornerà il sole,|senza fretta".split('/'),
+d=new Date(),g=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5),f=F[g%F.length].split('|'),k=d.getFullYear()+'-'+g,
+E=function(c,t){var e=document.createElement('p');e.className=c;e.textContent=t;e.style.setProperty('--n',Math.max(t.length,4));return e},c=document.createElement('div');
+c.className='bv bv'+g%3;c.append(E('bv-d',d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})),E('bv-c','Capri'),E('bv-a',f[0]),E('bv-b',f[1]));b.replaceChildren(c);b.classList.add('bo-ev');
+if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-cartello',k);b.classList.add('subito');b._min=performance.now()+1200;requestAnimationFrame(function(){b._min=performance.now()+1200})}}catch(e){}})()</script>
 <div class="gate" id="gate">
 
   <div class="gcard">

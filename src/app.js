@@ -669,6 +669,7 @@ async function toggleDone(t,undo){if(INKING.has(t.id))return;INKING.add(t.id);tr
 async function toggleDone_(t,undo){
   const b=body(t);const done=t.status!=='fatto';if(undo&&!done)delete b.repSpawned; /* annullato: il ricorrente potrà rinascere */
   if(done&&!calm()){const el=document.querySelector(S.view==='oggi'?`#o-dash .rowc[data-tk="${CSS.escape(t.id)}"]`:`#t-grid .tk[data-id="${CSS.escape(t.id)}"]`),ti=el&&el.querySelector('.tk-ti');
+    if(el)evOnda(el,t.urg);
     if(ti){ti.insertAdjacentHTML('afterend',inkSpot(t.id));el.classList.add('inking');await inkWait(620);}}
   {const el=document.querySelector(`#t-grid .tk[data-id="${CSS.escape(t.id)}"]`);if(el&&S.tf.status!=='tutti'){el.classList.add(done?'leave-ok':'leave');await new Promise(r=>setTimeout(r,230));}}
   b.status=done?'fatto':'aperto';b.upd=Date.now();if(done)b.doneAt=Date.now();else delete b.doneAt;
@@ -1559,9 +1560,9 @@ function pmTick(){let st=pmGet();
   const sv=PM_SEEN;if(sv&&sv.run&&sv.end<=Date.now()+2000&&(st.ph!==sv.ph||st.end!==sv.end)&&Date.now()-sv.end<90000)pmFinished(sv,st);
   PM_SEEN={ph:st.ph,run:st.run,end:st.end};
   const left=pmLeft(st),dur=pmDur(st),p=Math.min(1,Math.max(0,1-left/dur)),[lab]=PM_PH[st.ph];
-  document.querySelectorAll('[data-pm-clock]').forEach(e=>{const t=pmFmt(left);if(e.textContent!==t)e.textContent=t;});
+  document.querySelectorAll('[data-pm-clock]').forEach(e=>{const t=pmFmt(left);if(e.closest('.pm-dial')&&evOn()){if(e._t!==t){e._t=t;e.innerHTML=TEMI.eva.clock(t);}}else{e._t='';if(e.textContent!==t||e.firstElementChild)e.textContent=t;}});
   document.querySelectorAll('[data-pm-ring]').forEach(e=>e.style.strokeDashoffset=(PM_C*p).toFixed(2));
-  document.querySelectorAll('.pm').forEach(e=>{e.classList.toggle('run',st.run);e.dataset.ph=st.ph;});
+  document.querySelectorAll('.pm').forEach(e=>{e.classList.toggle('run',st.run);e.classList.toggle('fine',st.ph==='w'&&left<=300&&left<dur);e.dataset.ph=st.ph;});
   const base=document.title.replace(/^[▶⏸] \d\d:\d\d [^·]*· /,'');
   const want=st.run?`▶ ${pmFmt(left)} ${lab} · ${base}`:base;if(document.title!==want)document.title=want;}
 setInterval(pmTick,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pmTick();});
@@ -1576,9 +1577,9 @@ function pmAct(a){let st=pmGet();pmAudio();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;e.preventDefault();e.stopPropagation();pmAct(b.dataset.pm);},true);
 function pmHtml(big){const st=pmGet(),left=pmLeft(st),dur=pmDur(st),p=Math.min(1,Math.max(0,1-left/dur)),[lab]=PM_PH[st.ph],today=pmToday(st);
   const dots=Array.from({length:st.set.every},(_,i)=>`<i class="${i<st.n?'y':''}${i===st.n&&st.ph==='w'?' cur':''}"></i>`).join('');
-  return `<div class="pm${big?' pm-big':''}${st.run?' run':''}" data-ph="${st.ph}">
+  return `<div class="pm${big?' pm-big':''}${st.run?' run':''}${st.ph==='w'&&left<=300&&left<dur?' fine':''}" data-ph="${st.ph}">
     <div class="pm-dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="pm-tr" cx="60" cy="60" r="54"/><circle class="pm-tk" cx="60" cy="60" r="59.5"/><circle class="pm-rg" data-pm-ring cx="60" cy="60" r="54" stroke-dasharray="${PM_C.toFixed(2)}" style="stroke-dashoffset:${(PM_C*p).toFixed(2)}"/></svg>
-      <div class="pm-mid"><span class="pm-ph">${esc(lab)}</span><span class="pm-clock" data-pm-clock role="timer" aria-live="off">${pmFmt(left)}</span><span class="pm-dots" aria-label="${st.n} su ${st.set.every} prima della pausa lunga">${dots}</span></div></div>
+      <div class="pm-mid"><span class="pm-ph">${esc(lab)}</span><span class="pm-clock" data-pm-clock role="timer" aria-live="off">${evOn()?TEMI.eva.clock(pmFmt(left)):pmFmt(left)}</span><span class="pm-dots" aria-label="${st.n} su ${st.set.every} prima della pausa lunga">${dots}</span></div></div>
     <div class="pm-ctl">
       <button class="pm-b pm-go" data-pm="go" type="button" aria-label="${st.run?'Pausa':'Avvia'}">${ico(st.run?'mpause':'mplay')}<span>${st.run?'Pausa':left<dur?'Riprendi':'Avvia'}</span></button>
       <button class="pm-b" data-pm="reset" type="button" title="Ricomincia questa fase" aria-label="Ricomincia">${ico('refresh')}</button>
@@ -2015,7 +2016,7 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   add('#musica','music','Musica',cur?`${play?'▶ ':'⏸ '}${cur.t}${cur.a?' · '+cur.a:''}`:'Metti su qualcosa');
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
   add('#impostazioni','gear','Impostazioni','Tema e modalità Al lavoro');
-  el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>
+  el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>${MASC?`<img class="masc hm-masc" src="${MASC}" alt="">`:''}
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
     <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}" data-s="${t.href.slice(1)}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small>${t.badge?`<em class="${t.bad?'bad':''}">${t.badge}</em>`:''}</a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>
     <p class="hm-foot">Tocca la luna in alto per tornare qui da ogni sezione.</p>`;
@@ -2030,12 +2031,30 @@ $('#h-main').addEventListener('click',e=>{const b=e.target.closest('[data-nw]');
 const TEMI={qua:{n:'Quaderno',d:'Il Capri di prima: carta, matita e giallo',svg:'<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#151514"/><g fill="none" stroke="#ebe7de" stroke-width="2"><rect x="18" y="16" width="204" height="44"/><rect x="18" y="72" width="96" height="42"/><rect x="126" y="72" width="96" height="42"/></g><circle cx="196" cy="34" r="12" fill="#f1cc2a"/><circle cx="202" cy="30" r="10" fill="#151514"/><path d="M32 34h70M32 46h44M32 88h50M140 88h50" stroke="#ebe7de" stroke-width="4"/></svg>'}};
 /*TEMI*/
 function temaOggi(d){const el=$('#o-tema'),T=TEMI[skGet()];if(!el)return;const h=T&&T.oggi?T.oggi(d):'';el.hidden=!h;el.innerHTML=h||'';}
+/* mascotte (24 dic): un'immagine scelta da Nico dal dispositivo, salvata SOLO nei dati di Capri (config/mascotte), mai nel repository che è pubblico.
+   Sta ferma; gira solo quando Capri tiene sveglio il computer (body.awake), come faceva la luna. Senza immagine resta la luna. */
+let MASC='';
+const mascOk=v=>/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v||'')?v:'';
+function mascSet(v){v=mascOk(v);if(v===MASC)return;MASC=v;mascPaint();if(S.ready)renderHome();if(S.view==='impostazioni')renderImpostazioni();}
+function mascPaint(){document.body.classList.toggle('has-masc',!!MASC);let b=$('#masc');
+  if(!MASC){if(b)b.remove();const i=$('.brand .masc');if(i)i.remove();return;}
+  const lg=$('.brand .lg-w');let i=lg&&lg.querySelector('.masc');if(lg&&!i){i=new Image();i.className='masc';i.alt='';lg.append(i);}if(i)i.src=MASC;
+  if(!b){b=new Image();b.id='masc';b.className='masc';b.alt='';const t=$('.top .tright');if(t)t.before(b);}b.src=MASC;}
+/* ritaglia il bordo trasparente e centra in un quadrato, così la rotazione è attorno al centro della figura */
+async function mascFile(f){const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let a=w,b=h,A=-1,B=-1;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>12){if(i<a)a=i;if(i>A)A=i;if(j<b)b=j;if(j>B)B=j;}
+    if(A<0)throw new Error('vuota');const W=A-a+1,H=B-b+1,N=400,q=Math.min(N/W,N/H),o=document.createElement('canvas');o.width=o.height=N;const y=o.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,a,b,W,H,(N-W*q)/2,(N-H*q)/2,W*q,H*q);
+    const v=o.toDataURL('image/webp',.9);return v;}finally{URL.revokeObjectURL(u);}}
 function renderImpostazioni(){const el=$('#im-main');if(!el)return;const k=skGet();
   const sw=(id,n,d,on)=>`<button class="im-sw" type="button" role="switch" aria-checked="${on}" data-im="${id}"><span><b>${n}</b><small>${d}</small></span><i class="im-lv" aria-hidden="true"></i></button>`;
   el.innerHTML=`<h2 class="im-h">Tema</h2><div class="im-t">${SK_ALL.map(x=>{const T=TEMI[x];return T?`<button class="im-c" type="button" data-sk="${x}" aria-pressed="${x===k}"><span class="im-a">${T.svg}</span><span class="im-l"><b>${T.n}</b><small>${T.d}</small></span>${x===k?'<em>In uso</em>':''}</button>`:'';}).join('')}</div>
     <h2 class="im-h">Uso</h2><div class="im-u">${sw('lav','Al lavoro','In Oggi solo i ticket di categoria Lavoro, senza decorazioni',lavOn())}${skNew()?'':`<button class="btn" type="button" id="im-cs">${ico('moon')}<span>Chiaro o scuro: ${TEMA_L[temaGet()]}</span></button>`}</div>
+    <h2 class="im-h">Mascotte</h2><div class="im-u im-ma">${MASC?`<img class="masc" src="${MASC}" alt="La tua mascotte">`:''}<div><p>${MASC?'Sta ferma e gira solo quando Capri tiene sveglio il computer.':'Scegli un’immagine, meglio un PNG con lo sfondo trasparente. Resta solo nei tuoi dati.'}</p><label class="btn" for="im-mf">${ico('face')}${MASC?'Cambia immagine':'Scegli immagine'}</label><input hidden type="file" id="im-mf" accept="image/png,image/webp,image/jpeg">${MASC?`<button class="btn" type="button" id="im-mx">${ico('trash')}Togli</button>`:''}</div></div>
     <h2 class="im-h">Altro</h2><div class="im-u"><button class="btn" type="button" id="im-menu">${ico('menu')}Notifiche, copie, sicurezza e account</button></div>`;
   const cs=$('#im-cs');if(cs)cs.onclick=()=>{const o=['auto','l','d'];temaSet(o[(o.indexOf(temaGet())+1)%3]);renderImpostazioni();};
+  $('#im-mf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let v='';try{v=await mascFile(f);}catch(x){toast('Non riesco a leggere questa immagine','err');return;}if(await put('config/mascotte',{img:v})){mascSet(v);toast('Mascotte salvata','ok');}};
+  {const x=$('#im-mx');if(x)x.onclick=async()=>{if(await put('config/mascotte',{img:''})){mascSet('');toast('Mascotte tolta','ok');}};}
   $('#im-menu').onclick=()=>$('#menu-btn').click();}
 $('#im-main').addEventListener('click',e=>{const c=e.target.closest('.im-c[data-sk]');if(c){if(c.dataset.sk!==skGet())aspettoSet('stile',c.dataset.sk);const n=$(`#im-main [data-sk="${c.dataset.sk}"]`);if(n)n.focus({preventScroll:true});return;}
   const s=e.target.closest('[data-im]');if(s){const k=s.dataset.im;aspettoSet(k,!lavOn());const n=$(`#im-main [data-im="${k}"]`);if(n)n.focus({preventScroll:true});}});
@@ -4649,7 +4668,7 @@ async function ftSetModal(){const f=ftGet();openModal(`<div class="mh"><h2>Obiet
   <p class="mini mut">Programma iniziato il ${ftDate(f.start).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}.</p>
   <div class="dlg-foot"><button class="btn pri" type="submit">Salva</button></div></form>`);
   $('#ft-sf').onsubmit=async e=>{e.preventDefault();const g=ftGet();g.giorni=Math.min(7,Math.max(1,Math.round(+e.target.g.value)||4));g.km=Math.min(100,Math.max(1,+String(e.target.km.value).replace(',','.')||6));await ftSave(g);closeModal();toast('Obiettivi salvati','ok');};}
-SUBS.fitness=()=>{if(S.view==='fitness')renderFitness();if(FTR.el)ftDraw();};
+SUBS.fitness=()=>{if(S.view==='oggi')renderOggi();if(S.view==='fitness')renderFitness();if(FTR.el)ftDraw();};
 
 /* ---- la sessione di 30 minuti ---- */
 const FTR={el:null,iv:0,wl:null};
@@ -4866,7 +4885,7 @@ addEventListener('pageshow',recheckCasuale);document.addEventListener('visibilit
 route();
 
 SUBS.tickets=docs=>{S.tickets=docs.map(d=>({...clone(d.data),id:d.id}));S.loaded.t=1;renderTickets();renderOggi();if(BC.el)bachecaDraw();};
-SUBS.config=docs=>{const m=docs.find(d=>d.id==='main');S.cfg=m?clone(m.data):null;ntUiApply(ntUi());renderTickets();renderOggi();};
+SUBS.config=docs=>{const m=docs.find(d=>d.id==='main');{const x=docs.find(d=>d.id==='mascotte');mascSet(x&&x.data&&x.data.img);}S.cfg=m?clone(m.data):null;ntUiApply(ntUi());renderTickets();renderOggi();};
 SUBS.push=()=>{renderOggi();};
 SUBS.diary=docs=>{S.diary=docs.map(d=>({...clone(d.data),id:d.id}));renderDiary();renderOggi();edFresh('diary');};
 SUBS.calfeed=()=>{if(S.view==='calendario')renderCal();};SUBS.calstate=SUBS.calfeed;
@@ -4916,7 +4935,7 @@ if(pkSupported()){const b=$('#g-pk');b.hidden=false;if(pkHere()){b.classList.add
 $('#g-mfa-out').onclick=async()=>{try{await SB.auth.signOut();}catch(e){}await escoDavvero();location.reload();};
 /* 17 dic: fine della schermata di avvio (#boot in shell.html). Se non si vedeva ancora la tolgo e basta; se si vedeva smette subito di
    bloccare i tocchi e sfuma: resta al più ~0,4 s in più perché la luna finisca di salire, mai oltre 1 s dai dati pronti. */
-function bootEnd(){const b=document.getElementById('boot');if(!b||b._end)return;b._end=1;const o=+getComputedStyle(b).opacity;if(!(o>.05)){b.remove();return;}
+function bootEnd(){const b=document.getElementById('boot');if(!b||b._end)return;const w=(b._min||0)-performance.now();if(w>0){b.style.pointerEvents='none';setTimeout(bootEnd,w);return;}b._end=1;const o=+getComputedStyle(b).opacity;if(!(o>.05)){b.remove();return;}
   b.style.pointerEvents='none';b.style.opacity=o;b.style.animation='none';void b.offsetWidth;b.style.transition='opacity .45s';
   setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500);},o<.9?380:120);}
 async function start(session){
