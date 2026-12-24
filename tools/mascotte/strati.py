@@ -1,4 +1,5 @@
 # Mascotte, passo 1: ritaglia sprite.png e separa testa, corpo e occhi. Si lancia da questa cartella (serve opencv). Crea b.pkl e seg.png (controllo).
+# sprite.png (il foglio originale di Nico) NON sta nel repository, che è pubblico: per rigenerare le pose va chiesto a lui e messo qui.
 import cv2,numpy as np,json,pickle
 S=4;im=cv2.imread('sprite.png',-1)
 A=im[...,3];RGB=im[...,:3]
