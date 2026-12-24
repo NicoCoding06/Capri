@@ -1980,9 +1980,10 @@ async function api(req, res, u, ip) {
   }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
   if (p === '/api/giochi' && m === 'GET') return send(res, 200, giochiHost());
+  if (p === '/api/giochi/disegni' && m === 'GET') return send(res, 200, GIOCHI.disegni());
   if (p === '/api/giochi' && m === 'POST') {
     const b = await readJson(req);
-    if (b.gioco) { try { GIOCHI.mossa(b.gioco); } catch (e) { return fail(res, Number.isInteger(e.code) ? e.code : 500, e.message); } return send(res, 200, giochiHost()); } // mosse di Nico in partita
+    if (b.gioco) { try { GIOCHI.mossa(b.gioco); } catch (e) { return fail(res, Number.isInteger(e.code) ? e.code : 500, e.message); } return send(res, 200, GIOCHI.zitta(b.gioco) ? { ok: true } : giochiHost()); } // mosse di Nico in partita
     if (gxBusy) return fail(res, 409, 'Un attimo, sto ancora aprendo o chiudendo la sala');
     gxBusy = true;
     try { if (b.via) GIOCHI.manda(String(b.via)); else if (b.chiudi) await giochiChiudi(); else if (b.apri) await giochiApri(req, b); else return fail(res, 400, 'richiesta non valida'); }

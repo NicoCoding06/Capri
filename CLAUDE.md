@@ -40,7 +40,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   `config.js` servito dal tablet = `{local:true}` → in app.js `LOCAL` vale true. Ogni differenza tablet/Pages passa da `LOCAL`.
   Salvataggi falliti per la rete restano in `UNS` e si rimandano da soli (al `RESYNC`, `online`, ogni 20 s): `loadAll` li rimette sopra i dati del server.
   Offline (21 dic): copia di tutte le raccolte e coda `UNS` in IndexedDB, avvio senza rete fino a 7 giorni dall'ultimo collegamento (`OFF_TTL`; col server acceso il login vale 48 ore), conflitti note/Diary → copia «(conflitto)», pannello «in attesa»; sw.js precarica i file statici.
-- `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`, `giochi.mjs` + `giochi.html`).
+- `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`, `giochi.mjs` + `gioco-*.mjs` + `giochi.html`).
 - `musica/capri-musica.py`: programma musica (avviato dal server con `--locale` su 127.0.0.1:47123, URL firmate HMAC).
 - `server/installa-termux.sh` (comando `capri …`), `server/aggiorna-auto.sh`, `server/capri-batteria.sh`.
 - `android/` app per AYN Thor (doppio schermo, solo rete locale), `guardiano/` app Capri Guardiano (riavvia Termux se Capri tace),
@@ -90,9 +90,11 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Nico apre la sala, il QR porta gli ospiti su `/giochi` (`server/giochi.html`, solo dopo il codice dopo il `#`; cookie `capri_gp`). Sala in memoria, max 12, 6 ore, `GIOCHI` in `capri-server.mjs`; eventi `GIOCHI` via SSE.
   «Apri a tutti» accende il Funnel e lo spegne alla chiusura (`meta.pubblico.giochi`); se era già acceso non lo tocca. Con la sala aperta niente aggiornamento automatico.
   Elenco dei giochi (min/ideale/max, `ok` = costruito) solo in `GIOCHI` di `server/giochi.mjs`; `consiglia(n)` propone in base ai collegati, sempre un gioco `ok`. Mai imporre 8 posti: si gioca in pochi (24 dic).
-  Fatto: L'impostore (3-12; parole in `server/parole-impostore.mjs`). Il disegno della partita (`gxTavolo`, classi `gi-…`, non `gp-`: è del joystick) sta fra i segni `/*PARTITA*/` di `src/giochi/` e il server lo mette uguale in `giochi.html`: lì niente funzioni di Capri.
-  Segreti solo in `gioco.tu` (`stato(g)`, uno per giocatore), mai nello stato comune; ogni mossa porta `passo`; ridisegni solo con `gxCalmo`/`gxMetti` (mai sotto il dito).
-  Altri giochi UNO ALLA VOLTA, solo quando lo dice Nico: Chi è più probabile che…, Chi l'ha scritto?, Fronte alta, Disegna e indovina, Il disegno a più mani, Borsa impazzita, Astronave nel panico, Lupus. Fiches solo per i punti, mai soldi.
+  Fatti tutti e nove (25 dic). L'impostore sta in `giochi.mjs` (parole in `parole-impostore.mjs`); gli altri in `gioco-base.mjs` (probabile, scritto, fronte, disegna, mani) e `gioco-grandi.mjs` (borsa, astronave, lupus), testi in `gioco-parole.mjs`.
+  Ogni gioco = oggetto `{prepara, vista, mossa, controlla, avanti, scaduto, via}`; tempi, punti e uscite li fa il motore `K` in `giochi.mjs`. Per aggiungerne uno: oggetto + riga in `GIOCHI` e `ALTRI` + voce in `GXV` (`src/giochi/partite.js`).
+  Disegno delle partite in `src/giochi/partite.js/.css` (`gxGioco`, `GXV`, classi `gt-…`) e, per L'impostore, fra i segni `/*PARTITA*/` di `giochi.js/.css` (`gi-…`, non `gp-`: è del joystick): il server li mette uguali in `giochi.html`, quindi lì niente funzioni di Capri.
+  Segreti solo in `gioco.tu` (`vista(…).tu`), mai in `pub`; ogni mossa porta `passo`; ridisegni solo con `gxCalmo`/`gxMetti`. I disegni non stanno nello stato: tratti via SSE (`tratti`) e `…/disegni`. Domande e parole di Nico: solo in `localStorage` (`capri-gx-…`).
+  Nuovi giochi solo se li chiede Nico (25 dic: nessun altro per ora). Fiches solo per i punti, mai soldi.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.

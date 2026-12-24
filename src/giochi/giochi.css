@@ -100,3 +100,6 @@
 :root .hm-grid>.hm-c:has([data-s=giochi]):not(#x){grid-column:1/-1!important}
 :root[data-sk=uff] .hm-grid>.hm-c:has([data-s=giochi]):not(#x){grid-column:auto!important}
 @media (min-width:1100px){:root:not([data-sk=uff]) .hm-grid:not(#x){grid-template-columns:repeat(5,minmax(0,1fr))!important}:root:not([data-sk=uff]) .hm-grid>.hm-c:not(#x){grid-column:auto!important}:root:not([data-sk=uff]) .hm-grid>.hm-c:has([data-s=giochi]):not(#x):not(#y){grid-column:span 2!important}}
+
+/* in partita, sul telefono, la barra in basso lascia il posto al gioco: si esce da «Gestisci la partita» o dal logo */
+@media (max-width:699px){body[data-v=giochi]:has(#gx .gp) .nav.nav{display:none!important}}

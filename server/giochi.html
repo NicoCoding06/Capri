@@ -105,17 +105,17 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
     var c=$('fiches').querySelector('input:checked');$('vai').disabled=true;
     api('POST','entra',{codice:codice,nome:n,col:c?+c.value:0}).then(function(){mem('nome',n);if(c)mem('col',c.value);$('nome').blur();scrollTo(0,0);ascolta();})
       .catch(function(x){if(x.code===410)return basta('La sala è chiusa','Chiedi a chi l’ha aperta un nuovo invito.');$('err').textContent=x.code?x.message:'Non riesco a collegarmi: controlla la rete e riprova';}).then(function(){$('vai').disabled=false;});});
-  function disegna(s){if(ST&&s.v<ST.v)return;if(s.v)ST=s;else ST={aperta:false,v:0};if(!s.aperta){return basta(s.perche==='fuori'?'Sei fuori dalla sala':s.perche==='uscito'?'A presto!':'La sala è chiusa',s.perche==='fuori'?'Il tuo posto è stato liberato.':s.perche==='uscito'?'Per rientrare inquadra di nuovo il QR.':'Grazie per aver giocato!');}
-    if(s.gioco){if(!TAV)TAV=gxTavolo($('gx').firstElementChild,{manda:function(m){return api('POST','gioco',m);},esci:esci});
+  function disegna(s){if(s.tratti){if(TAV&&ST&&ST.gioco)TAV.tratti(s.tratti);return;}if(ST&&s.v<ST.v)return;if(s.v)ST=s;else ST={aperta:false,v:0};if(!s.aperta){return basta(s.perche==='fuori'?'Sei fuori dalla sala':s.perche==='uscito'?'A presto!':'La sala è chiusa',s.perche==='fuori'?'Il tuo posto è stato liberato.':s.perche==='uscito'?'Per rientrare inquadra di nuovo il QR.':'Grazie per aver giocato!');}
+    if(s.gioco){if(!TAV)TAV=gxTavolo($('gx').firstElementChild,{manda:function(m){return api('POST','gioco',m);},chiedi:function(){return api('GET','disegni');},esci:esci});
       if($('partita').hidden){vedi('partita');scrollTo(0,0);}TAV.mostra(s);sveglio();return;}
     if(!$('partita').hidden){TAV.via();scrollTo(0,0);}
     gxCalmo('sala',function(){if(ST&&ST.aperta&&!ST.gioco)sala(ST);});}
   function sala(s){
-    var io=s.gg.filter(function(g){return g.id===s.io;})[0],n=s.n,k=s.consiglio,H=s.gg.filter(function(g){return g.host;})[0],g=s.giochi.filter(function(x){return x.id===k.id;})[0];
+    var io=s.gg.filter(function(g){return g.id===s.io;})[0],n=s.n,k=s.consiglio,H=s.gg.filter(function(g){return g.host;})[0],sc=s.scelta&&k.adatti.indexOf(s.scelta)>=0?s.scelta:'',g=s.giochi.filter(function(x){return x.id===(sc||k.id);})[0];
     gxMetti($('s-t'),'Siete in '+n);$('s-n').textContent=k.manca?gxPers(k.manca)+' per cominciare':'Si può già giocare';
     gxMetti($('posti'),gxPosti(s,function(g){return '<li class="'+(g.on?'':'via ')+(g.pronto?'ok':'')+'">'+gxChip(g)+'<b>'+esc(g.nome)+'</b><small>'+(!g.on?'Scollegato':g.id===s.io?'Tu':g.host?'Il banco':g.pronto?'Pronto':'In sala')+'</small></li>';}));
     $('avviso').hidden=!s.avviso;$('avviso').textContent=s.avviso;
-    gxMetti($('palco'),'<p class="co">'+(k.manca?'Il primo gioco che potrete fare':'Consigliato per voi in '+n)+'</p><h2>'+esc(g.nome)+'</h2><p>'+esc(g.cosa)+(k.manca?'':' Lo fa partire '+esc(H.nome)+'.')+'</p>');
+    gxMetti($('palco'),'<p class="co">'+(k.manca?'Il primo gioco che potrete fare':sc?'Avete scelto':'Consigliato per voi in '+n)+'</p><h2>'+esc(g.nome)+'</h2><p>'+esc(g.cosa)+(k.manca?'':' Lo fa partire '+esc(H.nome)+'.')+'</p>');
     gxMetti($('gx-cl'),s.punti.some(function(x){return x.p;})?'<div class="gp"><h2>Classifica della serata</h2>'+gxClass(s)+'</div>':'');
     if(io){$('pronto').setAttribute('aria-pressed',io.pronto);$('pronto').textContent=io.pronto?'Sei pronto!':'Sono pronto';}
     vedi('sala');}
