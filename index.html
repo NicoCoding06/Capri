@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pf3zU7jyXt2ei45RNegbI8Sq9sAMBB8BXSY4WoN7JSk=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-/N3gmHU2wWi4Ue/ZJ06e6vCbzSdB2TgbTUhnnNcwM2M=' 'sha256-ND4OPEfGybePUloJDBWjEEFZLXlLjCMhAUky0nBYFUY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pf3zU7jyXt2ei45RNegbI8Sq9sAMBB8BXSY4WoN7JSk=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-/N3gmHU2wWi4Ue/ZJ06e6vCbzSdB2TgbTUhnnNcwM2M=' 'sha256-0ZrKsDPzMIXswUckPErzoUvbVF98rWm/7z/+9gFpYGs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -517,7 +517,7 @@ body::after{display:none}
 .cal-nav #c-today{font-size:15px}
 .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 .c-wk{display:none}
-.c-ag .ag-d{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 4px;padding:0;background:none;border:0;color:var(--ink2);font:600 14px/1.3 var(--serif);text-transform:capitalize;cursor:pointer;text-align:left}
+.c-ag .ag-d{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 4px;padding:0;background:none;border:0;color:var(--ink2);font:600 14px/1.3 var(--serif);cursor:pointer;text-align:left}
 .c-ag .ag-d:first-of-type{margin-top:0}
 .c-ag .ag-d small{font:600 11px/1 var(--sans,inherit);font-style:normal;color:var(--dim);text-transform:none;letter-spacing:.04em}
 .c-ag .ag-d.today{color:var(--pyt)}
@@ -992,7 +992,7 @@ display:grid;grid-template-rows:auto 1fr auto;padding:calc(var(--sat) + 8px) 10p
 .fz-tag{font:800 12px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--cpp)}
 .fz-clock{font:800 22px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
 .fz-clock i{font-style:normal;color:var(--cpg);animation:bcBlink 2s steps(1) infinite}
-.fz-date{color:var(--mut);text-transform:capitalize;font-size:14px}
+.fz-date{color:var(--mut);font-size:14px}
 .fz-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,3vw,36px);align-items:center;min-height:0}
 .fz-main.idle{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
 .fz-pm{display:grid;place-items:center;min-width:0}
@@ -6934,7 +6934,7 @@ function bachecaDraw(){const el=BC.el;if(!el||!S.ready)return;
   const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
   el.classList.toggle('night',now.getHours()>=23||now.getHours()<7);
   const act=S.tickets.filter(x=>x.status!=='fatto'),tk=fzTickets(),dd=x=>x.due?daysTo(x.due):null,on=pmActive(),st=pmGet();
-  el.innerHTML=`<div class="fz-bar"><span class="fz-tag">Modalità focus</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(DAYF.format(now))}</span><span class="sp"></span>${rotBtn('btn ghost sm fz-rot')}<button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
+  el.innerHTML=`<div class="fz-bar"><span class="fz-tag">Modalità focus</span><span class="fz-clock">${hh}<i>:</i>${mm}</span><span class="fz-date">${esc(cap(DAYF.format(now)))}</span><span class="sp"></span>${rotBtn('btn ghost sm fz-rot')}<button class="btn ghost sm" data-bc="x" type="button">Esci</button></div>
   <div class="fz-main${on?'':' idle'}">
     <section class="fz-pm">${on?pmHtml(true):`<div class="fz-start"><p class="cp-line" style="margin:0">Nessun timer attivo</p><button class="btn pri fz-go" data-pm="go" type="button">${ico('timer')}Avvia un pomodoro · ${st.set.w} min</button><span class="mini">🍅 ${pmToday(st)} oggi</span></div>`}</section>
     <section class="fz-list"><h3><span>Da fare</span><span>${act.length} ${plural(act.length,'aperto','aperti')}</span></h3>
@@ -10077,7 +10077,7 @@ function renderCal(){
   const sd=S.calSel,se=calEvents(sd,sd)[sd]||[];
   const rows=se.map(x=>`<button class="rowi${x.k==='t'?' al-tk':''}" data-ca="${A(x.a)}" style="--c:${x.k==='t'?x.c:cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.late?'scaduto · '+x.s:x.s)}</span></button>`);
   const rel=daysTo(sd);
-  $('#c-day').innerHTML=`<h2>${ico('cal')}<span style="text-transform:capitalize">${esc(DAYF.format(new Date(sd+'T12:00')))}</span></h2>
+  $('#c-day').innerHTML=`<h2>${ico('cal')}<span>${esc(cap(DAYF.format(new Date(sd+'T12:00'))))}</span></h2>
     <p class="mini" style="margin:-8px 0 12px">${rel===0?'Oggi':rel===1?'Domani':rel===-1?'Ieri':rel>0?`Tra ${rel} giorni`:`${-rel} giorni fa`}</p>
     ${rows.length?`<div class="rows">${rows.join('')}</div>`:'<p class="mini">Niente in questo giorno.</p>'}
     ${sd>=t?`<button class="btn sm pri" style="margin-top:12px;width:100%" data-ca="${A(()=>eventModal(null,sd))}">${ico('cal')}Appuntamento in questo giorno</button>`:''}
@@ -10090,7 +10090,7 @@ function calAgenda(A,t){
   const end=new Date(t+'T12:00');end.setDate(end.getDate()+13);const to=isoDay(end),ev=calEvents(t,to),dd=Object.keys(ev).sort();
   const when=d=>{const n=daysTo(d);return n===0?'oggi':n===1?'domani':`tra ${n} giorni`;};
   const ag=$('#c-agenda');
-  if(ag)ag.innerHTML=`<h2>${ico('cal')}Prossimi giorni</h2>`+(dd.length?`<div class="ag-l">${dd.map(d=>`<button class="ag-d${d===t?' today':''}" type="button" data-ca="${A(()=>calPick(d))}">${esc(DAYF.format(new Date(d+'T12:00')))}<small>${when(d)}</small></button>
+  if(ag)ag.innerHTML=`<h2>${ico('cal')}Prossimi giorni</h2>`+(dd.length?`<div class="ag-l">${dd.map(d=>`<button class="ag-d${d===t?' today':''}" type="button" data-ca="${A(()=>calPick(d))}">${esc(cap(DAYF.format(new Date(d+'T12:00'))))}<small>${when(d)}</small></button>
     <div class="rows">${ev[d].map(x=>`<button class="rowi${x.k==='t'?' al-tk':''}${x.ghost?' ghost':''}" data-ca="${A(x.a)}" style="--c:${x.k==='t'?x.c:cc(x.c)}"><span class="dot"></span><span class="t">${esc(x.l)}</span><span class="s">${esc(x.s)}</span></button>`).join('')}</div>`).join('')}</div>`
     :'<p class="mini">Niente nei prossimi 14 giorni.</p>');
   const wk=$('#c-week');if(!wk)return;

@@ -568,7 +568,7 @@ body[data-v=libri]{--acc:var(--cpy)}
 .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 /* Calendario + agenda (18 dic): su PC mese a sinistra e prossimi 14 giorni a destra; sul telefono striscia della settimana, giorno scelto e agenda, mese apribile */
 .c-wk{display:none}
-.c-ag .ag-d{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 4px;padding:0;background:none;border:0;color:var(--ink2);font:600 14px/1.3 var(--serif);text-transform:capitalize;cursor:pointer;text-align:left}
+.c-ag .ag-d{display:flex;align-items:baseline;gap:8px;width:100%;margin:12px 0 4px;padding:0;background:none;border:0;color:var(--ink2);font:600 14px/1.3 var(--serif);cursor:pointer;text-align:left}
 .c-ag .ag-d:first-of-type{margin-top:0}
 .c-ag .ag-d small{font:600 11px/1 var(--sans,inherit);font-style:normal;color:var(--dim);text-transform:none;letter-spacing:.04em}
 .c-ag .ag-d.today{color:var(--pyt)}
@@ -1056,7 +1056,7 @@ body:has(.bk,.bc,.duo,.focus) .toasts{z-index:150}
 .fz-tag{font:800 12px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--cpp)}
 .fz-clock{font:800 22px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
 .fz-clock i{font-style:normal;color:var(--cpg);animation:bcBlink 2s steps(1) infinite}
-.fz-date{color:var(--mut);text-transform:capitalize;font-size:14px}
+.fz-date{color:var(--mut);font-size:14px}
 .fz-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,3vw,36px);align-items:center;min-height:0}
 .fz-main.idle{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
 .fz-pm{display:grid;place-items:center;min-width:0}
