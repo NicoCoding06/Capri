@@ -103,3 +103,23 @@
 
 /* in partita, sul telefono, la barra in basso lascia il posto al gioco: si esce da «Gestisci la partita» o dal logo */
 @media (max-width:699px){body[data-v=giochi]:has(#gx .gp) .nav.nav{display:none!important}}
+
+/* sala prova: una striscia sopra il tavolo, fuori dalla scena, perché non si confonda con ciò che vedono i giocatori */
+#gx .gx-pz:empty{display:none}
+#gx .gx-pz{max-width:760px;margin:0 auto 14px;padding:10px 14px 12px;background:#fff4dc;color:#2b070d;border-radius:4px}
+#gx .gx-pz :is(p,small,span,b){color:#2b070d}
+#gx .gx-ph{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}#gx .gx-ph b{font:400 24px/28px "Abril Fatface",Georgia,serif}#gx .gx-ph span{flex:1;min-width:0}
+#gx .gx-pz .gx-l{color:#7a1020;padding:4px 2px}
+#gx .gx-ps{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 4px;scrollbar-width:thin}
+#gx .gx-ps button{flex:none;width:62px;padding:5px 2px;border:2px solid transparent;border-radius:6px;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit;min-height:44px}
+#gx .gx-ps button[aria-pressed=true]{border-color:#7a1020;background:#f3dfb4}#gx .gx-ps .via{opacity:.45}
+#gx .gx-ps small{font-size:15px;line-height:17px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gx .gx-ps .gx-f{width:36px;height:36px;font-size:17px}
+#gx .gx-pt{margin-top:8px;padding-top:10px;border-top:1px solid #c9a877;display:flex;flex-direction:column;gap:6px}#gx .gx-pt p{margin:0}
+#gx .gx-pb{display:flex;flex-wrap:wrap;gap:0 18px}
+#gx .gx-vo{margin-top:8px;padding:8px 12px;background:#2b070d;border-radius:4px}#gx .gx-vo :is(p,small,b){color:#fff4dc}#gx .gx-vo p{margin:2px 0;font-size:20px;line-height:25px}#gx .gx-vo b{color:#f2c14e}
+#gx .gx-lab{margin-top:26px;padding-top:22px;border-top:1px solid #7a3a2a}#gx .gx-pn{display:flex;align-items:center;justify-content:space-between;gap:14px}#gx#gx .gx-pn select{flex:none;width:96px}#gx .gx-pn label{flex:1}
+#gx .gx-pt .gx-sg{align-self:stretch;justify-self:stretch}#gx .gx-pt .gx-sg button{flex:1}
+#gx .gx-cr{text-align:left}#gx .gx-cr li p{grid-column:1/-1;flex-basis:100%;margin:2px 0 0;font-size:16px;line-height:20px}#gx .gx-cr .gx-ko em{color:#ff8f7a}
+/* «Fronte alta» occupa tutto lo schermo: in prova la striscia resta raggiungibile, in basso */
+#gx:has(.gx-pz:not(:empty)) .gt-front{bottom:150px}#gx:has(.gt-front) .gx-pz{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:201;margin:0 auto;max-height:142px;overflow:auto}

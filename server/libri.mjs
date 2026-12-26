@@ -27,6 +27,7 @@ export function zipOpen(buf) {
   const lower = new Map([...files.keys()].map((n) => [n.toLowerCase(), n]));
   return {
     names: () => [...files.keys()],
+    size: (n) => { const f = files.get(n) || files.get(lower.get(String(n).toLowerCase())); return f ? f.size : 0; },
     has: (n) => files.has(n) || lower.has(String(n).toLowerCase()),
     read(n) {
       const f = files.get(n) || files.get(lower.get(String(n).toLowerCase()));
@@ -185,7 +186,8 @@ export function createLibrary({ dirs, cacheFile, coverDir, log = () => {} }) {
     forget(id) { open.delete(id); delete cache[id]; list = null; },
     async index(id) {
       const p = await parsed(id); if (!p) return null;
-      return { id, kind: p.kind, lang: p.lang || '', title: p.title || p.book.title, author: p.author || p.book.author, spine: p.spine.map((h, i) => ({ h, i })), toc: p.toc, n: p.spine.length };
+      return { id, kind: p.kind, lang: p.lang || '', title: p.title || p.book.title, author: p.author || p.book.author, spine: p.spine.map((h, i) => ({ h, i })), toc: p.toc, n: p.spine.length,
+        sz: p.spine.map((h, i) => (p.kind === 'txt' ? p.chapters[i].body.length : p.z ? p.z.size(h) : 1)) }; // peso di ogni capitolo, per la percentuale
     },
     async chapter(id, n) {
       const p = await parsed(id); if (!p) return null; n = Math.max(0, Math.min(p.spine.length - 1, n | 0));

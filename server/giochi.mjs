@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { PAROLE } from './parole-impostore.mjs';
 import { probabile, scritto, fronte, disegna, mani } from './gioco-base.mjs';
+import { NOMI, mossaFinta, attesaFinta } from './giochi-prova.mjs';
 import { borsa, astronave, lupus } from './gioco-grandi.mjs';
 const ALTRI = { probabile, scritto, fronte, disegna, mani, borsa, astronave, lupus }; // L'impostore sta qui sotto, gli altri nei loro file
 
@@ -45,9 +46,12 @@ export function pulisci(s) { // nome: niente caratteri invisibili, di controllo 
   return Array.from(String(s == null ? '' : s).normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}<>]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 14).join('').trim();
 }
 
-export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, broadcast, log }) {
+const VERO = { ora: () => Date.now(), dopo: (fn, ms) => setTimeout(fn, ms), ogni: (fn, ms) => setInterval(fn, ms), via: (t) => { clearTimeout(t); clearInterval(t); } };
+
+// tempo = l'orologio (il collaudo ne usa uno finto); muta = senza pagina degli ospiti, per il collaudo
+export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, broadcast, log, tempo: T = VERO, muta = false }) {
   // la partita si disegna con lo stesso codice da Nico e dagli ospiti: i pezzi fra i segni «PARTITA» di src/giochi/ entrano in giochi.html
-  const HTML = (() => {
+  const HTML = muta ? '' : (() => {
     const leggi = (f) => fs.readFileSync(path.join(dir, '../src/giochi', f), 'utf8'), pezzo = (f) => leggi(f).split('/*PARTITA*/')[1] + leggi(f.replace('giochi', 'partite'));
     try { return fs.readFileSync(path.join(dir, 'giochi.html'), 'utf8').replace('/*PARTITA-CSS*/', () => pezzo('giochi.css')).replace('/*PARTITA-JS*/', () => pezzo('giochi.js')); }
     catch (e) { log('⚠ Giochi: pagina degli ospiti non leggibile:', e.message); return ''; }
@@ -58,9 +62,9 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
   })();
   // { codice, fuori, fine, gg: Map(token → giocatore), punti: Map(id → {nome,col,p}), usate: parole già uscite, gioco, avviso }
   let S = null, V = Date.now(); // V cresce a ogni modifica: chi riceve uno stato più vecchio di quello che ha lo butta
-  const now = () => Date.now();
+  const now = () => T.ora();
   const cera = (g) => g.host || g.on || now() - g.visto < ATTESA; // collegato, o appena caduto
-  const lista = () => [...S.gg.values()].map((g) => ({ id: g.id, nome: g.nome, col: g.col, pronto: g.pronto, on: g.host || g.on, host: !!g.host }));
+  const lista = () => [...S.gg.values()].map((g) => ({ id: g.id, nome: g.nome, col: g.col, pronto: g.pronto, on: g.host || g.on, host: !!g.host, ...(g.bot ? { bot: true } : {}) }));
   const dentro = () => [...S.gg.values()].filter((g) => g.host || g.on);
   const chi = (id) => [...S.gg.values()].find((g) => g.id === id);
   const classifica = () => [...S.punti].map(([id, x]) => ({ id, nome: x.nome, col: x.col, p: x.p })).sort((a, b) => b.p - a.p);
@@ -70,12 +74,20 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     const n = dentro().length;
     return { aperta: true, v: V, fuori: S.fuori, fine: S.fine, max: MAX, gg: lista(), n, giochi: GIOCHI, consiglio: consiglia(n, S.fatti), scelta: S.scelta, categorie: CATEGORIE, dueDa: DUE_DA, avviso: S.avviso, punti: classifica(), gioco: S.gioco ? tavolo(S.gioco, g) : null, io: g.id };
   }
+  // sala prova: Nico può sedersi al posto di chiunque («come»). Le mosse di gioco partono da quel posto, i comandi del banco restano suoi
+  const posto = () => (S && S.prova && chi(S.prova.come)) || (S && S.gg.get('host'));
+  function statoNico() {
+    const g = posto(), st = stato(g); if (!S || !S.prova) return st;
+    return { ...st, prova: { tempo: S.prova.tempo, come: g.id, voci: voci(g).filter((v) => v.di !== g.id).map((v) => ({ nome: K.nome(v.di), t: v.t })), guai: S.prova.guai.slice(-3) } };
+  }
+  // gli ordini dell'astronave si leggono a voce: qui ci sono quelli che riguardano i comandi di g
+  function voci(g) { const G = S.gioco; return G && G.tipo === 'astronave' && G.fase === 'gioco' ? [...G.ordini].filter(([, o]) => G.com[o.c].di === g.id).map(([di, o]) => ({ di, n: o.n, c: o.c, v: o.v, t: o.t })) : []; }
   // chi apre il collegamento e non legge riempirebbe la memoria: oltre 1 MB in attesa lo si stacca (il telefono si ricollega da solo)
   const scrivi = (res, o) => { if (res.writableLength > 1e6) { res.destroy(); return; } try { res.write('data: ' + JSON.stringify(o) + '\n\n'); } catch (e) {} };
   function diffondi() {
     V++; if (!S) return;
     for (const g of S.gg.values()) if (g.res.size) { const st = stato(g); for (const r of g.res) scrivi(r, st); }
-    broadcast({ eventType: 'GIOCHI', sala: stato(S.gg.get('host')) }); // ai dispositivi di Nico: solo ciò che può vedere Nico
+    broadcast({ eventType: 'GIOCHI', sala: statoNico() }); // ai dispositivi di Nico: solo ciò che può vedere Nico
   }
 
   // ---------------------------------------------------------------- L'impostore
@@ -104,9 +116,9 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     vivi: (G) => [...G.chi.keys()].filter((id) => chi(id)), attesi: (G) => [...G.chi.keys()].filter((id) => { const g = chi(id); return g && cera(g); }),
     tutti: (G, m) => { const a = K.attesi(G); return a.length > 0 && a.every((id) => m.has(id)); },
     // sec = durata; grazia = secondi in più prima di chiudere (per ciò che parte dai telefoni allo scadere)
-    fase(G, f, sec = 0, grazia = 0) { fase(G, f); const p = G.passo; clearTimeout(G.t); G.tot = sec * 1000; G.fino = sec ? now() + G.tot : 0; if (sec) G.t = setTimeout(() => { if (vale(G, p)) protetto(G, () => { ALTRI[G.tipo].scaduto(G, K); return true; }); }, (sec + grazia) * 1000); },
-    fra(G, sec, fn) { const p = G.passo; setTimeout(() => { if (vale(G, p)) protetto(G, () => { fn(); return true; }); }, sec * 1000).unref(); },
-    ogni(G, ms, fn) { const p = G.passo, i = setInterval(() => { if (!vale(G, p)) return clearInterval(i); protetto(G, fn); }, ms); i.unref(); },
+    fase(G, f, sec = 0, grazia = 0) { fase(G, f); const p = G.passo; T.via(G.t); G.tot = sec * 1000; G.fino = sec ? now() + G.tot : 0; if (sec) G.t = T.dopo(() => { if (vale(G, p)) protetto(G, () => { ALTRI[G.tipo].scaduto(G, K); return true; }); }, (sec + grazia) * 1000); },
+    fra(G, sec, fn) { const p = G.passo; T.dopo(() => { if (vale(G, p)) protetto(G, () => { fn(); return true; }); }, sec * 1000).unref(); },
+    ogni(G, ms, fn) { const p = G.passo, i = T.ogni(() => { if (!vale(G, p)) return T.via(i); protetto(G, fn); }, ms); i.unref(); },
     pesca(tipo, lista) { let l = lista.filter((x) => !S.usate.has(tipo + ':' + x)); if (!l.length) { for (const x of lista) S.usate.delete(tipo + ':' + x); l = lista; } const x = l[randomInt(l.length)]; S.usate.add(tipo + ':' + x); return x; },
     turno(tipo, ids) { const m = S.turni[tipo] ||= new Map(), min = Math.min(...ids.map((id) => m.get(id) || 0)), l = ids.filter((id) => (m.get(id) || 0) === min), id = l[randomInt(l.length)]; m.set(id, min + 1); return id; },
     fiches(G, id, n) { const k = S.punti.get(id); if (!k || !n) return; k.p += n; G.giu[id] = (G.giu[id] || 0) + n; },
@@ -126,12 +138,12 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     if (g.length < d.min) { const m = d.min - g.length; throw err(409, m === 1 ? 'Manca 1 persona' : `Mancano ${m} persone`); }
     if (g.length > d.max) throw err(409, `Si gioca al massimo in ${d.max}`);
     for (const x of g) { const k = S.punti.get(x.id); S.punti.set(x.id, { nome: x.nome, col: x.col, p: k ? k.p : 0 }); }
-    if (S.gioco) clearTimeout(S.gioco.t); S.avviso = ''; S.round++; S.fatti[tipo] = (S.fatti[tipo] || 0) + 1; S.scelte = b;
+    if (S.gioco) T.via(S.gioco.t); S.avviso = ''; S.round++; S.fatti[tipo] = (S.fatti[tipo] || 0) + 1; S.scelte = b;
     const G = { tipo, round: S.round, passo: 0, fase: '', chi: new Map(g.map((x) => [x.id, { nome: x.nome, col: x.col }])), giu: {}, esito: null, fino: 0 }; S.gioco = G; M.prepara(G, b, K);
   }
   function uscito2(G, g) {
     const M = ALTRI[G.tipo], d = def(G.tipo); G.chi.delete(g.id);
-    if (K.vivi(G).length < (M.resta || d.min)) { S.gioco = null; clearTimeout(G.t); S.avviso = `${g.nome} è fuori dalla sala: per ${d.nome} servono almeno ${d.min} persone.`; return; }
+    if (K.vivi(G).length < (M.resta || d.min)) { S.gioco = null; T.via(G.t); S.avviso = `${g.nome} è fuori dalla sala: per ${d.nome} servono almeno ${d.min} persone.`; return; }
     M.via(G, g.id, K); avanza();
   }
   function mossa2(G, g, b) {
@@ -155,7 +167,7 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     S.avviso = ''; S.round++;
     S.scelte = { cat, aiuto: b.aiuto !== false, imp: due ? 2 : 1 };
     // ordine e impostori sono estratti a parte: chi inizia non dice niente su chi è
-    S.gioco = { round: S.round, passo: 0, fase: '', giro: 1, cat: c, parola, opz: mischia([parola, ...altre]), aiuto: S.scelte.aiuto,
+    S.gioco = { tipo: 'impostore', round: S.round, passo: 0, fase: '', giro: 1, cat: c, parola, opz: mischia([parola, ...altre]), aiuto: S.scelte.aiuto,
       chi: new Map(g.map((x) => [x.id, { nome: x.nome, col: x.col }])), imp: mischia(g.map((x) => x.id)).slice(0, due ? 2 : 1), ordine: mischia(g.map((x) => x.id)), visti: new Set(), voti: new Map(), scoperto: '', esito: null };
     fase(S.gioco, 'ruolo');
   }
@@ -209,7 +221,7 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     if (!G || b.passo !== G.passo) throw err(409, DITO);
     if (f === 'sala' || f === 'avanti') {
       if (!g.host) throw err(403, 'Decide chi ha aperto la sala');
-      if (f === 'sala') { clearTimeout(G.t); S.gioco = null; }
+      if (f === 'sala') { T.via(G.t); S.gioco = null; }
       else if (ALTRI[G.tipo]) { ALTRI[G.tipo].avanti(G, K); avanza(); }
       else if (G.fase === 'ruolo') fase(G, 'giro');
       else if (G.fase === 'giro') { if (G.giro === 1) { G.giro = 2; fase(G, 'giro'); } else fase(G, 'voto'); }
@@ -235,42 +247,76 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
   // 15 tocchi ogni 10 secondi; le mosse svelte (tratti del disegno, ordini di borsa, comandi dell'astronave) hanno un conto loro, più largo
   const svelta = (b) => { const M = S && S.gioco && ALTRI[S.gioco.tipo]; return !!(M && b && (M.svelte || []).includes(b.fai)); };
   const troppe = (g, sv) => { const k = sv ? 'sv' : 'az', l = (g[k] || []).filter((t) => t > now() - 10000); g[k] = l; if (l.length >= (sv ? 140 : 15)) return true; l.push(now()); return false; };
-  function mossaHost(b) { if (!S) throw err(410, 'La sala è chiusa'); const g = S.gg.get('host'); if (troppe(g, svelta(b))) throw err(429, 'Piano! Aspetta qualche secondo'); mossa(g, b); }
+  const BANCO = ['avvia', 'avanti', 'sala', 'scegli'];
+  function mossaHost(b) { if (!S) throw err(410, 'La sala è chiusa'); const g = b && BANCO.includes(b.fai) ? S.gg.get('host') : posto(); if (troppe(g, svelta(b))) throw err(429, 'Piano! Aspetta qualche secondo'); mossa(g, b); }
   const zitta = (b) => !!b && (b.fai === 'tratto' || b.fai === 'bozza'); // mosse che non cambiano lo stato: basta un ok
-  function togli(k, perche) { const g = S.gg.get(k); if (!g) return; S.gg.delete(k); if (perche) saluta(g, perche); clearTimeout(g.t); uscito(g); }
+  function togli(k, perche) { const g = S.gg.get(k); if (!g) return; S.gg.delete(k); if (perche) saluta(g, perche); T.via(g.t); uscito(g); }
+
+  // ---------------------------------------------------------------- sala prova: i giocatori finti (la testa sta in giochi-prova.mjs)
+  function finto() {
+    const usati = new Set([...S.gg.values()].map((g) => g.nome)), nome = NOMI.find((n) => !usati.has(n)); if (!nome || S.gg.size >= MAX) throw err(409, 'La sala è piena');
+    S.gg.set(randomBytes(24).toString('base64url'), { id: randomBytes(6).toString('hex'), bot: true, nome, col: libero(), pronto: true, on: true, res: new Set(), visto: now(), az: [] }); S.avviso = '';
+  }
+  const dado = (n) => (S && S.prova && S.prova.caso ? S.prova.caso(n) : randomInt(n));
+  function finti() {
+    const P = S && S.prova, G = S && S.gioco; if (!G) return;
+    for (const g of [...S.gg.values()]) {
+      if (S.gioco !== G || !(g.bot || g.host) || !g.on || !G.chi.has(g.id)) continue;
+      if (g.host ? !P.auto && !P.come : g.id === P.come) continue; // quel posto lo tiene Nico
+      if (P.tempo === 'fermi' && !(g.host && P.auto)) continue;
+      let m = g.mem; if (!m || m.passo !== G.passo) m = g.mem = { passo: G.passo, at: now() + attesaFinta(G.tipo, P.tempo === 'veloci', dado) };
+      if (now() < m.at) continue; m.at = now() + attesaFinta(G.tipo, P.tempo === 'veloci', dado);
+      try {
+        const b = P.tempo === 'fermi' ? null : mossaFinta(tavolo(G, g), g.id, m, dado, voci(g));
+        if (b) mossa(g, { ...b, passo: G.passo });
+        else if (g.host && P.auto && !G.fino && G.fase !== 'esito' && !(G.tipo === 'astronave' && G.fase === 'gioco') && (P.tempo === 'fermi' || !['ruolo', 'voto', 'ultima', 'pronto'].includes(G.fase))) mossa(g, { fai: 'avanti', passo: G.passo });
+      } catch (e) { if (e.code !== 409) { const r = `${def(G.tipo) ? def(G.tipo).nome : 'L’impostore'}, ${g.nome}: ${e.message}`; if (P.guai.length < 50 && !P.guai.includes(r)) P.guai.push(r); } }
+    }
+  }
+  function prova(b) { // comandi della sala prova: solo da Nico, solo se la sala è di prova
+    if (!S || !S.prova) throw err(409, 'Questa non è una sala prova'); const P = S.prova, G = S.gioco;
+    if (b.come !== undefined) { const g = chi(b.come); if (!g || !(g.bot || g.host)) throw err(404, 'Quel posto non c’è'); P.come = g.host ? '' : g.id; g.mem = null; S.gg.get('host').mem = null; }
+    if (['fermi', 'normali', 'veloci'].includes(b.tempo)) { P.tempo = b.tempo; for (const g of S.gg.values()) g.mem = g.mem && { ...g.mem, at: 0 }; }
+    if (b.piu) finto();
+    if (b.rete) { const g = chi(b.rete); if (!g || !g.bot) throw err(404, 'Quel posto non c’è'); g.on = !g.on; g.visto = now(); T.via(g.t); if (!g.on) g.t = T.dopo(() => { if (S && chi(g.id) === g && avanza()) diffondi(); }, ATTESA + 100); }
+    if (b.scadi) { if (!G || G.fase === 'esito') throw err(409, 'Non c’è niente da saltare'); if (ALTRI[G.tipo] && G.fino) { T.via(G.t); protetto(G, () => { ALTRI[G.tipo].scaduto(G, K); return true; }); return; }
+      if (G.tipo === 'astronave') throw err(409, 'Qui il tempo è quello degli ordini'); return mossa(S.gg.get('host'), { fai: 'avanti', passo: G.passo }); }
+    diffondi();
+  }
 
   // mosse svelte: al massimo un aggiornamento ogni 120 ms, anche con dodici dita insieme
-  let pigro = 0; const conCalma = () => { if (!pigro) pigro = setTimeout(() => { pigro = 0; diffondi(); }, 120); };
+  let pigro = 0; const conCalma = () => { if (!pigro) pigro = T.dopo(() => { pigro = 0; diffondi(); }, 120); };
   const grezzo = (o, k, max) => { const l = (o[k] || []).filter((t) => t > now() - 10000); o[k] = l; if (l.length >= max) return true; l.push(now()); return false; };
   const ingressi = {}; // ingressi riusciti per indirizzo: uscire e rientrare non azzera i conti
-  setInterval(() => { for (const k in ingressi) if (!ingressi[k].some((t) => t > now() - 10000)) delete ingressi[k]; }, 60e3).unref();
-  function saluta(g, perche) { for (const r of g.res) { scrivi(r, { aperta: false, perche }); try { r.end(); } catch (e) {} } g.res.clear(); clearTimeout(g.t); }
-  function apri({ nome, fuori }) {
+  T.ogni(() => { for (const k in ingressi) if (!ingressi[k].some((t) => t > now() - 10000)) delete ingressi[k]; }, 60e3).unref();
+  function saluta(g, perche) { for (const r of g.res) { scrivi(r, { aperta: false, perche }); try { r.end(); } catch (e) {} } g.res.clear(); T.via(g.t); }
+  function apri({ nome, fuori, prova: pr }) { // prova = {bot: quanti}: sala con giocatori finti, solo per Nico
     if (S) chiudi();
-    S = { codice: randomBytes(12).toString('base64url'), fuori: !!fuori, fine: now() + ORE * 3600e3, gg: new Map(), punti: new Map(), usate: new Set(), scelte: {}, scelta: '', fatti: {}, turni: {}, round: 0, passo: 0, gioco: null, avviso: '' };
+    S = { codice: randomBytes(12).toString('base64url'), fuori: !!fuori, fine: now() + (pr ? 2 : ORE) * 3600e3, gg: new Map(), punti: new Map(), usate: new Set(), scelte: {}, scelta: '', fatti: {}, turni: {}, round: 0, passo: 0, gioco: null, avviso: '' };
     S.gg.set('host', { id: 'host', host: true, nome: pulisci(nome) || 'Nico', col: 2, pronto: true, on: true, res: new Set(), visto: now(), az: [] });
-    log('🎲 Sala giochi aperta' + (fuori ? ' (anche da fuori)' : ' (solo Wi-Fi di casa)')); diffondi();
+    if (pr) { S.prova = { tempo: pr.fermi ? 'fermi' : 'normali', come: '', auto: !!pr.auto, caso: pr.caso, guai: [] }; for (let i = Math.max(1, Math.min(MAX - 1, pr.bot | 0)); i > 0; i--) finto(); const s = S; const t = T.ogni(() => { if (S !== s) return T.via(t); finti(); }, 200); }
+    log(pr ? '🎲 Sala prova aperta' : '🎲 Sala giochi aperta' + (pr ? '' : fuori ? ' (anche da fuori)' : ' (solo Wi-Fi di casa)')); diffondi();
   }
   function chiudi() {
     if (!S) return false;
-    if (S.gioco) clearTimeout(S.gioco.t);
+    if (S.gioco) T.via(S.gioco.t);
     for (const g of S.gg.values()) saluta(g, 'chiusa');
     S = null; V++; broadcast({ eventType: 'GIOCHI', sala: stato() }); log('🎲 Sala giochi chiusa'); return true;
   }
   function manda(id) { // Nico fa uscire qualcuno
     if (!S) return;
-    for (const [k, g] of S.gg) if (g.id === id && !g.host) { togli(k, 'fuori'); diffondi(); return; }
+    for (const [k, g] of S.gg) if (g.id === id && !g.host) { if (S.prova && S.prova.come === id) S.prova.come = ''; togli(k, 'fuori'); diffondi(); return; }
   }
   function giro() { // ogni 20 s: tiene vivi i collegamenti, libera i posti di chi è sparito
     if (!S) return;
     let c = false;
     for (const [k, g] of S.gg) {
       for (const r of g.res) try { r.write(': ok\n\n'); } catch (e) {}
-      if (!g.host && !g.on && now() - g.visto > FERMO) { togli(k); c = true; }
+      if (!g.host && !g.bot && !g.on && now() - g.visto > FERMO) { togli(k); c = true; }
     }
     if (avanza() || c) diffondi();
   }
-  setInterval(giro, 20000).unref();
+  T.ogni(giro, 20000).unref();
 
   const libero = (col) => { // la fiche scelta, o la prima libera
     const usati = new Set([...S.gg.values()].map((g) => g.col));
@@ -322,13 +368,13 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     if (p === '/giochi/api/eventi' && m === 'GET') {
       if (g.res.size >= 3) { const v = g.res.values().next().value; g.res.delete(v); try { v.end(); } catch (e) {} }
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...sec });
-      res.write('retry: 2000\n\n'); g.res.add(res); clearTimeout(g.t); g.visto = now();
+      res.write('retry: 2000\n\n'); g.res.add(res); T.via(g.t); g.visto = now();
       const era = g.on; g.on = true; scrivi(res, stato(g)); if (!era) diffondi();
       req.on('close', () => {
-        g.res.delete(res); g.visto = now(); clearTimeout(g.t);
+        g.res.delete(res); g.visto = now(); T.via(g.t);
         // chi blocca il telefono o cambia rete per un attimo non lampeggia: aspetto 5 secondi
-        g.t = setTimeout(() => { if (g.res.size || !S || S.gg.get(tok) !== g) return; if (g.on) { g.on = false; diffondi(); }
-          g.t = setTimeout(() => { if (S && S.gg.get(tok) === g && avanza()) diffondi(); }, ATTESA - 4900); // non è tornato: il voto non lo aspetta più
+        g.t = T.dopo(() => { if (g.res.size || !S || S.gg.get(tok) !== g) return; if (g.on) { g.on = false; diffondi(); }
+          g.t = T.dopo(() => { if (S && S.gg.get(tok) === g && avanza()) diffondi(); }, ATTESA - 4900); // non è tornato: il voto non lo aspetta più
         }, 5000);
       });
       return;
@@ -348,5 +394,5 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
     }
     return fail(res, 404, 'non trovato');
   }
-  return { ospiti, stato: () => stato(S && S.gg.get('host')), mossa: mossaHost, zitta, disegni: () => (S ? disegni(S.gg.get('host')) : {}), apri, chiudi, manda, aperta: () => !!S, scaduta: () => !!S && now() > S.fine, codice: () => (S ? S.codice : '') };
+  return { ospiti, prova, _sala: () => S, _tavolo: (g) => tavolo(S.gioco, g), _mossa: (g, b) => mossa(g, b), stato: statoNico, mossa: mossaHost, zitta, disegni: () => (S ? disegni(posto()) : {}), apri, chiudi, manda, aperta: () => !!S, scaduta: () => !!S && now() > S.fine, codice: () => (S ? S.codice : '') };
 }

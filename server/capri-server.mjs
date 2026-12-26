@@ -19,7 +19,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import dgram from 'node:dgram';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
+import { randomBytes, randomInt, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
 import { sendNotification } from './webpush.mjs';
 import { findRecording, coverArt, fpcalc, acoustid, artistTags, artistCard } from './musicbrainz.mjs';
 import { family, pickFamily, famList, artMain } from './generi.mjs';
@@ -29,7 +29,8 @@ import { ruleClean, splitArtist } from './nomi.mjs';
 import { createLibrary, BOOK_EXT } from './libri.mjs';
 import { createMcp } from './mcp.mjs';
 import { NT_TIPI, ntRender, ntTplOf } from './notifiche.mjs';
-import { createGiochi } from './giochi.mjs';
+import { createGiochi, GIOCHI as GIOCHI_ELENCO } from './giochi.mjs';
+import { collaudo } from './giochi-prova.mjs';
 import { azione as tkAzione, dopo as tkDopo } from './ticket.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1493,6 +1494,7 @@ async function festa(req, res, u) {
 // «A tutti» = indirizzo pubblico (Funnel) acceso solo finché la sala è aperta; se era già acceso da Nico non lo tocco, né prima né dopo.
 // DB.meta.pubblico.giochi segna che l'ha acceso la sala: se il server si riavvia a metà, all'avvio lo richiudo.
 const GIOCHI = createGiochi({ dir: HERE, sec: SEC, send, fail, cookies, tooMany, log, broadcast, segna: (k) => (tries.get(k) || tries.set(k, []).get(k)).push(now()) });
+const COLLAUDO = collaudo(createGiochi, GIOCHI_ELENCO, (n) => randomInt(n), log); // partite intere con giocatori finti e orologio finto: non toccano la sala vera
 const giochiPub = () => !!(DB.meta.pubblico && DB.meta.pubblico.giochi) && !fs.existsSync(pubFile());
 let gxBusy = false;
 function giochiLink() { const base = GIOCHI.stato().fuori ? DB.meta.url : DB.meta.lan; return base && GIOCHI.aperta() ? base.replace(/\/*$/, '/') + 'giochi#' + GIOCHI.codice() : ''; }
@@ -1503,6 +1505,7 @@ function giochiHost() {
 }
 async function giochiChiudi() { GIOCHI.chiudi(); if (giochiPub()) await pubOff(); }
 async function giochiApri(req, b) {
+  if (b.prova) { if (GIOCHI.aperta()) await giochiChiudi(); GIOCHI.apri({ nome: b.nome, fuori: false, prova: { bot: +b.prova } }); return; }
   if (!b.fuori) { if (!DB.meta.lan) throw Object.assign(new Error('Il tablet non è collegato al Wi-Fi di casa'), { code: 409 }); if (GIOCHI.aperta()) await giochiChiudi(); GIOCHI.apri({ nome: b.nome, fuori: false }); return; }
   const st = await pubState();
   if (!st.on) {
@@ -1981,9 +1984,12 @@ async function api(req, res, u, ip) {
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
   if (p === '/api/giochi' && m === 'GET') return send(res, 200, giochiHost());
   if (p === '/api/giochi/disegni' && m === 'GET') return send(res, 200, GIOCHI.disegni());
+  if (p === '/api/giochi/collaudo' && m === 'GET') return send(res, 200, COLLAUDO.stato());
+  if (p === '/api/giochi/collaudo' && m === 'POST') { COLLAUDO.via().catch((e) => log('⚠ Collaudo giochi:', e.message)); return send(res, 200, COLLAUDO.stato()); }
   if (p === '/api/giochi' && m === 'POST') {
     const b = await readJson(req);
     if (b.gioco) { try { GIOCHI.mossa(b.gioco); } catch (e) { return fail(res, Number.isInteger(e.code) ? e.code : 500, e.message); } return send(res, 200, GIOCHI.zitta(b.gioco) ? { ok: true } : giochiHost()); } // mosse di Nico in partita
+    if (b.prova && !b.apri) { try { GIOCHI.prova(b.prova); } catch (e) { return fail(res, Number.isInteger(e.code) ? e.code : 500, e.message); } return send(res, 200, giochiHost()); }
     if (gxBusy) return fail(res, 409, 'Un attimo, sto ancora aprendo o chiudendo la sala');
     gxBusy = true;
     try { if (b.via) GIOCHI.manda(String(b.via)); else if (b.chiudi) await giochiChiudi(); else if (b.apri) await giochiApri(req, b); else return fail(res, 400, 'richiesta non valida'); }

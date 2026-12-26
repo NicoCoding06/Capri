@@ -40,7 +40,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   `config.js` servito dal tablet = `{local:true}` → in app.js `LOCAL` vale true. Ogni differenza tablet/Pages passa da `LOCAL`.
   Salvataggi falliti per la rete restano in `UNS` e si rimandano da soli (al `RESYNC`, `online`, ogni 20 s): `loadAll` li rimette sopra i dati del server.
   Offline (21 dic): copia di tutte le raccolte e coda `UNS` in IndexedDB, avvio senza rete fino a 7 giorni dall'ultimo collegamento (`OFF_TTL`; col server acceso il login vale 48 ore), conflitti note/Diary → copia «(conflitto)», pannello «in attesa»; sw.js precarica i file statici.
-- `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`, `giochi.mjs` + `gioco-*.mjs` + `giochi.html`).
+- `server/capri-server.mjs` (Node, senza dipendenze) + moduli in `server/` (`mcp.mjs`, `libri.mjs`, `generi.mjs`, `nomi.mjs`, `musicbrainz.mjs`, `quick.mjs`, `webpush.mjs`, `qr.mjs`, `festa.html`, `giochi.mjs` + `giochi-prova.mjs` + `gioco-*.mjs` + `giochi.html`).
 - `musica/capri-musica.py`: programma musica (avviato dal server con `--locale` su 127.0.0.1:47123, URL firmate HMAC).
 - `server/installa-termux.sh` (comando `capri …`), `server/aggiorna-auto.sh`, `server/capri-batteria.sh`.
 - `android/` app per AYN Thor (doppio schermo, solo rete locale), `guardiano/` app Capri Guardiano (riavvia Termux se Capri tace),
@@ -80,6 +80,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Note ↔ ticket: il legame sta solo nel ticket (`links:[{c:'note'|'diary',id}]`); `lkChips`, `lkBack`, `lkPick`.
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.
 - Libri: EPUB/PDF/TXT dalla cartella `Libri` del tablet; lettore `rdOpen`; doppio schermo Thor `#sotto` (`DUO`); joystick (`GP_MAP`, `padBtn`).
+  Croce del Thor (26 dic): ◀ ▶ pagine, ▲ menu, ▼ barra del libro (`rdMenuPad`; A conferma), nelle finestre `gpModal`; nei PDF ingranditi ▲ ▼ scorrono. B torna indietro dopo un salto (`rdSalta`/`rdTorna`), poi esce.
+  Il punto è in caratteri dall'inizio del capitolo (`c`, `rdAncora`/`rdCharPage`), non in pagine: uguale su ogni schermo. Segnalibri in `libri/<id>.sg`. Percentuale pesata sul testo (`idx.sz`), capitoli vicini precaricati (`rdCap`), minuti dalla velocità vera (`capri-rdv`).
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
   iPhone in sottofondo: `AU.loop=true` sempre e la fine si riconosce dal salto a 0:00 (`mWrapCheck` → `mEnd`): non toglierlo.
   Album raggruppati (`muAlbums`/`alNorm`, «Singoli» a parte) e schede artista da MusicBrainz (`/api/artisti`, cache 90 gg in `music/artisti`). Pulizia libreria: correzioni solo come metadati `music/meta`, mai sui file.
@@ -94,6 +96,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Ogni gioco = oggetto `{prepara, vista, mossa, controlla, avanti, scaduto, via}`; tempi, punti e uscite li fa il motore `K` in `giochi.mjs`. Per aggiungerne uno: oggetto + riga in `GIOCHI` e `ALTRI` + voce in `GXV` (`src/giochi/partite.js`).
   Disegno delle partite in `src/giochi/partite.js/.css` (`gxGioco`, `GXV`, classi `gt-…`) e, per L'impostore, fra i segni `/*PARTITA*/` di `giochi.js/.css` (`gi-…`, non `gp-`: è del joystick): il server li mette uguali in `giochi.html`, quindi lì niente funzioni di Capri.
   Segreti solo in `gioco.tu` (`vista(…).tu`), mai in `pub`; ogni mossa porta `passo`; ridisegni solo con `gxCalmo`/`gxMetti`. I disegni non stanno nello stato: tratti via SSE (`tratti`) e `…/disegni`. Domande e parole di Nico: solo in `localStorage` (`capri-gx-…`).
+  Sala prova (26 dic, «Banco di prova»): `apri({prova:{bot}})`, giocatori finti in `giochi-prova.mjs` (`mossaFinta` vede solo il `tavolo` del suo posto). Nico si siede dove vuole (`S.prova.come`), i comandi del banco restano suoi.
+  Collaudo: 176 partite con orologio finto (`tempo` di `createGiochi`: nei giochi mai `setTimeout`/`Date.now` diretti, solo `T`/`K`), anche con uscite, rete persa, mosse sbagliate e controllo dei segreti. Gioco nuovo o cambiato = aggiornare `mossaFinta` e rifare il collaudo.
   Nuovi giochi solo se li chiede Nico (25 dic: nessun altro per ora). Fiches solo per i punti, mai soldi.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.

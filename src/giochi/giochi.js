@@ -102,7 +102,7 @@ async function gxDo(b){if(GX.busy)return;GX.busy=true;GX.err='';renderGiochi();t
 async function gxMossa(m){const j=await dlApi('POST','api/giochi',{gioco:m});if(j.sala){gxSet(j);renderGiochi();}}
 const gxMie=(id,v)=>{const k='capri-gx-'+id;try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v);}catch(e){}return '';}; /* domande e parole di Nico: restano su questo dispositivo */
 /* dal server, in tempo reale: chi entra, chi è pronto, come va la partita */
-function gxEvent(pl){if(pl.tratti){if(GX.tav)GX.tav.tratti(pl.tratti);return;}const era=GX.s&&GX.s.aperta;if(!gxNuovo(pl.sala))return;if(!pl.sala.aperta){GX.qr=GX.link='';}else if(!GX.qr&&!GX.busy){gxLoad();return;}
+function gxEvent(pl){if(pl.tratti){if(GX.tav)GX.tav.tratti(pl.tratti);return;}const era=GX.s&&GX.s.aperta;if(!gxNuovo(pl.sala))return;if(!pl.sala.aperta){GX.qr=GX.link='';}else if(!GX.qr&&!GX.busy&&!pl.sala.prova){gxLoad();return;}
   if(S.view==='giochi'&&!GX.busy)renderGiochi();else if(S.view==='home'&&era!==pl.sala.aperta)homeSoon();}
 /* se il telefono si è addormentato o la rete è caduta, gli eventi persi non tornano: rileggo la sala */
 const gxRipassa=()=>{if(S.view==='giochi'&&!document.hidden&&GX.s&&GX.s.aperta&&!GX.busy)gxLoad(true);};
@@ -111,6 +111,28 @@ function renderGiochi(){gxCalmo('sala',gxDraw);}
 function gxGuscio(el,k,h){if(el._g!==k||!el.firstElementChild){el._g=k;el.innerHTML=h;return true;}return false;}
 const gxInv=s=>`${GX.qr?`<img src="${GX.qr}" width="240" height="240" alt="QR per entrare nella sala">`:''}<b>Inquadra per entrare</b><span>${s.fuori?'Funziona anche fuori casa':'Solo dal Wi-Fi di casa'}, fino alle ${new Date(GX.fino||s.fine).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</span><button class="gx-l" type="button" data-gx="link">Manda il link</button>`;
 const gxVia=g=>`<button type="button" class="gx-l" data-gx="via" data-id="${esc(g.id)}">${GX.via===g.id?'Tocca ancora: esce '+esc(g.nome):'Fai uscire '+esc(g.nome)}</button>`;
+/* ---------- sala prova (26 dic): giocatori finti sul server (server/giochi-prova.mjs). Da qui Nico si siede al posto di chiunque,
+   regola il ritmo, salta le attese, stacca un telefono; il collaudo fa giocare da sole partite intere di tutti i giochi ---------- */
+const GXP={n:7,su:false,coll:null,t:0};
+async function gxProva(b){try{gxSet(await dlApi('POST','api/giochi',{prova:b}));renderGiochi();}catch(e){toast(errMsg(e),'err');}}
+function gxStrum(s){const P=s.prova;if(!P)return '';const io=s.gg.find(g=>g.id===P.come)||s.gg[0],sg=(v,t)=>`<button type="button" data-gx="p-tempo" data-id="${v}" aria-pressed="${P.tempo===v}">${t}</button>`;
+  return `<div class="gx-ph"><b>Sala prova</b><span>${io.host?'Sei al tuo posto':'Sei al posto di '+esc(io.nome)}</span><button type="button" class="gx-l" data-gx="p-su" aria-expanded="${GXP.su}">${GXP.su?'Chiudi':'Strumenti'}</button></div>
+    <div class="gx-ps" role="group" aria-label="Siediti al posto di">${s.gg.filter(g=>g.bot||g.host).map(g=>`<button type="button" data-gx="p-come" data-id="${esc(g.id)}" aria-pressed="${g.id===io.id}" class="${g.on?'':'via'}">${gxChip(g)}<small>${esc(g.nome)}</small></button>`).join('')}</div>
+    ${GXP.su?`<div class="gx-pt"><span id="gx-pl">Giocatori finti</span><div class="gx-sg" role="group" aria-labelledby="gx-pl">${sg('fermi','Fermi')}${sg('normali','Normali')}${sg('veloci','Veloci')}</div>
+      <p>${P.tempo==='fermi'?'Non toccano niente: puoi guardare ogni schermata con calma.':'Giocano da soli, vedendo solo quello che vedrebbe il loro telefono.'}</p>
+      <div class="gx-pb">${s.gioco&&s.gioco.fase!=='esito'?'<button type="button" class="gx-l" data-gx="p-scadi">Salta alla fase dopo</button>':''}${s.gg.length<s.max?'<button type="button" class="gx-l" data-gx="p-piu">Aggiungi un giocatore</button>':''}${io.host?'':`<button type="button" class="gx-l" data-gx="p-rete" data-id="${esc(io.id)}">${io.on?'Stacca':'Ricollega'} il telefono di ${esc(io.nome)}</button><button type="button" class="gx-l" data-gx="via" data-id="${esc(io.id)}">${GX.via===io.id?'Tocca ancora: esce '+esc(io.nome):'Fai uscire '+esc(io.nome)}</button>`}</div></div>`:''}
+    ${P.guai.length?`<p class="gx-err" role="status">Errore trovato: ${P.guai.map(esc).join('; ')}</p>`:''}
+    ${P.voci.length?`<div class="gx-vo" role="status"><small>A voce ti chiedono</small>${P.voci.map(v=>`<p><b>${esc(v.nome)}</b> ${esc(v.t)}</p>`).join('')}</div>`:''}`;}
+const gxPz=(z,s)=>{const f=z.querySelector('.gx-ps'),x=f?f.scrollLeft:0;gxMetti(z,gxStrum(s));const g=z.querySelector('.gx-ps');if(g&&x)g.scrollLeft=x;}; /* la fila dei posti resta dov'era */
+async function gxColl(via){clearTimeout(GXP.t);try{GXP.coll=await dlApi(via?'POST':'GET','api/giochi/collaudo',via?{}:undefined);}catch(e){toast(errMsg(e),'err');return;}
+  if(S.view==='giochi')renderGiochi();if(GXP.coll.on)GXP.t=setTimeout(gxColl,700);}
+function gxCollHtml(){const C=GXP.coll,bene=C?C.giochi.reduce((a,g)=>a+g.bene,0):0;if(!C||!C.tot)return '';
+  return `<div class="gx-cr" role="status"><b>${C.on?`Partite giocate: ${C.fatte} di ${C.tot}`:bene===C.tot?`Tutto a posto: ${C.tot} partite su ${C.tot}`:`${C.tot-bene} ${plural(C.tot-bene,'partita','partite')} con problemi su ${C.tot}`}</b>
+    <ul class="gx-el">${C.giochi.map(g=>`<li class="${g.guai.length?'gx-ko':''}"><b>${esc(g.nome)}</b><span>${g.prove<g.tot&&C.on?`${g.prove} di ${g.tot}`:`${g.bene} su ${g.tot}, in ${g.quanti.join(', ').replace(/, (\d+)$/,' e $1')}`}</span>${g.prove<g.tot?'':`<em>${g.guai.length?'Da rivedere':'A posto'}</em>`}${g.guai.map(x=>`<p>${esc(x)}</p>`).join('')}</li>`).join('')}</ul></div>`;}
+const gxProvaCasa=()=>`<div class="gx-ap gx-lab"><h2>Banco di prova</h2><p>Per controllare i giochi da solo: gli altri posti li occupano giocatori finti. Nessuno può vederti e la sala vera non si apre.</p>
+    <div class="gx-pn"><label for="gx-pn">Quanti giocatori finti</label><select id="gx-pn">${Array.from({length:11},(_,i)=>`<option${GXP.n===i+1?' selected':''}>${i+1}</option>`).join('')}</select></div>
+    <button class="gx-b gx-2" type="button" data-gx="prova"${GX.busy?' disabled':''}>Apri la sala prova</button>
+    <button class="gx-l" type="button" data-gx="coll"${GXP.coll&&GXP.coll.on?' disabled':''}>${GXP.coll&&GXP.coll.on?'Collaudo in corso…':'Collauda tutti i giochi'}</button><p>Il collaudo gioca da solo partite intere di ogni gioco, in pochi e in tanti, anche con chi esce o perde la rete.</p>${gxCollHtml()}</div>`;
 function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
   const err=GX.err?`<p class="gx-err" role="alert">${esc(GX.err)}</p>`:'';
   if(!LOCAL||!s||!s.aperta){el._g='';if(GX.tav){GX.tav.via();GX.tav=null;}}
@@ -118,18 +140,18 @@ function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
   if(!s){el.innerHTML=`<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1>${err||'<p>Accendo le luci…</p>'}</div>${err?'<button class="gx-b" type="button" data-gx="load">Riprova</button>':''}</div>`;return;}
   if(!s.aperta){el.innerHTML=`<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1><p>Apri la sala e fai inquadrare il QR: gli altri entrano dal loro telefono, senza app e senza account.</p></div>${err}
     <div class="gx-ap"><button class="gx-b" type="button" data-gx="fuori"${GX.busy?' disabled':''}>${GX.busy?'Un attimo…':'Apri a tutti'}</button><p>Si entra anche da fuori casa. Capri accende il suo indirizzo pubblico e lo spegne quando chiudi la sala.</p></div>
-    <div class="gx-ap"><button class="gx-b gx-2" type="button" data-gx="casa"${GX.busy?' disabled':''}>Solo in casa</button><p>Entra solo chi è collegato al tuo Wi-Fi.</p></div></div>`;return;}
-  if(s.gioco){if(gxGuscio(el,'partita','<div></div>')||!GX.tav)GX.tav=gxTavolo(el.firstElementChild,{host:true,manda:gxMossa,chiedi:()=>dlApi('GET','api/giochi/disegni'),
-      extra:x=>`<div class="gi-ges"><div class="gx-inv">${gxInv(x)}</div><p>Chi entra adesso gioca dal prossimo round.</p>${x.gg.filter(g=>!g.host).map(gxVia).join('')}</div>`});
-    GX.tav.mostra(s);return;}
+    <div class="gx-ap"><button class="gx-b gx-2" type="button" data-gx="casa"${GX.busy?' disabled':''}>Solo in casa</button><p>Entra solo chi è collegato al tuo Wi-Fi.</p></div>${gxProvaCasa()}</div>`;return;}
+  if(s.gioco){if(gxGuscio(el,'partita','<div class="gx-pz"></div><div></div>')||!GX.tav||GX.io!==s.io){if(GX.tav)GX.tav.via();GX.io=s.io;GX.tav=gxTavolo(el.lastElementChild,{host:true,manda:gxMossa,chiedi:()=>dlApi('GET','api/giochi/disegni'),
+      extra:x=>`<div class="gi-ges">${GX.qr?`<div class="gx-inv">${gxInv(x)}</div>`:''}<p>Chi entra adesso gioca dal prossimo round.</p>${x.gg.filter(g=>!g.host).map(gxVia).join('')}</div>`});}
+    gxPz(el.firstElementChild,s);GX.tav.mostra(s);return;}
   if(GX.tav){GX.tav.via();GX.tav=null;scrollTo(0,0);}
-  gxGuscio(el,'sala','<div class="gx-in gx-2c"><div class="gx-te"></div><div class="gx-inv"></div><div class="gx-dx"><div class="gx-ge"></div><div class="gx-palco"><div class="gx-co"></div><div class="gx-av"></div><div class="gx-op"></div></div><div class="gx-al"></div><button class="gx-l gx-ch" type="button" data-gx="chiudi"></button></div></div>');
+  gxGuscio(el,'sala','<div class="gx-pz"></div><div class="gx-in gx-2c"><div class="gx-te"></div><div class="gx-inv"></div><div class="gx-dx"><div class="gx-ge"></div><div class="gx-palco"><div class="gx-co"></div><div class="gx-av"></div><div class="gx-op"></div></div><div class="gx-al"></div><button class="gx-l gx-ch" type="button" data-gx="chiudi"></button></div></div>');
   const q=c=>el.querySelector(c),n=s.n,k=s.consiglio,per=Object.fromEntries(s.giochi.map(g=>[g.id,g])),scel=per[s.scelta]&&k.adatti.includes(s.scelta)?s.scelta:'',g=per[scel||k.id],P=s.gg.filter(x=>x.on&&x.pronto).length;
   q('.gx-2c').classList.toggle('gx-gia',!k.manca); /* sul telefono, quando si può giocare il gioco viene prima del QR */
   gxMetti(q('.gx-te'),`<h1 class="gx-h">${n===1?'La tua sala':`Siete in ${n}`}</h1>${s.avviso?`<p class="gx-err" role="status">${esc(s.avviso)}</p>`:''}${err}`);
-  gxMetti(q('.gx-inv'),gxInv(s));
+  gxPz(q('.gx-pz'),s);gxMetti(q('.gx-inv'),s.prova&&!GX.qr?'':gxInv(s));q('.gx-inv').hidden=!q('.gx-inv')._h;
   gxMetti(q('.gx-ge'),`<div class="gx-n" role="status"><b>${k.manca?`${gxPers(k.manca)} per cominciare`:'Si può già giocare'}</b><span>${k.manca?n===1?'Per ora ci sei solo tu':'':P===n?'Tutti pronti':`${P} su ${n} ${plural(P,'pronto','pronti')}, ma puoi partire lo stesso`}</span></div>
-    <ul class="gx-p">${gxPosti(s,x=>`<li class="${x.on?'':'via '}${x.pronto?'ok':''}">${gxChip(x)}<b>${esc(x.nome)}</b><small>${!x.on?'Scollegato':x.host?'Il banco':GX.via===x.id?'Esce?':x.pronto?'Pronto':'In sala'}</small>${x.host?'':`<button type="button" class="gx-x${GX.via===x.id?' gx-si':''}" data-gx="via" data-id="${esc(x.id)}" aria-label="${GX.via===x.id?'Conferma: fai':'Fai'} uscire ${esc(x.nome)}"></button>`}</li>`)}</ul>`);
+    <ul class="gx-p">${gxPosti(s,x=>`<li class="${x.on?'':'via '}${x.pronto?'ok':''}">${gxChip(x)}<b>${esc(x.nome)}</b><small>${!x.on?'Scollegato':x.host?'Il banco':GX.via===x.id?'Esce?':x.bot?'Finto':x.pronto?'Pronto':'In sala'}</small>${x.host?'':`<button type="button" class="gx-x${GX.via===x.id?' gx-si':''}" data-gx="via" data-id="${esc(x.id)}" aria-label="${GX.via===x.id?'Conferma: fai':'Fai'} uscire ${esc(x.nome)}"></button>`}</li>`)}</ul>`);
   gxMetti(q('.gx-co'),`<span>${k.manca?'Il primo gioco che potrete fare':scel?'Avete scelto':`Consigliato per voi in ${n}`}</span><h2>${esc(g.nome)}</h2><p>${esc(g.cosa)}</p><p>Da ${g.min} a ${g.max}, ideale in ${g.da}-${g.a}</p>`);
   const op=GX.op,due=n>=s.dueDa,imp=due?op.imp:1,sg=(c,v,t,si)=>`<button type="button" data-gx="op" data-id="${c}" data-v="${v}" aria-pressed="${si}">${t}</button>`;
   /* le scelte del gioco sul palco: L'impostore ha le sue, gli altri categoria e parole vostre se le prevedono */
@@ -143,11 +165,16 @@ function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
   const altri=s.giochi.filter(x=>x.id!==g.id),riga=x=>`<li><b>${esc(x.nome)}</b><span>${x.min}+ giocatori, ideale ${x.da}-${x.a}</span>${!x.ok?'<em>In arrivo</em>':k.adatti.includes(x.id)?`<button type="button" class="gx-l" data-gx="scegli" data-id="${x.id}">Scegli</button>`:''}</li>`,
     si=k.adatti.map(i=>per[i]).filter(x=>altri.includes(x)),no=altri.filter(x=>!si.includes(x));
   gxMetti(q('.gx-al'),`${s.punti.some(x=>x.p)?`<h2>Classifica della serata</h2>${gxClass(s)}`:''}${si.length?`<h2>Adatti anche a voi in ${n}</h2><ul class="gx-el">${si.map(riga).join('')}</ul>`:''}${no.length?`<h2>${k.manca?'Quando sarete di più':`Non per ${n} giocatori`}</h2><ul class="gx-el gx-no">${no.map(riga).join('')}</ul>`:''}`);
-  gxMetti(q('.gx-ch'),GX.cap>Date.now()?'Tocca ancora: escono tutti':'Chiudi la sala');}
-$('#gx').addEventListener('change',e=>{if(e.target.id==='gx-cat')GX.op.cat=e.target.value;});
+  gxMetti(q('.gx-ch'),GX.cap>Date.now()?s.prova?'Tocca ancora: la prova finisce':'Tocca ancora: escono tutti':s.prova?'Chiudi la sala prova':'Chiudi la sala');}
+$('#gx').addEventListener('change',e=>{if(e.target.id==='gx-cat')GX.op.cat=e.target.value;if(e.target.id==='gx-pn')GXP.n=+e.target.value;});
 $('#gx').addEventListener('input',e=>{if(e.target.id==='gx-mie')gxMie(e.target.dataset.g,e.target.value);});
 $('#gx').addEventListener('click',async e=>{const b=e.target.closest('[data-gx]');if(!b)return;const k=b.dataset.gx;
   if(k==='load')gxLoad();else if(k==='fuori'||k==='casa')gxDo({apri:true,fuori:k==='fuori',nome:gxMe()});
+  else if(k==='prova')gxDo({apri:true,prova:GXP.n,nome:gxMe()});
+  else if(k==='coll')gxColl(true);
+  else if(k==='p-su'){GXP.su=!GXP.su;renderGiochi();}
+  else if(k==='p-come')gxProva({come:b.dataset.id});else if(k==='p-tempo')gxProva({tempo:b.dataset.id});else if(k==='p-rete')gxProva({rete:b.dataset.id});
+  else if(k==='p-scadi')gxProva({scadi:true});else if(k==='p-piu')gxProva({piu:true});
   else if(k==='op'){GX.op[b.dataset.id]=b.dataset.id==='imp'?+b.dataset.v:b.dataset.v==='1';renderGiochi();}
   else if(k==='gioca'){const c=$('#gx-cat');if(c)GX.op.cat=c.value;const s=GX.s,id=s.scelta&&s.consiglio.adatti.includes(s.scelta)?s.scelta:s.consiglio.id;gxDo({gioco:{fai:'avvia',gioco:id,...GX.op,mie:gxMie(id).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,300)}});}
   else if(k==='scegli'){GX.op.cat='';gxMossa({fai:'scegli',gioco:b.dataset.id}).then(()=>{const p=$('#gx .gx-palco');if(p)p.scrollIntoView({block:'center'});}).catch(x=>toast(errMsg(x),'err'));}
