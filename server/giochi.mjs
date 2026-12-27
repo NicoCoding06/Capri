@@ -77,7 +77,7 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
   // sala prova: Nico può sedersi al posto di chiunque («come»). Le mosse di gioco partono da quel posto, i comandi del banco restano suoi
   const posto = () => (S && S.prova && chi(S.prova.come)) || (S && S.gg.get('host'));
   function statoNico() {
-    const g = posto(), st = stato(g); if (!S || !S.prova) return st;
+    const g = posto(), st = stato(g); if (!S) return { ...st, giochi: GIOCHI }; if (!S.prova) return st;
     return { ...st, prova: { tempo: S.prova.tempo, come: g.id, voci: voci(g).filter((v) => v.di !== g.id).map((v) => ({ nome: K.nome(v.di), t: v.t })), guai: S.prova.guai.slice(-3) } };
   }
   // gli ordini dell'astronave si leggono a voce: qui ci sono quelli che riguardano i comandi di g

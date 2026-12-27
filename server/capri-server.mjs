@@ -1247,7 +1247,7 @@ function settimana(today, dow) {
   const days = [...Array(7)].map((_, i) => isoAdd(mon, i));
   const allen = days.filter((d) => log[d] && log[d].ok).length, km = days.reduce((s, d) => s + (corsa[d] || []).reduce((a, r) => a + (+r.km || 0), 0), 0);
   const bk = Object.values(DB.docs.libri || {}).filter((x) => x && x.t && (+x.at || 0) >= ms7).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
-  return { closed, allen, goal: +f.giorni || 4, km: Math.round(km * 10) / 10, book: bk ? { t: bk.t, pct: Math.round(+bk.pct || 0) } : null };
+  return { closed, allen, goal: +f.giorni || 4, km: Math.round(km * 10) / 10, book: bk ? { t: bk.t, pct: Math.round((+bk.tot || 0) * 100) } : null };
 }
 async function momentoPayload(k, t = new Date(), tpl, prova) {
   const { today, dow } = rome(t), gd = diaryStreak(today);

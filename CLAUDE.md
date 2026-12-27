@@ -115,6 +115,9 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Oggi a cruscotto, Calendario con agenda (`calAgenda`, `#c-week`), colonna di lettura con margini (`dmMargins`); pagina che gira, timbri (`timbro()`), caricamenti a matita.
 - Quaderno: tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
   (tranne le priorità). Nuove icone: disegnale pulite e passale a `tools/matita.py`.
+- Giri del 27 dic (`src/giri/`, caricati per ultimi): disegni con dati veri in classi proprie dentro `.nk`, uguali nei quattro stili. Menu `hmViz` (non in Ufficio), «La giornata» in Oggi (`giornoCard`), categorie nei Ticket (`#t-fcat`),
+  «Riprendi a scrivere» (`#q-rip`), tempo di lettura (doc `libri/giorni`, senza `t`: chi elenca i libri filtra `x.t`), copertine disegnate `muArt` (nel lettore solo viola e verde), record di Fitness, due settimane di The Rizzler, tavoli dei Giochi.
+  Sezioni nascoste: `config/main.menuOff` (Menu e barra; Oggi, Ticket e Impostazioni restano). Libro: la percentuale è `tot` (0-1), non `pct` (quella del capitolo). Fra 700 e 1099 px la barra ha solo icone, col nome dove sei.
 - Fluidità: sezioni nascoste preparate a telefono libero (`warmViews`), `md`/`rtOk` con memoria, animazione d'ingresso solo sui primi 8 elementi,
   service worker con rete prima ma copia salvata dopo 2,5 s, libreria musicale compressa in `proxyMusic`.
   Libreria musicale con `ETag` (304 se uguale, versione `at` cambia solo se cambiano i file). Dati chiesti già in testa alla pagina (`capri-pre`, usati da `loadAll` entro 15 s).
