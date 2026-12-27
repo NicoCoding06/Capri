@@ -20,14 +20,14 @@ const DITO = 'Il gioco è già andato avanti';
 // L'elenco dei giochi sta SOLO qui e viaggia nello stato. min/max = giocatori possibili, da/a = quando rende meglio, ok = già costruito.
 export const GIOCHI = [
   { id: 'impostore', nome: 'L’impostore', min: 3, da: 4, a: 8, max: 12, ok: true, cosa: 'Tutti sanno la parola, tranne uno. Scopritelo.' },
-  { id: 'probabile', nome: 'Chi è più probabile che…', min: 3, da: 4, a: 10, max: 12, ok: true, mie: 'Vostre domande, una per riga', cosa: 'Votate chi, tra voi, lo farebbe davvero. Fiches a chi vota come la maggioranza.' },
-  { id: 'scritto', nome: 'Chi l’ha scritto?', min: 3, da: 4, a: 8, max: 12, ok: true, mie: 'Vostre domande, una per riga', cosa: 'Ognuno risponde in segreto, poi si indovina di chi è ogni risposta.' },
+  { id: 'probabile', nome: 'Chi è più probabile che…', min: 3, da: 4, a: 10, max: 12, ok: true, mie: 'Vostre domande, una per riga', cosa: 'Votate in segreto chi, tra voi, lo farebbe davvero. Poi chi ha vinto si difende davanti a tutti.' },
+  { id: 'scritto', nome: 'Chi l’ha scritto?', min: 3, da: 4, a: 8, max: 12, ok: true, mie: 'Vostre domande, una per riga', cosa: 'Ognuno risponde in segreto. Poi le risposte si leggono ad alta voce e si indovina di chi sono.' },
   { id: 'fronte', nome: 'Fronte alta', min: 2, da: 2, a: 6, max: 12, ok: true, mie: 'Vostre parole, una per riga', cat: fronte.categorie, cosa: 'Uno tiene il telefono in fronte, gli altri suggeriscono. Un minuto a testa.' },
-  { id: 'disegna', nome: 'Disegna e indovina', min: 3, da: 4, a: 8, max: 12, ok: true, mie: 'Vostre parole, una per riga', cosa: 'Uno disegna col dito, gli altri scrivono cos’è. Prima indovini, più prendi.' },
-  { id: 'mani', nome: 'Il disegno a più mani', min: 3, da: 4, a: 8, max: 12, ok: true, cosa: 'Testa, busto e gambe: un pezzo a testa, senza vedere il resto. Alla fine si vota.' },
-  { id: 'borsa', nome: 'Borsa impazzita', min: 4, da: 5, a: 10, max: 12, ok: true, cosa: 'Comprate e vendete prima del crollo, che arriva senza avvisare.' },
+  { id: 'disegna', nome: 'Disegna e indovina', min: 3, da: 4, a: 8, max: 12, ok: true, mie: 'Vostre parole, una per riga', cosa: 'Uno disegna col dito, gli altri scrivono cos’è, senza dirlo ad alta voce. Prima indovini, più prendi.' },
+  { id: 'mani', nome: 'Il disegno a più mani', min: 3, da: 4, a: 8, max: 12, ok: true, cosa: 'Testa, busto e gambe: un pezzo a testa, senza sbirciare i vicini. Alla fine si vota.' },
+  { id: 'borsa', nome: 'Borsa impazzita', min: 4, da: 5, a: 10, max: 12, ok: true, cosa: 'Comprate e vendete prima del crollo. Uno di voi sa se la voce è vera: può dirlo ad alta voce, o mentire.' },
   { id: 'astronave', nome: 'Astronave nel panico', min: 2, da: 3, a: 6, max: 8, ok: true, cosa: 'Leggete gli ordini a voce: il comando giusto è quasi sempre sul telefono di un altro.' },
-  { id: 'lupus', nome: 'Lupus', min: 6, da: 8, a: 12, max: 12, ok: true, cosa: 'Lupi e villaggio: di notte sparisce qualcuno, di giorno si vota.' },
+  { id: 'lupus', nome: 'Lupus', min: 6, da: 8, a: 12, max: 12, ok: true, cosa: 'Occhi chiusi: una voce chiama i ruoli uno alla volta. Di notte sparisce qualcuno, di giorno si discute e si vota.' },
 ];
 // quanto un gioco va bene in n: 0 = ideale, poi la distanza dall'ideale; Infinity = non si può
 const scarto = (g, n) => (n < g.min || n > g.max ? Infinity : n < g.da ? g.da - n : n > g.a ? n - g.a : 0);
@@ -58,7 +58,7 @@ export function createGiochi({ dir, sec, send, fail, cookies, tooMany, segna, br
   })();
   const CSP = (() => {
     const m = HTML.match(/<script>([\s\S]*?)<\/script>/), h = m ? createHash('sha256').update(m[1]).digest('base64') : '';
-    return `default-src 'none'; script-src 'sha256-${h}'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+    return `default-src 'none'; script-src 'sha256-${h}'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
   })();
   // { codice, fuori, fine, gg: Map(token → giocatore), punti: Map(id → {nome,col,p}), usate: parole già uscite, gioco, avviso }
   let S = null, V = Date.now(); // V cresce a ogni modifica: chi riceve uno stato più vecchio di quello che ha lo butta

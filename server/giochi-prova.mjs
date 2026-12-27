@@ -53,8 +53,11 @@ export function mossaFinta(G, io, mem, caso, voci = []) {
     return { fai: 'comando', c: v.c, v: v.v };
   } else if (G.tipo === 'lupus') {
     if (F === 'ruolo' && !tu.visto) return { fai: 'visto' };
+    if (F === 'notte' && tu.esito && !tu.fatto) return { fai: 'visto' }; // veggente e medium: letto il responso
+    if (F === 'notte' && tu.sveglio && tu.mia && tu.puo && tu.prede) { // il branco non è d'accordo: chi viene dopo si adegua al primo
+      const p = [[io, tu.mia], ...tu.prede].sort((a, b) => (a[0] < b[0] ? -1 : 1))[0][1]; return p !== tu.mia ? { fai: 'scelta', chi: p } : null; }
     if ((F === 'notte' || F === 'voto') && tu.puo && !tu.fatto) {
-      if (F === 'notte' && tu.prede && tu.prede.length) return { fai: 'scelta', chi: tu.prede[0][1] };
+      if (F === 'notte' && tu.prede && tu.prede.length && caso(3)) return { fai: 'scelta', chi: tu.prede[0][1] };
       const noti = (tu.note || []).filter((n) => / è un lupo$/.test(n)).map((n) => n.replace(/ è un lupo$/, '')), lupo = G.chi.find((c) => noti.includes(c.nome) && tu.puo.includes(c.id));
       if (F === 'voto' && lupo) return { fai: 'scelta', chi: lupo.id };
       if (F === 'voto' && (!tu.puo.length || !caso(9))) return { fai: 'scelta', chi: '' };
@@ -96,6 +99,9 @@ function partita(crea, gioco, n, come, caso, giochi) {
       if (gioco === 'disegna' && G.parola && JSON.stringify({ ...pub, detti: 0 }).includes(`"${G.parola}"`)) fatto('la parola da disegnare si vede sui telefoni di tutti');
       if (gioco === 'scritto' && G.fase === 'chi' && pub.svela) fatto('si vede in anticipo chi ha scritto');
       if (gioco === 'lupus' && /"(Lupo|Veggente|Guardia)"/.test(JSON.stringify({ ...pub, elenco: 0, chi: 0 }))) fatto('i ruoli si vedono sui telefoni di tutti');
+      if (gioco === 'lupus' && G.fase === 'notte') { // si accende solo il telefono di chi è chiamato, e nessuno vede le scelte degli altri
+        const suo = G.turno.m === 'apri' && G.vivi.has(g.id) && G.ruolo.get(g.id) === G.turno.k; if (!!tu.sveglio !== suo) fatto('si sveglia la persona sbagliata');
+        if (!suo && (tu.puo || tu.prede || tu.esito)) fatto('chi dorme vede qualcosa della notte'); if ('fatti' in pub || 'prede' in pub) fatto('si vede chi si muove di notte'); }
       if (gioco === 'borsa' && 'vera' in pub.voce) fatto('tutti vedono se la voce è vera');
     }
     const ospite = ids().find((g) => !g.host);

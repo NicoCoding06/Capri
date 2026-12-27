@@ -85,7 +85,7 @@ html:not([data-sk=eva]) .hv .hv-r{color:#2f8f3f}html:not([data-sk=eva]) .hv .hv-
 /* ---------- Giochi: i nove tavoli ---------- */
 .gx-tv h2{margin:14px 0 12px!important}.gx-tv ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .gx-tv li{display:flex;flex-direction:column;gap:3px;padding:14px 12px;border:2px solid var(--oro);border-radius:8px;background:#3d0a14}.gx-tv li:last-child:nth-child(odd){grid-column:1/-1}
-.gx-tv svg{width:34px;height:34px;fill:none;stroke:var(--oro);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.gx-tv b{font-size:21px;line-height:23px;color:var(--crema)}.gx-tv span{font-size:16px;line-height:19px;color:var(--rosa)}
+.gx-tv .gx-f{width:52px;height:52px}.gx-tv .gx-f svg{width:32px;height:32px}.gx-tv b{font-size:21px;line-height:23px;color:var(--crema)}.gx-tv span{font-size:16px;line-height:19px;color:var(--rosa)}
 
 @media (prefers-reduced-motion:reduce){.hv .hv-m.on i{animation:none}}html.lite .hv .hv-m.on i{animation:none}
 

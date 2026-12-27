@@ -123,3 +123,4 @@
 #gx .gx-cr{text-align:left}#gx .gx-cr li p{grid-column:1/-1;flex-basis:100%;margin:2px 0 0;font-size:16px;line-height:20px}#gx .gx-cr .gx-ko em{color:#ff8f7a}
 /* «Fronte alta» occupa tutto lo schermo: in prova la striscia resta raggiungibile, in basso */
 #gx:has(.gx-pz:not(:empty)) .gt-front{bottom:150px}#gx:has(.gt-front) .gx-pz{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:201;margin:0 auto;max-height:142px;overflow:auto}
+.gx-ri{grid-template-columns:48px minmax(0,1fr) auto!important}.gx-ri .gx-f{grid-row:1/3;width:48px;height:48px}.gx-ri :is(b,span){grid-column:2!important}.gx-ri :is(em,button){grid-column:3!important}

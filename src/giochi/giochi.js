@@ -7,6 +7,15 @@
 const GXC=['#b3261e','#1f7a4d','#27509b','#6d3b8c','#a8500f','#1d6b78','#8a2c5b','#3d3a38','#5b6b1e','#4a4fb0','#7a4a2a','#2f5d50']; /* come COLORI in server/giochi.mjs */
 const gxE=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gxChip=g=>`<i class="gx-f" style="--c:${GXC[g.col]||GXC[0]}" aria-hidden="true">${gxE((Array.from(g.nome)[0]||'?').toUpperCase())}</i>`;
+const GXI={impostore:'M4 8q8-4 16 0v3q-1 6-5 6-2 0-3-3-1 3-3 3-4 0-5-6ZM7.5 11h2M14.5 11h2',probabile:'M8 21v-7l-2.5-3V7M8 14h7l2-6M10 10V3.5M13 10V4M16 9V5',scritto:'M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3M12 20h8',fronte:'M6 3h12v18H6ZM9 8h6M9 11.5h6M9 15h3',disegna:'M12 3a9 9 0 1 0 0 18q2 0 1.5-2-.8-3 2.5-3 5 0 5-4 0-9-9-9ZM8 9v.1M12 7v.1M16 9v.1M7 13v.1',mani:'M9 3h6v5H9ZM7 9.5h10v5H7ZM8 16h3v5H8ZM13 16h3v5h-3Z',borsa:'M3 20h18M4 15l5-5 4 3 7-9M15 4h5v5',astronave:'M12 2q5 4 5 11l-2 4H9l-2-4q0-7 5-11ZM12 8v3M7 13l-3 4 3 1M17 13l3 4-3 1M10 20h4',lupus:'M4 3l4 4h8l4-4v9l-8 9-8-9ZM8.5 11h.1M15.5 11h.1M10.5 16h3'};
+/* il medaglione del gioco: una fiche col suo disegno e il suo colore */
+const GXK={impostore:'#b3261e',probabile:'#27509b',scritto:'#1d6b78',fronte:'#a8500f',disegna:'#6d3b8c',mani:'#1f7a4d',borsa:'#5b6b1e',astronave:'#4a4fb0',lupus:'#2b3566'};
+const gxMed=(id,cl)=>`<i class="gx-f gx-med${cl?' '+cl:''}" style="--c:${GXK[id]||GXC[0]}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${GXI[id]||''}"/></svg></i>`;
+/* podio della serata: i primi tre, se hanno già vinto qualcosa */
+const gxPodio=s=>{const t=s.punti.slice(0,3);if(t.length<3||!t[2].p)return '';return `<ol class="gx-pod" aria-hidden="true">${[1,0,2].map(i=>`<li class="p${1+t.filter(x=>x.p>t[i].p).length}">${gxChip(t[i])}<b>${gxE(t[i].nome)}</b><span>${t[i].p}</span></li>`).join('')}</ol>`;};
+/* chi ha vinto fiches le vede piovere, una volta sola */
+function gxPioggia(){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.querySelector('.gx-pio'))return;const d=document.createElement('div');d.className='gx-pio';d.setAttribute('aria-hidden','true');
+  d.innerHTML=Array.from({length:18},(_,i)=>`<i class="gx-f" style="--c:${GXC[i%GXC.length]};left:${(i*37+11)%96}%;animation-delay:${(i*.11).toFixed(2)}s;width:${26+i%4*8}px;height:${26+i%4*8}px"></i>`).join('');(document.querySelector('#gx')||document.body).append(d);setTimeout(()=>d.remove(),5200);}
 const gxPers=n=>n===1?'Manca 1 persona':`Mancano ${n} persone`;
 /* gli aggiornamenti arrivano in ogni momento: finché c'è un dito giù non si ridisegna niente, si recupera appena si alza */
 const GXD={giu:false,coda:new Map(),t:0};
@@ -38,7 +47,7 @@ function gxImpostore(root,o){
     else if(G.fase==='ultima'){t=G.scoperto===s.io?'Ti hanno scoperto':`Era ${nome(G.scoperto)}!`;p=G.scoperto===s.io?'Ultima possibilità: qual era la parola?':'Impostore scoperto. Ora prova a indovinare la parola fra quattro.';}
     else{const e=G.esito;t=e.come==='annullato'?'Round annullato':e.come==='scoperto'?'Impostore scoperto':e.come==='indovina'?'Scoperto, ma indovina':G.quanti>1?'La fanno franca':'La fa franca';
       p=e.come==='annullato'?gxE(e.testo):e.come==='franca'?(e.eletto?`Avete accusato ${nome(e.eletto)}, ma non c’entrava.`:Object.keys(e.voti).length?'Parità: nessuno è stato scoperto.':'Non ha votato nessuno.'):e.scelta?`${nome(G.scoperto)} ha scelto «${gxE(e.scelta)}».`:`${nome(G.scoperto)} non ha risposto.`;}
-    return `<span class="gi-r">L’impostore, round ${G.round}</span><h1>${t}</h1><p role="status">${p}</p>${tu.gioca||G.fase==='esito'?'':`<p class="gi-asp">Entri dal prossimo round</p>`}`;}
+    return `<span class="gi-r">${gxMed('impostore')}L’impostore, round ${G.round}</span><h1>${t}</h1><p role="status">${p}</p>${tu.gioca||G.fase==='esito'?'':`<p class="gi-asp">Entri dal prossimo round</p>`}`;}
   function corpo(G,tu){
     if(G.fase==='giro')return `<ol class="gi-o${G.ordine.length>6?' gi-o2':''}">${G.ordine.map((id,i)=>{const c=G.chi.find(x=>x.id===id);return `<li class="${c.on?'':'via'}${id===s.io?' io':''}"><span>${i+1}</span>${gxChip(c)}<b>${gxE(c.nome)}</b>${!c.on?'<small>Scollegato</small>':i===0?'<small>Inizia</small>':''}</li>`;}).join('')}</ol>`;
     if(G.fase==='voto'){const fatto=!tu.gioca||tu.votato,l=G.chi.filter(c=>fatto||c.id!==s.io);
@@ -107,6 +116,8 @@ function gxEvent(pl){if(pl.tratti){if(GX.tav)GX.tav.tratti(pl.tratti);return;}co
 /* se il telefono si è addormentato o la rete è caduta, gli eventi persi non tornano: rileggo la sala */
 const gxRipassa=()=>{if(S.view==='giochi'&&!document.hidden&&GX.s&&GX.s.aperta&&!GX.busy)gxLoad(true);};
 document.addEventListener('visibilitychange',gxRipassa);addEventListener('online',gxRipassa);setInterval(gxRipassa,10000);
+/* durante la partita lo schermo di Nico resta acceso (da lì esce la voce): dove manca il Wake Lock, in casa su http, col solito video muto */
+let gxVG=false;async function gxVeglia(on){if(on){if(wakeActive())return;gxVG=true;if(wakeApi()){try{WL=await navigator.wakeLock.request('screen');}catch(e){WL=null;}}if(!WL)wakeVideo(true);}else if(gxVG){gxVG=false;if(!wakeWanted())wakeOff();}}
 function renderGiochi(){gxCalmo('sala',gxDraw);}
 function gxGuscio(el,k,h){if(el._g!==k||!el.firstElementChild){el._g=k;el.innerHTML=h;return true;}return false;}
 const gxInv=s=>`${GX.qr?`<img src="${GX.qr}" width="240" height="240" alt="QR per entrare nella sala">`:''}<b>Inquadra per entrare</b><span>${s.fuori?'Funziona anche fuori casa':'Solo dal Wi-Fi di casa'}, fino alle ${new Date(GX.fino||s.fine).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</span><button class="gx-l" type="button" data-gx="link">Manda il link</button>`;
@@ -130,14 +141,14 @@ function gxCollHtml(){const C=GXP.coll,bene=C?C.giochi.reduce((a,g)=>a+g.bene,0)
   return `<div class="gx-cr" role="status"><b>${C.on?`Partite giocate: ${C.fatte} di ${C.tot}`:bene===C.tot?`Tutto a posto: ${C.tot} partite su ${C.tot}`:`${C.tot-bene} ${plural(C.tot-bene,'partita','partite')} con problemi su ${C.tot}`}</b>
     <ul class="gx-el">${C.giochi.map(g=>`<li class="${g.guai.length?'gx-ko':''}"><b>${esc(g.nome)}</b><span>${g.prove<g.tot&&C.on?`${g.prove} di ${g.tot}`:`${g.bene} su ${g.tot}, in ${g.quanti.join(', ').replace(/, (\d+)$/,' e $1')}`}</span>${g.prove<g.tot?'':`<em>${g.guai.length?'Da rivedere':'A posto'}</em>`}${g.guai.map(x=>`<p>${esc(x)}</p>`).join('')}</li>`).join('')}</ul></div>`;}
 /* i nove tavoli, da vedere anche prima di aprire la sala */
-const GXI={impostore:'M4 8q8-4 16 0v3q-1 6-5 6-2 0-3-3-1 3-3 3-4 0-5-6ZM7.5 11h2M14.5 11h2',probabile:'M8 21v-7l-2.5-3V7M8 14h7l2-6M10 10V3.5M13 10V4M16 9V5',scritto:'M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3M12 20h8',fronte:'M6 3h12v18H6ZM9 8h6M9 11.5h6M9 15h3',disegna:'M12 3a9 9 0 1 0 0 18q2 0 1.5-2-.8-3 2.5-3 5 0 5-4 0-9-9-9ZM8 9v.1M12 7v.1M16 9v.1M7 13v.1',mani:'M9 3h6v5H9ZM7 9.5h10v5H7ZM8 16h3v5H8ZM13 16h3v5h-3Z',borsa:'M3 20h18M4 15l5-5 4 3 7-9M15 4h5v5',astronave:'M12 2q5 4 5 11l-2 4H9l-2-4q0-7 5-11ZM12 8v3M7 13l-3 4 3 1M17 13l3 4-3 1M10 20h4',lupus:'M4 3l4 4h8l4-4v9l-8 9-8-9ZM8.5 11h.1M15.5 11h.1M10.5 16h3'};
-const gxTavoli=s=>!s||!s.giochi?'':`<div class="gx-tv"><h2>I nostri tavoli</h2><ul>${s.giochi.filter(g=>g.ok).map(g=>`<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GXI[g.id]||''}"/></svg><b>${esc(g.nome)}</b><span>${g.min===g.da?'da '+g.da+' a '+g.a:'da '+g.min+', meglio in '+g.da+'-'+g.a}</span></li>`).join('')}</ul></div>`;
+const gxTavoli=s=>!s||!s.giochi?'':`<div class="gx-tv"><h2>I nostri tavoli</h2><ul>${s.giochi.filter(g=>g.ok).map(g=>`<li>${gxMed(g.id)}<b>${esc(g.nome)}</b><span>${g.min===g.da?'da '+g.da+' a '+g.a:'da '+g.min+', meglio in '+g.da+'-'+g.a}</span></li>`).join('')}</ul></div>`;
 const gxProvaCasa=()=>`<div class="gx-ap gx-lab"><h2>Banco di prova</h2><p>Per controllare i giochi da solo: gli altri posti li occupano giocatori finti. Nessuno può vederti e la sala vera non si apre.</p>
     <div class="gx-pn"><label for="gx-pn">Quanti giocatori finti</label><select id="gx-pn">${Array.from({length:11},(_,i)=>`<option${GXP.n===i+1?' selected':''}>${i+1}</option>`).join('')}</select></div>
     <button class="gx-b gx-2" type="button" data-gx="prova"${GX.busy?' disabled':''}>Apri la sala prova</button>
     <button class="gx-l" type="button" data-gx="coll"${GXP.coll&&GXP.coll.on?' disabled':''}>${GXP.coll&&GXP.coll.on?'Collaudo in corso…':'Collauda tutti i giochi'}</button><p>Il collaudo gioca da solo partite intere di ogni gioco, in pochi e in tanti, anche con chi esce o perde la rete.</p>${gxCollHtml()}</div>`;
 function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
   const err=GX.err?`<p class="gx-err" role="alert">${esc(GX.err)}</p>`:'';
+  if(!s||!s.gioco)gxVeglia(false);
   if(!LOCAL||!s||!s.aperta){el._g='';if(GX.tav){GX.tav.via();GX.tav=null;}}
   if(!LOCAL){el.innerHTML='<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1><p>I giochi funzionano solo dal Capri sul tablet: questa copia non può aprire la sala.</p></div></div>';return;}
   if(!s){el.innerHTML=`<div class="gx-in"><div class="gx-gran"><h1>Gran<br>Casinò</h1>${err||'<p>Accendo le luci…</p>'}</div>${err?'<button class="gx-b" type="button" data-gx="load">Riprova</button>':''}</div>`;return;}
@@ -155,7 +166,7 @@ function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
   gxPz(q('.gx-pz'),s);gxMetti(q('.gx-inv'),s.prova&&!GX.qr?'':gxInv(s));q('.gx-inv').hidden=!q('.gx-inv')._h;
   gxMetti(q('.gx-ge'),`<div class="gx-n" role="status"><b>${k.manca?`${gxPers(k.manca)} per cominciare`:'Si può già giocare'}</b><span>${k.manca?n===1?'Per ora ci sei solo tu':'':P===n?'Tutti pronti':`${P} su ${n} ${plural(P,'pronto','pronti')}, ma puoi partire lo stesso`}</span></div>
     <ul class="gx-p">${gxPosti(s,x=>`<li class="${x.on?'':'via '}${x.pronto?'ok':''}">${gxChip(x)}<b>${esc(x.nome)}</b><small>${!x.on?'Scollegato':x.host?'Il banco':GX.via===x.id?'Esce?':x.bot?'Finto':x.pronto?'Pronto':'In sala'}</small>${x.host?'':`<button type="button" class="gx-x${GX.via===x.id?' gx-si':''}" data-gx="via" data-id="${esc(x.id)}" aria-label="${GX.via===x.id?'Conferma: fai':'Fai'} uscire ${esc(x.nome)}"></button>`}</li>`)}</ul>`);
-  gxMetti(q('.gx-co'),`<span>${k.manca?'Il primo gioco che potrete fare':scel?'Avete scelto':`Consigliato per voi in ${n}`}</span><h2>${esc(g.nome)}</h2><p>${esc(g.cosa)}</p><p>Da ${g.min} a ${g.max}, ideale in ${g.da}-${g.a}</p>`);
+  gxMetti(q('.gx-co'),`<span>${k.manca?'Il primo gioco che potrete fare':scel?'Avete scelto':`Consigliato per voi in ${n}`}</span>${gxMed(g.id,'gx-mg')}<h2>${esc(g.nome)}</h2><p>${esc(g.cosa)}</p><p>Da ${g.min} a ${g.max}, ideale in ${g.da}-${g.a}</p>`);
   const op=GX.op,due=n>=s.dueDa,imp=due?op.imp:1,sg=(c,v,t,si)=>`<button type="button" data-gx="op" data-id="${c}" data-v="${v}" aria-pressed="${si}">${t}</button>`;
   /* le scelte del gioco sul palco: L'impostore ha le sue, gli altri categoria e parole vostre se le prevedono */
   const cate=l=>`<label for="gx-cat">Categoria</label><select id="gx-cat" data-gx="cat"><option value="">Mista</option>${l.map(c=>`<option${op.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
@@ -165,13 +176,13 @@ function gxDraw(){const el=$('#gx');if(!el)return;const s=GX.s;
     :(g.cat?cate(g.cat):'')+(g.mie?`<label class="gx-tutta" for="gx-mie">${esc(g.mie)}</label><textarea id="gx-mie" data-g="${g.id}" rows="3" spellcheck="false">${esc(gxMie(g.id))}</textarea><span id="gx-l3">Usa</span><div class="gx-sg" role="group" aria-labelledby="gx-l3">${sg('solo',0,'Tutte',!op.solo)}${sg('solo',1,'Solo vostre',op.solo)}</div>`:'')); /* due impostori solo da 7 in su */
   q('.gx-op').hidden=!q('.gx-op')._h;
   gxMetti(q('.gx-av'),`<button type="button" class="gx-b" data-gx="gioca"${k.manca||GX.busy?' disabled':''}>${k.manca?gxPers(k.manca):'Si gioca'}</button>`);
-  const altri=s.giochi.filter(x=>x.id!==g.id),riga=x=>`<li><b>${esc(x.nome)}</b><span>${x.min}+ giocatori, ideale ${x.da}-${x.a}</span>${!x.ok?'<em>In arrivo</em>':k.adatti.includes(x.id)?`<button type="button" class="gx-l" data-gx="scegli" data-id="${x.id}">Scegli</button>`:''}</li>`,
+  const altri=s.giochi.filter(x=>x.id!==g.id),riga=x=>`<li class="gx-ri">${gxMed(x.id)}<b>${esc(x.nome)}</b><span>${x.min}+ giocatori, ideale ${x.da}-${x.a}</span>${!x.ok?'<em>In arrivo</em>':k.adatti.includes(x.id)?`<button type="button" class="gx-l" data-gx="scegli" data-id="${x.id}">Scegli</button>`:''}</li>`,
     si=k.adatti.map(i=>per[i]).filter(x=>altri.includes(x)),no=altri.filter(x=>!si.includes(x));
   gxMetti(q('.gx-al'),`${s.punti.some(x=>x.p)?`<h2>Classifica della serata</h2>${gxClass(s)}`:''}${si.length?`<h2>Adatti anche a voi in ${n}</h2><ul class="gx-el">${si.map(riga).join('')}</ul>`:''}${no.length?`<h2>${k.manca?'Quando sarete di più':`Non per ${n} giocatori`}</h2><ul class="gx-el gx-no">${no.map(riga).join('')}</ul>`:''}`);
   gxMetti(q('.gx-ch'),GX.cap>Date.now()?s.prova?'Tocca ancora: la prova finisce':'Tocca ancora: escono tutti':s.prova?'Chiudi la sala prova':'Chiudi la sala');}
 $('#gx').addEventListener('change',e=>{if(e.target.id==='gx-cat')GX.op.cat=e.target.value;if(e.target.id==='gx-pn')GXP.n=+e.target.value;});
 $('#gx').addEventListener('input',e=>{if(e.target.id==='gx-mie')gxMie(e.target.dataset.g,e.target.value);});
-$('#gx').addEventListener('click',async e=>{const b=e.target.closest('[data-gx]');if(!b)return;const k=b.dataset.gx;
+$('#gx').addEventListener('click',async e=>{if(GX.s&&(GX.s.gioco||e.target.closest('[data-gx=gioca]')))gxVeglia(true);const b=e.target.closest('[data-gx]');if(!b)return;const k=b.dataset.gx;
   if(k==='load')gxLoad();else if(k==='fuori'||k==='casa')gxDo({apri:true,fuori:k==='fuori',nome:gxMe()});
   else if(k==='prova')gxDo({apri:true,prova:GXP.n,nome:gxMe()});
   else if(k==='coll')gxColl(true);

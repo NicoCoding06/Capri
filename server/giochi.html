@@ -115,7 +115,7 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
     gxMetti($('s-t'),'Siete in '+n);$('s-n').textContent=k.manca?gxPers(k.manca)+' per cominciare':'Si può già giocare';
     gxMetti($('posti'),gxPosti(s,function(g){return '<li class="'+(g.on?'':'via ')+(g.pronto?'ok':'')+'">'+gxChip(g)+'<b>'+esc(g.nome)+'</b><small>'+(!g.on?'Scollegato':g.id===s.io?'Tu':g.host?'Il banco':g.pronto?'Pronto':'In sala')+'</small></li>';}));
     $('avviso').hidden=!s.avviso;$('avviso').textContent=s.avviso;
-    gxMetti($('palco'),'<p class="co">'+(k.manca?'Il primo gioco che potrete fare':sc?'Avete scelto':'Consigliato per voi in '+n)+'</p><h2>'+esc(g.nome)+'</h2><p>'+esc(g.cosa)+(k.manca?'':' Lo fa partire '+esc(H.nome)+'.')+'</p>');
+    gxMetti($('palco'),'<p class="co">'+(k.manca?'Il primo gioco che potrete fare':sc?'Avete scelto':'Consigliato per voi in '+n)+'</p>'+gxMed(g.id,'gx-mg')+'<h2>'+esc(g.nome)+'</h2><p>'+esc(g.cosa)+(k.manca?'':' Lo fa partire '+esc(H.nome)+'.')+'</p>');
     gxMetti($('gx-cl'),s.punti.some(function(x){return x.p;})?'<div class="gp"><h2>Classifica della serata</h2>'+gxClass(s)+'</div>':'');
     if(io){$('pronto').setAttribute('aria-pressed',io.pronto);$('pronto').textContent=io.pronto?'Sei pronto!':'Sono pronto';}
     vedi('sala');}
@@ -130,7 +130,8 @@ button[aria-pressed=true]{background:#7a1020;color:var(--crema);box-shadow:inset
   $('pronto').addEventListener('click',function(){var b=$('pronto');api('POST','pronto',{si:b.getAttribute('aria-pressed')!=='true'}).catch(function(e){if(e.code===401||e.code===410)controlla();});});
   function esci(){api('POST','esci',{}).then(function(){basta('A presto!','Per rientrare inquadra di nuovo il QR.');}).catch(controlla);}
   $('esci').addEventListener('click',esci);
-  /* in partita lo schermo resta acceso, dove il browser lo permette (serve https: in casa, su http, no) */
+  /* in partita lo schermo resta acceso: col Wake Lock su https; in casa, su http, con un video muto e invisibile che parte dal primo tocco */
+  var WV=null;document.addEventListener('click',function(){if(navigator.wakeLock||$('partita').hidden)return;if(!WV){WV=document.createElement('video');WV.src='/vendor/sveglio.mp4';WV.muted=WV.loop=WV.playsInline=true;WV.setAttribute('playsinline','');WV.setAttribute('aria-hidden','true');WV.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.append(WV);}if(WV.paused){var p=WV.play();if(p&&p.catch)p.catch(function(){});}});
   var WL=null;function sveglio(){if(WL||!navigator.wakeLock||document.hidden)return;WL=true;navigator.wakeLock.request('screen').then(function(w){WL=w;w.addEventListener('release',function(){WL=null;});}).catch(function(){WL=null;});}
   controlla();
 })();
