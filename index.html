@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pf3zU7jyXt2ei45RNegbI8Sq9sAMBB8BXSY4WoN7JSk=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-/N3gmHU2wWi4Ue/ZJ06e6vCbzSdB2TgbTUhnnNcwM2M=' 'sha256-wJyGNUlfzgjEcF02IlblzXG9a8S3GZHrsPr9rC6XLF0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pf3zU7jyXt2ei45RNegbI8Sq9sAMBB8BXSY4WoN7JSk=' 'sha256-z/m4SQkxcpyjIy85fIxNmCNycssVfEaMtOWdtaoOMOo=' 'sha256-PehOXYKUlV/Z7ym2VKJZ4SouscKzwFMCXASzARC7ywk=' 'sha256-/N3gmHU2wWi4Ue/ZJ06e6vCbzSdB2TgbTUhnnNcwM2M=' 'sha256-kautXVDjphyFDPK2kXkmKKwZBsUql8GQX4dKg5DzcPU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.trycloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.trycloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ebe7de" media="(prefers-color-scheme: light)">
@@ -6313,7 +6313,8 @@ function ticketModal(t,opt={}){
   const d=t?clone(t):{id:uid(),title:'',cat:null,urg:2,status:'aperto',due:'',desc:'',att:[],notes:[],created:Date.now()};
   if(isNew&&LOCAL){const r=+lsGet('capri-tk-rem');if(r>0)d.remBefore=r;} /* 16 dic: l'ultimo «Avvisami» scelto */
   d.att=d.att||[];d.notes=d.notes||[];d.sub=d.sub||[];if(isNew&&opt.links)d.links=opt.links;const d0=body(d);d.links=d.links||[];
-  const ed={busy:0};
+  if(opt.draft)Object.assign(d,clone(opt.draft)); /* 27 dic: «Riprendi» dopo una chiusura senza salvare */
+  const ed={busy:0,out:false};
   const cats=cfg().tcats.slice();if(d.cat&&!cats.some(c=>c.n===d.cat))cats.push({n:d.cat,c:'#9a9aa3'});
   openModal(`<div class="mh">${isNew?'':`<span class="mut">#${esc(d.num)}</span>`}<h2>${isNew?'Nuovo ticket':'Ticket'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   ${isNew?'':'<div class="tk-hd" id="t-hd" aria-live="polite"></div>'}
@@ -6338,7 +6339,7 @@ function ticketModal(t,opt={}){
   <div class="sec" id="t-lk"></div>
   <div class="sec"><h3>Aggiornamenti</h3><div class="note-add" style="margin-top:10px"><textarea id="t-note" rows="2" placeholder="Scrivi un aggiornamento, una telefonata fatta, un passo successivo…"></textarea><button class="btn" id="t-addnote" type="button">Aggiungi</button></div><ol class="notes" id="t-notes"></ol></div>
   <div class="nm-tools" style="margin-top:6px">${isNew?'':'<button class="btn sm ghost" id="t-dup" type="button">Duplica</button>'}<button class="btn sm ghost" id="t-tpl" type="button">Salva come modello</button></div>
-  <div class="mf">${isNew?'':'<button class="btn danger" id="t-del" type="button">Elimina ticket</button>'}<span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="t-save" type="button">${isNew?'Crea ticket':'Salva modifiche'}</button></div>`,{wide:true});
+  <div class="mf">${isNew?'':'<button class="btn danger" id="t-del" type="button">Elimina ticket</button>'}<span class="sp"></span><button class="btn ghost" data-close type="button">Annulla</button><button class="btn pri" id="t-save" type="button">${isNew?'Crea ticket':'Salva modifiche'}</button></div>`,{wide:true,close:()=>tkKeep()});
   /* modelli: ticket che ripeti spesso (stessi passi, categoria, descrizione) */
   const tpls=[...(CACHE.modelli||new Map()).entries()].map(([id,x])=>({id,...x})).sort((a,b)=>(b.used||0)-(a.used||0));
   if(isNew&&tpls.length&&!opt.photo){const tp=document.createElement('div');tp.className='f full tpl-row';tp.innerHTML=`<span>Da un modello</span><div class="chips">${tpls.slice(0,12).map(x=>`<button type="button" class="tpl-c" data-tpl="${esc(x.id)}">${esc(x.name)}<i data-tpld="${esc(x.id)}" aria-label="Elimina il modello">×</i></button>`).join('')}</div>`;
@@ -6350,7 +6351,7 @@ function ticketModal(t,opt={}){
     await put('modelli/'+uid(),{name:name.trim(),title:d.title,desc:d.desc||'',cat:d.cat||'',urg:d.urg||2,rep:d.rep||'',sub:d.sub.map(x=>x.x),created:Date.now()});toast(`Modello «${name.trim()}» salvato: lo trovi in «Nuovo ticket»`,'ok');};
   const dup=$('#t-dup');if(dup)dup.onclick=async()=>{read();const num=tNextNum(),id=uid(),now=Date.now();
     await put('tickets/'+id,{title:d.title+' (copia)',cat:d.cat||'',urg:d.urg||2,status:'aperto',due:d.due||'',time:d.time||undefined,desc:d.desc||'',att:[],sub:d.sub.map(x=>({x:x.x,ok:false})),rep:d.rep||undefined,notes:[{t:now,x:`Copiato dal ticket #${d.num}.`}],links:d.links.length?clone(d.links):undefined,created:now,upd:now,num});
-    closeModal();toast(`Creato #${num}, copia di #${d.num}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===id);if(t)ticketModal(t);}});};
+    ed.out=true;closeModal();toast(`Creato #${num}, copia di #${d.num}`,'ok',{label:'Apri',fn:()=>{const t=S.tickets.find(x=>x.id===id);if(t)ticketModal(t);}});};
   const drawAtt=()=>{const el=$('#t-att');if(!el)return;el.innerHTML=attRows(d.att,true)+(ed.busy?`<p class="mut small" style="margin:0">Caricamento di ${ed.busy} file…</p>`:'');drawHd();};
   const drawNotes=()=>{const el=$('#t-notes');if(!el)return;el.innerHTML=d.notes.length?d.notes.map((n,i)=>({n,i})).reverse().map(({n,i})=>`<li><time>${fmtTime(n.t)}</time>${esc(n.x)}<button class="btn sm ghost" data-nrm="${i}" aria-label="Elimina aggiornamento" type="button">×</button></li>`).join(''):'<li class="mut small">Ancora nessun aggiornamento.</li>';};
   const drawSub=()=>{const el=$('#t-sub');if(!el)return;el.innerHTML=d.sub.map((x,i)=>`<label class="cl-row${x.ok?' dn':''}"><input type="checkbox" data-si="${i}" ${x.ok?'checked':''}><span>${esc(x.x)}</span><button class="btn sm ghost" data-sr="${i}" type="button" aria-label="Togli">×</button></label>`).join('');
@@ -6402,6 +6403,14 @@ function ticketModal(t,opt={}){
     QP.flush=()=>{if(qpRaf){cancelAnimationFrame(qpRaf);qpRun();}}; /* prima di salvare: niente lettere rimaste indietro */
     ti.addEventListener('input',()=>{if(!qpRaf)qpRaf=requestAnimationFrame(qpRun);});}
   $('#t-snz').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;const inp=$('#tf [name=due]');if(b.dataset.sz==='x'){inp.value='';return;}const base=new Date();base.setDate(base.getDate()+(+b.dataset.sz));inp.value=isoDay(base);});
+  /* 27 dic: chiuso senza «Crea»/«Salva» (giù col dito, indietro, Esc, un altro ticket nel pannello) con modifiche scritte → avviso con «Riprendi», prima sparivano in silenzio */
+  function tkKeep(){if(ed.out||!$('#tf'))return;try{read();}catch(e){return;}
+    if(isNew&&!d.title&&!(d.desc||'').trim()&&!d.att.length&&!d.sub.length&&!d.notes.length)return; /* solo la scadenza scelta dal Calendario: niente da riprendere */
+    const a=body(d),js=JSON.stringify,F=['title','desc','urg','cat','status','due','time','rep','remBefore'],dr={};
+    for(const k of F)if(js(a[k]||'')!==js(d0[k]||''))dr[k]=d[k];
+    if(isNew&&(d.att.length||d.sub.length||d.notes.length)){dr.att=d.att;dr.sub=d.sub;dr.notes=d.notes;}
+    if(!Object.keys(dr).length)return;if(isNew){dr.links=d.links;for(const k of F)if(!(k in dr)&&d[k]!==undefined)dr[k]=d[k];}
+    toast(isNew?'Ticket non creato: quello che avevi scritto è qui':'Modifiche al ticket non salvate','',{label:'Riprendi',fn:()=>{const cur=isNew?null:S.tickets.find(x=>x.id===d.id);if(!isNew&&!cur){toast('Il ticket non c\'è più','err');return;}ticketModal(cur,{draft:dr});}});}
   const read=()=>{if(QP.flush)QP.flush();const fd=new FormData($('#tf'));d.title=String(fd.get('title')||'').trim();d.urg=+fd.get('urg')||2;d.cat=fd.get('cat')===null?null:String(fd.get('cat'));d.status=String(fd.get('status')||'aperto');d.due=String(fd.get('due')||'');d.desc=String(fd.get('desc')||'');d.rep=String(fd.get('rep')||'');if(!d.rep)delete d.rep;d.time=String(fd.get('time')||'');if(!d.time)delete d.time;d.remBefore=+fd.get('remBefore')||0;if(!d.remBefore)delete d.remBefore;if(isNew&&QP.p&&QP.p.any&&QP.p.title)d.title=QP.p.title;};
   async function addFiles(files){
     files=[...files];if(!files.length)return;
@@ -6442,11 +6451,11 @@ function ticketModal(t,opt={}){
     if(prev&&prev.status!==b.status)b.notes=(b.notes||[]).concat({t:Date.now(),x:`Stato: ${STAT[prev.status]||'Aperto'} → ${STAT[b.status]}`});
     b.upd=Date.now();
     if(isNew&&LOCAL&&b.time)lsSet('capri-tk-rem',String(b.remBefore||0));
-    closeModal();
+    ed.out=true;closeModal();
     if(await put('tickets/'+d.id,b))toast(isNew?`Ticket #${b.num} creato`:'Ticket salvato','ok');
   };
   const del=$('#t-del');
-  if(del)del.onclick=async()=>{if(!armed(del,'Conferma eliminazione'))return;closeModal();await dropUndo('tickets/'+d.id,'Ticket eliminato');};
+  if(del)del.onclick=async()=>{if(!armed(del,'Conferma eliminazione'))return;ed.out=true;closeModal();await dropUndo('tickets/'+d.id,'Ticket eliminato');};
 }
 
 /* ================= NOTE ================= */
