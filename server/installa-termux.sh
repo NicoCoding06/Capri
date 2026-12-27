@@ -144,7 +144,7 @@ else tailscale status >/dev/null 2>&1; fi
 pkill -f 'server/capri-server.mjs' 2>/dev/null
 pkill -f 'capri-guardia.sh' 2>/dev/null
 command -v sshd >/dev/null 2>&1 && { pgrep -x sshd >/dev/null 2>&1 || sshd 2>/dev/null; }
-[ -f "$DATI/ovunque" ] && { tailscale funnel status 2>/dev/null | grep -q 'Funnel on' || tailscale funnel --bg $PORTA >/dev/null 2>&1; }
+[ -f "$DATI/ovunque" ] && { tailscale funnel status 2>/dev/null | grep -qE '^https://[^: ]+(:443)? \(Funnel on' || tailscale funnel --bg $PORTA >/dev/null 2>&1; }
 cd "$DIR" && nohup sh -c 'while true; do
   [ -f "$DATI/server.log" ] && [ \$(wc -c < "$DATI/server.log") -gt 5000000 ] && mv "$DATI/server.log" "$DATI/server.log.1"
   node server/capri-server.mjs --dati "$DATI" >> "$DATI/server.log" 2>&1
@@ -163,7 +163,7 @@ while true; do
     if command -v tailscaled-start >/dev/null 2>&1; then tailscaled-start >/dev/null 2>&1; else tailscale status >/dev/null 2>&1; fi
   fi
   command -v sshd >/dev/null 2>&1 && { pgrep -x sshd >/dev/null 2>&1 || { echo "\$(date '+%d/%m %H:%M') Accesso remoto fermo: lo riavvio" >> "$DATI/guardia.log"; sshd 2>/dev/null; }; }
-  if [ -f "$DATI/ovunque" ] && tailscale status >/dev/null 2>&1 && ! tailscale funnel status 2>/dev/null | grep -q 'Funnel on'; then
+  if [ -f "$DATI/ovunque" ] && tailscale status >/dev/null 2>&1 && ! tailscale funnel status 2>/dev/null | grep -qE '^https://[^: ]+(:443)? \(Funnel on'; then
     echo "\$(date '+%d/%m %H:%M') Indirizzo unico spento: lo riaccendo" >> "$DATI/guardia.log"; tailscale funnel --bg $PORTA >/dev/null 2>&1
   fi
   if curl -fsS -m 10 http://127.0.0.1:8080/config.js >/dev/null 2>&1; then ko=0; else ko=\$((ko+1)); fi
@@ -200,7 +200,7 @@ case "\${1:-}" in
     pid=\$(pgrep -f 'server/capri-server.mjs' | head -1)
     if curl -fsS -m 5 http://127.0.0.1:8080/config.js >/dev/null 2>&1; then echo "Server: ✓ acceso da \$(ps -o etime= -p "\$pid" 2>/dev/null | tr -d ' ')"; else echo "Server: ✗ SPENTO (scrivi: capri riavvia)"; fi
     tailscale status >/dev/null 2>&1 && echo "Tailscale: ✓ acceso" || echo "Tailscale: ✗ spento"
-    [ -f "$DATI/ovunque" ] && { tailscale funnel status 2>/dev/null | grep -q 'Funnel on' && echo "Indirizzo unico: ✓ acceso" || echo "Indirizzo unico: ✗ dovrebbe essere acceso (lo riaccende il guardiano)"; }
+    [ -f "$DATI/ovunque" ] && { tailscale funnel status 2>/dev/null | grep -qE '^https://[^: ]+(:443)? \(Funnel on' && echo "Indirizzo unico: ✓ acceso" || echo "Indirizzo unico: ✗ dovrebbe essere acceso (lo riaccende il guardiano)"; }
     pgrep -f capri-guardia.sh >/dev/null 2>&1 && echo "Guardia in Termux: ✓" || echo "Guardia in Termux: ✗ (scrivi: capri riavvia)"
     grep -q '^allow-external-apps *= *true' "$HOME/.termux/termux.properties" 2>/dev/null && echo "Permesso per Capri Guardiano: ✓" || echo "Permesso per Capri Guardiano: ✗ (scrivi: capri aggiorna)"
     echo "Tablet acceso da: \$(awk '{d=int(\$1/86400);h=int((\$1%86400)/3600);m=int((\$1%3600)/60);printf "%d g %d h %d min", d,h,m}' /proc/uptime 2>/dev/null)"

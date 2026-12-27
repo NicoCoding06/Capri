@@ -1,0 +1,29 @@
+/* THE RIZZLER: nero e verde acido in tutti gli stili */
+#rz{--rl:#b8ff3d;--rg:#1f6b38;--rh:#0c140d;--rw:#fbfff0;--rm:#a9c7a0;max-width:1080px;margin:0 auto;padding:18px;border:3px solid var(--rl);border-radius:16px;background:#050805;color:var(--rw);font:500 16px/1.45 "DM Sans",system-ui,sans-serif}
+#rz :is(p,b,span,small,label,summary,h3){color:inherit}#rz p{margin:6px 0}
+#rz .rz-h{display:flex;align-items:center;gap:14px;margin-bottom:14px}#rz .rz-po{flex:none;width:92px;height:138px}#rz .rz-po svg{display:block;width:100%;height:100%}
+#rz h1,#rz h2,#rz .rz-q,#rz .rz-p,#rz .rz-n{font-family:"Abril Fatface",Georgia,serif;font-weight:400;letter-spacing:0;text-transform:none}
+#rz h1{margin:0;color:var(--rl);font-size:clamp(34px,10vw,58px);line-height:1;text-shadow:3px 3px 0 var(--rg)}#rz h1 small{display:block;font-size:15px;letter-spacing:.25em;color:var(--rw);text-shadow:none}
+#rz h2{margin:0 0 8px;color:var(--rl);font-size:25px;line-height:1.15}#rz h3{margin:16px 0 2px;font:700 16px/1.3 "DM Sans",sans-serif}
+#rz .rz-c{margin-bottom:14px;padding:16px;border-radius:12px;background:#0f1c12}#rz .rz-inv{background:var(--rg)}
+#rz .rz-t{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+#rz .rz-b{display:inline-block;min-height:48px;margin-top:10px;padding:10px 20px;border:0;border-radius:12px;background:var(--rl);color:#0a1405;font:700 16px/1.2 "DM Sans",sans-serif;cursor:pointer}#rz .rz-b:disabled{opacity:.6;cursor:default}
+#rz .rz-l{min-height:44px;padding:8px 0;border:0;background:none;color:var(--rl);font:600 15px/1.2 "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-align:left}#rz .rz-no{color:#ffb3c0}
+#rz .rz-az{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;margin-top:6px}#rz .rz-az .rz-b{margin:4px 0}
+#rz label{display:block;margin:14px 0 5px;font-weight:600}
+#rz :is(input,textarea,select){display:block;width:100%;min-height:48px;padding:10px 14px;border:2px solid #4c7a45;border-radius:10px;background:#050805;color:var(--rw);font:500 16px/1.4 "DM Sans",sans-serif;box-shadow:none;color-scheme:dark}
+#rz :is(button,input,textarea,select,summary,a):focus-visible{outline:3px solid var(--rw);outline-offset:2px}
+#rz .rz-err{color:#ffb3c0;font-weight:600}#rz .rz-err:empty{display:none}#rz .rz-err a{color:var(--rl)}#rz .rz-av{color:#f4d35e;font-weight:600}
+#rz .rz-url{padding:10px 12px;border-radius:8px;background:#050805;overflow-wrap:anywhere;font-size:15px;user-select:all;-webkit-user-select:all}
+#rz .rz-q{font-size:22px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
+#rz .rz-r{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border:0;border-bottom:1px solid #274a2d;background:none;color:var(--rw);font:inherit;text-align:left}#rz .rz-co{cursor:pointer;min-height:56px}#rz .rz-vi .rz-ch{opacity:.6}
+#rz .rz-ch{flex:1;min-width:0}#rz .rz-ch b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rz .rz-ch small{display:block;color:var(--rm);font-size:14px;line-height:1.35}
+#rz .rz-n{width:24px;font-size:20px;color:var(--rl);text-align:center}#rz .rz-p{font-size:21px;font-variant-numeric:tabular-nums}
+#rz .rz-v{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#12331d}#rz .rz-v :is(svg,img){display:block;width:100%;height:100%;object-fit:cover}
+#rz .rz-d summary{cursor:pointer;list-style:none}#rz .rz-d summary::-webkit-details-marker{display:none}
+#rz .rz-seg{display:flex;margin:4px 0 6px;border:2px solid var(--rg);border-radius:10px;overflow:hidden}#rz .rz-seg button{flex:1;min-height:44px;border:0;background:none;color:var(--rw);font:600 15px "DM Sans",sans-serif;cursor:pointer}#rz .rz-seg button[aria-pressed=true]{background:var(--rg)}
+@media (min-width:900px){#rz{padding:26px}#rz .rz-g{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}}
+/* i temi di Capri squadrano immagini, campi e titoli: qui no */
+#rz#rz#rz :is(h1,h2){font-family:"Abril Fatface",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important}#rz#rz#rz h1 small{letter-spacing:.25em!important}
+#rz#rz#rz :is(input,textarea,select){background-color:#050805!important;color:#fbfff0!important;border:2px solid #4c7a45!important;border-radius:10px!important}
+#rz#rz#rz :is(.rz-v,.rz-v img,.rz-v svg){border-radius:50%!important;border:0!important}#rz#rz#rz .rz-c{border-radius:12px!important}#rz#rz#rz{border-radius:16px!important}

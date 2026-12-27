@@ -2087,6 +2087,7 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   add('#musica','music','Musica',cur?`${play?'▶ ':'⏸ '}${cur.t}${cur.a?' · '+cur.a:''}`:'Metti su qualcosa');
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
   add('#impostazioni','gear','Impostazioni','Tema e modalità Al lavoro');
+  add('#rizzler','rizzler','The Rizzler','Indovinelli per gli amici');
   add('#giochi','giochi','Giochi',GX.s&&GX.s.aperta?`Sala aperta, ${GX.s.gg.length} dentro`:'Apri la sala e invita tutti');
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1><p class="hm-q">Dove andiamo?</p>${MASC?`<img class="masc hm-masc" src="${MASC}" alt="">`:''}
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
@@ -3684,6 +3685,7 @@ async function partyModal(){let st={};try{st=await dlApi('GET','api/festa');}cat
 if(LOCAL)setTimeout(()=>fetch('api/festa',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on)Object.assign(PT,{on:true,code:j.code,host:j.host,url:j.url||''});}).catch(()=>{}),2500);
 AU.addEventListener('play',partyNow);AU.addEventListener('pause',partyNow);
 /*GIOCHI*/
+/*RIZZLER*/
 /* ---------- statistiche ---------- */
 /* I tuoi generi: quanto ascolti di ogni genere, cosa ascolti ultimamente, cosa c'è in libreria ma suona poco */
 function muGenreStats(){const p=mPlays(),ids=p.ids||{},gm=p.gm||{};const lib=muGenres(MU.lib);if(!lib.length)return'';
@@ -4782,7 +4784,7 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
       <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
-const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','giochi','calendario','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','giochi','rizzler','calendario','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 function route(){
   setTimeout(paneSync,0);
   let hh=location.hash.slice(1);
@@ -4814,7 +4816,7 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&(k==='oggi'?Date.now()-LAZY[k].at<60e3:isoDay(new Date(LAZY[k].at))===isoDay()); // 16 dic: Note e Diary non hanno orari: si ridisegnano solo se cambia qualcosa o il giorno
-  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='giochi'){renderGiochi();gxLoad();}else if(v==='impostazioni')renderImpostazioni();
+  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='giochi'){renderGiochi();gxLoad();}else if(v==='rizzler'){rzDraw();rzLoad();}else if(v==='impostazioni')renderImpostazioni();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='quaderni'&&sy)qFill(sy);scrollTo(0,sy);};

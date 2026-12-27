@@ -13,6 +13,10 @@ shell = shell.replace('</style>', '\n'.join(f.read_text() for f in temi[0]) + '\
 # giochi (24 dic): sezione a parte, src/giochi/ (.css in fondo allo stile, .js al posto di /*GIOCHI*/ in app.js)
 assert app.count('/*GIOCHI*/') == 1
 app = app.replace('/*GIOCHI*/', (root / 'src/giochi/partite.js').read_text() + '\n' + (root / 'src/giochi/giochi.js').read_text())
+# The Rizzler (27 dic): banco di Nico in src/rizzler/; il gioco degli amici è un programma a parte in rizzler/
+assert app.count('/*RIZZLER*/') == 1
+app = app.replace('/*RIZZLER*/', (root / 'src/rizzler/rizzler.js').read_text())
+shell = shell.replace('</style>', (root / 'src/rizzler/rizzler.css').read_text() + '\n</style>', 1)
 out = shell.replace('/*APP*/', app)
 # grafica: i commenti restano in src/shell.html (spiegano il perché delle regole), ma non viaggiano verso il telefono
 _a = out.index('<style>') + 7; _b = out.index('</style>')

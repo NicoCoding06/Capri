@@ -31,6 +31,7 @@ import { createMcp } from './mcp.mjs';
 import { NT_TIPI, ntRender, ntTplOf } from './notifiche.mjs';
 import { createGiochi, GIOCHI as GIOCHI_ELENCO } from './giochi.mjs';
 import { collaudo } from './giochi-prova.mjs';
+import { createRizzler, funnelSu } from './rizzler-ponte.mjs';
 import { azione as tkAzione, dopo as tkDopo } from './ticket.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -219,7 +220,7 @@ function perfRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'f
 async function readJson(req, limit) { const b = await readBody(req, limit); try { const j = b.length ? JSON.parse(b) : {}; return j && typeof j === 'object' ? j : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
-const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
+const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|rizzler\/(?:volti\.svg|icona\.png|pose\/vince\.svg)|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
 // compressione: le pagine e i dati viaggiano compressi (brotli/gzip) e le pagine già scaricate non si riscaricano (ETag → 304)
 const ZC = new Map();
 function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }
@@ -626,8 +627,7 @@ async function pubFunnelOn() {
 }
 async function pubFunnelOff() { // vero solo se Tailscale conferma che il Funnel è spento
   await ts(['funnel', '--https=443', 'off']).catch(() => {}); await ts(['serve', '--bg', String(PORT)]).catch(() => {});
-  const r = await ts(['funnel', 'status'], 8000).catch(() => null);
-  return !!r && r.code === 0 && !/Funnel on/i.test(r.out);
+  return (await funnelSu(ts, 443)) === false; // solo la porta di Capri: l'8443 è di The Rizzler
 }
 function pubKillShell() { // il vecchio timer di  capri pubblico  (script) non deve spegnere quello scelto dal sito
   const pf = path.join(os.homedir(), '.capri-pubblico.pid');
@@ -654,10 +654,12 @@ async function pubOff() {
 async function pubState() {
   const pb = DB.meta.pubblico || {}, sempre = fs.existsSync(pubFile());
   let on = null;
-  if (PUB_OK) { const r = await ts(['funnel', 'status'], 8000).catch(() => null); if (r && r.code === 0) on = /Funnel on/i.test(r.out); }
+  if (PUB_OK) on = await funnelSu(ts, 443);
   return { ok: PUB_OK, url: DB.meta.url || '', on, sempre, until: !sempre && pb.until > now() ? pb.until : 0, tfa: !!tfa().on };
 }
+let pubGiri = 0;
 async function pubTick() { // a tempo scaduto (o dopo una chiusura non confermata) richiude; finché Tailscale non conferma, riprova ogni minuto
+  if (PUB_OK && fs.existsSync(pubFile()) && ++pubGiri % 5 === 0 && (await funnelSu(ts, 443)) === false) { await pubFunnelOn(); log('🌍 Indirizzo pubblico: era caduto, riacceso'); } // i vecchi script guardano solo se c'è UN Funnel acceso, e ora possono essere due
   const pb = DB.meta.pubblico; if (!PUB_OK || !pb || fs.existsSync(pubFile())) return;
   if (!(pb.retry || (pb.until && pb.until <= now()))) return;
   if (!(await pubFunnelOff())) { if (!pb.retry) { pb.retry = true; save(); } log('⚠ Indirizzo pubblico: Tailscale non conferma la chiusura, riprovo tra un minuto'); return; }
@@ -1383,6 +1385,7 @@ async function backup(force) {
     // copia senza segreti: niente sessioni né password della casella email (la cartella è leggibile da altre app)
     const safe = { ...DB, sessions: {}, docs: { ...DB.docs, apitoken: undefined, calfeed: undefined }, meta: { ...DB.meta, keys: undefined, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
     await fsp.writeFile(path.join(dir, `capri-${day}.json`), JSON.stringify(safe));
+    try { await fsp.writeFile(path.join(dir, 'rizzler.json'), JSON.stringify(await RIZZ.copia())); } catch (e) {} // senza PIN né accessi: la cartella la leggono anche altre app
     const files = (await fsp.readdir(dir)).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
     for (const f of files.slice(0, -14)) await fsp.unlink(path.join(dir, f)).catch(() => {});
     for (const u of await fsp.readdir(path.join(DATA, 'allegati')).catch(() => [])) {
@@ -1518,6 +1521,17 @@ async function giochiApri(req, b) {
 }
 setInterval(() => { if (GIOCHI.scaduta()) giochiChiudi().catch((e) => log('⚠ Giochi:', e.message)); }, 60e3).unref();
 setTimeout(() => { if (!GIOCHI.aperta() && !gxBusy && giochiPub()) pubOff().catch((e) => log('⚠ Giochi:', e.message)); }, 15e3).unref();
+
+// ------------------------------------------------------------------ The Rizzler (27 dic): programma a parte, vedi rizzler-ponte.mjs
+const RIZZ = createRizzler({ site: SITE, dati: DATA, porta: +opt('--porta-rizzler', 8091), gestione: +opt('--porta-rizzler', 8091) + 1, ts, pubOk: PUB_OK, indirizzo: () => DB.meta.url || '', log });
+
+// alle 20: se il locale è aperto e domani non c'è niente in programma, un avviso a Nico (una volta al giorno)
+async function rizzTick() {
+  const g = romeToday(); if (hhmm() < '20:00' || DB.meta.rizzAvviso === g || !fs.existsSync(path.join(DATA, 'rizzler-pubblico'))) return;
+  const s = await RIZZ.stato(), d = new Date(Date.parse(g + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); DB.meta.rizzAvviso = g; save(); if (s.ind.some((r) => r.giorno === d)) return;
+  const n = await pushAll({ title: 'The Rizzler è a corto di idee', body: 'Domani non c’è nessun indovinello in programma. Tocca per scriverne uno.', tag: 'capri-rizzler', url: './#rizzler' }); log(`🔔 The Rizzler: manca l'indovinello di domani (${n} dispositivi)`);
+}
+setInterval(() => { rizzTick().catch(() => {}); }, 60e3).unref();
 
 // ------------------------------------------------------------------ stato del tablet
 let BAT = { at: 0, v: null };
@@ -1982,6 +1996,11 @@ async function api(req, res, u, ip) {
     return res.end(enc);
   }
   if (p === '/api/backup' && m === 'POST') { await backup(true); return send(res, 200, { ok: true, dir: backupDir() }); }
+  if (p === '/api/rizzler' && m === 'GET') return send(res, 200, await RIZZ.stato());
+  if (p.startsWith('/api/rizzler/foto/') && m === 'GET') { const b = await RIZZ.foto(p.slice(18)); return b ? send(res, 200, b, 'image/jpeg') : fail(res, 404, 'non trovato'); }
+  if (p === '/api/rizzler' && m === 'POST') { const b = await readJson(req);
+    try { if (b.fai === 'pubblica') { await RIZZ.pubblica(!!b.on); return send(res, 200, await RIZZ.stato()); } return send(res, 200, await RIZZ.stato(b)); }
+    catch (e) { return send(res, Number.isInteger(e.code) ? e.code : 500, { message: e.message, error: e.message, link: e.link }); } }
   if (p === '/api/giochi' && m === 'GET') return send(res, 200, giochiHost());
   if (p === '/api/giochi/disegni' && m === 'GET') return send(res, 200, GIOCHI.disegni());
   if (p === '/api/giochi/collaudo' && m === 'GET') return send(res, 200, COLLAUDO.stato());
@@ -2294,7 +2313,7 @@ setInterval(() => { notifyTick().catch((e) => log('⚠ Notifiche:', e.message));
 setTimeout(() => { notifyTick().catch(() => {}); calState(); }, 8000);
 process.on('uncaughtException', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message)); });
 process.on('unhandledRejection', (e) => { log('⚠ Errore imprevisto (il server continua):', e && (e.stack || e.message || e)); });
-const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} 
+const bye = async () => { try { lanServer.close(); } catch (e) {} try { RL && RL.close(); } catch (e) {} RIZZ.ferma(); MUSIC.stop = true; try { MUSIC.proc && MUSIC.proc.kill(); } catch (e) {} 
   // 22 dic: ciò che arriva mentre scrivo l'ultima volta non si conferma (STOP, vedi handler: il sito lo tiene in coda e lo rimanda); se era già a metà, riscrivo
   if (STOP) return; STOP = true; clearTimeout(saveT);
   for (let i = 0; i < 5 && (!i || saveAt); i++) await writeDb().catch(() => {});

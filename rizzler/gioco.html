@@ -1,0 +1,126 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Rizzler</title>
+<meta name="theme-color" content="#050805"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="Rizzler"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/icona.png"><link rel="apple-touch-icon" href="/icona.png">
+<style>
+@font-face{font-family:Titoli;src:url(/f/titoli.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Testo;src:url(/f/testo.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+:root{--k:#050805;--l:#b8ff3d;--g:#1f6b38;--h:#12331d;--w:#fbfff0;--m:#a9c7a0;--r:#ff5c7a}
+*{box-sizing:border-box}[hidden]{display:none!important}html{background:var(--k);color-scheme:dark}
+body{margin:0;color:var(--w);font:500 17px/1.45 Testo,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 40px)}
+h1,h2,.ind,.big{font-family:Titoli,Georgia,serif;font-weight:400;margin:0;line-height:1.1;text-wrap:balance}
+h2{font-size:26px;color:var(--l)}p{margin:0}
+.tit{text-align:center;margin:0 0 4px}.tit small{display:block;font-size:15px;letter-spacing:.3em;text-indent:.3em;color:var(--w)}
+.tit span{display:inline-block;font-size:clamp(50px,17vw,84px);line-height:1;color:var(--l);text-shadow:4px 4px 0 var(--g)}
+.testa{display:flex;align-items:center;gap:10px;min-height:48px}.testa .tit{margin:0;flex:1;text-align:left}.testa .tit small{display:inline;font-size:11px;letter-spacing:.12em;text-indent:0;margin-right:6px}.testa .tit span{font-size:26px;text-shadow:2px 2px 0 var(--g)}
+button{font:700 17px/1.2 Testo,system-ui,sans-serif;color:inherit;cursor:pointer;touch-action:manipulation}
+.b{display:block;width:100%;min-height:54px;padding:12px 18px;border:0;border-radius:14px;background:var(--l);color:#0a1405}.b:active{transform:translateY(2px)}.b:disabled{background:#33402c;color:#c8d6bf;cursor:default;transform:none}
+.li{min-height:44px;padding:8px 4px;border:0;background:none;color:var(--l);text-decoration:underline;text-underline-offset:4px}
+:is(button,input,a,label,summary):focus-visible{outline:3px solid var(--w);outline-offset:3px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input:not([type=file]){width:100%;min-height:54px;padding:12px 16px;border:2px solid #4c7a45;border-radius:14px;background:#0c140d;color:var(--w);font:600 18px Testo,system-ui,sans-serif;-webkit-appearance:none}input::placeholder{color:#8ba883}
+.err{color:#ffb3c0;font-weight:600;margin-top:10px}.err:empty{display:none}
+.tizio{display:block;margin:0 auto;height:auto;width:min(62vw,250px)}.tizio svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 96%;animation:dondola 3.6s ease-in-out infinite}
+.tizio.salta svg{animation:salta .55s ease-out 3,dondola 3.6s ease-in-out 1.7s infinite}.tizio.no svg{animation:no .5s linear 2}
+@keyframes dondola{50%{transform:rotate(2.2deg) scaleY(1.012)}}@keyframes salta{40%{transform:translateY(-22px) rotate(-4deg)}}@keyframes no{25%{transform:translateX(-9px) rotate(-3deg)}75%{transform:translateX(9px) rotate(3deg)}}
+.dice{position:relative;margin:2px auto 18px;max-width:420px;padding:12px 18px;border-radius:16px;background:var(--w);color:#0a1405;text-align:center;font-weight:600;text-wrap:balance}.dice::before{content:"";position:absolute;left:50%;top:-9px;width:20px;height:20px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+.duo{display:flex;align-items:center;gap:20px;margin-bottom:14px}.duo .tizio{width:112px;flex:none;margin:0}.duo .dice{margin:0;flex:1;text-align:left}.duo .dice::before{left:-9px;top:50%;transform:translateY(-50%) rotate(45deg)}
+.busta{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:3px solid var(--l);border-radius:12px;background:#0c140d;overflow:hidden}.busta svg{position:absolute;inset:0;width:100%;height:100%}.busta b{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:var(--l);font-size:18px}
+.busta.apri{animation:via .45s ease-in forwards}@keyframes via{to{transform:translateY(-30px) scale(1.04);opacity:0}}
+.carta{padding:22px 20px 20px;border-radius:14px;background:var(--w);color:#0a1405;animation:su .4s ease-out}@keyframes su{from{transform:translateY(24px);opacity:0}}
+.carta .n{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;color:#3d5a36}
+.ind{font-size:clamp(23px,6.6vw,31px);line-height:1.25;margin:12px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:wrap}
+.indizi{margin:14px 0 0;padding:0;list-style:none}.indizi li{padding:9px 0;border-top:1px solid #c9d8bf}.indizi b{color:#1f6b38}
+form.risp{display:flex;gap:10px;margin-top:14px}form.risp input{flex:1;min-width:0}form.risp .b{width:auto;flex:none}
+.miei{margin-top:10px;color:var(--m)}.miei s{margin-right:10px;overflow-wrap:anywhere}
+section{margin-top:34px}.riga{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #1e3522}.riga .no{width:26px;font:400 22px Titoli,serif;color:var(--l);text-align:center}.riga .chi{flex:1;min-width:0}.riga .chi b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.riga .chi small{display:block;font-size:14px;line-height:1.3;color:var(--m)}.riga .pt{font:400 24px Titoli,serif;font-variant-numeric:tabular-nums}
+.riga.io{background:var(--h);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:10px}
+.v{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:block;background:var(--h)}.v :is(svg,img){display:block;width:100%;height:100%;object-fit:cover}.v.re{box-shadow:0 0 0 3px var(--k),0 0 0 6px #f4c542}.v.rz{background:var(--k)}
+.seg{display:flex;margin:10px 0 6px;border:2px solid var(--g);border-radius:12px;overflow:hidden}.seg button{flex:1;min-height:44px;border:0;background:none;color:var(--w)}.seg button[aria-pressed=true]{background:var(--g)}
+.volti{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0}.volti button{padding:4px;border:3px solid transparent;border-radius:50%;background:none;aspect-ratio:1}.volti button[aria-pressed=true]{border-color:var(--l)}.volti .v{width:100%;height:100%}
+.sol{margin:8px 0;font:400 30px/1.15 Titoli,serif;color:var(--l);overflow-wrap:anywhere}.sb{margin-top:12px;color:var(--m)}.sb q{color:var(--w);quotes:"«" "»"}
+.conto{text-align:center;font:400 clamp(44px,15vw,68px)/1.1 Titoli,serif;color:var(--l);font-variant-numeric:tabular-nums}
+.mid{text-align:center}.gri{color:var(--m)}
+dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);padding:20px;border:3px solid var(--l);border-radius:16px;background:var(--k);color:var(--w)}dialog::backdrop{background:rgba(0,0,0,.75)}
+.cuori{position:fixed;inset:0;pointer-events:none;overflow:hidden}.cuori i{position:absolute;bottom:-40px;width:26px;height:26px;background:var(--r);clip-path:path("M13 24C-4 12 1 1 8 1C11 1 13 4 13 6C13 4 15 1 18 1C25 1 30 12 13 24Z");animation:sale 2.6s ease-in forwards}@keyframes sale{to{transform:translateY(-110vh) rotate(40deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}.cuori{display:none}}
+</style></head><body><!--POSE--><main id="m" aria-live="off"><p class="mid gri">Un attimo, si sta sistemando il ciuffo…</p></main><dialog id="d" aria-labelledby="d-t"></dialog><p id="voce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),M=$('#m'),DL=$('#d'),esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mem={get(k){try{return localStorage.getItem('rizz-'+k)||'';}catch(e){return '';}},set(k,v){try{localStorage.setItem('rizz-'+k,v);}catch(e){}}};
+let S=null,VISTA='',CL='sett',DICE='',POSA='',FINE=0,at=0,INV='',nuovo=!mem.get('nome'),SIM=Math.floor(Math.random()*12),nofoto=null;
+{const h=location.hash.slice(1);if(/^[\w-]{10,40}$/.test(h)){mem.set('invito',h);try{history.replaceState(null,'',location.pathname);}catch(e){}}INV=mem.get('invito')||h;}
+const caso=l=>l[Math.floor(Math.random()*l.length)],pl=(n,a,b)=>n+' '+(n===1?a:b);
+const F={no:['Due di picche. Riprova fra un minuto.','Sei carino, ma no.','Restiamo amici.','Risposta sbagliata, bel tentativo però.','Il mio ciuffo non approva.','Ti leggo, ma non ti rispondo.','Non sei tu, è la risposta.','Ho sentito di meglio alla sagra.'],
+ si:['Mi hai conquistato.','Ecco qualcuno alla mia altezza.','Sono senza parole. E senza camicia.','Smettila, che arrossisco.'],
+ att:['Ehi. Vieni spesso, qui?','Ho una domanda per te. Siediti.','Non è un indovinello, è un appuntamento.','Tranquillo, piaccio a tutti all’inizio.'],
+ niente:['Oggi mi faccio desiderare.','Il ciuffo richiede tempo. Torna più tardi.','Sto scegliendo la camicia giusta.']};
+const min=m=>m<1?'subito':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''),ore=m=>String(Math.floor(m/60))+(m%60?':'+String(m%60).padStart(2,'0'):'');
+const volto=g=>`<span class="v${S&&S.carica&&S.carica===g.id?' re':''}">${g.foto?`<img src="/foto/${esc(g.id)}?${+g.foto}" alt="">`:`<svg aria-hidden="true"><use href="#rz-v${+g.sim}"/></svg>`}</span>`;
+const tizio=(k,cl='')=>`<div class="tizio ${cl}" aria-hidden="true">${$('#p-'+k).innerHTML}</div>`;
+const titolo=g=>{const r=[-7,5,-4,8,-6,4,-5],y=[2,-3,2,-4,3,-2,3];return `<h1 class="tit" aria-label="The Rizzler"><small aria-hidden="true">THE</small>${[...'RIZZLER'].map((c,i)=>`<span aria-hidden="true" style="transform:translateY(${y[i]*(g?1:.4)}px) rotate(${r[i]}deg)">${c}</span>`).join('')}</h1>`;};
+async function api(m,u,b){let r;const f=b instanceof Blob;try{r=await fetch('/api/'+u,{method:m,cache:'no-store',headers:{...(m==='POST'?{'X-Rizz':'1','Content-Type':f?'image/jpeg':'application/json'}:{})},body:f?b:b?JSON.stringify(b):undefined});}catch(e){throw Object.assign(new Error('Non c’è linea: riprova fra poco'),{code:0});}
+  let j={};try{j=await r.json();}catch(e){}if(!r.ok)throw Object.assign(new Error(j.errore||'Il locale è chiuso un momento: riprova fra poco'),{code:r.status});return j;}
+function metti(s){S=s;at=Date.now();FINE=s.oggi&&s.oggi.attesa?Date.now()+s.oggi.attesa*1000:0;}
+async function carica(zitto){try{const id=S&&S.oggi&&S.oggi.id;metti(await api('GET','stato'));if((S.oggi&&S.oggi.id)!==id){DICE='';POSA='';}disegna();}catch(e){if(e.code===401){S=null;if(VISTA!=='entra')entra();}else if(!zitto||!S){M.innerHTML=titolo(1)+tizio('sbagliato')+`<p class="dice">${esc(e.message)}</p><button class="b" data-a="riprova">Riprova</button>`;VISTA='err';}}}
+
+/* ---------- entrare ---------- */
+function griglia(sel){return `<div class="volti" role="group" aria-label="Scegli un volto">${Array.from({length:12},(_,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===sel}" aria-label="Volto ${i+1}">${volto({sim:i})}</button>`).join('')}</div>`;}
+function entra(msg=''){VISTA='entra';if(!INV){M.innerHTML=titolo(1)+tizio('attesa')+'<p class="dice">Qui si entra solo su invito. Chiedi il link a Nico.</p>';return;}
+  const n=$('#nome')?$('#nome').value:mem.get('nome');
+  M.innerHTML=titolo(1)+tizio('attesa')+`<p class="dice">${nuovo?'Un indovinello al giorno. Chi mi conquista per primo guadagna più Rizz.':'Bentornato. Sapevo che non potevi starmi lontano.'}</p><form id="f">
+    <label for="nome">Il tuo nome</label><input id="nome" maxlength="14" autocomplete="username" autocapitalize="words" value="${esc(n)}" required>
+    <label for="pin">${nuovo?'Inventa un PIN (da 4 a 8 cifre)':'Il tuo PIN'}</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="${nuovo?'new-password':'current-password'}" required>${nuovo?'<p class="gri" style="margin-top:6px">Non usare quello del bancomat.</p>':''}
+    ${nuovo?`<label id="lv">La tua faccia</label>${griglia(SIM)}<p class="gri">Se preferisci una foto, la metti appena entri.</p>`:''}
+    <p class="err" id="e" role="alert">${esc(msg)}</p><button class="b" style="margin-top:16px">${nuovo?'Entra nel locale':'Rientra'}</button></form>
+    <p class="mid"><button class="li" data-a="cambia">${nuovo?'Ho già un profilo':'Sono nuovo'}</button></p>`;}
+/* ---------- gioco ---------- */
+function righe(c,rz){const l=c.righe.filter(x=>x.punti||x.risolti||x.errori||x.id===S.io.id).map(x=>({...x}));if(c.banco)l.push({id:'banco',nome:'The Rizzler',punti:c.banco,banco:1});l.sort((a,b)=>b.punti-a.punti);
+  return l.map((x,i)=>`<div class="riga${x.id===S.io.id?' io':''}"><span class="no">${i+1}</span>${x.banco?'<span class="v rz"><img src="/icona.png" alt=""></span>':volto(x)}<span class="chi"><b>${esc(x.nome)}${x.id===S.io.id?' (tu)':''}</b><small>${x.banco?'Quando nessuno indovina, vince lui':[S.carica===x.id&&rz?'Rizzler in carica':'',pl(x.risolti,'risolto','risolti'),x.primi?pl(x.primi,'volta primo','volte primo'):'',x.errori?`${x.errori} due di picche`:''].filter(Boolean).join(', ')}</small></span><span class="pt">${x.punti}</span></div>`).join('');}
+function quando(p){if(!p)return '';const d=new Date(p.giorno+'T12:00:00');return (p.domani?'domani':new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long'}).format(d))+(p.ora===1?' all’1':' alle '+p.ora);}
+function disegna(){const o=S.oggi,camp=$('#t'),scritto=camp?camp.value:'',foc=document.activeElement===camp,y=scrollY;VISTA='gioco';
+  let h=`<div class="testa">${titolo()}<button class="li" data-a="profilo" aria-label="Il tuo profilo" style="padding:0">${volto(S.io)}</button></div>`;
+  if(o){const vista=mem.get('aperta')===o.id||o.risolto||o.miei.length;const p=POSA||(o.risolto?'risolto':'attesa');
+    if(!vista)h+=tizio('attesa')+`<p class="dice">${esc(DICE=DICE||caso(F.att))}</p><button class="busta" data-a="apri"><svg viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0L80 48L160 0" fill="none" stroke="#b8ff3d" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><b>Apri la busta di oggi</b></button>`;
+    else{h+=`<div class="duo">${tizio(p,p==='risolto'&&POSA?'salta':p==='sbagliato'?'no':'')}<p class="dice" id="dice">${esc(DICE=DICE||(o.risolto?caso(F.si):caso(F.att)))}</p></div>
+      <div class="carta"><div class="n"><span>Indovinello ${o.n}</span><span>Chiude a mezzanotte</span></div><p class="ind">${esc(o.testo)}</p>${o.indizi.length?`<ul class="indizi">${o.indizi.map((x,i)=>`<li>${x.t?`<b>Indizio:</b> ${esc(x.t)}`:`<b>Indizio ${i+1}</b> alle ${ore(x.alle)}${o.risolto?'':`, chi fa prima prende ${i?10:20} Rizz in più`}`}</li>`).join('')}</ul>`:''}</div>`;
+      if(o.risolto)h+=`<section class="mid"><p class="big" style="font-size:46px;color:var(--l)">+${o.risolto.punti} Rizz</p><p>${o.risolto.posto===1?'Primo di tutti':'Sei arrivato '+o.risolto.posto+'°'}, ${o.risolto.min<1?'in meno di un minuto':'dopo '+min(o.risolto.min)}. Non dire la risposta a nessuno.</p><button class="b" data-a="vanto" style="margin-top:14px">Vantati nel gruppo</button>${S.io.serie>1?`<p class="gri">${S.io.serie} indovinelli di fila</p>`:''}</section>`;
+      else h+=`<form class="risp" id="r"><input id="t" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="send" placeholder="La tua risposta" aria-label="La tua risposta"><button class="b" id="inv">Rispondi</button></form><p class="err" id="e" role="alert"></p>${o.miei.length?`<p class="miei">Già provate: ${o.miei.map(x=>`<s>${esc(x)}</s>`).join('')}</p>`:''}`;}
+    if(vista)h+=`<section><h2>${o.chi.length?'Chi l’ha già conquistato':'Ancora nessuno ce l’ha fatta'}</h2>${o.chi.map((x,i)=>`<div class="riga${x.id===S.io.id?' io':''}"><span class="no">${i+1}</span>${volto(x)}<span class="chi"><b>${esc(x.nome)}</b><small>${x.min<1?'in meno di un minuto':'dopo '+min(x.min)}</small></span></div>`).join('')}</section>`;
+  }else{const v=S.ieri&&!S.ieri.chi.length&&!S.pross?.tra;h+=tizio(v?'vince':'attesa')+`<p class="dice">${esc(DICE=DICE||(v?'Nessuno mi ha capito. Capita ai migliori.':caso(F.niente)))}</p>`+(S.pross&&S.pross.tra?`<p class="mid">La prossima busta si apre fra</p><p class="conto" id="conto"></p>`:`<p class="mid">${S.pross?'La prossima busta si apre '+quando(S.pross)+'.':'La prossima busta non è ancora pronta. Torna domani.'}</p>`);}
+  const c=S[CL];h+=`<section><h2>Classifica</h2><div class="seg" role="group" aria-label="Periodo"><button data-c="sett" aria-pressed="${CL==='sett'}">Settimana</button><button data-c="sempre" aria-pressed="${CL==='sempre'}">Da sempre</button></div>${righe(c,1)}${CL==='sett'?'<p class="gri" style="margin-top:8px">Riparte ogni lunedì.</p>':''}</section>`;
+  const v=S.ieri;if(v)h+=`<section><h2>L’ultima busta</h2><p style="white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere">${esc(v.testo)}</p><p class="sol">${esc(v.risposta)}</p>${v.spiega?`<p>${esc(v.spiega)}</p>`:''}<p class="gri" style="margin-top:6px">${v.chi.length?v.chi.map((x,i)=>`${i+1}. ${esc(x.nome)} (+${x.punti})`).join(', '):'Nessuno l’ha risolto: 100 Rizz a The Rizzler.'}</p>${v.sbagli.length?`<p class="sb">I due di picche: ${v.sbagli.map(x=>`<q>${esc(x.t)}</q> di ${esc(x.nome)}`).join(', ')}</p>`:''}</section>`;
+  h+='<p class="mid" style="margin-top:26px"><button class="li" data-a="regole">Come funziona</button></p>';
+  M.innerHTML=h;const t=$('#t');if(t){t.value=scritto;if(foc)t.focus({preventScroll:true});}scrollTo(0,y);tic();}
+function tic(){if(VISTA!=='gioco'||!S)return;const b=$('#inv');if(b&&!b.dataset.via){const s=Math.ceil((FINE-Date.now())/1000);if(s>0){b.disabled=true;b.textContent=s+' s';}else if(b.disabled||POSA==='sbagliato'&&FINE){b.disabled=false;b.textContent='Rispondi';if(FINE&&Date.now()>FINE){FINE=0;if(POSA==='sbagliato'){POSA='';DICE='Va bene, ti do un’altra possibilità.';disegna();}}}}
+  const c=$('#conto');if(c){const s=Math.max(0,Math.round(S.pross.tra-(Date.now()-at)/1000));c.textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');if(!s){S.pross.tra=0;setTimeout(()=>carica(1),1200+Math.random()*1500);}}}
+setInterval(tic,500);
+setInterval(()=>{if(S&&document.visibilityState==='visible'&&!DL.open)carica(1);},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&Date.now()-at>4000&&!DL.open)carica(1);});
+function cuori(){const d=document.createElement('div');d.className='cuori';d.innerHTML=Array.from({length:22},()=>`<i style="left:${Math.random()*96}%;animation-delay:${(Math.random()*1.2).toFixed(2)}s"></i>`).join('');document.body.append(d);setTimeout(()=>d.remove(),4500);}
+/* il vanto non contiene né la risposta né il link d'invito */
+async function vanto(b){const o=S.oggi,r=o.risolto,t=`THE RIZZLER, indovinello ${o.n}\n${r.posto===1?'Primo':r.posto+'°'} ${r.min<1?'in meno di un minuto':'in '+min(r.min)}, ${o.miei.length?pl(o.miei.length,'due di picche','due di picche'):'al primo colpo'}\n+${r.punti} Rizz${S.io.serie>1?`, ${S.io.serie} di fila`:''}`;
+  if(navigator.share){try{await navigator.share({text:t});}catch(e){}return;}try{await navigator.clipboard.writeText(t);b.textContent='Copiato: incollalo nel gruppo';}catch(e){b.textContent='Non riesco a copiare';}}
+/* ---------- finestre ---------- */
+function profilo(){DL.innerHTML=`<h2 id="d-t">${esc(S.io.nome)}</h2><p class="gri">${S.sempre.righe.find(x=>x.id===S.io.id)?.punti||0} Rizz in tutto${S.io.serie>1?`, ${S.io.serie} di fila`:''}</p>
+  <div style="display:flex;align-items:center;gap:16px;margin:16px 0"><span style="zoom:2">${volto(S.io)}</span><div><label class="li" for="file" style="display:inline-block;margin:0;cursor:pointer">${S.io.foto?'Cambia foto':'Metti una tua foto'}</label><input id="file" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></div></div>
+  <p>${S.io.foto?'Oppure torna a un volto disegnato:':'Oppure scegli un volto:'}</p>${griglia(S.io.foto?-1:S.io.sim)}<p class="err" id="de" role="alert"></p><button class="b" data-a="chiudi" style="margin-top:12px">Fatto</button><p class="mid"><button class="li" data-a="esci">Esci da questo telefono</button></p>`;if(!DL.open)DL.showModal();}
+function regole(){DL.innerHTML=`<h2 id="d-t">Come funziona</h2><p style="margin-top:12px">Ogni giorno alle ${S.ora} esce un indovinello. Hai tempo fino a mezzanotte.</p><p style="margin-top:12px"><b>I Rizz:</b> 100 al primo che risolve, 80 al secondo, 65 al terzo, 50 a tutti gli altri.</p><p style="margin-top:12px"><b>Gli indizi:</b> se risolvi prima che escano prendi fino a 30 Rizz in più.</p><p style="margin-top:12px"><b>Il due di picche:</b> ogni errore toglie 5 Rizz e ti ferma per un minuto. Risolvendo ne prendi comunque almeno 10.</p><p style="margin-top:12px">Se nessuno indovina, 100 Rizz vanno a The Rizzler. Maiuscole, accenti e articoli non contano.</p><button class="b" data-a="chiudi" style="margin-top:18px">Ho capito</button>`;DL.showModal();}
+async function quadratino(f){ /* la foto si rimpicciolisce sul telefono: parte solo un quadratino da 256, senza posizione né altri dati */
+  const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const l=Math.min(i.naturalWidth,i.naturalHeight);if(!l)throw 0;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#12331d';x.fillRect(0,0,256,256);x.drawImage(i,(i.naturalWidth-l)/2,(i.naturalHeight-l)/2,l,l,0,0,256,256);
+    for(const q of [.86,.7,.5]){const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',q));if(b&&b.size<85e3)return b;}throw 0;}catch(e){throw new Error('Non riesco a leggere questa foto: provane un’altra');}finally{URL.revokeObjectURL(u);}}
+document.addEventListener('change',async e=>{if(e.target.id!=='file'||!e.target.files[0])return;const er=$('#de');er.textContent='';try{metti(await api('POST','foto',await quadratino(e.target.files[0])));disegna();profilo();}catch(x){er.textContent=x.message;}});
+document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='f'){const b=e.target.querySelector('.b'),nome=$('#nome').value.trim(),pin=$('#pin').value;b.disabled=true;try{metti(await api('POST','entra',{invito:INV,nome,pin,nuovo,sim:SIM}));mem.set('nome',nome);nuovo=false;disegna();scrollTo(0,0);}catch(x){$('#e').textContent=x.message;b.disabled=false;}}
+  if(e.target.id==='r'){const i=$('#t'),t=i.value.trim(),b=$('#inv');if(!t){i.focus();return;}if(b.disabled)return;b.disabled=true;b.dataset.via=1;
+    try{const r=await api('POST','rispondi',{id:S.oggi.id,t});metti(r.stato);if(r.quasi){DICE='Ci sei a una lettera. Ricontrolla come l’hai scritta, questa non conta.';disegna();$('#voce').textContent=DICE;$('#t').focus();return;}i.value='';POSA=r.ok?'risolto':'sbagliato';DICE=caso(r.ok?F.si:F.no);if(r.ok)i.blur();disegna();$('#voce').textContent=DICE;if(r.ok){cuori();scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{POSA='';},2500);}else $('#dice').scrollIntoView({block:'center',behavior:'smooth'});}
+    catch(x){delete b.dataset.via;b.disabled=false;$('#e').textContent=x.message;if(x.code===409||x.code===401)setTimeout(()=>carica(1),1500);}}});
+document.addEventListener('click',async e=>{const v=e.target.closest('[data-v]'),c=e.target.closest('[data-c]'),a=e.target.closest('[data-a]');
+  if(v){if(VISTA==='entra'){SIM=+v.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===v));}else try{metti(await api('POST','simbolo',{sim:+v.dataset.v}));disegna();profilo();}catch(x){$('#de').textContent=x.message;}return;}
+  if(c){CL=c.dataset.c;disegna();return;}if(!a)return;const k=a.dataset.a;
+  if(k==='cambia'){nuovo=!nuovo;entra();}else if(k==='riprova')carica();else if(k==='profilo')profilo();else if(k==='regole')regole();else if(k==='vanto')vanto(a);else if(k==='chiudi')DL.close();
+  else if(k==='esci'){try{await api('POST','esci',{});}catch(x){}DL.close();S=null;nuovo=false;entra();}
+  else if(k==='apri'){a.classList.add('apri');mem.set('aperta',S.oggi.id);setTimeout(()=>{DICE='';disegna();const x=$('.carta');if(x)x.scrollIntoView({block:'start',behavior:'smooth'});},matchMedia('(prefers-reduced-motion:reduce)').matches?0:430);}});
+DL.addEventListener('click',e=>{if(e.target===DL)DL.close();});
+carica();
+</script></body></html>

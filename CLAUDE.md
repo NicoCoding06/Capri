@@ -99,6 +99,11 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Sala prova (26 dic, «Banco di prova»): `apri({prova:{bot}})`, giocatori finti in `giochi-prova.mjs` (`mossaFinta` vede solo il `tavolo` del suo posto). Nico si siede dove vuole (`S.prova.come`), i comandi del banco restano suoi.
   Collaudo: 176 partite con orologio finto (`tempo` di `createGiochi`: nei giochi mai `setTimeout`/`Date.now` diretti, solo `T`/`K`), anche con uscite, rete persa, mosse sbagliate e controllo dei segreti. Gioco nuovo o cambiato = aggiornare `mossaFinta` e rifare il collaudo.
   Nuovi giochi solo se li chiede Nico (25 dic: nessun altro per ora). Fiches solo per i punti, mai soldi.
+- The Rizzler (27 dic, `#rizzler`): un indovinello al giorno per gli amici. **Programma a parte** in `rizzler/` (`rizzler.mjs`, `regole.mjs` pure, `gioco.html`, `pose/`, `volti.svg` = 12 facce), avviato da `server/rizzler-ponte.mjs`
+  dentro il recinto di Node (`--permission`: vede solo la sua cartella e `$DATI/rizzler/`; senza recinto non parte; `fsync`, processi e worker vietati). Porte solo su 127.0.0.1: 8091 gioco (Funnel su `:8443`), 8092 comandi con chiave.
+  **Il login di Capri non deve mai rispondere sull'8443**, e nel gioco non deve entrare niente di Capri. Stato dei Funnel sempre con `funnelSu(ts, porta)`, mai cercando «Funnel on»: ora possono essere due. Acceso = file `$DATI/rizzler-pubblico`.
+  Punti mai salvati: si ricavano dai tentativi (`esito`), così accettare una risposta dopo sistema la classifica. Risposte e indizi futuri mai verso i telefoni. Banco di Nico in `src/rizzler/` (classi `rz-…`).
+  Mascotte: il seduttore col ciuffo, disegno originale: niente punti interrogativi sul vestito, bombetta o mascherina. Gli indovinelli non vanno nel repository (è pubblico).
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
