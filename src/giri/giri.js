@@ -14,13 +14,14 @@ function hmViz(k){let x='';try{
   else if(k==='libri'){const b=[...(CACHE.libri||new Map()).values()].filter(y=>y&&y.t&&!y.fin).sort((p,q)=>(q.at||0)-(p.at||0))[0];x=b?`<span class="hv-l"><i style="width:${Math.round((b.tot||0)*100)}%"></i><em>${Math.round((b.tot||0)*100)}%</em></span>`:`<span class="hv-q g">${[7,9,6,8,10,7,9,8].map(h=>`<i style="height:${h*10}%"></i>`).join('')}</span>`;}
   else if(k==='musica'){const c=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],s=c?c.t:'capri',on=c&&AU.src&&!AU.paused;x=`<span class="hv-m${on?' on':''}">${Array.from({length:16},(_,i)=>`<i style="height:${22+hvH(s+i,8)*11}%;animation-delay:-${i*.13}s"></i>`).join('')}</span>`;}
   else if(k==='fitness'){const f=ftGet(),w=ftWeek(f),t=ftDay();x=`<span class="hv-f">${w.days.map(d=>`<i class="${f.log[d]&&f.log[d].ok?'on':''}${(f.corsa[d]||[]).length?' run':''}${d===t?' now':''}"></i>`).join('')}</span>`;}
+  else if(k==='risparmi'){const c=rsCfg(),m=rsMese(rsKey(isoDay(),c.giorno),c),al=(m.p&&m.p.al)||{},l=m.voci.filter(v=>al[v.id]),t=l.reduce((a,v)=>a+al[v.id],0);let g=0;x=`<span class="hv-p"><i style="background:${t?`conic-gradient(${l.map(v=>{const a=g;g+=al[v.id]/t*100;return `${esc(v.c)} ${a.toFixed(1)}% ${g.toFixed(1)}%`;}).join(',')})`:'currentColor'}"></i></span>`;}
   else if(k==='impostazioni')x=`<span class="hv-s">${SK_ALL.map(s=>`<i class="${s}${s===skGet()?' on':''}"></i>`).join('')}</span>`;
   else if(k==='rizzler')x=`<span class="hv-r">${[...'RIZZLER'].map((c,i)=>`<i style="transform:rotate(${[-8,6,-5,9,-7,5,-6][i]}deg)">${c}</i>`).join('')}</span>`;
   else if(k==='giochi')x=`<span class="hv-g">${['#245ca8','#b3262e','#1f7a48','#6d3f9c','#b85a14'].map(c=>`<i style="--c:${c}"></i>`).join('')}</span>`;
   }catch(e){}return x?`<span class="hv nk" aria-hidden="true">${x}</span>`:'';}
 
 /* ---------- sezioni che Nico tiene nel Menu e nella barra del computer (Impostazioni) ---------- */
-const MENU_X=[['calendario','Calendario'],['quaderni','Quaderni'],['libri','Libri'],['musica','Musica'],['fitness','Fitness'],['rizzler','The Rizzler'],['giochi','Giochi']];
+const MENU_X=[['calendario','Calendario'],['quaderni','Quaderni'],['libri','Libri'],['musica','Musica'],['fitness','Fitness'],['risparmi','Risparmi'],['rizzler','The Rizzler'],['giochi','Giochi']];
 const menuOff=()=>new Set(((S.cfg||{}).menuOff||[]).filter(k=>MENU_X.some(m=>m[0]===k)));
 function menuNav(){const o=menuOff();document.querySelectorAll('.nav a[data-nav]').forEach(a=>a.classList.toggle('n-off',o.has(a.dataset.nav)));}
 async function menuSet(k){const o=menuOff();o.has(k)?o.delete(k):o.add(k);const c={...(S.cfg||{}),...cfg(),menuOff:[...o]};S.cfg=c;menuNav();renderImpostazioni();await put('config/main',c);}

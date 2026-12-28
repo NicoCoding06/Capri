@@ -159,7 +159,7 @@
 :root[data-sk=tas].lite :is(.seg>button.on,.stat.on,.nav a.on){border-bottom-width:3px!important}:root[data-sk=tas].lite :is(.btn.pri,.pm-go,.mp-play){border-bottom-color:var(--k-spento)!important}
 @media (prefers-reduced-motion:reduce){:root[data-sk=tas] *{transition:none!important}}
 /* --- ritocchi dopo la prova --- */
-:root[data-sk=tas] :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness,#v-impostazioni,#v-oggi)>.hero{padding:4px 0 8px!important;background:none!important}
+:root[data-sk=tas] :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness,#v-risparmi,#v-impostazioni,#v-oggi)>.hero{padding:4px 0 8px!important;background:none!important}
 :root[data-sk=tas] #v-oggi>.hero{display:none!important}
 :root[data-sk=tas] .tv h1,:root[data-sk=tas] .hm-top h1,:root[data-sk=tas] .hero h1{font-weight:400!important;letter-spacing:0!important}
 :root[data-sk=tas] :is(.chips,.pick) label>b{border:0!important;background:none!important;color:inherit!important;box-shadow:none!important;min-height:42px;font-weight:600}:root[data-sk=tas] .chips b::before{border-radius:3px}

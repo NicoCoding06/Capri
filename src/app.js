@@ -158,7 +158,7 @@ const netErr=e=>/fetch|network|load|non risponde|timeout|errore 50[234]/i.test(e
 /* 22 dic: documenti con più campi (Fitness, ticket, appuntamenti, impostazioni, Mi piace, playlist) cambiati sia qui offline sia altrove: si uniscono
    campo per campo. SRV = ultima versione vista sul server (testo JSON, così nessuno la modifica per sbaglio); ogni modifica in coda si porta dietro
    la sua versione di partenza (j) e le impronte delle mie versioni precedenti (mie). Note e Diary no: lì il testo doppio diventa una copia. */
-const SRV=new Map(),SRV_C=new Set(['fitness','tickets','eventi','ricorrenze','config','music','playlists']),srvOk=p=>SRV_C.has(p.split('/')[0])&&p!=='music/plays'&&p!=='music/host';
+const SRV=new Map(),SRV_C=new Set(['fitness','risparmi','tickets','eventi','ricorrenze','config','music','playlists']),srvOk=p=>SRV_C.has(p.split('/')[0])&&p!=='music/plays'&&p!=='music/host';
 const srvSet=(p,d)=>{if(srvOk(p)){if(d===undefined)SRV.delete(p);else SRV.set(p,JSON.stringify(d));}};
 const imp=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+':'+t.length;};
 function unisci(b,m,t,mia){const J=JSON.stringify,ob=x=>x&&typeof x==='object'&&!Array.isArray(x),pl=x=>Array.isArray(x)&&x.every(y=>typeof y!=='object');
@@ -225,7 +225,7 @@ function put(path,data){
 }
 function putFn(path,data){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;};}
 function delFn(path){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;};}
-const TRASH={tickets:'Ticket',note:'Nota',diary:'Diary',playlists:'Playlist',habits:'Abitudine',letture:'Da leggere',ricorrenze:'Ricorrenza',eventi:'Appuntamento'};
+const TRASH={tickets:'Ticket',risparmi:'Spesa',note:'Nota',diary:'Diary',playlists:'Playlist',habits:'Abitudine',letture:'Da leggere',ricorrenze:'Ricorrenza',eventi:'Appuntamento'};
 function trashTitle(c,d){d=d||{};return d.title||d.name||d.nome||d.t||(d.text||d.body||'').slice(0,60)||'Senza titolo';}
 function drop(path,opt={}){
   const[coll,id]=path.split('/');
@@ -2096,6 +2096,7 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   const cur=MU.qi>=0&&MU.queue[MU.qi]&&MU.by&&MU.by[MU.queue[MU.qi]],play=cur&&AU.src&&!AU.paused;
   add('#musica','music','Musica',cur?`${play?'▶ ':'⏸ '}${cur.t}${cur.a?' · '+cur.a:''}`:'Metti su qualcosa');
   {let fs='Allenamento di 30 minuti';try{const f=ftGet(),w=ftWeek(f);fs=(f.log[td]&&f.log[td].ok?'Fatto oggi ✓':'Oggi scheda '+ftNextScheda(f))+` · ${w.allen}/${f.giorni} in settimana`;}catch(e){}add('#fitness','gym','Fitness',fs);}
+  {const c=rsCfg(),p=rsMap().get('p-'+rsKey(td,c.giorno));add('#risparmi','torta','Risparmi',p?'Stipendio diviso, tocca per le buste':'Stipendio da dividere');}
   add('#impostazioni','gear','Impostazioni','Tema, sezioni e lavoro');
   add('#rizzler','rizzler','The Rizzler','Indovinelli per gli amici');
   add('#giochi','giochi','Giochi',GX.s&&GX.s.aperta?`Sala aperta, ${GX.s.gg.length} dentro`:'Apri la sala e invita tutti');
@@ -2135,7 +2136,7 @@ function renderImpostazioni(){const el=$('#im-main');if(!el)return;const k=skGet
   const sw=(id,n,d,on)=>`<button class="im-sw" type="button" role="switch" aria-checked="${on}" data-im="${id}"><span><b>${n}</b><small>${d}</small></span><i class="im-lv" aria-hidden="true"></i></button>`;
   el.innerHTML=`<h2 class="im-h">Tema</h2><div class="im-t">${SK_ALL.map(x=>{const T=TEMI[x];return T?`<button class="im-c" type="button" data-sk="${x}" aria-pressed="${x===k}"><span class="im-a">${T.svg}</span><span class="im-l"><b>${T.n}</b><small>${T.d}</small></span>${x===k?'<em>In uso</em>':''}</button>`:'';}).join('')}</div>
     <h2 class="im-h">Uso</h2><div class="im-u">${sw('lav','Al lavoro','In Oggi solo i ticket di categoria Lavoro, senza decorazioni',lavOn())}${skNew()?'':`<button class="btn" type="button" id="im-cs">${ico('moon')}<span>Chiaro o scuro: ${TEMA_L[temaGet()]}</span></button>`}</div>
-    <h2 class="im-h">Sezioni nel Menu</h2><div class="im-u"><p class="im-p">Tocca quelle che non ti servono: spariscono dal Menu e dalla barra del computer. I dati restano.</p><div class="im-se nk">${MENU_X.map(([k,n])=>`<button type="button" data-se="${k}" aria-pressed="${!menuOff().has(k)}">${ico({calendario:'cal',quaderni:'book',libri:'books',musica:'music',fitness:'gym'}[k]||k)}${n}</button>`).join('')}</div></div>
+    <h2 class="im-h">Sezioni nel Menu</h2><div class="im-u"><p class="im-p">Tocca quelle che non ti servono: spariscono dal Menu e dalla barra del computer. I dati restano.</p><div class="im-se nk">${MENU_X.map(([k,n])=>`<button type="button" data-se="${k}" aria-pressed="${!menuOff().has(k)}">${ico({calendario:'cal',quaderni:'book',libri:'books',musica:'music',fitness:'gym',risparmi:'torta'}[k]||k)}${n}</button>`).join('')}</div></div>
     <h2 class="im-h">Mascotte</h2><div class="im-u im-ma">${MASC?`<img class="masc" src="${MASC}" alt="La tua mascotte">`:''}<div><p>${MASC?'Gira quando Capri tiene sveglio il computer e, nel lettore, con i brani senza copertina.':'Scegli un’immagine, meglio un PNG con lo sfondo trasparente. Resta solo nei tuoi dati.'}</p><label class="btn" for="im-mf">${ico('face')}${MASC?'Cambia immagine':'Scegli immagine'}</label><input hidden type="file" id="im-mf" accept="image/png,image/webp,image/jpeg">${MASC?`<button class="btn" type="button" id="im-mx">${ico('trash')}Togli</button>`:''}</div></div>
     <h2 class="im-h">Altro</h2><div class="im-u"><button class="btn" type="button" id="im-menu">${ico('menu')}Notifiche, copie, sicurezza e account</button></div>`;
   const cs=$('#im-cs');if(cs)cs.onclick=()=>{const o=['auto','l','d'];temaSet(o[(o.indexOf(temaGet())+1)%3]);renderImpostazioni();};
@@ -4541,7 +4542,7 @@ $('#menu-btn').onclick=()=>{
     let j;try{j=JSON.parse(await f.text());}catch(err){toast('File di backup non valido','err');return;}
     if(!j||j.app!=='capri'){toast('Questo non è un backup di Capri','err');return;}
     closeModal();let n=0;
-    for(const coll of ['config','tickets','wishlist','sheets','spese','abbonamenti','note','diary','habits','playlists'])for(const d of j[coll]||[]){if(d&&d.id&&d.data){await put(coll+'/'+d.id,d.data);n++;}}
+    for(const coll of ['config','tickets','wishlist','sheets','spese','abbonamenti','note','diary','habits','playlists','risparmi'])for(const d of j[coll]||[]){if(d&&d.id&&d.data){await put(coll+'/'+d.id,d.data);n++;}}
     toast(`Ripristinati ${n} elementi`,'ok');
   };
   $('#m-out').onclick=async()=>{await SB.auth.signOut();await escoDavvero();location.reload();};
@@ -4796,7 +4797,7 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
       <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
-const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','giochi','rizzler','calendario','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+const VIEWS=['home','oggi','ticket','quaderni','libri','musica','fitness','risparmi','giochi','rizzler','calendario','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 function route(){
   setTimeout(paneSync,0);
   let hh=location.hash.slice(1);
@@ -4828,7 +4829,7 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&(k==='oggi'?Date.now()-LAZY[k].at<60e3:isoDay(new Date(LAZY[k].at))===isoDay()); // 16 dic: Note e Diary non hanno orari: si ridisegnano solo se cambia qualcosa o il giorno
-  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='giochi'){renderGiochi();gxLoad();}else if(v==='rizzler'){rzDraw();rzLoad();}else if(v==='impostazioni')renderImpostazioni();
+  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='risparmi')renderRisparmi();else if(v==='giochi'){renderGiochi();gxLoad();}else if(v==='rizzler'){rzDraw();rzLoad();}else if(v==='impostazioni')renderImpostazioni();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='quaderni'&&sy)qFill(sy);scrollTo(0,sy);};
@@ -5017,7 +5018,7 @@ async function start(session){
   catch(e){if(netErr(e)&&(wasOff||await offlineStart())){OFFL.on=true;syncState();return;}setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();renderTickets();renderOggi();renderQuaderni();return;}
   $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
   S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='calendario')renderCal();if(S.view==='musica'){muLoadLib();renderMusic();} /* 23 dic: aprendo Capri direttamente lì (segnalibro, notifica) restavano vuoti */
-  if(S.view==='fitness')renderFitness();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  if(S.view==='fitness')renderFitness();if(S.view==='risparmi')renderRisparmi();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
@@ -5037,7 +5038,7 @@ async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID
   const at=await vistoAt();if(at&&Date.now()-at>OFF_TTL)return false;
   UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;
   for(const k in CACHE)emit(k);
-  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(S.view==='calendario')renderCal();if(S.view==='musica')renderMusic();
+  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();if(S.view==='risparmi')renderRisparmi();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(S.view==='calendario')renderCal();if(S.view==='musica')renderMusic();
   try{mUI();}catch(e){}syncState();
   toast(`Offline: vedi la copia di ${relTime(sn.at)}. Quello che cambi parte appena torna il collegamento`,'err');
   clearInterval(OFFL.rt);OFFL.rt=setInterval(offRetry,15000);return true;}
@@ -5047,7 +5048,7 @@ async function offRetry(force){if(!OFFL.on||OFFL.busy||(!force&&!navigator.onLin
     if(ses&&!old)await proceed(ses);
     else if(!error){clearInterval(OFFL.rt);OFFL.on=false;S.ready=false;gateShow('login','La sessione è scaduta: entra di nuovo. Le modifiche fatte offline restano su questo dispositivo e partono dopo l’accesso.');}}
   catch(e){}OFFL.busy=0;syncState();}
-const PQ_N={fitness:'Fitness',config:'Impostazioni',cestino:'Cestino',pomodoro:'Pomodoro',music:'Musica',libri:'Libri'};
+const PQ_N={fitness:'Fitness',risparmi:'Risparmi',config:'Impostazioni',cestino:'Cestino',pomodoro:'Pomodoro',music:'Musica',libri:'Libri'};
 function pendModal(){const L=[...new Map([...INF,...UNS])].sort((a,b)=>(b[1].at||0)-(a[1].at||0)),off=OFFL.on||!navigator.onLine;
   openModal(`<div class="mh"><h2>${off?'Offline':'In attesa del server'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="mini" style="margin-top:0">${off?'Capri lavora sull’ultima copia salvata su questo dispositivo. ':''}${L.length?`${L.length===1?'Questa modifica è':'Queste '+L.length+' modifiche sono'} al sicuro qui e ${L.length===1?'parte':'partono'} da sole appena il server risponde.`:'Nessuna modifica in attesa: è tutto salvato.'}</p>

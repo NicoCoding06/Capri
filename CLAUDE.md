@@ -25,7 +25,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Lettore grande: copertina al centro (`#mpf-ci`), sfondo nero e basta, resto del lettore all'80% (`zoom:.8`).
 - Logo: luna gialla a matita (`i-logo`). Con il PC tenuto sveglio (`body.awake`) la luna **gira** (`spinlogo` 14 s): è il segnale che Nico usa.
 - Priorità dei ticket a colori pieni (`--pr1..4`: verde, giallo, arancio, rosso), con fondo della scheda tinto e banda `border-left`.
-- Tolti e da NON riproporre senza richiesta: assistente vocale/IA locale, email → ticket, Finanze/Fogli, Wishlist, Abitudini, Podcast,
+- Tolti e da NON riproporre senza richiesta: assistente vocale/IA locale, email → ticket, Finanze/Fogli (Risparmi, 28 dic, l'ha chiesta lui ed è un'altra cosa: niente formule), Wishlist, Abitudini, Podcast,
   Manga (niente fonti non autorizzate né modi per aggirare blocchi), Video/torrent/«Da guardare». I loro dati restano nel database.
   Scartati il 21 dic: «cornice» del tablet + cruscotto Thor, Capri a voce via Siri/Scorciatoie.
 - `capri batteria` non deve fare da solo i passaggi del debug wireless.
@@ -106,6 +106,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   **Il login di Capri non deve mai rispondere sull'8443**, e nel gioco non deve entrare niente di Capri. Stato dei Funnel sempre con `funnelSu(ts, porta)`, mai cercando «Funnel on»: ora possono essere due. Acceso = file `$DATI/rizzler-pubblico`.
   Punti mai salvati: si ricavano dai tentativi (`esito`), così accettare una risposta dopo sistema la classifica. Risposte e indizi futuri mai verso i telefoni. Banco di Nico in `src/rizzler/` (classi `rz-…`).
   Mascotte: il seduttore col ciuffo, disegno originale: niente punti interrogativi sul vestito, bombetta o mascherina. Gli indovinelli non vanno nel repository (è pubblico).
+- Risparmi (28 dic, `#risparmi`, `src/risparmi/`, classi `rs-…`): stipendio del mese diviso in buste, spese, torta. Raccolta `risparmi`, importi in centesimi: `cfg`, `p-AAAA-MM` (divisione del mese), `s-…` (una spesa). Il mese parte da `cfg.giorno`.
+  Spese fisse scritte da `rsFisse` con id fisso `s-fx-<fissa>-<mese>`; se tolte a mano, `salta`. Voci tolte = `off`, restano nei mesi vecchi. **Mai cifre nel Menu**: Nico usa Capri al lavoro.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
