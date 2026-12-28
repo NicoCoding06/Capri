@@ -1605,7 +1605,7 @@ SUBS.pomodoro=()=>{if(S.view==='oggi')renderOggi();if(BC.el)bachecaDraw();pmTick
    così riprendi dallo stesso punto su ogni dispositivo. Impostazioni di lettura per dispositivo (localStorage `capri-rd`).
    Doppio schermo (AYN Thor): sopra il libro, sotto la finestra `#sotto` (telecomando, indice, libreria, focus). Vedi DUO. */
 const LB={list:null,dir:'',busy:false,q:'',err:''};
-const RDSET_DEF={fs:20,lh:1.6,font:'serif',th:'nero',mg:1,two:true};
+const RDSET_DEF={fs:20,lh:1.6,font:'serif',th:'nero',mg:1,two:true,ver:'sx'}; /* ver: solo app del Thor, vedi VER */
 const rdSet=()=>{try{return {...RDSET_DEF,...JSON.parse(localStorage.getItem('capri-rd')||'{}')};}catch(e){return {...RDSET_DEF};}};
 const rdSetSave=s=>{try{localStorage.setItem('capri-rd',JSON.stringify(s));}catch(e){}};
 const lbProg=id=>(CACHE.libri&&CACHE.libri.get(id))||null;
@@ -1646,32 +1646,32 @@ SUBS.libri=()=>{if(S.view==='libri'&&LB.list)renderLibri();if(DUO.el&&DUO.tab===
 const RD={el:null,id:null,book:null,idx:null,cap:0,page:0,pages:1,html:'',ui:false,saveT:0,lastPad:0,keyT:0,frag:'',busy:false};
 async function rdOpen(id,at){
   const b=(LB.list||[]).find(x=>x.id===id);
-  if(RD.el)rdClose(true);
+  const era=!!RD.el,via=()=>{if(era)duoSend({t:'state',s:null},true);};if(era)rdClose(true,true);
   if(!LB.list&&LOCAL)await lbLoad(false);
   const bb=(LB.list||[]).find(x=>x.id===id)||b;let idx;RD.pdf=null;
-  try{if(bb&&bb.ext==='pdf')idx=await pdfIndex(id,bb);else idx=await dlApi('GET','api/libri/'+id+'/indice');}catch(e){toast('Libro non apribile: '+errMsg(e),'err');return;}
-  if(!idx.n){toast('Questo libro non ha pagine leggibili','err');return;}
+  try{if(bb&&bb.ext==='pdf')idx=await pdfIndex(id,bb);else idx=await dlApi('GET','api/libri/'+id+'/indice');}catch(e){toast('Libro non apribile: '+errMsg(e),'err');via();return;}
+  if(!idx.n){toast('Questo libro non ha pagine leggibili','err');via();return;}
   RD.cap=-1;RD.html='';RD.mem=new Map();RD.tAt=Date.now();RD.sec=0;RD.ret=null;RD.anc=null;RD.salto=false;RD.segn=[...((lbProg(id)||{}).sg||[])];RD.page=0;RD.pages=1;RD.id=id;RD.book=(LB.list||[]).find(x=>x.id===id)||b||{id,title:idx.title,author:idx.author,ext:idx.kind};RD.idx=idx;RD.ui=false;
   const el=document.createElement('div');el.className='bk';el.id='bk';RD.el=el;document.body.append(el);document.body.classList.add('lock');
   el.innerHTML=`<div class="bk-top"><button class="bk-i" data-rd="x" type="button" aria-label="Chiudi il libro">←</button><div class="bk-tt"><b>${esc(idx.title||RD.book.title)}</b><small id="bk-ch"></small></div>
-      <button class="bk-i" data-rd="mark" type="button" aria-label="Segnalibro" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>${rotBtn('bk-i bk-rot')}<button class="bk-i" data-rd="toc" type="button" aria-label="Indice">☰</button><button class="bk-i" data-rd="aa" type="button" aria-label="Aspetto">Aa</button></div>
+      <button class="bk-i" data-rd="mark" type="button" aria-label="Segnalibro" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>${VER.ok?verBtn('bk-i bk-rot'):rotBtn('bk-i bk-rot')}<button class="bk-i" data-rd="toc" type="button" aria-label="Indice">☰</button><button class="bk-i" data-rd="aa" type="button" aria-label="Aspetto">Aa</button></div>
     <div class="bk-in" id="bk-in"><div class="bk-flow" id="bk-flow"></div></div>
     <div class="bk-bot"><div class="bk-dove"><b id="bk-dv"></b><span id="bk-pc"></span></div><input type="range" id="bk-sl" min="0" max="${RD.pdf?idx.n-1:1000}" step="1" value="0" aria-label="Punto del libro"></div>
     <div class="bk-run" id="bk-run"></div><div class="bk-rib" id="bk-rib" hidden></div><div class="bk-min" id="bk-min"></div><div class="bk-pg" id="bk-pg"></div><button class="bk-ret" id="bk-ret" data-rd="ret" type="button" hidden></button><div class="bk-load" id="bk-load"><i></i></div>`;
-  rdApplySet();
+  rdApplySet();await verPronto();if(RD.el!==el)return;
   try{history.pushState({rd:1},'');}catch(e){}
   try{if('wakeLock' in navigator)RD.wl=await navigator.wakeLock.request('screen');}catch(e){}
   const p=at||lbProg(id)||{};await rdGo(Math.min(idx.n-1,p.cap||0),{pct:p.pct||0,c:p.c});
   rdWire();gpStart();duoSend({t:'state',s:rdState(true)});
   try{if(!NATIVE&&!localStorage.getItem('capri-bk-hint')){localStorage.setItem('capri-bk-hint','1');toast('Tocca a destra o a sinistra per girare pagina, al centro per il menu','ok');}}catch(e){}
 }
-function rdClose(silent){if(!RD.el)return;rdTempo();rdTempoSalva();clearTimeout(RD.retT);RD.ret=null;if(NATIVE&&S.newVer)setTimeout(()=>location.reload(),300);rdSaveNow();try{RD.pdf&&RD.pdf.destroy();}catch(e){}RD.pdf=null;RD.el.remove();RD.el=null;document.body.classList.remove('lock');try{RD.wl&&RD.wl.release();}catch(e){}RD.wl=null;
+function rdClose(silent,cambio){if(!RD.el)return;rdTempo();rdTempoSalva();clearTimeout(RD.retT);RD.ret=null;if(NATIVE&&S.newVer)setTimeout(()=>location.reload(),300);rdSaveNow();try{RD.pdf&&RD.pdf.destroy();}catch(e){}RD.pdf=null;RD.el.remove();RD.el=null;verSet('');document.body.classList.remove('lock');try{RD.wl&&RD.wl.release();}catch(e){}RD.wl=null;
   if(!silent&&history.state&&history.state.rd){try{CMBACK=true;history.back();}catch(e){}}
-  duoSend({t:'state',s:null});if(S.view==='libri')renderLibri();gpCheck();}
+  if(!cambio)duoSend({t:'state',s:null},true);if(S.view==='libri')renderLibri();gpCheck();}
 addEventListener('popstate',()=>{if(RD.el&&!(history.state&&history.state.rd)&&OV.hidden)rdClose(true);});
 function rdApplySet(){if(!RD.el)return;const s=rdSet();const el=RD.el;el.dataset.th=s.th;
   el.style.setProperty('--rfs',s.fs+'px');el.style.setProperty('--rlh',s.lh);el.style.setProperty('--rff',s.font==='sans'?'Helvetica Neue,Helvetica,Arial,sans-serif':s.font==='mono'?'ui-monospace,Menlo,monospace':'Iowan Old Style,Palatino Linotype,Palatino,Georgia,Book Antiqua,serif');
-  el.style.setProperty('--rmg',['3%','6%','10%'][s.mg]||'6%');el.classList.toggle('duo-on',duoPeer());}
+  el.style.setProperty('--rmg',['3%','6%','10%'][s.mg]||'6%');el.classList.toggle('duo-on',duoPeer());verSet(s.ver);verSegna(s.ver);}
 /* carica il capitolo n e si posiziona: {pct} frazione del capitolo, {last} ultima pagina, {frag} ancora */
 async function rdGo(n,o={}){if(!RD.el||RD.busy)return;RD.busy=true;const load=$('#bk-load');if(load)load.classList.add('on');
   try{if(RD.pdf){await pdfShow(n);return;}
@@ -1723,7 +1723,7 @@ async function rdLayout(){const inn=$('#bk-in'),fl=$('#bk-flow');if(!inn||!fl)re
   RD.el.style.setProperty('--rdh',(H-4)+'px');RD.step=W+G;fl.style.transform='translateX(0)';
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   RD.pages=Math.max(1,Math.round((fl.scrollWidth+G)/RD.step));}
-let RDRL=0;function rdRelayout(){clearTimeout(RDRL);RDRL=setTimeout(async()=>{if(!RD.el)return;if(RD.pdf){RD.busy=false;rdGo(RD.cap);return;}const pct=RD.pages>1?RD.page/RD.pages:0,c=RD.anc;await rdLayout();if(!RD.el)return;const p=c!=null?rdCharPage(c):null;rdShow(p!=null?p:Math.min(RD.pages-1,Math.floor(pct*RD.pages+1e-6)),true,c);},120);}
+let RDRL=0;function rdRelayout(){clearTimeout(RDRL);RDRL=setTimeout(async()=>{if(!RD.el)return;if(RD.busy||RD.cap<0){rdRelayout();return;} /* capitolo in arrivo: prima di sapere il punto non si tocca niente */if(RD.pdf){RD.busy=false;rdGo(RD.cap);return;}const pct=RD.pages>1?RD.page/RD.pages:0,c=RD.anc;await rdLayout();if(!RD.el)return;const p=c!=null?rdCharPage(c):null;rdShow(p!=null?p:Math.min(RD.pages-1,Math.floor(pct*RD.pages+1e-6)),true,c);},120);}
 addEventListener('resize',()=>{if(RD.el)rdRelayout();});
 function rdShow(pg,instant,tieni){const fl=$('#bk-flow');if(!fl)return;RD.page=Math.max(0,Math.min(RD.pages-1,pg));
   fl.style.transition=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'transform .28s cubic-bezier(.2,.7,.2,1)';
@@ -1768,7 +1768,7 @@ function rdMenuPad(i){const el=RD.el,sl=$('#bk-sl'),f=el.querySelector('.gp-f'),
   if(f===sl){if(i===12)gpSet(el,el.querySelector('[data-rd=toc]'));else if(i===13)rdUi(false);else if(i===0){if(RD.prova!=null)rdBarraVai();else rdUi(false);}
     else{const now=Date.now();RD.sv=now-(RD.sAt||0)<260?Math.min(RD.sv+1,24):1;RD.sAt=now;const p=RD.pdf?1/Math.max(1,RD.idx.n-1):.005,v=(RD.prova!=null?RD.prova:RD.tot)+(i===15?1:-1)*p*Math.ceil(RD.sv/4);rdBarra(Math.max(0,Math.min(1,v)),true);}
     return true;}
-  if(i===0){const k=f.dataset.rd;if(f.hasAttribute('data-rot'))f.click();else{if(k!=='mark')rdUi(false);f.click();}return true;}
+  if(i===0){const k=f.dataset.rd;if(f.hasAttribute('data-rot')||f.hasAttribute('data-ver'))f.click();else{if(k!=='mark')rdUi(false);f.click();}return true;}
   if(i===12)rdUi(false);else if(i===13)gpSet(el,sl);else{const k=top.indexOf(f)+(i===15?1:-1);if(top[k])gpSet(el,top[k]);}return true;}
 function rdWire(){const el=RD.el,inn=$('#bk-in');
   el.addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(b){const a=b.dataset.rd;if(a==='x')rdClose();else if(a==='toc')rdToc();else if(a==='aa')rdAa();else if(a==='mark')rdSegna();else if(a==='ret')rdTorna();return;}
@@ -1836,7 +1836,8 @@ function rdAa(){const s=rdSet();const seg=(k,opts)=>`<div class="seg bk-seg" dat
       <div class="f full"><span>Tema</span>${seg('th',[['nero','Nero OLED'],['seppia','Seppia'],['carta','Carta']])}</div>
       <div class="f full"><span>Interlinea</span>${seg('lh',[['1.4','Stretta'],['1.6','Normale'],['1.85','Ampia']])}</div>
       <div class="f full"><span>Margini</span>${seg('mg',[['0','Piccoli'],['1','Medi'],['2','Grandi']])}</div>
-      <label class="f row full"><input type="checkbox" id="aa-two" ${s.two?'checked':''}><span>Due pagine affiancate sugli schermi larghi</span></label></div>
+      <label class="f row full"><input type="checkbox" id="aa-two" ${s.two?'checked':''}><span>Due pagine affiancate sugli schermi larghi</span></label>
+      ${VER.ok?`<div class="f full"><span>Thor in verticale, con il libro…</span>${seg('ver',VER_L)}</div>`:''}</div>
     <p class="mini">Croce: <b>◀ ▶</b> pagine · <b>▲</b> menu · <b>▼</b> barra del libro (sinistra e destra per scegliere il punto, <b>A</b> per andarci). <b>A</b>/<b>R1</b> avanti, <b>L1</b> indietro · <b>L2</b>/<b>R2</b> capitolo · <b>X</b> indice · <b>Y</b> aspetto · <b>L3</b> segnalibro · <b>B</b> indietro o esci · levetta destra: grandezza del testo · <b>Select</b> tema. Col dito: tocca ai lati o scorri, al centro per il menu.</p>`);
   const upd=fn=>{const n=rdSet();fn(n);rdSetSave(n);rdApplySet();rdRelayout();duoSend({t:'pos',s:rdState(false)});};
   setTimeout(gpSegno,40);
@@ -1929,9 +1930,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rot]');if(
 function rotModal(){const cur=rotGet();
   openModal(`<div class="mh"><h2>${ROT_SVG} Rotazione schermo</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
     <div class="rot-l">${Object.entries(ROT_L).map(([k,l])=>`<button class="rowi${k===cur?' on':''}" data-rm="${k}" type="button"><span class="t">${l}</span>${k===cur?'<span class="s">✓</span>':''}</button>`).join('')}</div>
-    <p class="mini">${window.CapriApp?'Vale per questo schermo: sul Thor sopra e sotto hanno ognuno la sua impostazione.':'Nel browser funziona solo con Capri installata come app a schermo intero.'} C'è anche il pulsante rapido col lucchetto nel lettore e nello schermo di sotto.</p>`);
+    <p class="mini">${window.CapriApp?'Vale per questo schermo: sul Thor sopra e sotto hanno ognuno la sua impostazione. Per i libri aperti si sceglie in Aa, nel lettore.':'Nel browser funziona solo con Capri installata come app a schermo intero.'} C'è anche il pulsante rapido col lucchetto nel lettore e nello schermo di sotto.</p>`);
   DLG.querySelector('.rot-l').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;closeModal();rotSet(b.dataset.rm);});}
 if(!window.CapriApp&&rotGet()!=='auto')setTimeout(()=>rotSet(rotGet(),true),1500);
+/* ---------- libri in verticale sul Thor (28 dic) ----------
+   Con un libro aperto l'app gira il contenuto di tutti e due gli schermi (CapriApp.setVertical) e insieme croce e levette, così ◀ ▶ restano
+   sinistra e destra per chi legge. rdSet().ver: 'sx' libro a sinistra e comandi a destra (di base), 'dx' il contrario, 'no' orizzontale.
+   Chiuso il libro si torna in orizzontale, con un attimo di attesa: passando da un libro all'altro gli schermi non girano due volte. */
+const VER={ok:!!(window.CapriApp&&CapriApp.setVertical),v:'',t:0};
+const VER_L=[['sx','A sinistra'],['dx','A destra'],['no','Orizzontale']];
+function verVai(v){VER.v=v;try{CapriApp.setVertical(v);}catch(e){}}
+function verSet(v){if(!VER.ok)return;v=v==='sx'||v==='dx'?v:'';clearTimeout(VER.t);if(v===VER.v)return;
+  if(v||RD.el||DUO.st)verVai(v);else VER.t=setTimeout(()=>verVai(''),500);}
+/* prima di impaginare aspetto che lo schermo sia girato (al massimo 0,7 s) */
+async function verPronto(){if(!VER.ok||!VER.v)return;for(let i=0;i<14&&innerWidth>innerHeight;i++)await new Promise(r=>setTimeout(r,50));
+  try{if(!localStorage.getItem('capri-ver-hint')){localStorage.setItem('capri-ver-hint','1');toast('Gira il Thor: libro a sinistra. Si cambia in Aa','ok');}}catch(e){}}
+const verBtn=(cls='',v=rdSet().ver)=>`<button class="${cls}${v!=='no'?' on':''}" data-ver type="button" aria-label="Lettura in verticale" aria-pressed="${v!=='no'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9.5 8h5M9.5 12h5M9.5 16h3"/></svg></button>`;
+function verSegna(v){document.querySelectorAll('[data-ver]').forEach(x=>{x.classList.toggle('on',v!=='no');x.setAttribute('aria-pressed',v!=='no');});}
+/* pulsante rapido: verticale ↔ orizzontale, ricordando da che parte tenevi il libro */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const s=RD.el?rdSet():(DUO.st&&DUO.st.set)||rdSet(),n=s.ver==='no'?{ver:s.verl||'sx'}:{ver:'no',verl:s.ver};
+  if(RD.el){rdSetSave({...s,...n});rdApplySet();rdRelayout();}else duoCmd('set',n);},true);
+if(VER.ok)verVai(''); /* pagina ricaricata: si riparte in orizzontale */
 /* ---------- app Capri per AYN Thor (android/): i tasti arrivano dall'app con window.capriPad(i), stessi numeri del gamepad standard;
    100/101 = levetta destra su/giù. Restituisce true se il sito ha usato il tasto (altrimenti l'app fa «indietro» o scorre). ---------- */
 const NATIVE=/CapriThor\//.test(navigator.userAgent);
@@ -1955,13 +1975,13 @@ const DUO={el:null,st:null,seen:0,peerAt:0,me:Math.random().toString(36).slice(2
 const duoKey=()=>{try{let k=localStorage.getItem('capri-duo');if(!k){k=String(Math.floor(1000+Math.random()*9000));localStorage.setItem('capri-duo',k);}return k;}catch(e){return '0000';}};
 const duoPeer=()=>Date.now()-DUO.peerAt<45000;
 try{DUO.bc=new BroadcastChannel('capri-duo');DUO.bc.onmessage=e=>duoRecv(e.data);}catch(e){}
-function duoSend(m){if(!DUO.el&&!RD.el)return;if(!DUO.el&&!duoPeer()&&m.t!=='state')return;
+function duoSend(m,forza){if(!DUO.el&&!RD.el&&!forza)return; /* forza: libro appena chiuso, lo schermo di sotto deve saperlo */if(!DUO.el&&!duoPeer()&&m.t!=='state')return;
   m={...m,k:duoKey(),from:DUO.me,mid:Math.random().toString(36).slice(2)};DUO.mids.add(m.mid);
   try{DUO.bc&&DUO.bc.postMessage(m);}catch(e){}
   if(LOCAL)fetch('api/relay',{method:'POST',headers:{'X-Capri':'1','Content-Type':'application/json'},body:JSON.stringify({m})}).catch(()=>{});}
 function duoRecv(m){if(!m||m.from===DUO.me||m.k!==duoKey()||DUO.mids.has(m.mid))return;DUO.mids.add(m.mid);if(DUO.mids.size>400)DUO.mids=new Set([...DUO.mids].slice(-200));
   if(DUO.el){if(m.t==='state'||m.t==='pos'){DUO.seen=Date.now();const was=DUO.st&&DUO.st.id;if(m.t==='state')DUO.st=m.s;else if(DUO.st&&m.s&&m.s.id===DUO.st.id)DUO.st={...DUO.st,...m.s};else if(m.s){DUO.st=m.s;duoSend({t:'hello'});}else DUO.st=null;
-    if(m.t==='state'||DUO.tab==='leggi'||DUO.tab==='aspetto'||(DUO.st&&DUO.st.id)!==was)duoDraw();else{const d=DUO.el.querySelector('.du-dot');if(d)d.classList.add('on');}}return;}
+    if(m.t==='state'||DUO.tab==='leggi'||DUO.tab==='aspetto'||(DUO.st&&DUO.st.id)!==was)duoDraw();else{const d=DUO.el.querySelector('.du-dot');if(d)d.classList.add('on');if(DUO.st&&DUO.st.set){verSet(DUO.st.set.ver);verSegna(DUO.st.set.ver);}}}return;}
   /* finestra di sopra */
   DUO.peerAt=Date.now();if(RD.el)RD.el.classList.add('duo-on');
   if(m.t==='hello'){duoSend({t:'state',s:rdState(true)});return;}
@@ -1986,13 +2006,13 @@ function duoOpen(){if(DUO.el)return;
     if(a==='exit'){duoClose();return;}if(a==='key'){duoSetup();return;}
     duoCmd(a);});
   duoSend({t:'hello'});DUO.iv=setInterval(()=>{duoSend({t:Date.now()-DUO.seen>20000?'hello':'ping'});duoDraw(true);},10000);duoDraw();gpStart();if(!LB.list)lbLoad(false);}
-function duoClose(){if(!DUO.el)return;clearInterval(DUO.iv);DUO.el.remove();DUO.el=null;document.body.classList.remove('lock');try{DUO.wl&&DUO.wl.release();}catch(e){}if(location.hash==='#sotto')location.hash='#libri';}
-function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Date.now()-DUO.seen<60000,now=new Date();
+function duoClose(){if(!DUO.el)return;clearInterval(DUO.iv);DUO.el.remove();DUO.el=null;DUO.st=null;verSet('');document.body.classList.remove('lock');try{DUO.wl&&DUO.wl.release();}catch(e){}if(location.hash==='#sotto')location.hash='#libri';}
+function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Date.now()-DUO.seen<60000,now=new Date();verSet(live?(s.set||rdSet()).ver:'');
   const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   if(tick&&el.dataset.tab===DUO.tab){const c=el.querySelector('.du-clock');if(c)c.textContent=clock;const d=el.querySelector('.du-dot');if(d)d.classList.toggle('on',live);return;}
   el.dataset.tab=DUO.tab;
   const tabs=[['leggi','Lettura'],['libri','Libreria'],['indice','Indice'],['focus','Focus']];
-  const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-bat" id="du-bat">${DUO.bat||''}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span>${rotBtn('du-x du-rot')}<button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
+  const head=`<div class="du-head"><span class="du-dot${live?' on':''}" title="${live?'Collegato allo schermo di sopra':'Schermo di sopra non collegato'}"></span><span class="du-clock">${clock}</span><span class="du-bat" id="du-bat">${DUO.bat||''}</span><span class="du-pm">${pmGet().run?'🍅 <b data-pm-clock>'+pmFmt(pmLeft(pmGet()))+'</b>':''}</span><span class="sp"></span>${VER.ok&&live?verBtn('du-x du-rot',(s.set||rdSet()).ver):rotBtn('du-x du-rot')}<button class="du-x" data-dc="key" type="button" title="Collegamento">#${esc(duoKey())}</button><button class="du-x" data-dc="exit" type="button" aria-label="Esci">✕</button></div>`;
   const nav=`<div class="du-tabs">${tabs.map(([k,l])=>`<button class="${DUO.tab===k?'on':''}" data-dc="tab" data-v="${k}" type="button">${l}</button>`).join('')}</div>`;
   let body='';
   if(DUO.tab==='leggi'){
@@ -2008,7 +2028,7 @@ function duoDraw(tick){const el=DUO.el;if(!el)return;const s=DUO.st,live=!!s&&Da
     body=`<div class="du-aa"><div><span>Testo</span><button data-dc="set" data-k="fs" data-v="-1" type="button">A−</button><b>${st.fs}</b><button data-dc="set" data-k="fs" data-v="1" type="button">A+</button></div>
       <div><span>Carattere</span>${o('font','serif','Libro')}${o('font','sans','Helvetica')}${o('font','mono','Mono')}</div>
       <div><span>Tema</span>${o('th','nero','Nero')}${o('th','seppia','Seppia')}${o('th','carta','Carta')}</div>
-      <div><span>Margini</span>${o('mg','0','S')}${o('mg','1','M')}${o('mg','2','L')}</div></div>`;}
+      <div><span>Margini</span>${o('mg','0','S')}${o('mg','1','M')}${o('mg','2','L')}</div>${VER.ok?`<div><span>Libro</span>${VER_L.map(([v,l])=>o('ver',v,l)).join('')}</div>`:''}</div>`;}
   else if(DUO.tab==='focus'){const tk=fzTickets().slice(0,5);body=`<div class="du-focus">${pmHtml(false)}<div class="du-tk">${tk.map(x=>`<div class="fz-tk" style="--u:${URG[x.urg||2].c}"><i class="du-u"></i><span>${esc(x.title||'Ticket')}</span></div>`).join('')||'<p class="mini">Niente da fare ✨</p>'}</div></div>`;}
   const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean);
   el.innerHTML=head+`<div class="du-body">${body}</div>`+(pad||NATIVE?`<p class="du-hint">${DUO.tab==='leggi'?'◀ ▶ pagine · ▲ indice · ▼ aspetto · Start schede':'✚ sposta · Ⓐ scegli · Ⓑ lettura · Start schede'}</p>`:'')+nav;}

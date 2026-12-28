@@ -68,6 +68,7 @@ abstract class CapriWeb extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(7, 6, 10));
         setContentView(root);
+        root.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> { if (r - l != or - ol || bt - t != ob - ot) root.post(this::layoutWeb); });
         immersive();
     }
 
@@ -192,6 +193,7 @@ abstract class CapriWeb extends Activity {
         });
 
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        if (!side.isEmpty()) setSide("");
         web.loadUrl(base + "#" + startHash());
         web.requestFocus();
     }
@@ -199,7 +201,7 @@ abstract class CapriWeb extends Activity {
     // ------------------------------------------------------------------ blocco rotazione (scelto dal sito: menu ⋯ o pulsante col lucchetto)
     String rotKey() { return "rot_" + getClass().getSimpleName(); }
 
-    void applyRotation(String m, boolean save) {
+    void applyRotation(String m, boolean save) { // con un libro in verticale la scelta si salva e vale quando lo chiudi
         int o;
         switch (m == null ? "auto" : m) {
             case "lock": o = ActivityInfo.SCREEN_ORIENTATION_LOCKED; break;
@@ -207,13 +209,48 @@ abstract class CapriWeb extends Activity {
             case "port": o = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT; break;
             default: o = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; m = "auto";
         }
-        setRequestedOrientation(o);
+        if (side.isEmpty()) setRequestedOrientation(o);
         if (save) getSharedPreferences("capri", Context.MODE_PRIVATE).edit().putString(rotKey(), m).apply();
+    }
+
+    // ------------------------------------------------------------------ libri in verticale
+    /** "sx" = libro a sinistra e comandi a destra (Thor girato in senso antiorario), "dx" = il contrario, "" = normale. */
+    private String side = "";
+    /** Di quanto è girato davvero il contenuto: 90, -90 o 0. Lo usano anche croce e levette. */
+    private int turned = 0;
+
+    /**
+     * Gira la WebView dentro uno schermo che resta orizzontale, invece di chiedere ad Android l'orientamento verticale: così il verso è
+     * sempre quello scelto (Android non dice da che parte gira) e funziona allo stesso modo anche sul secondo schermo.
+     */
+    void setSide(String s) {
+        side = "sx".equals(s) || "dx".equals(s) ? s : "";
+        if (side.isEmpty()) applyRotation(getSharedPreferences("capri", Context.MODE_PRIVATE).getString(rotKey(), "auto"), false);
+        else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        layoutWeb();
+    }
+
+    void layoutWeb() {
+        if (web == null) return;
+        int w = root.getWidth(), h = root.getHeight();
+        // schermo già verticale per conto suo: niente da girare
+        turned = side.isEmpty() || w <= h ? 0 : side.equals("sx") ? 90 : -90;
+        FrameLayout.LayoutParams lp = turned == 0 ? new FrameLayout.LayoutParams(-1, -1) : new FrameLayout.LayoutParams(h, w, Gravity.CENTER);
+        web.setLayoutParams(lp);
+        web.setRotation(turned);
+    }
+
+    /** Direzione della croce vista da chi legge col Thor girato (12 su, 13 giù, 14 sinistra, 15 destra). */
+    static int turnPad(int i, int turned) {
+        if (turned == 0 || i < 12 || i > 15) return i;
+        int[] sx = {14, 15, 13, 12}, dx = {15, 14, 12, 13};
+        return (turned > 0 ? sx : dx)[i - 12];
     }
 
     /** Ponte per il sito: solo le pagine di Capri sul tablet arrivano qui (vedi sameServer). */
     class Bridge {
         @JavascriptInterface public void setRotation(String m) { runOnUiThread(() -> applyRotation(m, true)); }
+        @JavascriptInterface public void setVertical(String s) { runOnUiThread(() -> setSide(s)); }
         @JavascriptInterface public String getRotation() { return getSharedPreferences("capri", Context.MODE_PRIVATE).getString(rotKey(), "auto"); }
     }
 
@@ -321,8 +358,9 @@ abstract class CapriWeb extends Activity {
     }
 
     /** Manda il tasto al sito; se il sito non lo usa, fa la cosa più naturale (B = indietro, croce = scorri). */
-    void pad(final int i) {
+    void pad(final int key) {
         if (web == null) return;
+        final int i = turnPad(key, turned);
         web.evaluateJavascript("(function(){try{return window.capriPad?!!window.capriPad(" + i + "):false}catch(e){return false}})()", v -> {
             if ("true".equals(v) || web == null) return;
             if (i == 1) back();
@@ -366,7 +404,8 @@ abstract class CapriWeb extends Activity {
         if (web == null || (ev.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK || ev.getAction() != MotionEvent.ACTION_MOVE)
             return super.dispatchGenericMotionEvent(ev);
         int nx = dir(ev.getAxisValue(MotionEvent.AXIS_X)), ny = dir(ev.getAxisValue(MotionEvent.AXIS_Y));
-        int nry = dir(ev.getAxisValue(MotionEvent.AXIS_RZ));
+        // levetta destra: su/giù per chi legge, anche col Thor girato
+        int nry = turned == 0 ? dir(ev.getAxisValue(MotionEvent.AXIS_RZ)) : dir(ev.getAxisValue(MotionEvent.AXIS_Z) * (turned > 0 ? -1 : 1));
         int nhx = dir(ev.getAxisValue(MotionEvent.AXIS_HAT_X)), nhy = dir(ev.getAxisValue(MotionEvent.AXIS_HAT_Y));
         if (nx != lx || ny != ly) {
             ui.removeCallbacks(repeat);

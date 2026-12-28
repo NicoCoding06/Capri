@@ -948,6 +948,7 @@ body.msel #mp{display:none!important}
 .bk .gp-f{outline-color:var(--ac)!important}
 .bk #bk-sl#bk-sl{height:28px!important}.bk #bk-sl#bk-sl:is(.gp-f,:focus-visible){outline:2px solid var(--ac)!important;outline-offset:-2px!important}.bk #bk-sl#bk-sl::-webkit-slider-runnable-track{height:28px}.bk #bk-sl#bk-sl::-webkit-slider-thumb{width:20px!important;height:20px!important;margin-top:4px;border-radius:50%!important;background:var(--ac)!important}
 @media (max-width:480px){html:not(.native) .bk-rot{display:none}} /* sul telefono la rotazione la blocca il telefono: spazio al titolo */
+@media (max-width:480px){body:has(.bk) .toast,body:has(.bk) .toast *{white-space:normal!important}body:has(.bk) .toast{max-width:94vw;min-width:0;box-sizing:border-box}} /* pagina in verticale: l'avviso va a capo */
 /* scelta con la croce nelle finestre del lettore: piena, si vede anche da lontano */
 body:has(.bk,.duo) .dlg .rowi.on{box-shadow:inset 5px 0 0 var(--k-1,var(--py))!important}
 body:has(.bk,.duo) .dlg .rowi.gp-f{outline:0!important;background:var(--ink)!important;color:var(--bg)!important}body:has(.bk,.duo) .dlg .rowi.gp-f :is(.t,.s){color:inherit!important}
@@ -1611,13 +1612,13 @@ body.lock{overscroll-behavior:none}
 #mpf-q .q-h .btn{min-height:30px;padding:0 9px;font-size:12.5px;text-transform:none;letter-spacing:0}
 #mpf-q .q-sep{margin:16px 4px 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
 /* ================= rotazione e contrasto dei pulsanti ================= */
-[data-rot] svg,#m-rot svg,.mh h2>svg:first-child{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-[data-rot] svg{width:20px;height:20px}
+[data-rot] svg,[data-ver] svg,#m-rot svg,.mh h2>svg:first-child{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-rot] svg,[data-ver] svg{width:20px;height:20px}
 #m-rot svg{width:18px;height:18px}
 .mh h2>svg:first-child{width:22px;height:22px}
 [data-rot].on{color:var(--bg)!important;background:var(--cpg)!important;border-color:var(--cpg)!important;box-shadow:none}
-.bk-i[data-rot]{display:grid;place-items:center}
-.du-x[data-rot]{display:grid;place-items:center;padding:0;width:38px}
+.bk-i:is([data-rot],[data-ver]){display:grid;place-items:center}
+.du-x:is([data-rot],[data-ver]){display:grid;place-items:center;padding:0;width:38px}
 .fz-rot{width:40px;padding:0}
 .rot-l{display:grid;gap:4px}
 .rot-l .rowi{width:100%;text-align:left}
@@ -2160,7 +2161,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--py)}
 @media (max-height:700px){.mpf-main{--cvs:38vh}}
 html.lite .mpf-cv{transform:none}
 /* selezionato = giallo con il contorno a china, ovunque (filtri della musica, schede, giorni, rotazione, schermo di sotto) */
-.mf-c.on,.sl-days button.on,.du-tabs button.on,.du-aa button.on,[data-rot].on,.tag.on{background:var(--py)!important;color:var(--py-on)!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 .5px var(--ink)!important}
+.mf-c.on,.sl-days button.on,.du-tabs button.on,.du-aa button.on,[data-rot].on,[data-ver].on,.tag.on{background:var(--py)!important;color:var(--py-on)!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 .5px var(--ink)!important}
 .mf-c{border-radius:999px}
 .du-dot.on{background:var(--py);box-shadow:0 0 0 1.5px var(--ink)}
 .rot-l .rowi.on,.bk-toc .rowi.on,.du-toc button.on{background:color-mix(in srgb,var(--py) 22%,transparent);color:var(--ink);box-shadow:inset 4px 0 0 var(--py)}

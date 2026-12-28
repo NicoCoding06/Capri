@@ -76,6 +76,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Pomodoro: `pmAdvance` (sito) e `pomodoroTick` (server) fanno lo stesso passaggio di fase: tenerli uguali. Modalità focus `#focus`.
 - Libri: EPUB/PDF/TXT dalla cartella `Libri` del tablet; lettore `rdOpen`; doppio schermo Thor `#sotto` (`DUO`); joystick (`GP_MAP`, `padBtn`).
   Croce del Thor (26 dic): ◀ ▶ pagine, ▲ menu, ▼ barra del libro (`rdMenuPad`; A conferma), nelle finestre `gpModal`; nei PDF ingranditi ▲ ▼ scorrono. B torna indietro dopo un salto (`rdSalta`/`rdTorna`), poi esce.
+  **Sul Thor i libri si leggono in verticale** (28 dic, di base): `rdSet().ver` = `sx` (libro a sinistra) | `dx` | `no`, `VER`/`verSet`, pulsante `data-ver`. Gira la WebView l'app (`CapriApp.setVertical` → `setSide`), non Android, e con lei croce e levette (`turnPad`): il sito riceve sempre direzioni già giuste per chi legge. Chiuso il libro si torna in orizzontale.
   Il punto è in caratteri dall'inizio del capitolo (`c`, `rdAncora`/`rdCharPage`), non in pagine: uguale su ogni schermo. Segnalibri in `libri/<id>.sg`. Percentuale pesata sul testo (`idx.sz`), capitoli vicini precaricati (`rdCap`), minuti dalla velocità vera (`capri-rdv`).
 - Musica: libreria dal programma musica, coda come Spotify (`mQAdd`), lettore grande `#mpf` (vignetta), testi, generi, festa `/festa`, sveglia.
   iPhone in sottofondo: `AU.loop=true` sempre e la fine si riconosce dal salto a 0:00 (`mWrapCheck` → `mEnd`): non toglierlo.
