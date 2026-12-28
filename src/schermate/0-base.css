@@ -1,0 +1,24 @@
+/* ================= Base delle schermate (28 dic): un tema solo, quello disegnato =================
+   I file di src/schermate/ vengono per ultimi nello stile, in ordine alfabetico: uno per gruppo di sezioni. */
+/* tinte delle sezioni arrivate dopo il tema: senza --tc il tondo dell'icona nel Menu restava vuoto */
+:root{--hs-risparmi:#2f8f7f;--hs-rizzler:#5c8f35;--hs-giochi:#b0455a}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--hs-risparmi:#6cc3b3;--hs-rizzler:#a5cf74;--hs-giochi:#e08a9a}}
+:root[data-th=d],.dk{--hs-risparmi:#6cc3b3;--hs-rizzler:#a5cf74;--hs-giochi:#e08a9a}
+.hm-t[data-s=risparmi]{--tc:var(--hs-risparmi)}.hm-t[data-s=rizzler]{--tc:var(--hs-rizzler)}.hm-t[data-s=giochi]{--tc:var(--hs-giochi)}
+[hidden]#t-cat{display:none!important}
+:root.lav :is(#o-strip,.hero-art,.o-nota){display:none!important}
+.q-head.q-tutti :is(.qc,b,small){display:none!important}.q-head.q-tutti{display:flex;justify-content:flex-end;border:0;background:none!important}.q-head.q-tutti::before{display:none}
+.tk-due{margin:8px 0 0;font-weight:600;color:var(--ink2)}.tk-due.late{color:var(--u4)}.tk-due.soon{color:var(--u3)}
+.im-al{display:flex;flex-wrap:wrap;gap:10px}
+.o-lav{display:block;margin:0 0 14px;padding:10px 0;min-height:44px;border:0;background:none;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.im-h{margin:22px 0 10px;font-size:20px}
+
+.im-sw small{font-size:14px;line-height:19px;color:var(--ink2)}
+.im-u{max-width:720px}.im-sw{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left;cursor:pointer}.im-sw b,.im-sw small{display:block}
+.im-lv{flex:none;width:50px;height:28px;border:2px solid var(--line2);border-radius:var(--r);position:relative}.im-lv::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:calc(var(--r)*.7);background:var(--line2);transition:transform .15s}
+.im-sw[aria-checked=true] .im-lv{border-color:var(--ink)}.im-sw[aria-checked=true] .im-lv::after{background:var(--ink);transform:translateX(22px)}
+
+@media (prefers-reduced-motion:reduce){.im-lv::after{transition:none}}
+.nav a[data-nav=impostazioni]{--sc:var(--ink)}
+.hm-t[data-s=impostazioni]{--tc:var(--ink)}body[data-v=impostazioni]{--acc:var(--ink)}
+@media (orientation:landscape) and (max-height:500px){body .top .nav a[data-nav=impostazioni]{display:none!important}} /* telefono in orizzontale: ci si arriva dal Menu */

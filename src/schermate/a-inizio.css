@@ -1,0 +1,106 @@
+/* ================= Menu, Oggi, Impostazioni (28 dic). Una decorazione sola per superficie; il disegno resta nelle testate e nelle icone. ================= */
+
+/* ---------- Menu ---------- */
+#v-home .hm-top h1{margin:0}
+#v-home .hm-find{margin-top:16px;border:1.5px solid var(--line2);box-shadow:none}
+/* riquadri: tinta piatta della sezione, senza retino, linguetta o sfumatura */
+#v-home .hm-t{border:1px solid color-mix(in srgb,var(--tc,var(--line2)) 42%,var(--line2))}
+#v-home .hm-t[data-s]:not(.hot){background:color-mix(in srgb,var(--tc) 9%,var(--p1))}
+#v-home .hm-t:not(.hot)::before{display:none}
+#v-home .hm-t[data-s] .hm-i{border:0;background:var(--tc);color:var(--p1)}
+#v-home .hm-t .hm-i::after{display:none}
+#v-home .hm-t.hot .hm-i{background:var(--py-on);color:var(--py)}
+#v-home .hm-t.hot{border-color:var(--py);box-shadow:none}
+#v-home .hm-t.hot::before{display:none}
+#v-home .hm-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:20px;color:var(--ink2)}
+#v-home .hm-t.hot small{color:var(--py-on)}
+/* un solo riquadro giallo pieno, i Ticket scaduti: l'appuntamento entro un'ora ha il bordo giallo */
+#v-home .hm-t.hot[data-s=calendario]{background:var(--p1);color:var(--ink);border:2px solid var(--py)}
+#v-home .hm-t.hot[data-s=calendario] small{color:var(--pyt)}
+#v-home .hm-t.hot[data-s=calendario] .hm-i{background:var(--tc);color:var(--p1)}
+/* Giochi: nel Menu è un riquadro come gli altri, il velluto resta nella sezione */
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x):not(#x){--tc:var(--hs-giochi);background:color-mix(in srgb,var(--tc) 9%,var(--p1))!important;border-color:color-mix(in srgb,var(--tc) 42%,var(--line2))!important;color:var(--ink)!important}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x):not(#x) b{color:color-mix(in oklab,var(--tc) 45%,var(--ink))!important}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x):not(#x) small{color:var(--ink2)!important}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x):not(#x) .hm-i{background:var(--tc)!important;color:var(--p1)!important}
+:root .hm-grid .hm-t[data-s=giochi]:not(#x):not(#x):not(#x):not(#x):not(#x):not(#x) .hm-i svg{color:var(--p1)!important}
+/* «+»: solo il segno, l'area da toccare resta di 44px */
+#v-home .hm-nw{border:0;background:none;width:44px;height:44px;top:6px;right:4px;bottom:auto;color:var(--ink2)}
+#v-home .hm-nw::after{display:none}
+#v-home .hm-nw svg{width:22px;height:22px}
+#v-home .hm-nw:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}
+#v-home .hm-c:has(.hot:not([data-s=calendario]))>.hm-nw{color:var(--py-on)}
+
+/* ---------- Oggi ---------- */
+#v-oggi .hero-top{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between}
+#v-oggi .hero-top>div:first-child{flex:1 1 auto;min-width:0}
+#v-oggi .hero .right{flex:none;display:flex;width:auto;margin:0}
+#v-oggi .hero:has(#o-strip){background:var(--p1)}
+/* schede: carta liscia, bordo sottile, icona a matita senza disco */
+#v-oggi #o-dash .card{background:var(--p1);border:1px solid var(--line2)}
+#v-oggi #o-dash .card>h2{background:none;padding-bottom:0;margin-bottom:12px}
+#v-oggi #o-dash .card.shut>h2{margin-bottom:0}
+#v-oggi #o-dash .card>h2 svg{background:none;box-shadow:none;border:0;padding:0;width:24px;height:24px;color:color-mix(in srgb,var(--wc) 70%,var(--ink))}
+#v-oggi #o-dash .rows .rowi{grid-template-columns:minmax(0,1fr)}
+#v-oggi #o-dash .rows .rowi .dot{display:none}
+#v-oggi #o-dash .card:hover{transform:none;box-shadow:none}
+#v-oggi #o-dash .card .nt{border:1px solid var(--line2);box-shadow:none}
+#v-oggi #o-dash .rows>.rowc{background:none;border-bottom:1px solid var(--line)}
+#v-oggi #o-dash .rows>.rowc:last-child{border-bottom:0}
+#v-oggi #o-dash .rows .rowi .t{font-size:16px}
+#v-oggi #o-dash .rows .rowi .s{font-size:14px}
+#v-oggi .sett div{border:0;background:none}
+#v-oggi .sett span{font-size:13px}
+@media (max-width:699px){
+  #v-oggi .hero .right .btn{width:44px;height:44px;min-height:44px;padding:0;justify-content:center}
+  #v-oggi .hero .right .btn .bl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #v-oggi #o-dash .o-fold{width:44px;height:44px;margin:-10px -10px -10px auto}
+  #v-oggi #o-dash .card>h2>:is(a,.pm-cfg)+.o-fold{margin-left:0}
+}
+/* sotto i 1000px: prima le cose da fare, poi la giornata */
+@media (max-width:999px){#v-oggi #o-dash [data-ok^="ticket:"]:not(#x){order:-3}#v-oggi #o-dash [data-ok^="clock:"]:not(#x){order:-2}#v-oggi #o-dash>.o-nota{order:-4}}
+@media (min-width:700px) and (max-width:999px){#v-oggi #o-dash{align-items:stretch}}
+/* computer: «Da fare» a tutta larghezza, le altre scorrono in due colonne senza buchi in mezzo */
+@media (min-width:1000px){
+  #v-oggi #o-dash>.o-main{display:block;columns:2;column-gap:16px}
+  #v-oggi #o-dash>.o-main>.card{break-inside:avoid;margin:0 0 16px}
+  #v-oggi #o-dash>.o-main>:is([data-ok^="ticket:"],.card:nth-child(2):last-child){column-span:all}
+}
+
+/* ---------- Impostazioni ---------- */
+#im-main{max-width:960px}
+#im-main .im-g{padding:20px 0;border-top:1px solid var(--line2)}
+#im-main .im-g:first-child{border-top:0;padding-top:8px}
+#im-main .im-h{margin:0 0 12px}
+#im-main .im-p,#im-main .im-ma p{margin:0 0 12px;font-size:15px;line-height:22px;color:var(--ink2)}
+#im-main .im-g .im-sw:last-child{border-bottom:0;padding-bottom:0}
+#im-main .im-cs{margin-bottom:8px}
+/* accesa = contorno pieno, icona colorata e spunta; spenta = tratteggio, tutto spento */
+#im-main .im-se{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#im-main .im-se button{min-height:48px;padding:0 12px;gap:10px;border-radius:var(--r);background:none;color:var(--ink);font-size:15px;opacity:1;text-decoration:none}
+#im-main .im-se button[aria-pressed=true]{border:1.5px solid var(--ink2)}
+#im-main .im-se button[aria-pressed=false]{border:1.5px dashed var(--line2);color:var(--mut)}
+#im-main .im-se button>svg:first-child{color:var(--tc);flex:none}
+#im-main .im-se button[aria-pressed=false]>svg:first-child{color:inherit}
+#im-main .im-se button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:20px}
+#im-main .im-se .im-ok{flex:none;width:18px;height:18px}
+#im-main .im-se button[aria-pressed=false] .im-ok{visibility:hidden}
+/* «Altro»: un elenco di righe */
+#im-main .im-al{display:block}
+#im-main .im-r{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:600 16px/22px var(--sans);text-align:left;cursor:pointer}
+#im-main .im-r:last-child{border-bottom:0}
+#im-main .im-r svg{width:22px;height:22px;flex:none;color:var(--ink2)}
+#im-main .im-r span{flex:1;min-width:0}
+#im-main .im-r small{font-size:14px;font-weight:400;color:var(--ink2)}
+#im-main .im-r::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--mut);border-top:2px solid var(--mut);transform:rotate(45deg)}
+@media (hover:hover){#im-main .im-r:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}}
+#im-main .im-r:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+@media (min-width:1100px){
+  #im-main .im-g{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:24px;padding:24px 0}
+  #im-main .im-se{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Tablet in Oggi: tinta piatta se qualcosa non va, senza tratteggio dietro al testo */
+#v-oggi #o-dash .tb-t{border:1px solid var(--line2)}
+#v-oggi #o-dash .tb-t.bad{background:color-mix(in srgb,var(--pr4) 9%,var(--p1));border-color:var(--pr4)}
+#v-oggi #o-dash .tb-t span{font-size:13px}
+#v-oggi #o-dash .tb-t:only-child{grid-column:1/-1}

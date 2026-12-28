@@ -5,18 +5,15 @@ DEV = (' ' + os.environ['CAPRI_DEV_ORIGIN']) if os.environ.get('CAPRI_DEV_ORIGIN
 root = pathlib.Path(__file__).resolve().parent
 shell = (root / 'src/shell.html').read_text()
 app = (root / 'src/app.js').read_text()
-# temi (24 dic): ogni file di src/temi/ sta in fondo allo stile (.css) o al posto di /*TEMI*/ in app.js (.js); prima i «0-…», comuni a tutti
-temi = sorted((root / 'src/temi').glob('*.css')), sorted((root / 'src/temi').glob('*.js'))
-assert app.count('/*TEMI*/') == 1
-app = app.replace('/*TEMI*/', '\n'.join(f.read_text() for f in temi[1]))
-shell = shell.replace('</style>', '\n'.join(f.read_text() for f in temi[0]) + '\n' + (root / 'src/giochi/giochi.css').read_text() + '\n' + (root / 'src/giochi/partite.css').read_text() + '\n</style>', 1)
+shell = shell.replace('</style>', (root / 'src/giochi/giochi.css').read_text() + '\n' + (root / 'src/giochi/partite.css').read_text() + '\n</style>', 1)
 # giochi (24 dic): sezione a parte, src/giochi/ (.css in fondo allo stile, .js al posto di /*GIOCHI*/ in app.js)
 assert app.count('/*GIOCHI*/') == 1
 app = app.replace('/*GIOCHI*/', (root / 'src/giochi/partite.js').read_text() + '\n' + (root / 'src/giochi/giochi.js').read_text())
 # The Rizzler (27 dic): banco di Nico in src/rizzler/; il gioco degli amici è un programma a parte in rizzler/
 assert app.count('/*RIZZLER*/') == 1
 app = app.replace('/*RIZZLER*/', (root / 'src/rizzler/rizzler.js').read_text() + '\n' + (root / 'src/risparmi/risparmi.js').read_text() + '\n' + (root / 'src/giri/giri.js').read_text())
-shell = shell.replace('</style>', (root / 'src/rizzler/rizzler.css').read_text() + '\n' + (root / 'src/risparmi/risparmi.css').read_text() + '\n' + (root / 'src/giri/giri.css').read_text() + '\n</style>', 1)  # giri.css per ultimo
+shell = shell.replace('</style>', (root / 'src/rizzler/rizzler.css').read_text() + '\n' + (root / 'src/risparmi/risparmi.css').read_text() + '\n' + (root / 'src/giri/giri.css').read_text() + '\n'
+    + '\n'.join(f.read_text() for f in sorted((root / 'src/schermate').glob('*.css'))) + '\n</style>', 1)  # schermate per ultime (28 dic)
 out = shell.replace('/*APP*/', app)
 # grafica: i commenti restano in src/shell.html (spiegano il perché delle regole), ma non viaggiano verso il telefono
 _a = out.index('<style>') + 7; _b = out.index('</style>')

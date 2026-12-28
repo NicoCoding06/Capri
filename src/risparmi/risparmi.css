@@ -1,6 +1,5 @@
 /* RISPARMI (28 dic): buste, torta, spese */
-:root[data-sk] body[data-v=risparmi],:root[data-sk] body .hm-t[data-s=risparmi]{--k-lime:#2FD3C6;--k-viola:#F2D06B;--k-spento:#1B7F7A;--k-bosco:#145250;--k-notte:#071F20;--k-su:#0F6B66}
-:root[data-sk][data-sk][data-sk][data-sk] body .nav a[data-nav=risparmi]:not(.on) svg{color:#2FD3C6!important}
+
 .rs-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.rs-nav div{text-align:center}.rs-nav b{display:block;font:700 20px/26px var(--sans)}.rs-nav small{font:500 15px/20px var(--sans);opacity:.8}.rs-nav .btn{min-width:48px;min-height:44px;font-size:24px;justify-content:center}.rs-nav .btn:disabled{opacity:.35}
 .rs-grid{display:grid;gap:14px;align-items:start}.rs-grid>.card{min-width:0;margin:0}
 .rs-b{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 0 12px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}button.rs-b,.rs-m{cursor:pointer}
@@ -18,9 +17,8 @@
 :is(.rs-v,.rs-f) :is(input,select){width:100%;min-width:0;min-height:44px;box-sizing:border-box;font-size:16px;padding:6px 10px}.rs-v [type=color]{padding:4px}.rs-f label{display:flex;align-items:center;gap:6px}.rs-f .x,.rs-v .x{min-height:44px}
 @media (max-width:599px){.rs-f{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}.rs-f .n{grid-column:1/3}.rs-f .x{grid-column:3;grid-row:1}.rs-f select{grid-column:2}.rs-f label{grid-column:1}.rs-f .a{grid-column:1/3}}
 @media (min-width:900px){.rs-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.rs-buste{grid-row:1/3}}
-.hv .hv-p{justify-content:flex-end;align-items:center}.hv .hv-p i{width:34px;height:34px;border-radius:50%}
-.rs-b.over strong{color:#C22A1E;font-weight:700}:root[data-th=d]:not([data-sk]) .rs-b.over strong{color:#FF8A7D}
-@media (prefers-color-scheme:dark){:root:not([data-th=l]):not([data-sk]) .rs-b.over strong{color:#FF8A7D}}
+
+.rs-b.over strong{color:#C22A1E;font-weight:700}:root[data-th=d] .rs-b.over strong{color:#FF8A7D}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]) .rs-b.over strong{color:#FF8A7D}}
 /* i temi scuri lasciavano scritte scure su nero: voce non scelta della torta e busta scelta */
-:root[data-sk][data-sk][data-sk][data-sk][data-sk] body #rs-tt button:not(.on){color:#fff!important;background:#000!important}:root[data-sk][data-sk][data-sk][data-sk][data-sk] body #rs-tt button.on{color:#000!important;background:var(--k-lime)!important}
-:root[data-sk][data-sk][data-sk][data-sk][data-sk] body #rf-s .pick input:checked+b{background:var(--k-lime)!important;color:#000!important}:root[data-sk][data-sk][data-sk][data-sk][data-sk] body #rf-s .pick input:not(:checked)+b{background:#000!important;color:#fff!important}
+

@@ -1,0 +1,90 @@
+/* ================= Ticket, Quaderni, Calendario (28 dic) ================= */
+/* linguette dei filtri: scelta in giallo tenue, il giallo pieno resta al pulsante principale */
+:is(#t-view,#t-status,#n-filter){border-color:var(--line2)}
+:is(#t-view,#t-status,#n-filter) button.on{background:color-mix(in srgb,var(--py) 26%,var(--p1))!important;color:var(--ink)!important;border-color:transparent;box-shadow:inset 0 -3px 0 var(--py)!important}
+
+/* ---------- Ticket ---------- */
+.tk{--tint:6%;border-color:var(--line2);border-left-color:var(--u)}
+.tk.u4{--tint:10%}.tk.u3{--tint:8%}.tk.u1{--tint:6%}
+.tk::after{display:none}
+.tk .tk-h{margin-bottom:-4px}
+.tk .cd{padding:5px 8px 4px;min-width:54px}
+.tk .cd b{font-size:19px}
+.tk h3{font-size:19px;margin-top:0}
+.tk .desc{margin:0}
+.tk .tk-f{align-items:center;gap:4px}
+.tk .tk-due{margin:0 auto 0 0;font-size:15px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tk .tk-f .btn.ic-m{flex:0 0 44px;min-width:44px;padding:0;gap:0;border-color:transparent;background:transparent;box-shadow:none}
+.tk .tk-f .btn.ic-m .bl{display:none}
+.tk .tk-f .btn:not(.ic-m){flex:0 0 auto;padding:0 16px;margin-left:4px}
+.tk .tk-f>.btn:first-child{margin-left:auto}
+.tk-gh{border-bottom-width:1.5px;border-bottom-color:var(--line2)}
+.tfc button{border-width:1.5px;font-size:15px;font-weight:600;gap:7px;padding:0 7px 0 13px}
+.tfc button b{min-width:24px;height:24px;font-size:13px}
+#t-stats .stat{border-width:1px}
+@media (min-width:700px){
+  #v-ticket .hero #t-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  #v-ticket .hero #t-stats .stat{flex:0 0 auto;min-width:0;min-height:38px;display:flex;align-items:center;gap:8px;padding:0 14px}
+  #v-ticket .hero #t-stats .stat b{font-size:18px;line-height:1}
+  #v-ticket .hero #t-stats .stat span{font-size:14px;color:var(--ink2)}
+  .tk{padding:14px 16px 12px 18px;gap:9px}
+  .tfc{gap:6px;margin-bottom:12px}
+  .tfc button{min-height:36px;font-size:14px;padding:0 6px 0 12px}
+}
+@media (max-width:699px){
+  #v-ticket>.hero{margin-bottom:12px}
+  #v-ticket .hero #t-stats{gap:6px}
+  #t-stats .stat{flex:1 1 auto!important;justify-content:center;min-width:0;max-width:none;padding:0 7px;gap:5px}
+  #v-ticket .fbar{margin-bottom:6px}
+  #v-ticket .fbar #t-status{order:4}
+  .tfc{margin-bottom:6px}
+  .tk-gh{margin-top:4px;padding-bottom:6px}
+}
+
+/* pannello a destra senza niente aperto: un invito piccolo, non un muro */
+.view.split .spl-p:has(>.spl-e){height:auto;background:none;border:1.5px dashed var(--line2)}
+.spl-e{padding:28px 24px}.spl-e::before{display:none}
+.spl-e p{font-size:17px;color:var(--ink2)}.spl-e small{font-size:13px}
+
+/* ---------- Quaderni ---------- */
+.q-head.q-tutti{display:none}
+@media (min-width:701px){
+  .nshelf{--qw:112px;--qh:150px;gap:24px 16px;padding:12px 20px 18px;
+    background:linear-gradient(transparent 150px,var(--ink) 150px 152px,transparent 152px 155px,var(--line2) 155px 156px,transparent 156px) 0 12px/100% 174px repeat-y}
+  .nq b{font-size:11px;letter-spacing:-.02em;hyphens:manual;overflow-wrap:normal}
+}
+.nq::after{display:none} /* via il retino: copertina piena e contorno a matita */
+/* nota = linguetta colorata; pagina = data e margine. Un segno solo per ciascuna */
+.q-item.nota{background:var(--p1);border:1px solid var(--line2);border-radius:4px;clip-path:none;padding:18px 16px 14px}
+.q-item.nota::before{top:-1px;left:16px;width:52px;height:7px;transform:none;border:0;border-radius:0 0 3px 3px;background:var(--c)}
+.q-item.nota::after{display:none}
+.q-item.nota h3 .pin{display:none} /* c'è già il titolo «Fissate» */
+.q-item.nota p,.q-item.nota .nt-rt,.q-item.pagina .q-tx>span{font-size:15px}
+.q-item.nota small{font-size:13px;color:var(--mut)}
+.q-item.pagina{--rg:22px;min-height:0}
+.q-item.pagina::before{border:1px solid var(--line2);border-radius:4px;background:linear-gradient(90deg,transparent 56px,color-mix(in srgb,var(--c) 75%,transparent) 56px 58px,transparent 58px),var(--p1)}
+.q-item.pagina::after{display:none}
+.q-item.pagina .q-date{font-size:13px}
+.q-item.pagina .q-date .timbro{display:none} /* il timbro ripeteva la data */
+@media (max-width:699px){#v-quaderni>.hero{margin-bottom:8px}}
+@media (min-width:1360px){#v-quaderni.split .spl{grid-template-columns:400px minmax(0,1fr)}
+  #v-quaderni.split #n-filter{width:100%}#v-quaderni.split #n-filter button{flex:1 1 auto;padding:0 6px}}
+
+/* ---------- Calendario ---------- */
+.cal-side .card{background:var(--p1);border:1px solid var(--line2)}
+#c-day h2{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#c-day h2 small{margin-left:auto;font:600 14px/1.2 var(--sans);color:var(--pyt2);white-space:nowrap}
+#c-day .rowi .t{white-space:normal;overflow-wrap:anywhere}
+.cal-side .rowi{border-width:1px}
+.c-ag .rows .rowi .s,#c-day .rowi .s{font-size:14px;color:var(--ink2)}
+.c-ag .rows .rowi:not(:has(.s)){min-height:44px}
+.c-ag .ag-d small{font-size:13px;letter-spacing:0;color:var(--mut)}
+.cd-add{display:flex;gap:8px;margin-top:12px}.cd-add .btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 10px}
+.cal-side #c-sync{padding:0 16px;border-style:dashed;background:none}
+.csync summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--ink2);cursor:pointer;list-style:none}
+.csync summary::-webkit-details-marker{display:none}
+.csync summary::after{content:"";width:7px;height:7px;margin:-4px 4px 0 auto;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.csync[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.csync[open]{padding-bottom:16px}.csync summary:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+@media (min-width:1001px){.c-ag .ag-l{max-height:none;margin-right:0;padding-right:0}}
+@media (max-width:1000px){#v-calendario .cal-wrap{gap:10px}}

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Capri">
 <meta name="robots" content="noindex">
 <title>Capri</title>
-<script>try{var H=document.documentElement,K=localStorage.getItem('capri-stile')||'eva',t=localStorage.getItem('capri-tema');if(K==='eva'||K==='tas'||K==='uff'){H.dataset.sk=K;H.dataset.th='d'}else if(t==='l'||t==='d')H.dataset.th=t;if(localStorage.getItem('capri-lavoro')==='1')H.classList.add('lav');if(localStorage.getItem('capri-nop')==='1')H.classList.add('nop');if(localStorage.getItem('capri-sb')==='mini')document.documentElement.classList.add('sb-mini')}catch(e){}</script>
+<script>try{var H=document.documentElement,t=localStorage.getItem('capri-tema');if(t==='l'||t==='d')H.dataset.th=t;if(localStorage.getItem('capri-lavoro')==='1')H.classList.add('lav');if(localStorage.getItem('capri-nop')==='1')H.classList.add('nop');if(localStorage.getItem('capri-sb')==='mini')document.documentElement.classList.add('sb-mini')}catch(e){}</script>
 <!-- 16 dic, avvio: sul tablet (capri-pre, messo da start) chiedo subito i dati, mentre la pagina ancora arriva; loadAll li usa se sono freschi -->
 <script>try{if(localStorage.getItem('capri-pre')==='1')window.CAPRI_PRE={at:Date.now(),p:fetch('api/docs?from=0&to=999',{headers:{'X-Capri':'1'},credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}}catch(e){}</script>
 <!-- 16 dic, avvio: i tre script in fondo alla pagina Chrome li scaricava uno dopo l'altro (priorità bassa, uno alla volta);
@@ -1322,7 +1322,7 @@ button,a,.btn,.ibtn{touch-action:manipulation}
   .hero h1{font-size:31px;letter-spacing:-.035em}
   .hero-art{width:120px;right:-20px;top:-20px;opacity:.06}
   .hero p,.hero .lead{font-size:15px;line-height:1.45}
-  .cp-line{font-size:10.5px;margin:4px 0 2px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
   .hero .right{gap:8px}
   .hero .right .btn{flex:1 1 calc(50% - 4px);min-height:44px;padding:0 10px;font-size:15px;border-radius:4px}
   .hero .right .btn.pri{flex-basis:100%;min-height:48px;font-size:16px}
@@ -1913,7 +1913,7 @@ h1,h2,h3,.brand{font-weight:700;letter-spacing:-.01em}
 .hero-art{opacity:.07;color:var(--ink)}
 .kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 1px 2px;border:0;border-radius:0;box-shadow:none;font:600 14px/1.25 var(--serif);letter-spacing:0;text-transform:none}
 .kicker::before{display:none}
-.cp-line{margin:6px 0 8px;font:400 16px/1.4 var(--serif);color:var(--mut);letter-spacing:0;text-transform:none;opacity:1}
+
 .sum{color:var(--ink2)}
 .sum b{color:var(--ink)}
 /* schede = vignette */
@@ -2081,7 +2081,7 @@ html.lite .nav-pill{transition:none}
   
 }
 @media (max-width:699px){
-  .cp-line{font-size:14px;margin:4px 0 6px}
+
   .hero::before{width:85%}
 }
 .gate{background:var(--bg) var(--paper) 0 0/240px 240px}
@@ -2314,8 +2314,7 @@ html.lite .empty .eb{animation:none}
 .dl-dup i{color:var(--mut)}
 .dl-dup[hidden]{display:none}
 /* la frase sotto il titolo sta in una didascalia, il riquadro del narratore nei manga */
-.cp-line{display:inline-block;max-width:100%;padding:5px 11px;background:var(--p1);border:1.5px solid var(--ink);border-radius:1px;box-shadow:2px 2px 0 var(--ink);color:var(--ink2);white-space:normal}
-@media (max-width:699px){.cp-line{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;padding:4px 9px}}
+
 @media (min-width:700px){.mp-prog{display:none}}
 /* statistiche della musica: vignette a china, l'anno in musica è una tavola gialla a retino */
 .ms-yr{background:var(--tone-i) 0 0/5px 5px,var(--py)!important;color:var(--py-on)!important;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
@@ -2633,7 +2632,7 @@ svg.fx{width:64px;height:44px;flex:none;color:var(--ink);stroke-width:1.6}
 .hm-top>*{position:relative}
 .hm-top .kicker{margin:0 0 6px}
 .hm-top h1{font-family:var(--serif);font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;letter-spacing:-.03em}
-.hm-q{font-size:17px;margin:8px 0 16px;color:var(--ink2)}
+
 .hm-find{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;height:48px;padding:0 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--p1);color:var(--mut);font:inherit;font-size:15px;cursor:pointer;text-align:left}
 .hm-find svg{width:18px;height:18px;color:var(--ink)}
 .hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
@@ -2657,7 +2656,7 @@ svg.fx{width:64px;height:44px;flex:none;color:var(--ink);stroke-width:1.6}
 .hm-t em.bad{background:var(--pr4);color:#fff}
 .hm-t.hot{background:var(--py);color:#1d1c1a}
 .hm-t.hot small{color:#34322e}.hm-t.hot .hm-i{background:#1d1c1a;color:var(--py)}
-.hm-foot{margin:14px 2px 0;font-size:12.5px;color:var(--mut);text-align:center}
+
 body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
 @media (min-width:701px) and (max-width:1440px){.sync{font-size:0;gap:0;padding:12px 6px}.nav a{padding:8px 10px;gap:6px}}
 @media (min-width:701px) and (max-width:1180px){.nav a{padding:8px 6px;gap:5px;font-size:13.5px}.nav a svg{width:17px;height:17px}}
@@ -2709,7 +2708,7 @@ body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
   .hm-top::before{width:120px;height:120px;inset:auto -24px -50px auto}
   .hm-top .kicker{grid-column:1;justify-self:start;margin:0 0 2px}
   .hm-top h1{grid-column:1;font-size:26px}
-  .hm-q{display:none}
+
   .hm-find{grid-column:2;grid-row:1/span 2;height:42px;font-size:14px}
   .hm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
   .hm-t{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:7px;align-content:start;min-height:0;padding:10px 11px}
@@ -2719,7 +2718,7 @@ body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
   .hm-t small{grid-column:1/-1;margin-top:7px;font-size:12px}
   .hm-t em{top:8px;right:8px}
   .hm-t:has(em) b{padding-right:28px}
-  .hm-foot{display:none}
+
 }
 /* nota a schermo intero sul telefono: la linguetta per trascinare giù stava a 8 px dal bordo, sotto la tacca dell'iPhone */
 @media (max-width:700px){.dlg.full>.mh{padding-top:calc(18px + var(--sat))}.dlg.full>.mh::before{top:calc(6px + var(--sat))}}
@@ -2735,7 +2734,7 @@ body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
   .hm{padding-top:2px}
   .hm-top{padding:16px 16px 14px}
   .hm-top h1{font-size:28px}
-  .hm-q{margin:4px 0 10px}
+
   .hm-find{height:44px}
   .hm-t{min-height:116px;padding:12px}
 }
@@ -2802,7 +2801,7 @@ body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
 @media (prefers-color-scheme:dark){:root:not([data-th=l]) .hm-top::before{background:radial-gradient(circle 74px at 74% 26%,var(--p1) 0 72px,var(--ink) 72px 74px,transparent 74.5px),var(--py)}}
 :root[data-th=d] .hm-top::before{background:radial-gradient(circle 74px at 74% 26%,var(--p1) 0 72px,var(--ink) 72px 74px,transparent 74.5px),var(--py)}
 .hm-top h1{text-wrap:balance}
-.hm-q{display:inline-block;margin:10px 0 16px;padding:3px 10px;border:1.5px solid var(--ink);border-radius:2px;background:var(--p1);font:400 16.5px/1.35 var(--serif);color:var(--ink2)}
+
 .hm-find{border-width:2px;box-shadow:2px 2px 0 var(--ink);transition:transform .08s,box-shadow .08s,background-color .15s}
 .hm-find:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 @media (hover:hover){.hm-find:hover{background:var(--tone-i) 0 0/5px 5px,var(--p1);color:var(--ink2)}}
@@ -2820,7 +2819,7 @@ body[data-v=home] .nav a[data-nav=home]{background:var(--py)}
 .hm-t.hot::before{width:100%;height:100%;opacity:1;background:radial-gradient(color-mix(in srgb,var(--py-on) 30%,transparent) 1px,transparent 1.35px) 0 0/5px 5px}
 .hm-t.hot small{color:color-mix(in srgb,var(--py-on) 82%,transparent)}
 .hm-t.hot .hm-i{background:var(--py-on);color:var(--py);border-color:var(--py-on)}
-.hm-foot{font:13.5px/1.4 var(--serif)}
+
 /* barra delle sezioni: la pillola gialla ha il bordo a china vero (resta anche in modalità leggera, che toglie le ombre) */
 .nav-pill{box-shadow:none;border:1.5px solid var(--ink)}
 .nav a.on{font-weight:800}
@@ -3477,14 +3476,12 @@ body[data-v=fitness]{--sec:var(--wc-ft)}
 .kicker,.hm-top .kicker{display:inline-flex;align-items:center;gap:10px;font:var(--lbl);letter-spacing:var(--lbl-ls);text-transform:uppercase;color:var(--pyt);padding:0}
 .kicker::before,.hm-top .kicker::before{content:"";display:block;width:22px;height:2px;border-radius:1px;background:var(--ink);flex:none}
 /* didascalia a riquadro (frase della sezione, «Dove andiamo?»): ombra a retino spostata e un filo inclinata, come incollata sulla tavola */
-.cp-line,.hm-q{position:relative;z-index:0;box-shadow:none;background:transparent;border-color:transparent;transform:rotate(-.6deg);transform-origin:0 50%}
-.cp-line::before,.hm-q::before{content:"";position:absolute;inset:-1.5px;z-index:-1;background:var(--p1);border:1.5px solid var(--ink);border-radius:1px;pointer-events:none}
-.cp-line::after,.hm-q::after{content:"";position:absolute;inset:3px -5px -5px 3px;z-index:-2;background:var(--tone-i) 0 0/3px 3px,var(--p1);border:1.5px solid var(--ink);border-radius:1px;pointer-events:none}
+
 /* titoli delle sezioni: più grandi e stretti sul PC, il punto giallo resta */
 @media (min-width:761px) and (min-height:501px){
   .hero h1{font-size:clamp(40px,5.2vw,62px);letter-spacing:-.04em;line-height:1}
   .hero .kicker{margin-bottom:12px}
-  .hero .cp-line{margin:12px 0 10px}
+
   .hero .sum{font-size:16.5px;line-height:1.55}
 }
 /* ---- intestazione ---- */
@@ -3504,7 +3501,7 @@ body[data-v=fitness]{--sec:var(--wc-ft)}
 /* ---- Menu iniziale ---- */
 .hm-top{padding:26px 24px 24px}
 .hm-top h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.04em;line-height:1;margin-top:4px}
-.hm-q{margin:14px 0 18px}
+
 /* ricerca: niente pillola da app qualsiasi, è un riquadro a mano come i pulsanti */
 .hm-find{border-radius:var(--wob);box-shadow:3px 3px 0 var(--ink);height:50px;color:var(--mut)}
 .hm-find:active{transform:translate(3px,3px)}
@@ -3526,8 +3523,7 @@ body[data-v=fitness]{--sec:var(--wc-ft)}
 .hm-t:not(.hot) .hm-i{position:relative;background:transparent;color:var(--py-on);border-width:1.5px}
 .hm-t:not(.hot) .hm-i::after{content:"";position:absolute;inset:4px -4px -4px 4px;border-radius:50%;background:var(--py);z-index:-1;pointer-events:none}
 @media (hover:hover){.hm-t:hover .hm-i{transform:rotate(-10deg)}}
-.hm-foot{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:22px}
-.hm-foot::before,.hm-foot::after{content:"";width:40px;height:1.5px;background:var(--ink);opacity:.35;flex:none}
+
 /* ---- nuvolette (toast) ---- */
 .toast{font-size:14.5px;line-height:1.4;padding:13px 16px;box-shadow:3px 3px 0 var(--ink)}
 .toast.err{box-shadow:3px 3px 0 var(--u4)}
@@ -3579,7 +3575,7 @@ body[data-v=fitness]{--sec:var(--wc-ft)}
 @media (max-width:760px) and (max-height:700px){
   .hm-top{padding:16px 16px 14px}
   .hm-top h1{font-size:30px}
-  .hm-q{margin:8px 0 12px}
+
   .hm-find{height:44px}
   .hm-t{padding:12px}
   .hm-t b{font-size:20px;margin-top:10px}
@@ -3592,12 +3588,12 @@ body[data-v=fitness]{--sec:var(--wc-ft)}
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px){
   .hm-top{padding:12px 16px}
   .hm-top h1{font-size:26px;margin-top:0}
-  .hm-q{display:none}
+
   .hm-find{height:42px}
   .hm-t{padding:10px 11px}
   .hm-t b{font-size:16px;margin:0}
   .hm-t small{font-size:12px}
-  .hm-foot{display:none}
+
   .hm-t:not(.hot) .hm-i::after{inset:2px -2px -2px 2px}
 }
 /* ================= CIELO (16 dic sera): un po' di colore in più e uno sfondo animato discreto, dal meteo o dalla stagione =================
@@ -3613,10 +3609,10 @@ html[data-sea=autunno]{--sea-l:#b45f34;--sea-d:#e09a6c}
 /* accenti di stagione nella cornice */
 .hero h1::after{color:var(--sea);-webkit-text-fill-color:var(--sea)}
 .kicker::before,.hm-top .kicker::before{background:var(--sea);height:3px}
-.cp-line::after,.hm-q::after{background:radial-gradient(color-mix(in srgb,var(--sea) 80%,transparent) 1px,transparent 1.35px) 0 0/3px 3px,var(--p1)}
+
 .hero,.hm-top{--tone:color-mix(in srgb,var(--sea) 45%,transparent);--tone-i:radial-gradient(var(--tone) 1px,transparent 1.35px)}
 .hm-t:not(.hot) .hm-i{border-color:var(--sea)}
-.hm-foot::before,.hm-foot::after{background:var(--sea);opacity:.8}
+
 .fs-g h4::after{background:var(--sea)}
 .dlg:has(.menu) .mh{border-bottom-color:var(--sea)}
 .menu>.btn:not(.danger) svg{border-color:var(--sea)}
@@ -4202,8 +4198,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .hero .btn.ghost{background:var(--p1)}
   .sum{font-size:15px;line-height:1.4;margin-top:4px}
   /* la frase della nuvoletta: una riga di testo, senza cartiglio */
-  .hero .cp-line{display:block;margin:0!important;padding:0!important;border:0;transform:none;font-size:15px;line-height:1.4;color:var(--mut)}
-  .hero .cp-line::before,.hero .cp-line::after{display:none}
+
   /* i numeri dicono già tutto: niente riassunto doppio */
   #t-sum,#ft-sum{display:none}
   #v-ticket .hero .stats,#v-fitness .hero .stats,#v-risparmi .hero .stats{margin:10px 0 0;padding:0;gap:6px}
@@ -4223,7 +4218,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .hm-top{--sun:calc(100% - 26px) calc(100% - 20px);--ray:78px;padding:14px 16px}
   .hm-top::before{width:128px;height:128px;inset:auto -38px -44px auto}
   .hm-top h1{font-size:28px;margin:0 0 12px}
-  .hm-q{display:none!important}
+
   .hm-find{height:46px;box-shadow:none}
   .hm-grid{gap:9px;margin-top:10px}
   .hm-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -4238,8 +4233,6 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .hm-nw{top:9px;right:7px;width:38px;height:38px;border-width:1.5px}
   .hm-nw::after{content:"";position:absolute;inset:-6px}
   .hm-c.np .hm-t em{right:52px;top:14px}
-  .hm-foot{margin-top:14px;font-size:13px}
-  .hm-foot::before,.hm-foot::after{display:none}
 
   /* Oggi: striscia più bassa, i quattro pulsanti su una riga, prima le cose da fare e poi il Pomodoro */
   #v-oggi>.hero{padding-bottom:14px;margin-bottom:12px}
@@ -4313,7 +4306,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .view>.hero:not(.hmin){padding:20px 24px}
   .view>.hero:not(.hmin) h1{font-size:clamp(32px,3vw,42px)}
   .view>.hero:not(.hmin) .kicker{margin-bottom:6px}
-  .view>.hero:not(.hmin) .cp-line{margin:8px 0}
+
   .view>.hero:not(.hmin) .sum{margin-top:6px;font-size:15.5px}
   .view>.hero:not(.hmin) .hero-top{flex-wrap:nowrap;margin-bottom:0}
   .view>.hero:not(.hmin) .hero-top>div:first-child{flex:1 1 auto}
@@ -4349,8 +4342,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   .view>.hero:not(.hmin) .kicker,.view>.hero:not(.hmin) .hero-art{display:none}
   :is(#v-ticket,#v-quaderni,#v-calendario,#v-musica,#v-libri,#v-fitness,#v-risparmi)>.hero:not(.hmin){background:var(--p1)}
   .view>.hero:not(.hmin) h1{font-size:28px}
-  .view>.hero:not(.hmin) .cp-line{display:block;margin:2px 0 0!important;padding:0;border:0;transform:none;font-size:14.5px;color:var(--mut)}
-  .view>.hero:not(.hmin) .cp-line::before,.view>.hero:not(.hmin) .cp-line::after{display:none}
+
   .view>.hero:not(.hmin) .sum{margin-top:2px;font-size:14.5px}
   #t-sum{display:none}
   .view>.hero:not(.hmin) .stats{margin-top:10px}
@@ -4362,7 +4354,7 @@ html.mpf-on .top{background:#0d0d10!important;border-color:transparent}
   :is(#v-quaderni,#v-calendario,#v-musica,#v-libri)>.hero:not(.hmin){padding-bottom:12px}
   .hm-top{padding:14px 20px}
   .hm-top h1{font-size:32px}
-  .hm-q{display:none}
+
   .hm-find{margin-top:12px}
   .hm-t{min-height:112px}
 }
@@ -4451,7 +4443,7 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
   .hm-top::before{width:42px;height:42px;inset:1px 3px auto auto}
   @media (prefers-color-scheme:dark){:root:not([data-th=l]) .hm-top::before{background:radial-gradient(circle 17px at 74% 26%,var(--p1) 0 15.5px,var(--ink) 15.5px 17px,transparent 17.5px),var(--py)}}
   :root[data-th=d] .hm-top::before{background:radial-gradient(circle 17px at 74% 26%,var(--p1) 0 15.5px,var(--ink) 15.5px 17px,transparent 17.5px),var(--py)}
-  .hero .cp-line{margin-top:3px!important}
+
 }
 /* Menu su PC e Thor: quattro riquadri sopra e tre sotto, a tutta larghezza (prima restava un buco) */
 @media (min-width:1100px),(orientation:landscape) and (max-height:500px) and (min-width:560px){
@@ -4602,13 +4594,6 @@ html.lite :is(.os-my.nu,.inking .tk-ti,.inking .ink-m){animation:none}
 <!-- 17 dic: schermata di avvio disegnata, vedi #boot nello stile; il tocco la toglie subito -->
 <div id="boot" aria-hidden="true"><div class="bo"><div class="bo-st"><svg class="bo-moon" viewBox="0 0 24 24" focusable="false"><use href="#i-logo"/></svg><svg class="bo-city" viewBox="0 0 300 100" focusable="false"><rect class="os-win" x="26.4" y="57.2" width="6.5" height="7.2"/><rect class="os-win" x="49" y="44" width="6.5" height="7.2"/><rect class="os-win" x="110.5" y="79.6" width="6.5" height="6.5"/><path class="os-cone" d="M267 55L244 98H290L273 55z"/><circle class="os-glow" cx="270" cy="56" r="10"/><g fill="none" stroke="currentColor"><use href="#os-palazzo" x="6" y="28" width="70" height="70"/><use href="#os-casa" x="78" y="46" width="52" height="52"/><use href="#os-palo" x="128" y="12" width="43" height="86"/><use href="#os-albero" x="170" y="42" width="28" height="56"/><use href="#os-casa" x="196" y="44" width="54" height="54"/><use href="#os-lamp" x="246" y="22" width="38" height="76"/><path stroke-width=".9" opacity=".7" d="M-4 25Q60 36 138.6 22.7M161 22.7Q240 34 304 26"/><path stroke-width="1.7" stroke-linecap="round" d="M-4 98.3C70 97.6 150 98.9 220 98.1S280 98.4 304 98.2"/></g></svg></div><p class="bo-name">Capri</p></div></div>
 <script>(function(){var b=document.getElementById('boot');if(b)b.addEventListener('pointerdown',function(){b.remove()})})()</script>
-<script>/* 24 dic: avvio del tema Evangelion (mai «Al lavoro»): cartello di titoli al posto della scena, una frase al giorno. Una volta al giorno si vede comunque ~1,2 s: b._min, letto da bootEnd */
-(function(){try{var b=document.getElementById('boot'),H=document.documentElement;if(!b||H.dataset.sk!=='eva'||H.classList.contains('lav'))return;
-var F="Anche oggi|qualcosa resta aperto/Il mare|non risponde mai/Domani era|una buona idea/Piove solo|sulle cose urgenti/Nessuno chiama,|tutto funziona/La luna|fa gli straordinari/Ho dimenticato|cosa ricordare/Il silenzio|ha sempre campo/Meglio tardi|che lunedì/Le finestre accese|degli altri/Ancora cinque minuti,|poi vivere/Tutto passa,|tranne le scadenze/Il corridoio|era più corto/Un caffè contro|l’infinito/Forse era|questa la strada/Torno subito,|dissero gli anni/La notte|non chiede permesso/Si comincia|dalle briciole/Quasi felice,|salvo imprevisti/Ogni lista|sogna di finire/Il tempo|non trova parcheggio/Oggi basta|esserci/Le stelle|sono in ritardo/Qualcuno|ha lasciato acceso/Respira,|poi rispondi/La pioggia|conosce il citofono/Niente di grave,|solo martedì/Mi manca|un posto inventato/Il vuoto|è ben arredato/Prima o poi|è adesso/L’ultimo treno|era vuoto/Anche le ombre|vanno a letto/Un giorno|di seconda mano/Resta qui|ancora un po’/Le chiavi|sanno dove sono/Fuori stagione,|come sempre/Il futuro|ha già disdetto/Sognavo|di essere sveglio/Piccoli passi,|scale enormi/Il cielo|non ha notifiche/Ricominciare|è già qualcosa/Parole poche,|finestre tante/La domenica|dura un attimo/Chi aspetta|impara i lampioni/Nulla da segnalare,|purtroppo/Ho salvato|tutto, credo/Il buio|vede benissimo/Tornerà il sole,|senza fretta".split('/'),
-d=new Date(),g=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5),f=F[g%F.length].split('|'),k=d.getFullYear()+'-'+g,
-E=function(c,t){var e=document.createElement('p');e.className=c;e.textContent=t;e.style.setProperty('--n',Math.max(t.length,4));return e},c=document.createElement('div');
-c.className='bv bv'+g%3;c.append(E('bv-d',d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})),E('bv-c','Capri'),E('bv-a',f[0]),E('bv-b',f[1]));b.replaceChildren(c);b.classList.add('bo-ev');
-if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-cartello',k);b.classList.add('subito');b._min=performance.now()+1200;requestAnimationFrame(function(){b._min=performance.now()+1200})}}catch(e){}})()</script>
 <div class="gate" id="gate">
 
   <div class="gcard">
@@ -4645,14 +4630,14 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
     <a href="#home" data-nav="home"><svg><use href="#i-grid"/></svg><span>Menu</span></a>
     <a href="#oggi" data-nav="oggi"><svg><use href="#i-home"/></svg><span>Oggi</span></a>
     <a href="#ticket" data-nav="ticket"><svg><use href="#i-ticket"/></svg><span>Ticket</span></a>
+    <a href="#calendario" data-nav="calendario" class="nav-desk"><svg><use href="#i-cal"/></svg><span>Calendario</span></a>
     <a href="#quaderni" data-nav="quaderni"><svg><use href="#i-book"/></svg><span>Quaderni</span></a>
     <a href="#libri" data-nav="libri" class="nav-x"><svg><use href="#i-books"/></svg><span>Libri</span></a>
     <a href="#musica" data-nav="musica"><svg><use href="#i-music"/></svg><span>Musica</span></a>
     <a href="#fitness" data-nav="fitness" class="nav-x"><svg><use href="#i-gym"/></svg><span>Fitness</span></a>
     <a href="#risparmi" data-nav="risparmi" class="nav-x"><svg><use href="#i-torta"/></svg><span>Risparmi</span></a>
-    <a href="#giochi" data-nav="giochi" class="nav-x"><svg><use href="#i-giochi"/></svg><span>Giochi</span></a>
     <a href="#rizzler" data-nav="rizzler" class="nav-x"><svg><use href="#i-rizzler"/></svg><span>The Rizzler</span></a>
-    <a href="#calendario" data-nav="calendario" class="nav-desk"><svg><use href="#i-cal"/></svg><span>Calendario</span></a>
+    <a href="#giochi" data-nav="giochi" class="nav-x"><svg><use href="#i-giochi"/></svg><span>Giochi</span></a>
     <a href="#impostazioni" data-nav="impostazioni" class="nav-desk"><svg><use href="#i-gear"/></svg><span>Impostazioni</span></a>
   </nav>
   <div class="tright"><span class="sync" id="sync">Connessione…</span><button class="ibtn" id="find-btn" aria-label="Cerca in tutto Capri"><svg><use href="#i-search"/></svg></button><button class="ibtn" id="add-btn" aria-label="Aggiungi al volo"><svg><use href="#i-plus"/></svg></button><button class="ibtn" id="menu-btn" aria-label="Menu: backup, installa, esci"><svg><use href="#i-menu"/></svg></button><button class="ibtn sb-tog" id="sb-tog" type="button" aria-label="Comprimi la barra laterale" title="Comprimi o allarga la barra"><svg><use href="#i-down"/></svg></button></div>
@@ -4667,24 +4652,23 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
       <div class="os" id="o-strip" aria-hidden="true"></div>
       <svg class="hero-art" id="o-art" viewBox="0 0 24 24"><use href="#i-home"/></svg>
       
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1 id="o-hi">Ciao</h1><p class="sum" id="o-sum">&nbsp;</p></div>
-        <div class="right qa"><button class="btn ghost" data-quick="voce" title="Ti leggo il riepilogo del giorno"><svg><use href="#i-vol"/></svg>Ascolta</button><button class="btn ghost" data-quick="ticket"><svg><use href="#i-ticket"/></svg>Ticket</button><button class="btn ghost" data-quick="nota"><svg><use href="#i-note"/></svg>Nota</button><a class="btn ghost" href="#calendario"><svg><use href="#i-cal"/></svg>Calendario</a></div></div>
+      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Oggi</h1><p class="sum" id="o-sum">&nbsp;</p></div>
+        <div class="right qa"><button class="btn ghost" data-quick="voce" aria-label="Ascolta il riepilogo del giorno" title="Ti leggo il riepilogo del giorno"><svg><use href="#i-vol"/></svg><span class="bl">Ascolta</span></button></div></div>
     </div>
-    <div class="o-tema" id="o-tema" hidden></div>
     <div class="alerts" id="o-alerts"></div>
     <div class="dash" id="o-dash"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   </section>
   <section class="view" id="v-ticket">
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-ticket"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Ticket</h1><p class="sum" id="t-sum">&nbsp;</p></div>
+      <div class="hero-top"><div><h1>Ticket</h1><p class="sum" id="t-sum">&nbsp;</p></div>
         <div class="right"><button class="btn ghost h-x" id="t-cats"><svg><use href="#i-tag"/></svg>Categorie</button><button class="btn ghost h-x" id="t-statsb"><svg><use href="#i-chart"/></svg>Statistiche</button><label class="btn ghost h-x" id="t-photo" title="Fotografa un foglio, una bolletta, un promemoria"><svg><use href="#i-clip"/></svg>Da foto<input type="file" accept="image/*" capture="environment" hidden></label><button class="btn pri" id="t-new"><svg><use href="#i-plus"/></svg>Nuovo ticket</button><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
       <div class="stats" id="t-stats"></div>
     </div>
     <div class="filters fbar">
       <div class="seg" id="t-view"><button data-v="lista" class="on">Elenco</button><button data-v="col">Colonne</button></div>
       <div class="seg" id="t-status"><button data-v="attivi" class="on">Attivi</button><button data-v="fatto">Completati</button><button data-v="tutti">Tutti</button></div>
-      <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="t-q" placeholder="Cerca in titoli, descrizioni, note, allegati" aria-label="Cerca nei ticket"></label>
+      <label class="srch"><svg><use href="#i-search"/></svg><input type="search" id="t-q" placeholder="Cerca nei ticket" aria-label="Cerca nei ticket"></label>
       <select id="t-cat" aria-label="Macrocategoria"></select>
       <select id="t-urg" aria-label="Urgenza"><option value="0">Tutte le urgenze</option><option value="4">Critica</option><option value="3">Alta</option><option value="2">Media</option><option value="1">Bassa</option></select>
       <select id="t-sort" class="fb-sort" aria-label="Ordina"><option value="due">Per scadenza</option><option value="urg">Per urgenza</option><option value="new">Più recenti</option><option value="upd">Ultima modifica</option></select>
@@ -4694,13 +4678,13 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
   </section>
   <section class="view" id="v-impostazioni" hidden>
     <div class="hero"><svg class="hero-art" viewBox="0 0 24 24"><use href="#i-gear"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Impostazioni</h1><p class="sum">Aspetto di Capri su questo dispositivo.</p></div></div></div>
+      <div class="hero-top"><div><h1>Impostazioni</h1></div></div></div>
     <div id="im-main"></div>
   </section>
   <section class="view" id="v-risparmi" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-torta"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Risparmi</h1><p class="sum" id="rs-sum">&nbsp;</p></div>
+      <div class="hero-top"><div><h1>Risparmi</h1><p class="sum" id="rs-sum">&nbsp;</p></div>
         <div class="right"><button class="btn ghost h-x" id="rs-voci" type="button"><svg><use href="#i-gear"/></svg>Voci e spese fisse</button><button class="btn pri" id="rs-add" type="button"><svg><use href="#i-plus"/></svg>Spesa</button><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
       <div class="stats" id="rs-stats"></div>
     </div>
@@ -4711,7 +4695,7 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
   <section class="view" id="v-fitness" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-gym"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Fitness</h1><p class="sum" id="ft-sum">&nbsp;</p></div></div>
+      <div class="hero-top"><div><h1>Fitness</h1></div></div>
       <div class="stats" id="ft-stats"></div>
     </div>
     <div id="ft-main"></div>
@@ -4719,7 +4703,7 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
   <section class="view" id="v-libri" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-books"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Libri</h1><p class="sum" id="lb-sum">&nbsp;</p></div>
+      <div class="hero-top"><div><h1>Libri</h1><p class="sum" id="lb-sum">&nbsp;</p></div>
         <div class="right"><button class="btn ghost h-x" id="lb-duo" type="button" aria-label="Doppio schermo" title="Doppio schermo (AYN Thor)"><svg><use href="#i-grid"/></svg>Doppio schermo</button><button class="btn ghost h-x" id="lb-scan" type="button" aria-label="Rileggi la cartella" title="Rileggi la cartella"><svg><use href="#i-refresh"/></svg>Rileggi</button><button class="btn pri" id="lb-add" type="button"><svg><use href="#i-plus"/></svg>Aggiungi libri</button><input type="file" id="lb-file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
     </div>
     <div id="lb-main"></div>
@@ -4727,8 +4711,8 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
   <section class="view" id="v-quaderni" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-book"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Quaderni</h1><p class="sum" id="n-sum">&nbsp;</p></div>
-        <div class="right"><button class="btn ghost h-x" id="dy-exp" type="button"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="q-new" type="button"><svg><use href="#i-plus"/></svg>Nuova</button><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
+      <div class="hero-top"><div><h1>Quaderni</h1><p class="sum" id="n-sum">&nbsp;</p></div>
+        <div class="right"><button class="btn ghost h-x" id="q-cm" type="button" title="Gestisci i quaderni"><svg><use href="#i-tag"/></svg>Gestisci</button><button class="btn ghost h-x" id="dy-exp" type="button"><svg><use href="#i-down"/></svg>Esporta</button><button class="btn pri" id="q-new" type="button"><svg><use href="#i-plus"/></svg>Nuova</button><button class="btn ghost h-more" type="button" aria-label="Altro" aria-expanded="false"><svg><use href="#i-menu"/></svg></button></div></div>
     </div>
     <div class="nshelf" id="n-shelf"></div>
     <div class="q-head" id="q-head"></div>
@@ -4738,30 +4722,29 @@ if(localStorage.getItem('capri-cartello')!==k){localStorage.setItem('capri-carte
     </div>
     <details class="q-stats" id="q-stats"><summary>Statistiche del Diary</summary><p class="sum" id="dy-sum"></p><div class="stats" id="dy-stats"></div></details>
     <div class="fo-bar" id="fo-bar" hidden></div>
-    <div class="nk" id="q-rip"></div>
     <div class="q-list" id="q-list"><div class="skel"></div></div>
   </section>
   <section class="view" id="v-musica" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-music"/></svg>
-      <div class="hero-top"><div><p class="kicker" id="mu-kick">La tua musica</p><h1>Musica</h1><p class="sum" id="mu-sum">&nbsp;</p></div>
+      <div class="hero-top"><div><h1>Musica</h1><p class="sum" id="mu-sum">&nbsp;</p></div>
         <div class="right" id="mu-acts"></div></div>
     </div>
-    <div class="mu-bar fbar"><label class="srch"><svg><use href="#i-search"/></svg><input id="mu-q" type="search" placeholder="Cerca brani, artisti, album" autocomplete="off" aria-label="Cerca nella musica"></label>
+    <div class="mu-bar fbar"><label class="srch"><svg><use href="#i-search"/></svg><input id="mu-q" type="search" placeholder="Cerca nella musica" autocomplete="off" aria-label="Cerca nella musica"></label><button class="btn ghost" id="mu-ftog" type="button" aria-expanded="false" hidden><svg><use href="#i-filt"/></svg><span>Filtri</span><i></i></button>
       <div class="seg" id="mu-tabs"><button data-mt="brani" class="on">Brani</button><button data-mt="album">Album</button><button data-mt="artisti">Artisti</button><button data-mt="playlist">Playlist</button><button data-mt="scarica" id="mu-tab-dl" hidden>Scarica</button></div></div>
     <div id="mu-body"></div>
   </section>
   <section class="view" id="v-calendario" hidden>
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 24 24"><use href="#i-cal"/></svg>
-      <div class="hero-top"><div><p class="kicker" data-today></p><h1>Calendario</h1><p class="sum" id="c-sum">&nbsp;</p></div>
+      <div class="hero-top"><div><h1>Calendario</h1><p class="sum" id="c-sum">&nbsp;</p></div>
         <div class="right"><div class="cal-nav"><button class="btn ghost" id="c-prev" aria-label="Mese precedente" type="button">‹</button><button class="btn ghost" id="c-today" type="button">Oggi</button><button class="btn ghost" id="c-next" aria-label="Mese successivo" type="button">›</button></div></div></div>
     </div>
     <div class="cal-wrap">
       <div class="c-wk"><div class="c-week" id="c-week" role="list" aria-label="Le prossime settimane"></div><button class="btn sm ghost" id="c-mtog" type="button" aria-expanded="false">Mese intero</button></div>
       <div class="cal-main"><h2 class="cal-title" id="c-title"></h2><div class="cal" id="c-grid"></div>
         <div class="cal-leg"><span class="cl-tk"><i style="--c:var(--pr1)"></i><i style="--c:var(--pr2)"></i><i style="--c:var(--pr3)"></i><i style="--c:var(--pr4)"></i>Ticket per priorità</span><span class="cl-late">scaduto</span><span style="--c:var(--og)">Ricorrenze</span><span style="--c:color-mix(in oklab,#3b82c4 58%,var(--gry))">Appuntamenti</span></div></div>
-      <aside class="cal-side"><div class="card c-ag" style="--c:var(--cl)" id="c-agenda"></div><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
+      <aside class="cal-side"><div class="card" style="--c:var(--cl)" id="c-day"></div><div class="card c-ag" style="--c:var(--cl)" id="c-agenda"></div><div class="card" style="--c:var(--cpb)" id="c-sync"></div></aside>
     </div>
   </section>
 </main>

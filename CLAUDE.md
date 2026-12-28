@@ -5,20 +5,15 @@ La copia su GitHub Pages (https://nicocoding06.github.io/Capri/, ramo `main`) us
 I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, regole e decisioni. Tieni questo file corto.
 
 ## Regole fisse (decisioni di Nico)
-- **Temi (24 dic)**: quattro stili scelti in Impostazioni (`#impostazioni`, `localStorage capri-stile`): Evangelion `eva` (predefinito), Tastierina `tas`, Ufficio `uff`, Quaderno `qua` (quello di prima).
-  I tre nuovi: codici di Nico `#3F6D4E #8BD450 #1D1A2F #965FD4 #734F9A` su **nero puro predominante**, ma non rigidi (24 dic sera): caselle di ticket, note e pagine **bianche** (`z-carte.css`, per ultimo) e colori veri per priorità (`--pr1..4`), scadenze, categorie, note e quaderni: il color coding è una funzione, non togliergliela. Stanno in `src/temi/` (`0-comune.css` + `<stile>.css/.js`, uniti da `build.py`);
-  `html[data-sk]` li accende sopra le regole scure; `TEMI.<stile>.oggi(o)` disegna la testata di Oggi (`#o-tema`), `cc()` porta i colori dei dati alla palette. Niente nomi, loghi o sigle della serie oltre al nome del tema.
-  **Più bianco** (24 dic): riquadri, campi e blocchi del Menu bianchi su fondo nero, testo `#1D1A2F`. **Ogni sezione ha i suoi colori**, dalle livree delle varie unità: `body[data-v=…]` ridefinisce `--k-*` in `z-carte.css`
-  (Menu/Oggi/Impostazioni viola e lime, Ticket rosso, Quaderni arancio, Calendario blu, Musica rosa e acqua, Libri argento, Fitness verde). Il **lettore musicale**, grande e piccolo, fa eccezione: sempre viola e verde con i codici di Nico. Nei temi usare sempre le variabili, mai i codici fissi (`--k-su` = tono leggibile sul bianco).
-  Evangelion (`z-eva.css`), regola del 24 dic notte: ciò che **contiene** è squadrato (testate, blocchi, schede, campi, linguette, barra), ciò che si **preme** da solo è tondo (pulsanti, icone, spunte), come le etichette piccole.
-  Bianco e nero dosati: testate nere, fogli bianchi pieni, blocchi metà neri e metà bianchi con una riga netta nel colore della sezione. **Niente sfumature** di colore nei blocchi (restano solo nel cielo della sera); cerchi concentrici e strisce di pericolo sì.
-  Elementi solo Evangelion, mai in «Al lavoro» (24 dic): onda quando chiudi un ticket (`evOnda`), Pomodoro a segmenti, rosso negli ultimi 5 minuti (`TEMI.eva.clock`, `.fine`), allarme per critici scaduti e tre pannelli che votano la giornata (`zeva-a.js`),
-  cartello d'avvio, onde in sintonia nel lettore e cielo rosso di sera (`zeva-b.js`, `html[data-sera]`).
-  «Al lavoro» `html.lav` (`capri-lavoro`): in Oggi solo categoria Lavoro, senza decorazioni. Cambio di stile senza ricaricare: `aspettoSet`.
+- **Un tema solo (28 dic)**: quello disegnato, «Quaderno». Nico ha fatto togliere Evangelion, Tastierina e Ufficio: non rimetterli e non riproporre altri stili. In Impostazioni (`#impostazioni`) si sceglie solo automatico/chiaro/scuro (`capri-tema`).
+  **Niente doppioni (28 dic)**: Nico trovava le schermate confuse. Ogni informazione sta in un posto solo: i ticket in Oggi solo in «Da fare» (mai fra gli avvisi o in «La giornata»), niente data, motti o conteggi ripetuti nelle testate,
+  niente minigrafici nei riquadri del Menu, Impostazioni solo in ⋯ e nella barra del computer, Meteo e Stato del tablet in Impostazioni (in Oggi il tablet compare solo se qualcosa non va). Prima di aggiungere un dato, controllare che non ci sia già.
+  Una sola decorazione per superficie e un solo pulsante giallo pieno per schermata. Rifiniture per sezione in `src/schermate/*.css` (caricati per ultimi, in ordine alfabetico; `0-base.css` è comune).
+  «Al lavoro» `html.lav` (`capri-lavoro`): in Oggi solo categoria Lavoro, senza decorazioni (`aspettoSet`). Il **lettore musicale** grande resta viola e verde con i codici di Nico.
 - Tema «Quaderno» (8 dic): manga malinconico nello spirito di Inio Asano. Carta e china, retini, periferie a matita, sprazzi di giallo `--py` (#f6d21b chiaro, #f1cc2a scuro, più vivo dal 16 dic).
   Niente sottolineature/evidenziatori gialli sotto i titoli: Nico vuole il testo giallo (`--pyt`, ocra scuro in chiaro). Calendario: solo ticket, appuntamenti, ricorrenze (niente Diary/Note).
   Colore in più con tinte ad acquerello (`--wc-*`, `--sec` per sezione, `--sea` di stagione), mai neon. Sfondo animato stagione/meteo (`SKY`, `skyKind`, spegnibile dal menu ⋯).
-  Chiaro/scuro automatici o dal menu ⋯ → Tema. Niente neon/cyberpunk.
+  Chiaro/scuro automatici o dal Impostazioni → Aspetto. Niente neon/cyberpunk.
 - Punpun NON si disegna, neanche modificato o «fatto da un amico»: è protetto. Via per sempre (24 dic) il personaggio di Nico e l'omino di prima: non rimetterli.
   Mascotte: un'immagine scelta da Nico in Impostazioni, salvata solo nei dati (`config/mascotte`, `mascSet`, `.masc`). **Mai metterla nel repository**, che è pubblico (è un personaggio protetto). Gira solo con `body.awake` e, nel lettore grande, al posto della copertina che manca (`cvPanel`, `.cv-ma`; ferma in pausa). Senza immagine c'è la luna.
   Icona dell'app (`icon*.png`, `icon.svg`, `apple-touch-icon.png`): luna bianca negli anelli tondi lime e viola, su nero (`?v=luna5`); il logo dentro il sito resta la luna.
@@ -88,7 +83,7 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Lettore grande sempre notte (`#mpf.dk`, `mNight`), occhietto = Wake Lock (`#mpf-eye`, `capri-occhio`), equalizzatore finto solo CSS (niente Web Audio: rompe l'iPhone in sottofondo).
   Scaffali «Fatti per te» (mix giornalieri per genere/artista, Scoperte della settimana: `muForYou`) e filtro «Solo Mi piace».
   Finita la coda continua con brani simili (`mAutoMore`). Radio da artista o genere (`muRadioSeed`); ascolti per mese in `plays.pm`. Scarica in playlist (`dlPlSync`). Elenchi lunghi si allungano scorrendo (`moreRows`).
-- Giochi (24 dic, `#giochi`): tema suo «Gran Casinò» (velluto, oro; Abril Fatface + Barlow Condensed) uguale in tutti gli stili, in `src/giochi/` (`.css/.js` uniti da `build.py`, classi `gx-…`, mai `.btn/.card/.hero`).
+- Giochi (24 dic, `#giochi`): tema suo «Gran Casinò» (velluto, oro; Abril Fatface + Barlow Condensed), in `src/giochi/` (`.css/.js` uniti da `build.py`, classi `gx-…`, mai `.btn/.card/.hero`).
   Nico apre la sala, il QR porta gli ospiti su `/giochi` (`server/giochi.html`, solo dopo il codice dopo il `#`; cookie `capri_gp`). Sala in memoria, max 12, 6 ore, `GIOCHI` in `capri-server.mjs`; eventi `GIOCHI` via SSE.
   «Apri a tutti» accende il Funnel e lo spegne alla chiusura (`meta.pubblico.giochi`); se era già acceso non lo tocca. Con la sala aperta niente aggiornamento automatico.
   Elenco dei giochi (min/ideale/max, `ok` = costruito) solo in `GIOCHI` di `server/giochi.mjs`; `consiglia(n)` propone in base ai collegati, sempre un gioco `ok`. Mai imporre 8 posti: si gioca in pochi (24 dic).
@@ -119,9 +114,9 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Oggi a cruscotto, Calendario con agenda (`calAgenda`, `#c-week`), colonna di lettura con margini (`dmMargins`); pagina che gira, timbri (`timbro()`), caricamenti a matita.
 - Quaderno: tinte solo con variabili in `src/shell.html` (`--ink`, `--p1..3`, `--py`, `--tone`, `--paper`, `--city`, `--serif`…); colori dei dati passano da `cc()`
   (tranne le priorità). Nuove icone: disegnale pulite e passale a `tools/matita.py`.
-- Giri del 27 dic (`src/giri/`, caricati per ultimi): disegni con dati veri in classi proprie dentro `.nk`, uguali nei quattro stili. Menu `hmViz` (non in Ufficio), «La giornata» in Oggi (`giornoCard`), categorie nei Ticket (`#t-fcat`),
-  «Riprendi a scrivere» (`#q-rip`), tempo di lettura (doc `libri/giorni`, senza `t`: chi elenca i libri filtra `x.t`), copertine disegnate `muArt` (nel lettore solo viola e verde), record di Fitness, due settimane di The Rizzler, tavoli dei Giochi.
-  Sezioni nascoste: `config/main.menuOff` (Menu e barra; Oggi, Ticket e Impostazioni restano). Libro: la percentuale è `tot` (0-1), non `pct` (quella del capitolo). Fra 700 e 1099 px la barra ha solo icone, col nome dove sei.
+- Giri del 27 dic (`src/giri/`, caricati per ultimi): disegni con dati veri in classi proprie dentro `.nk`. «La giornata» in Oggi (`giornoCard`), categorie nei Ticket (`#t-fcat`),
+  Tempo di lettura (doc `libri/giorni`, senza `t`: chi elenca i libri filtra `x.t`), copertine disegnate `muArt` (nel lettore solo viola e verde), record di Fitness, due settimane di The Rizzler, tavoli dei Giochi.
+  Sezioni nascoste: `config/main.menuOff` (Menu e barra; Oggi, Ticket e Impostazioni restano). Libro: la percentuale è `tot` (0-1), non `pct` (quella del capitolo). Fra 700 e 1099 px (e Thor) la barra ha sette voci col nome: le altre si aprono dal Menu.
 - Fluidità: sezioni nascoste preparate a telefono libero (`warmViews`), `md`/`rtOk` con memoria, animazione d'ingresso solo sui primi 8 elementi,
   service worker con rete prima ma copia salvata dopo 2,5 s, libreria musicale compressa in `proxyMusic`.
   Libreria musicale con `ETag` (304 se uguale, versione `at` cambia solo se cambiano i file). Dati chiesti già in testa alla pagina (`capri-pre`, usati da `loadAll` entro 15 s).

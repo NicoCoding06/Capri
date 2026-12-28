@@ -1,0 +1,104 @@
+/* ================= Finestre e moduli (28 dic): carta liscia, un solo giallo (l'azione finale), campi rari in .f-rare ================= */
+.dlg:not(.full){background:var(--p1)}
+.dlg>.mh::after{display:none}
+.dlg:has(.menu) .mh,.dlg>.mh{border-bottom:1.5px solid var(--ink)}
+.dlg:has(.menu) .mh h2,.dlg>.mh h2{font-size:23px;letter-spacing:-.015em;color:var(--ink);padding:0}
+.dlg>.mh .x{width:44px;height:44px;border-color:transparent;background:none;box-shadow:none;margin-right:-10px}
+@media (hover:hover){.dlg>.mh .x:hover{border-color:var(--ink)}}
+.dlg .seg button.on{background:var(--ink);color:var(--p1);box-shadow:none}
+.dlg .form{gap:16px 12px}
+.dlg .form>.f{margin:0}.dlg .form>label{gap:6px}
+.dlg .mini{font-size:14px;line-height:20px;color:var(--ink2)}
+.dlg em.req{font-size:13px}
+.dlg .f.row{min-height:44px}
+.f-2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px;margin-top:4px}
+.f-2 input{width:100%;min-width:0}
+
+/* righe richiudibili */
+.f-rare{grid-column:1/-1;min-width:0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.f-rare+.f-rare{border-top:0;margin-top:calc(var(--fg,0px)*-1)}
+.f-rare>summary,.tk-campi>summary{list-style:none;cursor:pointer}
+.f-rare>summary::-webkit-details-marker,.tk-campi>summary::-webkit-details-marker{display:none}
+.f-rare>summary{display:flex;align-items:center;gap:12px;min-height:48px;color:var(--ink)}
+.f-rare>summary b{flex:none;font:600 15.5px/20px var(--sans)}
+.f-rare>summary small{flex:1;min-width:0;text-align:right;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-rare>summary::after,.tk-hd .hd-m::after{content:"";flex:none;width:8px;height:8px;margin:-4px 6px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.f-rare[open]>summary::after,.tk-campi[open] .hd-m::after{transform:rotate(225deg);margin-top:4px}
+.f-rare>summary:focus-visible,.tk-campi>summary:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+.f-rb{display:grid;gap:16px;padding:4px 0 16px}
+.f-rb>.sec:first-child{border-top:0;margin-top:0;padding-top:0}
+.f-rb .nm-tools{margin:0}
+
+/* Aggiungi */
+.quick{gap:8px}
+.quick button{flex-direction:row;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border:1.5px solid var(--line2);font:600 16px/20px var(--sans);letter-spacing:0}
+.quick button::after{display:none}
+.quick button svg{flex:none;width:36px;height:36px;margin:0;border:0;background:color-mix(in srgb,var(--c) 26%,var(--p1))}
+.quick button b{font:inherit;min-width:0}
+.quick button b small{display:block;font-size:14px;font-weight:400;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
+.quick button span{margin-left:auto;font-size:14px}
+.quick .q-k{position:static;margin-left:auto;font-size:13px}
+@media (max-width:699px){.quick button{padding:10px 9px;gap:9px;font-size:15px}.quick button svg{width:32px;height:32px}}
+
+/* menu ⋯ */
+.menu{gap:0}
+.menu>div.m-g{margin-bottom:0}
+.menu .m-g,.menu .f-rb{display:grid;gap:0}
+.menu .f-rb{padding:0 0 12px}
+.menu :is(.m-g,.f-rb)>.btn{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 2px;border:0;border-radius:0;background:none;box-shadow:none;transform:none;font:400 15.5px/20px var(--sans);color:var(--ink);text-align:left}
+.menu .m-g>.btn{font-weight:600}
+.menu :is(.m-g,.f-rb)>.btn svg{flex:none;width:22px;height:22px;color:var(--ink2)}
+.menu .btn small{margin-left:auto;font-size:14px;font-weight:400;color:var(--ink2)}
+.menu .f-rare{border-bottom:0}.menu .f-rare+.f-rare{border-top:1px solid var(--line2)}
+.menu .f-rb .mini{margin:0;padding:4px 0 8px}.menu .f-rb .mini:empty{display:none}
+.menu .f-rb .mini a{display:inline-block;padding:4px 0;color:var(--ink);overflow-wrap:anywhere}
+.menu .m-nome{display:flex;gap:8px;padding:4px 0 8px}.menu .m-nome input{flex:1;min-width:0}.menu .m-nome .btn{flex:none}
+.menu>.btn.danger{justify-self:start;min-height:44px;margin-top:16px;padding:0 20px}
+@media (hover:hover){.menu :is(.m-g,.f-rb)>.btn:hover{background:var(--p3)}}
+
+/* ticket */
+.tk-campi{grid-column:1/-1;min-width:0;border-bottom:1px solid var(--line2)}
+.tk-campi>.form{padding:16px 0;border-top:1px solid var(--line2)}
+.tk-campi>summary{padding:4px 0 12px}
+.tk-campi .tk-hd{margin:0;padding:0;border:0;gap:8px}
+.tk-hd .hd-c{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.tk-hd .hd-c::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tk-hd .hd-m{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-left:auto;font-size:14px;font-weight:600;color:var(--ink2)}
+.tk-hd .hd-m::after{margin-right:2px}
+.tk-hd .hd-d em{font-family:var(--sans);font-style:normal;font-size:14px}
+.tk-sc .snz button{min-height:40px;font-size:14px;font-weight:600}
+.dlg .pick b{box-shadow:none}
+.dlg .sec{border-top:1px solid var(--line2);margin-top:20px;padding-top:16px}
+.dlg .sec h3{font-size:16.5px}
+.dlg .sec .sh .btn:last-child,.dlg .att-btns{margin-left:auto}
+.dlg .drop{border:1.5px dashed var(--line2);background:none;margin:0;padding:12px}
+@media (pointer:coarse){.dlg .drop{display:none}}
+.dlg .note-add,.dlg .note-add:has(textarea){margin:0;display:flex;flex-direction:row;gap:8px;align-items:stretch}.dlg .note-add>:first-child{flex:1;min-width:0}.dlg .note-add .btn{flex:none;width:auto}
+.dlg .note-add textarea{min-height:48px;field-sizing:content}
+.dlg .notes:empty,.dlg .subl:empty,.dlg .attlist:empty{display:none}
+#dlg>.f-rare{margin-top:16px}
+
+/* nota e pagina */
+.nm-wc{font-size:13px;color:var(--mut)}
+.dlg.full .nm-title{border-bottom:1px solid var(--line2)}
+.dlg.full .rt-ed{min-height:max(240px,calc(100dvh - 450px))}
+@media (max-width:700px){.dlg.full .rt-ed{min-height:max(220px,calc(100dvh - 500px))}}
+#ef~.mini{margin:12px 0 0}
+.subl .cl-row .btn{font-size:18px;height:44px}
+.nm-doc .f-rb{gap:12px}
+.nm-doc select{max-width:420px}
+.dlg .swatches label{min-width:36px}
+
+/* spesa: le buste non hanno un colore di priorità, senza --u il bordo spariva */
+#rf-s .pick{--u:var(--line2);--uo:var(--p1)}
+#rf-s .pick b{background:none;justify-content:flex-start;padding:0 12px;text-align:left;line-height:18px}
+#rf-s .pick input:checked+b{background:var(--ink);color:var(--p1)}
+
+/* cerca */
+.fs-g h4{font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink2)}
+.fs-r{min-height:48px;margin:0;border:0;border-top:1px solid var(--line2);border-radius:0;background:none;padding:10px 2px}
+.fs-r small{font-size:14px}
+.fs-g h4+.fs-r{border-top:0}
+.tk-campi .f-rare{border-bottom:0}
+.tk-campi[open]>.form{padding-bottom:8px}
+.dlg.full .nm-title,.dlg.full .nm-title:focus{background:transparent!important}

@@ -38,23 +38,23 @@ function renderRisparmi(){const box=$('#rs-main');if(!box||!S.ready)return;rsFis
   const c=rsCfg(),ora=rsKey(isoDay(),c.giorno);if(!RSV.k)RSV.k=ora;const m=rsMese(RSV.k,c),p=m.p,al=(p&&p.al)||{};
   const vs=m.voci.filter(v=>v.t!=='r'),vr=m.voci.filter(v=>v.t==='r'),via=vr.reduce((a,v)=>a+(al[v.id]||0),0),bud=vs.reduce((a,v)=>a+(al[v.id]||0),0);
   $('#rs-sum').innerHTML=p?`Restano <b>${rsEur(bud-m.tot)}</b> da spendere`:RSV.k===ora?'Lo stipendio di questo mese è ancora da dividere':'Mese senza stipendio segnato';
-  $('#rs-stats').innerHTML=p?[[rsEur(p.stip),'Stipendio'],[rsEur(m.tot),'Speso'],[rsEur(via),'Messo via']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join(''):'';
+  $('#rs-stats').innerHTML=p?[[rsEur(p.stip),'Stipendio'],[rsEur(m.tot),'Speso']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join(''):'';
   const busta=v=>{const a=al[v.id]||0,s=m.sp[v.id]||0,r=a-s,q=a?Math.min(100,s/a*100):s?100:0;return `<button type="button" class="rs-b${r<0?' over':''}" data-rsv="${esc(v.id)}" style="--c:${esc(v.c)}" aria-label="${esc(v.n)}: ${r<0?'sforato di '+rsEur(-r):'restano '+rsEur(r)}. Aggiungi una spesa">
-      <span class="rs-r"><b>${esc(v.n)}</b><strong>${r<0?'sforato di '+rsEur(-r):'restano '+rsEur(r)}</strong></span><span class="rs-bar"><i style="width:${q.toFixed(1)}%"></i></span><small>${rsEur(s)} di ${rsEur(a)}</small></button>`;};
+      <span class="rs-r"><b>${esc(v.n)}</b><strong>${r<0?'sforato di '+rsEur(-r):'restano '+rsEur(r)}</strong></span><span class="rs-r2"><span class="rs-bar"><i style="width:${q.toFixed(1)}%"></i></span><small>${rsEur(s)} di ${rsEur(a)}</small></span></button>`;};
   const tutto=v=>{let t=0;for(const [id,x] of rsMap())if(id.startsWith('p-')&&x&&x.al)t+=x.al[v.id]||0;return t;};
   const resto=p?p.stip-bud-via:0;
   const P=(RSV.torta==='stip'?[...m.voci.map(v=>({n:v.n,c:v.c,amt:al[v.id]||0})),{n:'Da assegnare',c:'#B9B6C6',amt:Math.max(0,resto)}]:vs.map(v=>({n:v.n,c:v.c,amt:m.sp[v.id]||0}))).filter(x=>x.amt>0);
-  const L=RSV.tutte?m.L:m.L.slice(0,8);let gg='';
+  const L=RSV.tutte?m.L:m.L.slice(0,8);
   box.innerHTML=`<div class="rs-nav"><button class="btn ghost" type="button" data-rsm="-1" aria-label="Mese prima">‹</button><div><b>${esc(monthLabel(m.k))}</b>${c.giorno>1?`<small>${rsGM(m.dal)} – ${rsGM(m.al)}</small>`:''}</div><button class="btn ghost" type="button" data-rsm="1" aria-label="Mese dopo"${m.k>=rsSp(ora,1)?' disabled':''}>›</button></div>
   <div class="rs-grid"><div class="card rs-buste"><h2>Buste</h2>
-    ${p?`${vs.map(busta).join('')}${vr.map(v=>`<div class="rs-b rs-via" style="--c:${esc(v.c)}"><span class="rs-r"><b>${esc(v.n)}</b><strong>${rsEur(al[v.id]||0)} messi via</strong></span><small>${rsEur(tutto(v))} in tutto</small></div>`).join('')}
+    ${p?`${vs.map(busta).join('')}${vr.map(v=>`<div class="rs-b rs-via" style="--c:${esc(v.c)}"><span class="rs-r"><b>${esc(v.n)}</b><strong>${rsEur(al[v.id]||0)} messi via</strong></span>${tutto(v)!==(al[v.id]||0)?`<small>${rsEur(tutto(v))} in tutto</small>`:''}</div>`).join('')}
       ${resto?`<p class="mini rs-resto">${resto>0?`Hai ancora ${rsEur(resto)} da assegnare.`:`Hai assegnato ${rsEur(-resto)} più dello stipendio.`}</p>`:''}
       <button class="btn" type="button" id="rs-dividi">Cambia la divisione</button>`
     :`<p>Scrivi quanto è arrivato e dividilo tra le buste. ${rsPrima(m.k)?'Parti dalla divisione dell\'ultima volta.':'Le voci le puoi cambiare da «Voci e spese fisse».'}</p><button class="btn pri" type="button" id="rs-dividi">Dividi lo stipendio</button>`}</div>
-  <div class="card rs-pie"><h2>Dove vanno</h2><div class="seg" id="rs-tt"><button type="button" data-t="stip" class="${RSV.torta==='stip'?'on':''}" aria-pressed="${RSV.torta==='stip'}">Stipendio</button><button type="button" data-t="sp" class="${RSV.torta==='sp'?'on':''}" aria-pressed="${RSV.torta==='sp'}">Spese</button></div>
+  <div class="card rs-pie"><div class="rs-ph"><h2>Dove vanno</h2><div class="seg" id="rs-tt"><button type="button" data-t="stip" class="${RSV.torta==='stip'?'on':''}" aria-pressed="${RSV.torta==='stip'}">Stipendio</button><button type="button" data-t="sp" class="${RSV.torta==='sp'?'on':''}" aria-pressed="${RSV.torta==='sp'}">Spese</button></div></div>
     ${rsTorta(P)||`<p class="mini">${RSV.torta==='stip'?'La torta compare quando dividi lo stipendio.':'Ancora nessuna spesa in questo mese.'}</p>`}</div>
-  <div class="card rs-mov"><h2>Spese del mese</h2>${m.L.length?L.map(x=>{const v=c.voci[x.v]||{n:'Senza voce',c:'#7F8A97'},h=x.d!==gg?`<h3>${esc(cap(DAYF.format(new Date(x.d+'T12:00:00'))))}</h3>`:'';gg=x.d;
-      return `${h}<button type="button" class="rs-m" data-rss="${esc(x.id)}"><i style="background:${esc(v.c)}"></i><span><b>${esc(x.t||v.n)}</b><small>${esc(v.n)}${x.fx?' · fissa':''}</small></span><strong>${rsEur(x.amt)}</strong></button>`;}).join(''):'<p class="mini">Nessuna spesa segnata. Tocca una busta per aggiungerne una.</p>'}
+  <div class="card rs-mov"><h2>Spese del mese</h2>${m.L.length?L.map(x=>{const v=c.voci[x.v]||{n:'Senza voce',c:'#7F8A97'},g=new Date(x.d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+      return `<button type="button" class="rs-m" data-rss="${esc(x.id)}"><i style="background:${esc(v.c)}"></i><span><b>${esc(x.t||v.n)}</b><small>${esc([g,x.t?v.n:'',x.fx?'fissa':''].filter(Boolean).join(' · '))}</small></span><strong>${rsEur(x.amt)}</strong></button>`;}).join(''):'<p class="mini">Nessuna spesa segnata. Tocca una busta per aggiungerne una.</p>'}
     ${m.L.length>8?`<button class="btn ghost" type="button" id="rs-tutte">${RSV.tutte?'Mostra meno':'Mostra tutte ('+m.L.length+')'}</button>`:''}</div></div>`;}
 /* la divisione da cui partire: il mese più recente prima di questo */
 function rsPrima(k){const l=[...rsMap().keys()].filter(x=>x.startsWith('p-')&&x<'p-'+k).sort().pop();return l?rsMap().get(l):null;}
