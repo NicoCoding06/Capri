@@ -1598,7 +1598,7 @@ function pmSettings(){const st=pmGet(),s=st.set;
     const set={w:n('w',1,180),s:n('s',1,60),l:n('l',1,90),every:n('every',2,12),auto:!!f.get('auto'),sound:!!f.get('sound')};
     let cur=pmGet();const fresh=!cur.run&&cur.left===pmDur(cur);cur={...cur,set};if(fresh)cur.left=pmDur(cur);if(cur.n>=set.every)cur.n=0;
     closeModal();PM_SEEN={ph:cur.ph,run:cur.run,end:cur.end};pmSave(cur).then(pmTick);toast('Pomodoro aggiornato','ok');};}
-SUBS.pomodoro=()=>{if(S.view==='oggi')renderOggi();if(BC.el)bachecaDraw();pmTick();};
+SUBS.pomodoro=()=>{renderOggi();if(BC.el)bachecaDraw();pmTick();};
 
 /* ================= LIBRI: biblioteca e lettore (EPUB, TXT; i PDF si aprono col lettore del dispositivo) =================
    I file stanno sul tablet (cartella Libri, vedi server/libri.mjs). Avanzamento in coll `libri/<id>` {cap, pct, tot, at, t, a},
@@ -2428,7 +2428,7 @@ function eventModal(e,day){const isNew=!e;const lav=lsGet('capri-ev-av'),d=e?{..
     closeModal();toast(isNew?'Appuntamento aggiunto':'Appuntamento salvato','ok');};
   f.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();$('#ef-ok').click();}});
   const del=$('#ef-del');if(del)del.onclick=async()=>{if(!armed(del))return;closeModal();await dropUndo('eventi/'+d.id,'Appuntamento eliminato');};}
-SUBS.eventi=()=>{if(S.view==='oggi')renderOggi();if(S.view==='calendario')renderCal();};
+SUBS.eventi=()=>{renderOggi();/* 29 dic: sempre: fuori da Oggi renderOggi segna solo «da rifare» (LAZY); prima Oggi restava vecchio fino a 60 s */if(S.view==='calendario')renderCal();};
 function ricModal(r){const isNew=!r;const d=r?{...r}:{id:uid(),nome:'',d:'',tipo:'compleanno',prima:1};const yy=d.d&&+d.d.slice(0,4)>1900?d.d.slice(0,4):'';
   openModal(`<div class="mh"><h2>${isNew?'Nuova ricorrenza':'Ricorrenza'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
     <form class="form" id="rf"><label class="f full"><span>Chi o cosa</span><input name="nome" maxlength="80" value="${esc(d.nome)}" placeholder="Es. Mamma, Anniversario con Giulia" autofocus required></label>
@@ -2444,7 +2444,7 @@ function ricModal(r){const isNew=!r;const d=r?{...r}:{id:uid(),nome:'',d:'',tipo
     await put('ricorrenze/'+d.id,{nome,d:full,tipo:String(f.get('tipo')||'compleanno'),prima:+f.get('prima')||0,upd:Date.now()});closeModal();toast('Ricorrenza salvata','ok');};
   const del=$('#rf-del');if(del)del.onclick=async()=>{if(!armed(del))return;closeModal();await dropUndo('ricorrenze/'+d.id,'Ricorrenza eliminata');};
 }
-SUBS.ricorrenze=()=>{if(S.view==='oggi')renderOggi();if(S.view==='calendario')renderCal();};
+SUBS.ricorrenze=()=>{renderOggi();if(S.view==='calendario')renderCal();};
 
 /* ================= STATISTICHE DEI TICKET ================= */
 function ticketStats(){const T=S.tickets,now=Date.now(),wk=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime();};
@@ -4703,7 +4703,7 @@ async function ftSetModal(){const f=ftGet();openModal(`<div class="mh"><h2>Obiet
   <p class="mini mut">Programma iniziato il ${ftDate(f.start).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}.</p>
   <div class="dlg-foot"><button class="btn pri" type="submit">Salva</button></div></form>`);
   $('#ft-sf').onsubmit=async e=>{e.preventDefault();const g=ftGet();g.giorni=Math.min(7,Math.max(1,Math.round(+e.target.g.value)||4));g.km=Math.min(100,Math.max(1,+String(e.target.km.value).replace(',','.')||6));await ftSave(g);closeModal();toast('Obiettivi salvati','ok');};}
-SUBS.fitness=()=>{if(S.view==='oggi')renderOggi();if(S.view==='fitness')renderFitness();if(FTR.el)ftDraw();};
+SUBS.fitness=()=>{renderOggi();if(S.view==='fitness')renderFitness();if(FTR.el)ftDraw();};
 
 /* ---- la sessione di 30 minuti ---- */
 const FTR={el:null,iv:0,wl:null};
