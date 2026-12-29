@@ -223,6 +223,7 @@ function put(path,data){
 }
 function putFn(path,data){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').upsert({user_id:UID,coll,id,data,updated_at:new Date().toISOString()});if(error)throw error;};}
 function delFn(path){const[coll,id]=path.split('/');return async()=>{const{error}=await SB.from('docs').delete().eq('user_id',UID).eq('coll',coll).eq('id',id);if(error)throw error;};}
+const TRASH_F=new Set(['risparmi','note','playlists','habits','ricorrenze']); /* nomi femminili: «Nota ripristinata», non «ripristinato» */
 const TRASH={tickets:'Ticket',risparmi:'Spesa',note:'Nota',diary:'Diary',playlists:'Playlist',habits:'Abitudine',letture:'Da leggere',ricorrenze:'Ricorrenza',eventi:'Appuntamento'};
 function trashTitle(c,d){d=d||{};return d.title||d.name||d.nome||d.t||(d.text||d.body||'').slice(0,60)||'Senza titolo';}
 function drop(path,opt={}){
@@ -235,7 +236,7 @@ function drop(path,opt={}){
 /* elimina con «Annulla» per qualche secondo; resta comunque nel cestino per 30 giorni */
 async function dropUndo(path,msg){const[coll,id]=path.split('/');const ok=await drop(path);if(ok!==false)toast(msg,'ok',{label:'Annulla',fn:()=>trashRestore(coll+'~'+id)});return ok;}
 async function trashRestore(key){const x=CACHE.cestino&&CACHE.cestino.get(key);if(!x){toast('Non è più nel cestino','err');return;}
-  await put(x.coll+'/'+x.id,x.data);await drop('cestino/'+key);toast(`${TRASH[x.coll]||'Elemento'} ripristinato`,'ok');}
+  await put(x.coll+'/'+x.id,x.data);await drop('cestino/'+key);toast(`${TRASH[x.coll]||'Elemento'} ${TRASH_F.has(x.coll)?'ripristinata':'ripristinato'}`,'ok');}
 function trashPurge(){const m=CACHE.cestino;if(!m)return;const cut=Date.now()-30*864e5;
   for(const [k,x] of [...m]){if((x.at||0)<cut){if(x.coll==='tickets'&&x.data&&x.data.att)removeStored(x.data.att.map(a=>a.p));drop('cestino/'+k);}}}
 function trashModal(){const L=[...(CACHE.cestino||new Map()).entries()].map(([k,x])=>({k,...x})).sort((a,b)=>b.at-a.at);
