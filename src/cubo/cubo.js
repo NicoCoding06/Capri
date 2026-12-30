@@ -143,7 +143,7 @@ function cuboMonta(root,o){
     p.ux=x;p.uy=y;p.ut=e.timeStamp;chiedi();};
   const su=e=>{const p=P1;if(!p||e.pointerId!==p.id)return;P1=null;if(p.g==='giro'&&T){const u=B.passo(T.a)*Math.PI/2,fermo=e.timeStamp-p.ut>90;let k=Math.round(T.ang/u);
       /* un colpetto basta: conta la velocità, non quanta strada fa il dito */
-      if(!k&&((!fermo&&Math.abs(p.v)>.0018&&p.v*T.ang>0)||Math.abs(T.ang)>u*.25))k=Math.sign(T.ang);if(e.type!=='pointerup')k=0;T.dito=false;T.fine=k*u;T.v=fermo?0:Math.max(-.03,Math.min(.03,p.v));}
+      if(!k&&((!fermo&&Math.abs(p.v)>.0009&&p.v*T.ang>0)||Math.abs(T.ang)>u*.2))k=Math.sign(T.ang);if(e.type!=='pointerup')k=0;T.dito=false;T.fine=k*u;T.v=fermo?0:Math.max(-.03,Math.min(.03,p.v));}
     if(p.g==='vista'&&e.timeStamp-p.ut>90)vg=[0,0];ult=performance.now();chiedi();};
   C.onpointerup=C.onpointercancel=su;
   const oro=setInterval(tic,100),nasc=()=>{if(document.hidden&&fase==='gioco')pausa();};document.addEventListener('visibilitychange',nasc);
