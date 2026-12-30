@@ -156,7 +156,7 @@ const netErr=e=>/fetch|network|load|non risponde|timeout|errore 50[234]/i.test(e
 /* 22 dic: documenti con più campi (Fitness, ticket, appuntamenti, impostazioni, Mi piace, playlist) cambiati sia qui offline sia altrove: si uniscono
    campo per campo. SRV = ultima versione vista sul server (testo JSON, così nessuno la modifica per sbaglio); ogni modifica in coda si porta dietro
    la sua versione di partenza (j) e le impronte delle mie versioni precedenti (mie). Note e Diary no: lì il testo doppio diventa una copia. */
-const SRV=new Map(),SRV_C=new Set(['fitness','risparmi','tickets','eventi','ricorrenze','config','music','playlists']),srvOk=p=>SRV_C.has(p.split('/')[0])&&p!=='music/plays'&&p!=='music/host';
+const SRV=new Map(),SRV_C=new Set(['fitness','risparmi','cubo','tickets','eventi','ricorrenze','config','music','playlists']),srvOk=p=>SRV_C.has(p.split('/')[0])&&p!=='music/plays'&&p!=='music/host';
 const srvSet=(p,d)=>{if(srvOk(p)){if(d===undefined)SRV.delete(p);else SRV.set(p,JSON.stringify(d));}};
 const imp=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+':'+t.length;};
 function unisci(b,m,t,mia){const J=JSON.stringify,ob=x=>x&&typeof x==='object'&&!Array.isArray(x),pl=x=>Array.isArray(x)&&x.every(y=>typeof y!=='object');
@@ -2106,6 +2106,7 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   {const c=rsCfg(),p=rsMap().get('p-'+rsKey(td,c.giorno));add('#risparmi','torta','Risparmi',p?'Buste del mese':'Stipendio da dividere');}
   add('#rizzler','rizzler','The Rizzler','Indovinelli');
   add('#giochi','giochi','Giochi',GX.s&&GX.s.aperta?`Sala aperta, ${GX.s.gg.length} dentro`:'Apri la sala');
+  add('#cubo','cubo','Cubo','Colori contro il tempo');
   {const o=menuOff();for(let i=T.length;i--;)if(o.has(T[i].href.slice(1)))T.splice(i,1);menuNav();}
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1>${MASC?`<img class="masc hm-masc" src="${MASC}" alt="">`:''}
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
@@ -4506,7 +4507,7 @@ $('#menu-btn').onclick=()=>{
     let j;try{j=JSON.parse(await f.text());}catch(err){toast('File di backup non valido','err');return;}
     if(!j||j.app!=='capri'){toast('Questo non è un backup di Capri','err');return;}
     closeModal();let n=0;
-    for(const coll of ['config','tickets','wishlist','sheets','spese','abbonamenti','note','diary','habits','playlists','risparmi'])for(const d of j[coll]||[]){if(d&&d.id&&d.data){await put(coll+'/'+d.id,d.data);n++;}}
+    for(const coll of ['config','tickets','wishlist','sheets','spese','abbonamenti','note','diary','habits','playlists','risparmi','cubo'])for(const d of j[coll]||[]){if(d&&d.id&&d.data){await put(coll+'/'+d.id,d.data);n++;}}
     toast(`Ripristinati ${n} elementi`,'ok');
   };
   $('#m-out').onclick=async()=>{await SB.auth.signOut();await escoDavvero();location.reload();};
@@ -4759,7 +4760,7 @@ function ftDraw(){const el=FTR.el;if(!el||FTR.end)return;const r=ftRunGet();if(!
       <button class="btn" data-ft="pause" type="button">${r.paused?ico('play')+'Riprendi':ico('mpause')+'Pausa'}</button></div>
     <div class="ftr-foot"><button class="btn ghost sm" data-ft="min" type="button">Riduci (il timer continua)</button><button class="btn ghost sm" data-ft="stop" type="button">Termina</button></div>`;}
 
-const VIEWS=['home','oggi','ticket','calendario','quaderni','libri','musica','fitness','risparmi','rizzler','giochi','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
+const VIEWS=['home','oggi','ticket','calendario','quaderni','libri','musica','fitness','risparmi','rizzler','giochi','cubo','impostazioni']; /* Finanze e Wishlist tolte su richiesta: i dati di spese, abbonamenti, fogli e wishlist restano salvati */
 function route(){
   setTimeout(paneSync,0);
   let hh=location.hash.slice(1);
@@ -4791,7 +4792,7 @@ function route(){
   if(v==='ticket'&&LAZY.ticket&&LAZY.ticket.dirty)renderTickets();
   // Oggi, Note e Diary si ridisegnano all'ingresso solo se nel frattempo è cambiato qualcosa (o dopo un minuto, per orari e saluti)
   const fresh=k=>LAZY[k]&&!LAZY[k].dirty&&LAZY[k].at&&(k==='oggi'?Date.now()-LAZY[k].at<60e3:isoDay(new Date(LAZY[k].at))===isoDay()); // 16 dic: Note e Diary non hanno orari: si ridisegnano solo se cambia qualcosa o il giorno
-  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='risparmi')renderRisparmi();else if(v==='giochi'){renderGiochi();gxLoad();}else if(v==='rizzler'){rzDraw();rzLoad();}else if(v==='impostazioni')renderImpostazioni();
+  if(v==='home')renderHome();else if(v==='oggi'){if(!fresh('oggi'))renderOggi();}else if(v==='quaderni'){if(S.qDirty||!fresh('quaderni')){S.qDirty=false;renderQuaderni();}}else if(v==='calendario')renderCal();else if(v==='musica'){muLoadLib();renderMusic();}else if(v==='libri'){renderLibri();gpStart();}else if(v==='fitness')renderFitness();else if(v==='risparmi')renderRisparmi();else if(v==='giochi'){renderGiochi();gxLoad();}else if(v==='rizzler'){rzDraw();rzLoad();}else if(v==='cubo')renderCubo();else if(v==='impostazioni')renderImpostazioni();
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});}catch(e){}
   requestAnimationFrame(()=>navPill()); // misura dopo il disegno: dentro il cambio di sezione obbligava a ricalcolare la pagina due volte
   const sp=SCR[v],sy=sp&&Date.now()-sp.at<15*60e3?sp.y:0;TOPH.skip=performance.now()+400;document.body.classList.remove('top-hide');if(v==='quaderni'&&sy)qFill(sy);scrollTo(0,sy);};
@@ -4980,7 +4981,7 @@ async function start(session){
   catch(e){if(netErr(e)&&(wasOff||await offlineStart())){OFFL.on=true;syncState();return;}setSync('Archivio non raggiungibile','err');showErr(e);S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();renderTickets();renderOggi();renderQuaderni();return;}
   $('#errbar').hidden=true;try{if(LOCAL)localStorage.setItem('capri-pre','1');else localStorage.removeItem('capri-pre');}catch(e){} /* la prossima apertura chiede i dati in anticipo (vedi la testa di shell.html) */
   S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();setTimeout(bozzaCheck,900);if(S.view==='home')renderHome();warmViews();renderOggi();renderQuaderni();if(S.view==='calendario')renderCal();if(S.view==='musica'){muLoadLib();renderMusic();} /* 23 dic: aprendo Capri direttamente lì (segnalibro, notifica) restavano vuoti */
-  if(S.view==='fitness')renderFitness();if(S.view==='risparmi')renderRisparmi();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
+  if(S.view==='fitness')renderFitness();if(S.view==='risparmi')renderRisparmi();if(S.view==='cubo')renderCubo();if(LB.err){LB.err='';LB.list=null;}if(S.view==='libri')renderLibri();if(location.hash==='#sotto')duoOpen();if(BC.el)bachecaDraw();setTimeout(trashPurge,5000);
   addWeekly().catch(()=>{});
   mUI();if(S.view==='musica'){muLoadLib();renderMusic();}else if(muHost())muLoadLib();
   if(!LOCAL){const h=lastBeat();if(!h||Date.now()-h.at>6*3600e3)beat().catch(()=>{});}
@@ -5000,7 +5001,7 @@ async function offlineStart(){const sn=await IDB.get('snap');if(!sn||!sn.c||(UID
   const at=await vistoAt();if(at&&Date.now()-at>OFF_TTL)return false;
   UID=sn.uid;EMAIL=EMAIL||sn.email||'';OFFL.on=true;await unsLoad();cacheFromSnap(sn);OFFL.have=true;gate.hidden=true;$('#errbar').hidden=true;
   for(const k in CACHE)emit(k);
-  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();if(S.view==='risparmi')renderRisparmi();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(S.view==='calendario')renderCal();if(S.view==='musica')renderMusic();
+  S.loaded={t:1,w:1,s:1};S.ready=true;bootEnd();if(S.view==='home')renderHome();if(S.view==='risparmi')renderRisparmi();if(S.view==='cubo')renderCubo();warmViews();renderOggi();renderQuaderni();if(S.view==='fitness')renderFitness();if(S.view==='calendario')renderCal();if(S.view==='musica')renderMusic();
   try{mUI();}catch(e){}syncState();
   toast(`Offline: vedi la copia di ${relTime(sn.at)}. Quello che cambi parte appena torna il collegamento`,'err');
   clearInterval(OFFL.rt);OFFL.rt=setInterval(offRetry,15000);return true;}
@@ -5010,7 +5011,7 @@ async function offRetry(force){if(!OFFL.on||OFFL.busy||(!force&&!navigator.onLin
     if(ses&&!old)await proceed(ses);
     else if(!error){clearInterval(OFFL.rt);OFFL.on=false;S.ready=false;gateShow('login','La sessione è scaduta: entra di nuovo. Le modifiche fatte offline restano su questo dispositivo e partono dopo l’accesso.');}}
   catch(e){}OFFL.busy=0;syncState();}
-const PQ_N={fitness:'Fitness',risparmi:'Risparmi',config:'Impostazioni',cestino:'Cestino',pomodoro:'Pomodoro',music:'Musica',libri:'Libri'};
+const PQ_N={fitness:'Fitness',risparmi:'Risparmi',cubo:'Cubo',config:'Impostazioni',cestino:'Cestino',pomodoro:'Pomodoro',music:'Musica',libri:'Libri'};
 function pendModal(){const L=[...new Map([...INF,...UNS])].sort((a,b)=>(b[1].at||0)-(a[1].at||0)),off=OFFL.on||!navigator.onLine;
   openModal(`<div class="mh"><h2>${off?'Offline':'In attesa del server'}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="mini" style="margin-top:0">${off?'Capri lavora sull’ultima copia salvata su questo dispositivo. ':''}${L.length?`${L.length===1?'Questa modifica è':'Queste '+L.length+' modifiche sono'} al sicuro qui e ${L.length===1?'parte':'partono'} da sole appena il server risponde.`:'Nessuna modifica in attesa: è tutto salvato.'}</p>

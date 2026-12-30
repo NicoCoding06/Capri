@@ -104,6 +104,9 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
   Mascotte: il seduttore col ciuffo, disegno originale: niente punti interrogativi sul vestito, bombetta o mascherina. Gli indovinelli non vanno nel repository (è pubblico).
 - Risparmi (28 dic, `#risparmi`, `src/risparmi/`, classi `rs-…`): stipendio del mese diviso in buste, spese, torta. Raccolta `risparmi`, importi in centesimi: `cfg`, `p-AAAA-MM` (divisione del mese), `s-…` (una spesa). Il mese parte da `cfg.giorno`.
   Spese fisse scritte da `rsFisse` con id fisso `s-fx-<fissa>-<mese>`; se tolte a mano, `salta`. Voci tolte = `off`, restano nei mesi vecchi. **Mai cifre nel Menu**: Nico usa Capri al lavoro.
+- Cubo (30 dic, `#cubo`, `src/cubo/`, classi `cu-…`): gioco da soli, a tutto schermo. Si girano gli strati, 3 o 4 colori uguali in fila su una faccia danno punti e si ricolorano a caso; traguardo entro il tempo o si perde.
+  Livelli infiniti fatti a caso (`cuboLivello` in `base.js`): il traguardo si misura con un giocatore finto (`cuboResa`), quindi chi cambia punti, serie o forme non deve ritoccare numeri a mano. Progressi in `cubo/stato`.
+  `cubo.js` non usa funzioni di Capri (le lega `capri.js`): `python3 tools/cubo-prova.py uscita.html` ne fa una pagina a parte. Disegno: un solo riempimento per colore e per faccia, niente oggetti nuovi per tessera, nitidezza che cala da sola (`misuraFps`).
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.

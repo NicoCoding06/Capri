@@ -1,10 +1,10 @@
 /* ================= Base delle schermate (28 dic): un tema solo, quello disegnato =================
    I file di src/schermate/ vengono per ultimi nello stile, in ordine alfabetico: uno per gruppo di sezioni. */
 /* tinte delle sezioni arrivate dopo il tema: senza --tc il tondo dell'icona nel Menu restava vuoto */
-:root{--hs-risparmi:#2f8f7f;--hs-rizzler:#5c8f35;--hs-giochi:#b0455a}
-@media (prefers-color-scheme:dark){:root:not([data-th=l]){--hs-risparmi:#6cc3b3;--hs-rizzler:#a5cf74;--hs-giochi:#e08a9a}}
-:root[data-th=d],.dk{--hs-risparmi:#6cc3b3;--hs-rizzler:#a5cf74;--hs-giochi:#e08a9a}
-.hm-t[data-s=risparmi]{--tc:var(--hs-risparmi)}.hm-t[data-s=rizzler]{--tc:var(--hs-rizzler)}.hm-t[data-s=giochi]{--tc:var(--hs-giochi)}
+:root{--hs-risparmi:#2f8f7f;--hs-rizzler:#5c8f35;--hs-giochi:#b0455a;--hs-cubo:#3a78b8}
+@media (prefers-color-scheme:dark){:root:not([data-th=l]){--hs-risparmi:#6cc3b3;--hs-rizzler:#a5cf74;--hs-giochi:#e08a9a;--hs-cubo:#86b4e6}}
+:root[data-th=d],.dk{--hs-risparmi:#6cc3b3;--hs-rizzler:#a5cf74;--hs-giochi:#e08a9a;--hs-cubo:#86b4e6}
+.hm-t[data-s=risparmi]{--tc:var(--hs-risparmi)}.hm-t[data-s=rizzler]{--tc:var(--hs-rizzler)}.hm-t[data-s=giochi]{--tc:var(--hs-giochi)}.hm-t[data-s=cubo]{--tc:var(--hs-cubo)}
 [hidden]#t-cat{display:none!important}
 :root.lav :is(#o-strip,.hero-art,.o-nota){display:none!important}
 .q-head.q-tutti :is(.qc,b,small){display:none!important}.q-head.q-tutti{display:flex;justify-content:flex-end;border:0;background:none!important}.q-head.q-tutti::before{display:none}

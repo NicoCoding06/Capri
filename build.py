@@ -11,8 +11,9 @@ assert app.count('/*GIOCHI*/') == 1
 app = app.replace('/*GIOCHI*/', (root / 'src/giochi/partite.js').read_text() + '\n' + (root / 'src/giochi/giochi.js').read_text())
 # The Rizzler (27 dic): banco di Nico in src/rizzler/; il gioco degli amici è un programma a parte in rizzler/
 assert app.count('/*RIZZLER*/') == 1
-app = app.replace('/*RIZZLER*/', (root / 'src/rizzler/rizzler.js').read_text() + '\n' + (root / 'src/risparmi/risparmi.js').read_text() + '\n' + (root / 'src/giri/giri.js').read_text())
-shell = shell.replace('</style>', (root / 'src/rizzler/rizzler.css').read_text() + '\n' + (root / 'src/risparmi/risparmi.css').read_text() + '\n' + (root / 'src/giri/giri.css').read_text() + '\n'
+app = app.replace('/*RIZZLER*/', (root / 'src/rizzler/rizzler.js').read_text() + '\n' + (root / 'src/risparmi/risparmi.js').read_text() + '\n' + (root / 'src/giri/giri.js').read_text()
+    + '\n' + '\n'.join((root / 'src/cubo' / f).read_text() for f in ('base.js', 'cubo.js', 'capri.js')))  # Cubo (30 dic)
+shell = shell.replace('</style>', (root / 'src/rizzler/rizzler.css').read_text() + '\n' + (root / 'src/risparmi/risparmi.css').read_text() + '\n' + (root / 'src/giri/giri.css').read_text() + '\n' + (root / 'src/cubo/cubo.css').read_text() + '\n'
     + '\n'.join(f.read_text() for f in sorted((root / 'src/schermate').glob('*.css'))) + '\n</style>', 1)  # schermate per ultime (28 dic)
 out = shell.replace('/*APP*/', app)
 # grafica: i commenti restano in src/shell.html (spiegano il perché delle regole), ma non viaggiano verso il telefono

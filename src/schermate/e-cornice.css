@@ -3,7 +3,7 @@
 .nav{--sc:var(--pyt)}
 .nav a[data-nav=oggi]{--sc:var(--hs-oggi)}.nav a[data-nav=ticket]{--sc:var(--hs-ticket)}.nav a[data-nav=calendario]{--sc:var(--hs-calendario)}.nav a[data-nav=quaderni]{--sc:var(--hs-quaderni)}
 .nav a[data-nav=libri]{--sc:var(--hs-libri)}.nav a[data-nav=musica]{--sc:var(--hs-musica)}.nav a[data-nav=fitness]{--sc:var(--hs-fitness)}
-.nav a[data-nav=risparmi]{--sc:var(--hs-risparmi)}.nav a[data-nav=rizzler]{--sc:var(--hs-rizzler)}.nav a[data-nav=giochi]{--sc:var(--hs-giochi)}
+.nav a[data-nav=risparmi]{--sc:var(--hs-risparmi)}.nav a[data-nav=rizzler]{--sc:var(--hs-rizzler)}.nav a[data-nav=giochi]{--sc:var(--hs-giochi)}.nav a[data-nav=cubo]{--sc:var(--hs-cubo)}
 /* voce attiva: sempre fondo tenue, segno pieno e icona nella tinta della sezione */
 .nav-pill{display:none}
 :root:root .top .nav a[data-nav]:not(#x) svg{color:var(--mut)!important}
