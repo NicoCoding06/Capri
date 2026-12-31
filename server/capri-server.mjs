@@ -220,7 +220,7 @@ function perfRead() { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'f
 async function readJson(req, limit) { const b = await readBody(req, limit); try { const j = b.length ? JSON.parse(b) : {}; return j && typeof j === 'object' ? j : {}; } catch (e) { throw Object.assign(new Error('JSON non valido'), { code: 400 }); } }
 
 // ------------------------------------------------------------------ file del sito
-const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|rizzler\/(?:volti\.svg|icona\.png|pose\/vince\.svg)|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
+const STATIC = /^\/(index\.html|digest\.js|sw\.js|capri-local\.js|manifest\.webmanifest|icon[\w.-]*\.(?:png|svg)|apple-touch-icon\.png|badge-96\.png|vendor\/[\w.-]+\.m?js|vendor\/pdf-fonts\/[\w.-]+\.(?:pfb|ttf)|vendor\/caratteri\/[\w.-]+\.(?:woff2|txt)|vendor\/sveglio\.mp4|ospite\/index\.html|rizzler\/(?:volti\.svg|icona\.png|pose\/vince\.svg)|iphone\/[\w.-]+\.(?:js|sql)|musica\/[\w.-]+\.(?:py|sql))$/;
 // compressione: le pagine e i dati viaggiano compressi (brotli/gzip) e le pagine già scaricate non si riscaricano (ETag → 304)
 const ZC = new Map();
 function enc(req) { const a = String(req.headers['accept-encoding'] || ''); return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : ''; }
@@ -235,6 +235,8 @@ function sendZ(req, res, code, body, type = 'application/json; charset=utf-8', e
 }
 async function serveStatic(req, res, p) {
   if (p === '/' || p === '') p = '/index.html';
+  if (p === '/ospite') { res.writeHead(302, { Location: 'ospite/', ...SEC }); res.end(); return true; }
+  if (p === '/ospite/') p = '/ospite/index.html';
   if (p === '/config.js') { send(res, 200, `window.CAPRI_CONFIG={local:true,url:location.origin,key:'locale',server:${JSON.stringify(VERSION)}};\n`, MIME['.js']); return true; }
   if (!STATIC.test(p)) return false;
   const f = path.join(SITE, decodeURIComponent(p));
@@ -248,6 +250,24 @@ async function serveStatic(req, res, p) {
     res.end(req.method === 'HEAD' ? undefined : c.body);
   } catch (e) { fail(res, 404, 'non trovato'); }
   return true;
+}
+
+// ------------------------------------------------------------------ OSPITE (31 dic): la partita del gioco, uguale su tutti i dispositivi
+// File a parte, fuori da DB: pesa e cambia spesso, così non passa da /api/docs né dagli eventi in tempo reale. Vince l'ultima azione (stamp);
+// quando comincia una partita nuova (born diverso) quella di prima resta in «prima».
+const OSP_F = path.join(DATA, 'ospite.json'); let OSP = null, ospW = Promise.resolve();
+function ospRead() { if (!OSP) try { OSP = JSON.parse(fs.readFileSync(OSP_F, 'utf8')); } catch (e) { OSP = {}; if (e.code !== 'ENOENT') { log('⚠ OSPITE: partita illeggibile, la metto da parte:', e.message); try { fs.renameSync(OSP_F, OSP_F + '.rotto'); } catch (x) {} } } return OSP; }
+async function ospiteApi(req, res, u, m) {
+  if (m === 'GET') { const c = ospRead().ora || null; if (c && u.searchParams.get('da') === String(c.stamp)) return send(res, 200, { uguale: true }); return sendZ(req, res, 200, JSON.stringify(c)); }
+  const b = await readJson(req), o = ospRead(), n = (x) => (Number.isFinite(x) && x > 0 ? x : 0);
+  if (typeof b.s !== 'string' || b.s.length < 20 || b.s[0] !== '{' || !n(b.stamp)) return fail(res, 400, 'partita non valida');
+  // un orologio avanti non deve bloccare gli altri dispositivi
+  const stamp = Math.min(n(b.stamp), now() + 60e3);
+  if (o.ora && o.ora.stamp > stamp) return fail(res, 409, 'c’è una partita più recente');
+  if (o.ora && o.ora.born !== n(b.born)) o.prima = o.ora;
+  o.ora = { s: b.s, stamp: n(b.stamp) > stamp ? stamp : n(b.stamp), born: n(b.born), dev: String(b.dev || '').slice(0, 20) };
+  ospW = ospW.catch(() => {}).then(async () => { await fsp.writeFile(OSP_F + '.tmp', JSON.stringify(OSP), { mode: 0o600 }); await fsp.rename(OSP_F + '.tmp', OSP_F); });
+  await ospW; return send(res, 200, { ok: true });
 }
 
 // ------------------------------------------------------------------ allegati
@@ -1386,6 +1406,7 @@ async function backup(force) {
     const safe = { ...DB, sessions: {}, docs: { ...DB.docs, apitoken: undefined, calfeed: undefined }, meta: { ...DB.meta, keys: undefined, mail: DB.meta.mail ? { ...DB.meta.mail, pass: '' } : undefined } };
     await fsp.writeFile(path.join(dir, `capri-${day}.json`), JSON.stringify(safe));
     try { await fsp.writeFile(path.join(dir, 'rizzler.json'), JSON.stringify(await RIZZ.copia())); } catch (e) {} // senza PIN né accessi: la cartella la leggono anche altre app
+    try { if (ospRead().ora) await fsp.writeFile(path.join(dir, 'ospite.json'), JSON.stringify(OSP)); } catch (e) {}
     const files = (await fsp.readdir(dir)).filter((f) => /^capri-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
     for (const f of files.slice(0, -14)) await fsp.unlink(path.join(dir, f)).catch(() => {});
     for (const u of await fsp.readdir(path.join(DATA, 'allegati')).catch(() => [])) {
@@ -1835,6 +1856,7 @@ async function api(req, res, u, ip) {
     return send(res, 200, { ok: true, path: fp });
   }
   if (p === '/api/libri' || p.startsWith('/api/libri/')) return libriApi(req, res, u, p, m);
+  if (p === '/api/ospite' && (m === 'GET' || m === 'PUT')) return await ospiteApi(req, res, u, m);
   // fluidità (8 dic): ogni dispositivo manda le sue misure (fotogrammi persi e «scatti» con sezione e azione); file a parte, fuori da DB e copie
   if (p === '/api/perf' && m === 'GET') return send(res, 200, perfRead());
   if (p === '/api/perf' && m === 'POST') {

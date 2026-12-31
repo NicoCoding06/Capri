@@ -2107,10 +2107,11 @@ function renderHome(){const el=$('#h-main');if(!el)return;
   add('#rizzler','rizzler','The Rizzler','Indovinelli');
   add('#giochi','giochi','Giochi',GX.s&&GX.s.aperta?`Sala aperta, ${GX.s.gg.length} dentro`:'Apri la sala');
   add('#cubo','cubo','Cubo','Colori contro il tempo');
-  {const o=menuOff();for(let i=T.length;i--;)if(o.has(T[i].href.slice(1)))T.splice(i,1);menuNav();}
+  add('ospite/','ospite','OSPITE','Lo sciame ha fame',{k:'ospite'}); /* 31 dic: pagina a parte (ospite/) */
+  {const o=menuOff();for(let i=T.length;i--;)if(o.has(T[i].k||T[i].href.slice(1)))T.splice(i,1);menuNav();}
   el.innerHTML=`<div class="hm-top"><p class="kicker">${esc(DAYF.format(new Date()))}</p><h1>${greet}${name?', '+esc(name):''}</h1>${MASC?`<img class="masc hm-masc" src="${MASC}" alt="">`:''}
     <button class="hm-find" type="button" id="hm-find">${ico('search')}Cerca in tutto Capri</button></div>
-    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}" data-s="${t.href.slice(1)}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small></a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>`;
+    <nav class="hm-grid" aria-label="Sezioni di Capri">${T.map(t=>`<div class="hm-c${t.nw?' np':''}"><a class="hm-t${t.hot?' hot':''}" href="${t.href}" data-s="${t.k||t.href.slice(1)}"><span class="hm-i">${ico(t.ico)}</span><b>${t.n}</b><small>${esc(t.sub)}</small></a>${t.nw?`<button class="hm-nw" type="button" data-nw="${t.nw}" aria-label="${NEWK[t.nw][0]}" title="${NEWK[t.nw][0]}${PCK()?' ('+NEWK[t.nw][1]+')':''}">${ico('plus')}</button>`:''}</div>`).join('')}</nav>`;
   const f=$('#hm-find');if(f)f.onclick=()=>{const b=$('#find-btn');if(b)b.click();};
 }
 /* 16 dic: «+» nei riquadri del Menu iniziale: apre subito il modulo, senza passare dalla sezione (un tocco invece di due o tre).

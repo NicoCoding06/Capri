@@ -5,7 +5,7 @@ const hvH=(t,n)=>{let h=11;for(const c of String(t))h=(h*33+c.charCodeAt(0))>>>0
 const hvMin=t=>{const [h,m]=String(t||'').split(':').map(Number);return h*60+(m||0);};
 
 /* ---------- sezioni che Nico tiene nel Menu e nella barra del computer (Impostazioni) ---------- */
-const MENU_X=[['calendario','Calendario'],['quaderni','Quaderni'],['libri','Libri'],['musica','Musica'],['fitness','Fitness'],['risparmi','Risparmi'],['rizzler','The Rizzler'],['giochi','Giochi'],['cubo','Cubo']];
+const MENU_X=[['calendario','Calendario'],['quaderni','Quaderni'],['libri','Libri'],['musica','Musica'],['fitness','Fitness'],['risparmi','Risparmi'],['rizzler','The Rizzler'],['giochi','Giochi'],['cubo','Cubo'],['ospite','OSPITE']];
 const menuOff=()=>new Set(((S.cfg||{}).menuOff||[]).filter(k=>MENU_X.some(m=>m[0]===k)));
 function menuNav(){const o=menuOff();document.querySelectorAll('.nav a[data-nav]').forEach(a=>a.classList.toggle('n-off',o.has(a.dataset.nav)));}
 async function menuSet(k){const o=menuOff();o.has(k)?o.delete(k):o.add(k);const c={...(S.cfg||{}),...cfg(),menuOff:[...o]};S.cfg=c;menuNav();renderImpostazioni();await put('config/main',c);}

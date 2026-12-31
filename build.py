@@ -40,3 +40,24 @@ tmp.unlink()
 if r.returncode:
     print(r.stderr); sys.exit(1)
 print('index.html ricostruito,', len(out), 'byte, sintassi ok')
+
+# OSPITE (31 dic): gioco a parte, src/ospite/ → ospite/index.html, una pagina sola (codice, stile e carattere insieme:
+# così un aggiornamento a metà non può mescolare file vecchi e nuovi)
+O = root / 'src/ospite'
+FILE = 'geo engine creatures beasts hosts city galaxy globe audio core games icons stage views tutor cloud ui'.split()
+js = 'globalThis.OSPITE_CAPRI=true;\n' + '\n;\n'.join((O / (f + '.js')).read_text() for f in FILE)
+assert '</script' not in js.lower()
+css = ("@font-face{font-family:'Jersey 15';src:url(data:font/woff2;base64," + base64.b64encode((O / 'jersey15.woff2').read_bytes()).decode()
+       + ") format('woff2');font-display:block}\n" + (O / 'style.css').read_text())
+pag = (O / 'pagina.html').read_text().replace('/*STILE*/', css).replace('/*GIOCO*/', js)
+h = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
+pag = pag.replace('<!--CSP-->', '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'sha256-' + h + '\'; '
+    "style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'\">", 1)
+tmp.write_text(js)
+r = subprocess.run(['node', '--check', str(tmp)], capture_output=True, text=True)
+tmp.unlink()
+if r.returncode:
+    print(r.stderr); sys.exit(1)
+(root / 'ospite').mkdir(exist_ok=True)
+(root / 'ospite/index.html').write_text(pag)
+print('ospite/index.html ricostruito,', len(pag), 'byte, sintassi ok')

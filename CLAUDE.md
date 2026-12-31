@@ -107,6 +107,10 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - Cubo (30 dic, `#cubo`, `src/cubo/`, classi `cu-…`): gioco da soli, a tutto schermo. Si girano gli strati, 3 o 4 colori uguali in fila su una faccia danno punti e si ricolorano a caso; traguardo entro il tempo o si perde.
   Livelli infiniti fatti a caso (`cuboLivello` in `base.js`): il traguardo si misura con un giocatore finto (`cuboResa`), quindi chi cambia punti, serie o forme non deve ritoccare numeri a mano. Progressi in `cubo/stato`.
   `cubo.js` non usa funzioni di Capri (le lega `capri.js`): `python3 tools/cubo-prova.py uscita.html` ne fa una pagina a parte. Disegno: un solo riempimento per colore e per faccia, niente oggetti nuovi per tessera, nitidezza che cala da sola (`misuraFps`).
+- OSPITE (31 dic, pagina a parte `/ospite/`): strategico in pixel art, alieni parassiti. Sorgenti in `src/ospite/` → `build.py` li unisce in `ospite/index.html` (mai a mano), con CSP e carattere propri. Niente funzioni di Capri lì dentro.
+  Regole in `core.js` (senza DOM, API in `src/ospite/REGOLE.md`: leggerla prima di aggiungere mondi, eventi, bestie, luoghi, così le partite in corso restano valide); minigiochi `games.js`; schermate `ui.js`; spiegazioni `tutor.js`.
+  Partita in `$DATI/ospite.json` via `/api/ospite` (non in `DB`: vince lo `stamp` più recente, la partita precedente resta in `prima`), copia locale in `localStorage`. Va avanti col tempo vero anche da chiusa.
+  Prove: `node src/ospite/core.test.js` e, se tocchi i puzzle, `node src/ospite/games.test.js`. Bilanciamento: `src/ospite/tools/bots.js`. Creature originali, mai personaggi protetti.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.
   `renderFitness` non disegna né salva prima di `S.ready`. Figure degli esercizi = simboli `fx-…` (coordinate + tools/matita.py), grafico `ftChart`.
