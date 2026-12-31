@@ -4689,10 +4689,10 @@ function ftHeat(f){const m=ftMonday();m.setDate(m.getDate()-7*11);const oggi=ftD
     h+=`<i class="${fut?'fut':on?'on':pre?'pre':'miss'}${run?' run':''}${d===oggi?' today':''}" title="${DAYF.format(x)}${on?' · allenato':''}${run?' · corsa':''}"></i>`;}}
   return h+'</div><div class="ft-heat-d"><span>lun</span><span>mer</span><span>ven</span><span>dom</span></div>';}
 function ftMissText(f){const oggi=ftDay(),w=ftWeek(f),passati=w.days.filter(d=>d<oggi&&d>=f.start),fatti=passati.filter(d=>f.log[d]&&f.log[d].ok).length,rest=w.days.filter(d=>d>=oggi).length,serve=Math.max(0,f.giorni-w.allen);
-  if(!serve)return `Settimana completa: ${w.allen} allenamenti su ${f.giorni}.`;
+  if(!serve)return `Settimana completa: ${w.allen} ${plural(w.allen,'allenamento','allenamenti')} su ${f.giorni}.`;
   const salt=passati.length-fatti,p=[];
   if(salt)p.push(`Questa settimana hai saltato ${salt} ${salt===1?'giorno':'giorni'}.`);
-  p.push(`Per l'obiettivo ne mancano ${serve} ${serve===1?'allenamento':'allenamenti'} e ${rest===1?'resta 1 giorno':'restano '+rest+' giorni'}${serve>rest?': questa settimana non ci si arriva, va bene ripartire dalla prossima':''}.`);return p.join(' ');}
+  p.push(`Per l'obiettivo ${serve===1?'manca 1 allenamento':'mancano '+serve+' allenamenti'} e ${rest===1?'resta 1 giorno':'restano '+rest+' giorni'}${serve>rest?': questa settimana non ci si arriva, va bene ripartire dalla prossima':''}.`);return p.join(' ');}
 async function ftRunModal(){openModal(`<div class="mh"><h2>Aggiungi una corsa</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <form id="ft-rf"><label>Giorno<input type="date" name="d" value="${ftDay()}" max="${ftDay()}" required></label>
   <div class="row2"><label>Chilometri<input name="km" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" required placeholder="3"></label><label>Minuti (facoltativo)<input name="min" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="20"></label></div>
