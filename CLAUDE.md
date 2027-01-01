@@ -110,6 +110,8 @@ I dettagli delle modifiche stanno nei messaggi di commit: qui solo struttura, re
 - OSPITE (31 dic, pagina a parte `/ospite/`): strategico in pixel art, alieni parassiti. Sorgenti in `src/ospite/` → `build.py` li unisce in `ospite/index.html` (mai a mano), con CSP e carattere propri. Niente funzioni di Capri lì dentro.
   Regole in `core.js` (senza DOM, API in `src/ospite/REGOLE.md`: leggerla prima di aggiungere mondi, eventi, bestie, luoghi, così le partite in corso restano valide); minigiochi `games.js`; schermate `ui.js`; spiegazioni `tutor.js`.
   Partita in `$DATI/ospite.json` via `/api/ospite` (non in `DB`: vince lo `stamp` più recente, la partita precedente resta in `prima`), copia locale in `localStorage`. Va avanti col tempo vero anche da chiusa.
+  Guerra rifatta il 1 gen: infetti con lavori (liberi, rivolta, portatori, sacrificio, berserk), mostri **solo dai nidi**, biomassa propria di ogni pianeta, tunnel di carne, drago, reggimenti di ospiti, animali e piante del posto, strutture di città, regole automatiche.
+  Perk e mutazioni solo sulle truppe generate. Nico vuole spiegazioni concrete: ogni scelta dice che cosa fa, in numeri (`spiega.js`, letti dalle regole; `parole.js`; `tutor.js`). Cambiando un numero, ricontrollare quei testi.
   Prove: `node src/ospite/core.test.js` e, se tocchi i puzzle, `node src/ospite/games.test.js`. Bilanciamento: `src/ospite/tools/bots.js`. Creature originali, mai personaggi protetti.
 - Fitness (`#fitness`, doc `fitness/stato`): 30 minuti a corpo libero, schede A/B (`FT_SCHEDE`, `FT_EX`), +3 ripetizioni ogni 14 giorni
   da `start` (+5 s a tempo), recupero 25 s (alzato: era leggero), max 3 avvii del timer al giorno, obiettivo di corsa settimanale, registro 12 settimane.

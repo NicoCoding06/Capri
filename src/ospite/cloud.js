@@ -8,7 +8,7 @@ const settle=s=>{if(state==='attesa')waits.splice(0).forEach(f=>f());state=s};
 async function look(){if(out||document.hidden&&state!=='attesa')return;try{const r=await fetch(U+(last?'?da='+last.stamp:''),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout?.(12000)});
   if(r.status===401||r.status===404||r.status===405){out=r.status!==401;return settle('assente')}if(!r.ok)return settle('assente');const d=await r.json();settle('pronto');
   if(d&&d.uguale)return want&&flush();if(d&&d.s){last=d;if(d.dev!==dev)cb(d)}if(want)flush()}catch(e){settle('assente')}}
-function init(onRemote){cb=onRemote;setTimeout(()=>settle('assente'),9000);look();setInterval(look,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});addEventListener('online',look)}
+function init(onRemote){cb=onRemote;setTimeout(()=>{if(state==='attesa')settle('assente')},9000);look();setInterval(look,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});addEventListener('online',look)}
 function flush(){clearTimeout(timer);if(busy)return busy;if(!want||state!=='pronto')return Promise.resolve();const w=want;if(last&&last.stamp>=w.stamp){want=null;return Promise.resolve()}
  return busy=(async()=>{try{const body=JSON.stringify({s:w.get(),stamp:w.stamp,born:w.born,dev});const r=await fetch(U,{method:'PUT',headers:H,credentials:'same-origin',body,keepalive:body.length<60000});
   if(r.ok){last={stamp:w.stamp,born:w.born,dev};if(want===w)want=null}else if(r.status===409){want=null;last=null;setTimeout(look,50)}else if(r.status===401)state='assente'}catch(e){}busy=null;if(want){clearTimeout(timer);timer=setTimeout(flush,want===w?15000:2500)}})()}
@@ -16,7 +16,7 @@ return{init,get state(){return state},get remote(){return last&&last.s?last:null
  push(stamp,born,get,now){want={stamp,born,get};clearTimeout(timer);timer=setTimeout(flush,now?0:4000)},flush}})():(()=>{
 let doc=null,old=null,state='attesa',last=null,cb=null,want=null,busy=false,timer=0,dev=Math.random().toString(36).slice(2);const waits=[];
 const settle=s=>{if(state==='attesa'){state=s;waits.splice(0).forEach(f=>f())}else state=s};
-async function init(onRemote){cb=onRemote;setTimeout(()=>settle('assente'),9000);
+async function init(onRemote){cb=onRemote;setTimeout(()=>{if(state==='attesa')settle('assente')},9000);
  try{if(!globalThis.claude?.use)return settle('assente');const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=db&&user?await user.id():null;if(!id)return settle('assente');
   doc=db.doc(`data/users/${id}/partita`);old=db.doc(`data/users/${id}/precedente`);
   doc.onSnapshot(s=>{if(s.metadata.fromCache)return;last=s.exists?s.data():null;settle('pronto');if(last&&last.dev!==dev)cb(last);else if(want)flush()},()=>{doc=null;settle('assente')})}catch(e){settle('assente')}}

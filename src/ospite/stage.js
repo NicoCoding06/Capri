@@ -41,7 +41,7 @@ return api})();
 Stage.scenes.pianeta=(()=>{
 let globe=null,key='',cam={yaw:0,pitch:.15,z:1,R:0,x:0,y:0},tgt=null,vy=0,vp=0,held=false,idle=9,pl=[],data=null;const cache=new Map();
 const col=g=>g.state==='rasa'?'rasa':g.state==='presa'?'presa':g.fight>0&&g.flesh>.02?'guerra':g.flesh>.02?'carne':g.inf>.004?'infetta':'sana';
-const giants=()=>{const L=[];if(data.mother)L.push({k:'madre',r:data.mother.region});if(data.boss&&data.boss.state!=='vinto'&&data.boss.beast)L.push({k:'bestia',r:data.boss.region,b:data.boss.beast,i:0});for(const b of data.beasts||[])L.push({k:'bestia',r:b.region,b,i:1});for(const p of data.places||[])if(p.enemy&&p.state!=='distrutto'&&p.state!=='ignoto')L.push({k:'strutt',lon:p.lon,lat:p.lat,s:p.kind});return L};
+const giants=()=>{const L=[];if(data.mother)L.push({k:'madre',r:data.mother.region});if(data.dragon&&typeof drawDragon==='function')L.push({k:'drago',r:data.dragon.region});if(data.boss&&data.boss.state!=='vinto'&&data.boss.beast)L.push({k:'bestia',r:data.boss.region,b:data.boss.beast,i:0});for(const b of data.beasts||[])L.push({k:'bestia',r:b.region,b,i:1});for(const p of data.places||[])if(p.enemy&&p.state!=='distrutto'&&p.state!=='ignoto')L.push({k:'strutt',lon:p.lon,lat:p.lat,s:p.kind});return L};
 const near=()=>{const[w,h]=[Stage.W,Stage.H];cam.R=min(w,h)*.415*cam.z;cam.x=w/2;cam.y=h/2};
 function build(){const box=Stage.pinsEl();box.textContent='';pl=[];const add=(o,cls,html,fn)=>{const b=document.createElement('button');b.className='pin '+cls;b.innerHTML=html;b.onclick=fn;box.append(b);pl.push({o,b,cls,t:b.querySelector('span')})};
  data.regions.forEach((g,i)=>add({lon:g.lon,lat:g.lat,g:i,cap:g.cap},'city'+(g.cap?' cap':''),`<i></i><span>${g.name}</span>`,()=>(data.onPin||data.onRegion)?.(i)));

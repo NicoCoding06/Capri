@@ -170,6 +170,73 @@ mutazioni sconosciute: `{id,part,n:"Sconosciuta",rar,found:false,hint}`. `adapt`
 **Obiettivi.** `go.view` può valere anche `mother`.
 **Altro.** decisioni: `opts[].part/slotNeeded/fits/why` per le mutazioni; `pending[].expires` (epoch) per gli eventi a tempo; `head.res.*`; `swarm.portataHint`; `stats.campagne[].cause:[frasi]` e `.hist`; `mass.peak`; `launch.oddsWord` femminile, `oddsWordM` maschile; `genome.perks[].full`.
 
+# TERZA ONDATA — infetti, nidi, tunnel, drago, fauna (prevale su ciò che sta sopra dove differisce)
+### Idea
+Gli INFETTI di una città sono la popolazione del giocatore: ognuno fa un solo lavoro.
+- LIBERI: contagiano, crescono da soli. - IN RIVOLTA (comando neurale): logorano la guarnigione, da fuori sembrano disordini umani. - PORTATORI: raccolgono biomassa e la portano ai nidi.
+- SACRIFICATI: pulsante; infetti -> biomassa subito, non tornano.
+BIOMASSA: la valuta di tutto. In guerra è LOCALE al pianeta. NIDI (spawner) nelle città: costano biomassa (ognuno più del precedente), mangiano biomassa portata dai portatori, partoriscono l'unità scelta. Senza cibo si addormentano. I mostri sul pianeta nascono SOLO dai nidi (tranne spora iniziale, rinforzi, bestie, Madre).
+SCIAME = l'esercito sul campo (nei testi mai «massa»). OSPITI = solo il popolo di un pianeta già conquistato, cioè gli infetti sopravvissuti. Gli ospiti si riproducono, e vivono / lavorano (biomassa al nido) / combattono (reggimenti per altre guerre) / si sacrificano.
+DRAGO PARASSITA: nasce su un pianeta tuo, costa tantissima biomassa, vola su altri pianeti portando SPORE o CARNE.
+Ogni unità e ogni truppa nemica ha punti vita propri, mai mostrati in cifre.
+
+### Unità (caste; ids in Core.CASTES)
+assalto "Falciatori" (sciame economico) · corazza "Portatori di guscio" (TANK: assorbono i colpi) · infiltra "Sussurranti" (silenziosi, infettano) · supporto "Nutrici" (curano) · volatore "Membrane" (VOLANO: scavalcano le mura, temono la contraerea) · sputatore "Sputatori" (DANNO AD AREA: più nemici ammassati, più fanno; fragili) · colosso "Colossi" (sfondano mura) · regina, leviatano (solo dal nido madre, non dai nidi di città)
+Chiave extra nei conteggi: `ospiti` = reggimento di ospiti.
+Truppe nemiche `Core.DATA.troops`: fanti · contraerea · blindati · artiglieria (danno ad area) · medici. Ogni voce {n,d,hp,atk,vs:{casta:moltiplicatore}}; le caste hanno `vs:{truppa:moltiplicatore}`, `flies`, `area`, `tank`, `role` (frase breve).
+
+### view.camp(G,id): campi nuovi
+bio (biomassa locale) · bioRate (per ora, può essere negativa) · will:'nascondi'|'cresci'|'guerra' · spawn:[{id,n,role,d,cost(bio per unità),time(ms),ok,err,flies,area,tank}]
+regions[i]: people:{pop,inf,free,revolt,porters (milioni), jobs:{r,p} (0..1), manual:bool, grow (milioni/ora)} · nests:[{i,unit,n,p:0..1,fed:0..1,state:'attivo'|'fame'|'ferito',hp:0..1,eats(bio/ora),next:epoch|null}] · nestCost(numero bio) · nestCan:{ok,err} · sac10 (biomassa che dà sacrificare il 10%) · units:{casta:numero} · foes:{truppa:numero}|null (non si sa)
+dragon:{region,until,id,carico}|null
+D.wills[id]={n,d,r,p}
+Azioni: lavori{camp,region,r,p} · lavori_auto{camp,region} · volonta{camp,will} · sacrifica{camp,region,q:0..1} · nido{camp,region,unit} · nido_unita{camp,region,i,unit} · nido_chiudi{camp,region,i}
+### Ospiti
+view.hosts(G)[k] in più: people:{n,max,grow} (milioni, per ora) · jobs:{v,l,c} (0..1, somma 1) · regiment:{mass,max,flies,trait} · sac10. Azioni: ospiti_lavori{planet,l,c} · ospiti_sacrifica{planet,q}
+view.regiments(G) -> [{planet,name,race,mass,flies,trait,ok,err}] ; `lancia` e `rinforza` accettano reg:[planetId] (massimo 2)
+### Drago
+view.dragons(G) -> {list:[{id,name,planet,state:'uovo'|'pronto'|'volo'|'campo'|'ferito',p:0..1,fed,need,hp:0..1,to,eta,ready,carico}], cost(bio), can:{ok,err}, planets:[id], targets(nulla: usa can)}
+Azioni: drago_uovo{planet} · drago_nutri{id,n} · drago_vola{id,to,carico:'spore'|'carne'}
+### Primo pianeta guidato
+view.passi(G) -> null oppure [{id,t(titolo),d(che cosa fare),done,now:bool,p:0..1,go:{region?,what:'infetti'|'nido'|'sacrifica'|'citta'|'ordine'}}]
+Sblocchi nuovi: lavori, sacrifica, nidi, unita, rivolta, volonta, ospiti_lavori, reggimenti, drago (più quelli di prima).
+### Spiegazioni
+PAROLE[id]={n,d,es}: infetti liberi rivolta portatori sacrificio biomassa nido sciame ospiti guarnigione allarme carne genoma connessione cura morale mura drago ...
+Spiega.tattica(id) .ordine(id) .potere(id) .unita(id) .truppa(id) .volonta(id) -> {n,frase,righe:[{t,s:1|-1|0}],quando,costo} con NUMERI letti da Core.DATA (mai scritti a mano dove esiste il dato), frasi concrete: "Danni subiti -38%", "Contro Trincea +22%".
+### Disegni
+`creatures.js` caste (anche volatore, sputatore) · `beasts.js` nidi (`drawSpawner`), drago (`drawDragon`), strutture planetarie · `fauna.js` animali, piante, strutture di città, berserk (`drawFauna`, `drawFlora`, `drawCityB`, `drawBerserk`, miniature `…Thumb`): un Buf per specie o struttura, perché impostano `_pal`.
+
+### Biomassa per pianeta e tunnel di carne
+Ogni pianeta tuo ha la SUA biomassa (deposito locale). Quella del nido è la biomassa "generale" di sempre (G.res.bio): serve per covata, innesti, Madre. La produzione degli altri mondi resta lì finché qualcosa non la porta via:
+- TUNNEL DI CARNE fra due pianeti vicini: un intestino vivo nello spazio che pompa una PICCOLA quantità di biomassa all'ora, in un verso. Può arrivare al nido, a un altro mondo tuo o a un pianeta in guerra (nutre la biomassa locale della campagna). Si allarga fino a 3 livelli, si inverte, si taglia. Se un capo cade, il tunnel muore.
+- il DRAGO con CARNE porta tanto in una volta, dal deposito del mondo in cui sta.
+Usi del deposito locale: strutture su quel pianeta, uova e cibo del drago nato lì, tunnel in uscita.
+view.stock: in view.hosts(G)[k] e in view.planet(G,id).own: `stock:{bio,cap,rate}` (rate netto per ora, tunnel compresi). 
+view.tunnels(G) -> {list:[{id,from,to,fromName,toName,lv,rate(portata/ora),flow(vera/ora),done,t0,t1,war:bool,up:{ok,err,cost}}],max,used}; per sapere se e quanto: can(G,{type:'tunnel',from,to}) -> {ok,err,cost:{bio..},time}. targets: view.tunnelTargets(G,from) -> [{planet,name,war,ok,err,cost,rate}]
+Azioni: tunnel{from,to} · tunnel_allarga{id} · tunnel_inverti{id} · tunnel_taglia{id}
+Galassia: il tunnel si vede come un cordone di carne che pulsa fra i due pianeti, con grumi che scorrono nel verso del flusso.
+### Regole automatiche ("se... allora...")
+view.rules(G) -> {max,list:[{id,on,scope:'ospiti'|'guerra',where:'*'|planetId,whereName,when:{k,v},then:{k,v,unit},text(frase italiana completa),n(volte scattata),last(epoch|null)}],
+ when:{ospiti:[{k,n,u(unità di misura),min,max,step,def}],guerra:[...]}, then:{ospiti:[{k,n,u,min,max,step,def}],guerra:[...]}}
+when ospiti: pop (milioni) · perc (% del massimo) · rivolta (%) · deposito (biomassa). then ospiti: sacrifica (milioni) · sacrifica_perc (%) · placa · lavorano (% che lavora) 
+when guerra: infetti (milioni in una città) · infetti_perc (%) · biomassa · allarme. then guerra: sacrifica (milioni) · sacrifica_perc (%) · nido (unit) · volonta (v = 'nascondi'|'cresci'|'guerra')
+Azioni: regola{rule:{scope,where,when:{k,v},then:{k,v,unit}}} · regola_cambia{id,rule} · regola_on{id,on} · regola_togli{id}
+Esempio: "se gli ospiti di X arrivano a 8 milioni, sacrificane 2". Sblocchi: tunnel, regole.
+
+### Fauna del pianeta = unità (nascono dai nidi)
+Ogni pianeta ha 2 specie di fauna e 2 di flora (planet.species: {id,mut,n,kind,rar}; il nome è legato alla mutazione: fauci = Squartatore di palude, ali = Manta dei venti, guscio = Testuggine di lava...: vedi D.muts[mut].src). Ogni specie vive nel territorio di una città (habitat). Quando quella città ha almeno il 20% di infetti (o è tua) la specie è PRESA e ogni nido del pianeta può partorirla: animali veri di quel mondo, infettati. Restano sul pianeta (non viaggiano).
+Chiavi unità (in D.castes ma NON in Core.CASTES, quindi niente innesti): f_branco (predatori in branco, veloci) · f_ali (volano) · f_mole (bestioni che sfondano, tank) · f_guscio (corazzati) · f_veleno (danno ad area, acido/veleno) · f_scavo (scavano: ignorano mura e contraerea). `D.faunaOf[mut]` -> chiave.
+view.camp: spawn[] contiene anche la fauna del pianeta con `fauna:true, mut, species, habitat, ok/err` ; camp.wild:[{id,mut,n,kind:'fauna'|'flora',unit|effect,region,taken:bool}].
+### Strutture di città (in guerra): fino a 3 per città, oltre ai nidi
+D.cityB[id]={n,d,fx(frase con numeri)}: ventre (portatori portano di più) · torre (spore: contagia le città vicine) · ghiandola (acido: rode guarnigione e mura) · spine (difesa: perdi meno sciame, rallenta le purghe) · voce (morale giù, rivolta più forte) · velo (allarme di questa città dimezzato) · placenta_c (nidi qui più veloci e si riparano) · nervo (un ordine simultaneo in più, uno solo per pianeta) · occhi (vedi truppe nemiche qui e nelle città vicine) · flora (giardino infetto: SOLO nella città habitat di una specie di flora presa; effetto secondo la specie, D.floraFx[effetto]={n,d}; D.floraOf[mut] -> effetto: presa|nutre|velo|spora|radici|morde)
+regions[i].builds:[{i,kind,n,done,p:0..1,hp,mut?,effect?,species?}] · regions[i].buildOpts:[{kind,n,d,fx,cost(bio),time(ms),ok,err,mut?,species?,effect?}]
+Azioni: costruisci_citta{camp,region,kind} · demolisci_citta{camp,region,i}. Sblocco: costruzioni.
+### Strutture planetarie aggiunte (D.structures, come le altre): vivaio (flora), allevamento (fauna), silo (deposito), caserma_o (reggimenti), peristalsi (tunnel più capienti), nido_drago (drago).
+### Infettati berserk
+Azione berserk{camp,region,q:0..1,to?:region vicina}: una quota di infetti si trasforma leggermente (ancora umani: vene nere, arti allungati, schiena incurvata, vestiti strappati) e attacca direttamente la città (o quella vicina `to`). Deboli, tanti, muoiono in fretta e si consumano da soli in circa 25 passi; l'allarme sale. Chiave unità `berserk` in units. regions[i].berserk:{ok,err,per10:{n (corpi),force}}. Sblocco: berserk.
+### Perk e mutazioni
+Valgono SOLO per le truppe generate (caste nate da nidi o covata). NON per ospiti in combattimento, berserk e (le mutazioni) fauna. Va detto chiaramente in Spiega e nelle schede.
+
 # Aggiungere contenuti senza rompere i salvataggi
 **Regola unica**: ciò che è già raggiungibile non cambia mai. Ogni galassia ricorda in `G.gz[g]` la versione del generatore con cui è nata (fissata quando diventa visibile: quella in corso e la successiva). Le liste usate dal generatore sono in `GL[1]` e `GL[2]` in cima alla sezione GENERAZIONE: **congelate**, anche nell'ordine. `node core.test.js` controlla le impronte e fallisce se le tocchi. La v2 (partite nuove) offre circa 23 mutazioni nella prima galassia, 32 nella seconda, tutte dalla terza (`avail`), e meno poteri (`powAllowed`). Non cambiare nemmeno `geo.js` né le formule dentro `galaxy/sector/planet/race/geography`: se serve, ramifica su `genOf(G,g)`.
 
@@ -181,11 +248,14 @@ mutazioni sconosciute: `{id,part,n:"Sconosciuta",rar,found:false,hint}`. `adapt`
 | **Evento di galassia** | voce in `GEV`: `{n,w,c:G=>contesto o null,t:(G,p)=>testo (p.x = contesto),o:[{t,h,k?,f(G,p,ev)}],ex?:ore prima di scadere,q?:riga di diario alla scadenza,rare?:1}`; effetti ritardati con `later(G,ore,fx,dati)` e una funzione in `DELG`. Il test prova da solo ogni opzione. |
 | **Bestia, struttura, luogo, segno** | `D.beasts`+`BT` (regola in `waveStep`/`beastFlags`), `D.structures` (regola con `stAt/stAny/stNear`), `D.places`+`EXP`, `D.segni`. Le bestie dei mondi già visti usano le prime 10 voci. |
 | **Sblocco (tutorial)** | `D.unlocks`, l'ordine in `PSEQ` (primo mondo) e `GSEQ` (dopo), l'azione bloccata in `LOCK`. |
+| **Unità di fauna** | `D.faunaOf[mut]` (chiave `f_…`) o `D.floraOf[mut]`, disegno in `fauna.js`. |
+| **Struttura di città** | `D.cityB` + `hasB(g,id)` dove serve, disegno in `fauna.js` e posto in `city.js`. |
+| **Evento** della terza ondata | `EV3`, `GEV3`, `EVF` (fauna): stessa forma di `EV` e `GEV`. |
 | **Potere** | voce in `D.powers` + ramo in `usePower` + ramo in `reflexTarget`. Si ottiene con Distilla. |
 | **Perk / ibrido** | voce in `D.perks` + dove il motore legge `PK/PV(G,id)`; ibridi in `D.hybrids` e `HY(G,id)`. Per darlo a una razza: lista `perks` di `GL[3]`. |
 | **Dottrina, società, debolezza, carattere, piano** | voce in `D.*` + lista in `GL[3]` (altrimenti nessuna razza la usa). |
 | **Nuova galassia speciale** | `D.galaxies[id]`, il suo effetto con `hasRule(G,g,id)`, e l'id in fondo a `rules` di `GL[3]`. Le prime 8 galassie usano i primi 8 id in ordine; oltre, due regole a caso. |
-| **Campi nuovi nel salvataggio** | mettili in `newGame`: `migrate` li aggiunge da solo ai vecchi. Per cambi di significato alza `VERSION` e gestisci `G.v` in `migrate`. |
+| **Campi nuovi nel salvataggio** | mettili in `newGame`: `migrate` li aggiunge da solo ai vecchi. Per cambi di significato alza `VERSION` e gestisci `G.v` in `migrate`. Le partite con `v<2` (prima di infetti e nidi) si scartano: l’interfaccia le mette da parte e riparte. |
 
-Dopo ogni modifica: `node core.test.js`, poi `node tools/bots.js full 8 6 smart` (atteso 60-75% di vittorie) e `node tools/bots.js novice 60` (prologo vinto alla prima caduta 75-95%, 15-25 minuti).
+Dopo ogni modifica: `node core.test.js`, poi `node tools/bots.js full 8 6 smart` (atteso 75-85% di vittorie) e `node tools/bots.js novice 60` (prologo vinto alla prima caduta 75-100%, 13-28 minuti).
 Costanti di difficoltà: `K` (combattimento), `F(L)` (forza per livello), `mercy` (dolcezza dei primi mondi), `PACE` (durata). Cambiarle non rompe i salvataggi.

@@ -44,7 +44,7 @@ print('index.html ricostruito,', len(out), 'byte, sintassi ok')
 # OSPITE (31 dic): gioco a parte, src/ospite/ → ospite/index.html, una pagina sola (codice, stile e carattere insieme:
 # così un aggiornamento a metà non può mescolare file vecchi e nuovi)
 O = root / 'src/ospite'
-FILE = 'geo engine creatures beasts hosts city galaxy globe audio core games icons stage views tutor cloud ui'.split()
+FILE = 'geo engine creatures beasts fauna hosts city galaxy globe audio core spiega parole games icons stage views tutor cloud ui'.split()
 js = 'globalThis.OSPITE_CAPRI=true;\n' + '\n;\n'.join((O / (f + '.js')).read_text() for f in FILE)
 assert '</script' not in js.lower()
 css = ("@font-face{font-family:'Jersey 15';src:url(data:font/woff2;base64," + base64.b64encode((O / 'jersey15.woff2').read_bytes()).decode()
